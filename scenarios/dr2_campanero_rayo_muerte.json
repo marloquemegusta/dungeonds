@@ -246,7 +246,7 @@
         },
         {
           "field": "dbg_boss_damage",
-          "value": 2100
+          "value": 900
         }
       ],
       "frames": 100,
