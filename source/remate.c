@@ -4,6 +4,7 @@
 #include "enemy_ai.h"
 #include "hwshadow.h"
 #include "weapons.h"
+#include "sfx.h"
 #include <stdio.h>
 
 // Bin del remate: cabecera fija (magic + tamanos) seguida de los arrays del tipo. La cabecera completa se interpreta
@@ -32,9 +33,14 @@ static const uint32_t *s_fp, *s_fr, *s_so, *s_dp, *s_dr;
 static const uint16_t *s_pix_a, *s_pix_b, *s_run_a, *s_run_b;
 static const uint8_t *s_shadow;
 
+static int s_cue_done;       // mask of the sounds of this run that already played
+
 static const char *kind_slug(int kind) {
     if (kind == REMATE_KIND_CIRENEO) return "cireneo";
     if (kind == REMATE_KIND_OJO) return "ojo";
+    if (kind == REMATE_KIND_BEBE) return "exvoto_bebe";
+    if (kind == REMATE_KIND_SMONJA) return "smonja";
+    if (kind == REMATE_KIND_PARROCO) return "parroco";
     return "exvoto";
 }
 
@@ -61,6 +67,7 @@ static void read_at(uint32_t off, void *dst, uint32_t n) {
 }
 
 static int remate_load_bin(int kind, int dir) {
+    if (kind < 0 || kind >= REMATE_NUM_KINDS) return 0;
     if (s_loaded_kind == kind && s_loaded_dir == dir && s_bin_f) return 1;
     remate_close_bin();
     char path[48];
@@ -235,7 +242,8 @@ int remate_start(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y, in
     for (int i = 0; i < max_enemies; i++) {
         const Enemy *e = &enemies[i];
         if (!e->active || e->hp <= 0 || e->state != ENEMY_STATE_WOBBLE) continue;
-        if (e->type != ENEMY_TYPE_EXVOTO && e->type != ENEMY_TYPE_CHARGER && e->type != ENEMY_TYPE_SHOOTER) continue;
+        if (e->type != ENEMY_TYPE_EXVOTO && e->type != ENEMY_TYPE_CHARGER && e->type != ENEMY_TYPE_SHOOTER &&
+            e->type != ENEMY_TYPE_BEBE && e->type != ENEMY_TYPE_PARROCO && e->type != ENEMY_TYPE_MONJA) continue;
         int dx = TO_INT(e->x) - hx, dy = TO_INT(e->y) - hy;
         int d2 = dx * dx + GROUND_DY2(dy);
         if (d2 < best_d2) { best_d2 = d2; best = i; }
@@ -244,8 +252,12 @@ int remate_start(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y, in
 
     Enemy *e = &enemies[best];
     int ex = TO_INT(e->x), ey = TO_INT(e->y);
-    s_kind = (e->type == ENEMY_TYPE_CHARGER) ? REMATE_KIND_CIRENEO
-           : (e->type == ENEMY_TYPE_SHOOTER) ? REMATE_KIND_OJO : REMATE_KIND_EXVOTO;
+    if (e->type == ENEMY_TYPE_CHARGER) s_kind = REMATE_KIND_CIRENEO;
+    else if (e->type == ENEMY_TYPE_SHOOTER) s_kind = REMATE_KIND_OJO;
+    else if (e->type == ENEMY_TYPE_BEBE) s_kind = REMATE_KIND_BEBE;
+    else if (e->type == ENEMY_TYPE_MONJA) s_kind = REMATE_KIND_SMONJA;
+    else if (e->type == ENEMY_TYPE_PARROCO) s_kind = REMATE_KIND_PARROCO;
+    else s_kind = REMATE_KIND_EXVOTO;
 
     int dx = ex - hx, dy = ey - hy;
     if (dx * dx + GROUND_DY2(dy) < 16) s_dir = hero_dir & 7;
@@ -258,6 +270,7 @@ int remate_start(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y, in
     s_ay = ey - dnfo->enemy_dy;
     s_hero_end_ok = position_is_free(TO_FIXED(s_ax), TO_FIXED(s_ay));
     s_enemy = best;
+    s_cue_done = 0;
     s_t = 0;
     s_dash_t = 0;
     s_post_invuln_t = 0;
@@ -287,6 +300,26 @@ static void remate_begin_cell(fixed *hero_x, fixed *hero_y) {
     }
     g_player_state.invuln_timer = kind_frames() * kind_ticks() + 2;
     remate_prepare_frame(0);
+}
+
+// Sounds of each finisher, at the frame of the animation where the action happens. One (frame, event) list per
+// REMATE_KIND_*; each entry sounds once per run (mask s_cue_done).
+typedef struct { int8_t frame; uint8_t snd; } RemateCue;
+#define REMATE_MAX_CUES 3
+static const RemateCue s_cues[REMATE_NUM_KINDS][REMATE_MAX_CUES] = {
+    [REMATE_KIND_BEBE]      = { { 5, SND_REMATE_CERA } },
+    [REMATE_KIND_SMONJA]    = { { 3, SND_REMATE_TIRON }, { 11, SND_REMATE_CAIDA } },
+    [REMATE_KIND_PARROCO]   = { { 2, SND_REMATE_MANO }, { 16, SND_REMATE_DERRETIR } },
+};
+
+static void remate_cue(void) {
+    const int f = s_t / kind_ticks();
+    for (int i = 0; i < REMATE_MAX_CUES; i++) {
+        const RemateCue *c = &s_cues[s_kind][i];
+        if (c->snd == 0 || (s_cue_done & (1 << i)) || f < c->frame) continue;
+        s_cue_done |= 1 << i;
+        sfx_play((SfxId)c->snd, s_ax);
+    }
 }
 
 void remate_update(Enemy *enemies, int max_enemies, fixed *hero_x, fixed *hero_y, int *hero_dir) {
@@ -331,7 +364,9 @@ void remate_update(Enemy *enemies, int max_enemies, fixed *hero_x, fixed *hero_y
 
     const int nf = kind_frames(), tk = kind_ticks();
     const int tot = nf * tk;
-    if (++s_t < tot) {
+    s_t++;
+    remate_cue();
+    if (s_t < tot) {
         if (s_hero_end_ok) {
             // El heroe sigue sus pies horneados de cada fotograma (interpolados entre fotogramas) y la camara con el.
             const int f = s_t / tk, sub = s_t % tk;

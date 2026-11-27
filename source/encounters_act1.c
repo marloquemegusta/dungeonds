@@ -355,6 +355,9 @@ static EnemyType enemy_type_of(uint8_t t) {
     case ENC_E_OJO:        return ENEMY_TYPE_SHOOTER;
     case ENC_E_ABANDERADO: return ENEMY_TYPE_ABANDERADO;
     case ENC_E_MONAGUILLO: return ENEMY_TYPE_MONAGUILLO;
+    case ENC_E_BEBE:       return ENEMY_TYPE_BEBE;
+    case ENC_E_PARROCO:    return ENEMY_TYPE_PARROCO;
+    case ENC_E_MONJA:      return ENEMY_TYPE_MONJA;
     default:               return ENEMY_TYPE_EXVOTO;
     }
 }
@@ -377,12 +380,26 @@ static void place_enemy(Enemy *e, const EncEnemyDef *d, int x, int y, int ordina
     // v2: every enemy of an encounter is there from the start and waits still (asleep, untouchable) until the hero
     // crosses the bottom edge; then all wake at once (wake_owner). Only the boss escort reinforcements walk in awake.
     e->state = awake_now ? ENEMY_INITIAL_STATE(type) : ENEMY_STATE_DORMANT;
+    if (d->state == ENC_S_PRAY && type == ENEMY_TYPE_EXVOTO) {
+        // Monja de cera: prays at her post (the pose is her post, no home fields: the Exvoto dodge uses them), heals her pack
+        // from the moment it wakes (enemy_ai.c) and has her own life. She is in PRAY from the start (the AI reads her pack).
+        e->max_hp = ENC_HP_MONJA_CERA;
+        e->hp = e->max_hp;
+        e->home_flags = ENEMY_HOME_GUARD;
+        enemy_exvoto_start_praying(e, ordinal & 1, (ordinal * 2) % 8);
+    } else
     // Post of the Ojo (its leash) and of the garrison (DESIGN.md 6.13.9). Set after strafe_dir: the Ojo keeps its post there.
     if (type == ENEMY_TYPE_SHOOTER || d->state == ENC_S_GUARD) {
         e->home_flags = ENEMY_HOME_SET | (d->state == ENC_S_GUARD ? ENEMY_HOME_GUARD : 0);
         *enemy_home_x(e) = x;
         *enemy_home_y(e) = y;
     }
+}
+
+void enc_enemy_make_tier2(Enemy *e) {
+    e->max_hp *= 2;
+    e->hp = e->max_hp;
+    e->home_flags |= ENEMY_TIER2;
 }
 
 static int spawn_group(Enemy *enemies, int max_enemies, const EncEnemyDef *defs, int n, int mirror,
@@ -402,7 +419,27 @@ static int spawn_group(Enemy *enemies, int max_enemies, const EncEnemyDef *defs,
     return made;
 }
 
+#ifndef DR2_TEST
+#define DR2_TEST 0           // test variants dr2-enemigos-test (1: Parroco + Monja de cera + Bebes) and dr2-smonja-test (2: Super Monja)
+#endif
+#if DR2_TEST
+static const EncEnemyDef s_dr2_test_defs[] = {
+#if DR2_TEST == 1
+    { ENC_E_PARROCO, ENC_S_AWAKE, 104, 250 },
+    { ENC_E_EXVOTO,  ENC_S_PRAY,  104, 190 },
+    { ENC_E_BEBE,    ENC_S_AWAKE, 40, 230 },
+    { ENC_E_BEBE,    ENC_S_AWAKE, 170, 230 },
+#else
+    { ENC_E_MONJA,   ENC_S_AWAKE, 104, 220 },
+#endif
+};
+static const EncPopulation s_dr2_test_pop = { s_dr2_test_defs, (uint8_t)(sizeof(s_dr2_test_defs) / sizeof(s_dr2_test_defs[0])), 0, 0 };
+#endif
+
 static const EncPopulation *population_of(int k) {
+#if DR2_TEST
+    if (k == 0) return &s_dr2_test_pop;
+#endif
     return &s_plants[s_plant[k]].pop[s_tier[k]];
 }
 
@@ -421,9 +458,17 @@ static void room_art_prepare_act(void) {
     const BossDef *bd = &s_abanderado_def;
     mask |= 1u << g_char_group[enemy_type_char_id(bd->enemy_type)];
     mask |= 1u << CG_MONAGUILLO;                       // the Abanderado summons them
+    if (mask & (1u << CG_PARROCO)) mask |= 1u << CG_EXVOTO;     // implied art: the Parroco prays and rises with the Exvoto poses
     for (int ph = 0; ph < bd->n_phases; ph++)
         for (int i = 0; i < bd->n_escort[ph]; i++)
             mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
+    // Pool fit (room_pool.h): the Super Monja sheet is the biggest. Next to the Exvoto family and the Monaguillos only Ojo + Parroco,
+    // or the Cireneo alone, fit with her. The groups that do not fit are dropped (their enemies are not drawn): a room that
+    // wants her must not mix more (the plan of rooms keeps that apart).
+    if (mask & (1u << CG_SMONJA)) {
+        mask &= ~(1u << CG_ABANDERADO);
+        if (mask & (1u << CG_CHARGER)) mask &= ~((1u << CG_OJO) | (1u << CG_PARROCO));
+    }
     room_art_prepare(mask);
 }
 

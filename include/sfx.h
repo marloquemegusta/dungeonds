@@ -9,6 +9,12 @@ typedef enum {
     SND_PLAYER_HURT,
     SND_ABANDERADO_INTRO,    /* boss voices (DESIGN.md 6.13.7): played centred, one at a time */
     SND_ABANDERADO_DEFEAT,
+    SND_REMATE_CERA,         /* remate: the wax splits (Bebe) */
+    SND_REMATE_DERRETIR,     /* remate: Parroco melts (1,6 s) */
+    SND_REMATE_TIRON,        /* remate: Super Monja, the pull */
+    SND_REMATE_CAIDA,        /* remate: Super Monja, the fall */
+    SND_REMATE_MANO,         /* remate: Parroco, the hand */
+    SND_MONJA_HEAL,          /* the Monja de cera heals her pack */
     SND_COUNT
 } SfxId;
 

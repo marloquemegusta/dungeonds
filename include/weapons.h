@@ -80,6 +80,8 @@ void weapons_player_hit(void);
 int weapons_can_start_aim(const PlayerState *player);
 // Sniper charge for the hero's animation: 1 while AIMING or READY, and the collimation progress 0..256.
 int weapons_aim_charging(void);
+// Parroco shield: 256 when a ray along (dir_x, dir_y) (8.8 unit) hits it head-on, >= 108 inside its frontal arc.
+int weapons_parroco_front_dot(int dir, int dir_x, int dir_y);
 // While the sniper charges: its aiming line (muzzle in world px and the unit ground direction, length 256, y doubled).
 int weapons_aim_line(int *mx, int *my, int *gx, int *gy);
 int weapons_aim_progress(void);

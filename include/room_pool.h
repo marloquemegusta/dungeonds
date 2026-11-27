@@ -11,7 +11,7 @@
 // Main: the five enemy groups together take 1.370.264 B (nitrofiles/chars, headers excluded), the most any act loads at
 // once, so the pool is that plus a small margin (the ARPG branch needs 1.702.000 for its heavier enemies).
 #ifndef ROOM_POOL_BYTES
-#define ROOM_POOL_BYTES 1372000
+#define ROOM_POOL_BYTES 1702000
 #endif
 
 // NitroFS is mounted once (the room loaders can run at boot, before the sound start-up that used to mount it).

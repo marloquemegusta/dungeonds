@@ -1,0 +1,621 @@
+{
+ "name": "dr2_enemigos_parroco_monja_bebe",
+ "description": "Variante dr2-enemigos-test: en la primera sala hay 1 Parroco, 1 Monja de cera rezando al fondo y 2 Bebes. Despiertan, la Monja cura al Parroco, el Rayo de frente no le hace dano, por la espalda si, y el remate con L funciona contra el Parroco y un Bebe (el Bebe se deja tambaleante por poke: el Rayo lo mata de un golpe).",
+ "suite": false,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-dr2-enemigos-test.elf",
+  "symbols": {
+   "stats": "g_enc_stats",
+   "dbg": "g_enc_debug",
+   "nav": "g_nav_state",
+   "enemies": "g_enemies",
+   "player": "g_player_state"
+  },
+  "default_symbol": "stats",
+  "fields": {
+   "state": {
+    "symbol": "stats",
+    "offset": 0,
+    "type": "u8"
+   },
+   "woken": {
+    "symbol": "stats",
+    "offset": 4,
+    "type": "u8"
+   },
+   "alive": {
+    "symbol": "stats",
+    "offset": 61,
+    "type": "u8"
+   },
+   "dbg_auto_pick": {
+    "symbol": "dbg",
+    "offset": 1,
+    "type": "u8"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "hero_x": {
+    "symbol": "nav",
+    "offset": 0,
+    "type": "s32"
+   },
+   "hero_y": {
+    "symbol": "nav",
+    "offset": 4,
+    "type": "s32"
+   },
+   "p_hp": {
+    "symbol": "player",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e0_x": {
+    "symbol": "enemies",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e0_y": {
+    "symbol": "enemies",
+    "offset": 4,
+    "type": "s32"
+   },
+   "e0_dir": {
+    "symbol": "enemies",
+    "offset": 8,
+    "type": "s32"
+   },
+   "e0_char": {
+    "symbol": "enemies",
+    "offset": 20,
+    "type": "s32"
+   },
+   "e0_active": {
+    "symbol": "enemies",
+    "offset": 24,
+    "type": "s32"
+   },
+   "e0_hp": {
+    "symbol": "enemies",
+    "offset": 28,
+    "type": "s32"
+   },
+   "e0_type": {
+    "symbol": "enemies",
+    "offset": 40,
+    "type": "u8"
+   },
+   "e0_state": {
+    "symbol": "enemies",
+    "offset": 41,
+    "type": "u8"
+   },
+   "e0_timer": {
+    "symbol": "enemies",
+    "offset": 44,
+    "type": "s32"
+   },
+   "e0_chit": {
+    "symbol": "enemies",
+    "offset": 48,
+    "type": "s32"
+   },
+   "e0_mode": {
+    "symbol": "enemies",
+    "offset": 104,
+    "type": "s32"
+   },
+   "e1_x": {
+    "symbol": "enemies",
+    "offset": 124,
+    "type": "s32"
+   },
+   "e1_y": {
+    "symbol": "enemies",
+    "offset": 128,
+    "type": "s32"
+   },
+   "e1_dir": {
+    "symbol": "enemies",
+    "offset": 132,
+    "type": "s32"
+   },
+   "e1_char": {
+    "symbol": "enemies",
+    "offset": 144,
+    "type": "s32"
+   },
+   "e1_active": {
+    "symbol": "enemies",
+    "offset": 148,
+    "type": "s32"
+   },
+   "e1_hp": {
+    "symbol": "enemies",
+    "offset": 152,
+    "type": "s32"
+   },
+   "e1_type": {
+    "symbol": "enemies",
+    "offset": 164,
+    "type": "u8"
+   },
+   "e1_state": {
+    "symbol": "enemies",
+    "offset": 165,
+    "type": "u8"
+   },
+   "e1_timer": {
+    "symbol": "enemies",
+    "offset": 168,
+    "type": "s32"
+   },
+   "e1_chit": {
+    "symbol": "enemies",
+    "offset": 172,
+    "type": "s32"
+   },
+   "e1_mode": {
+    "symbol": "enemies",
+    "offset": 228,
+    "type": "s32"
+   },
+   "e2_x": {
+    "symbol": "enemies",
+    "offset": 248,
+    "type": "s32"
+   },
+   "e2_y": {
+    "symbol": "enemies",
+    "offset": 252,
+    "type": "s32"
+   },
+   "e2_dir": {
+    "symbol": "enemies",
+    "offset": 256,
+    "type": "s32"
+   },
+   "e2_char": {
+    "symbol": "enemies",
+    "offset": 268,
+    "type": "s32"
+   },
+   "e2_active": {
+    "symbol": "enemies",
+    "offset": 272,
+    "type": "s32"
+   },
+   "e2_hp": {
+    "symbol": "enemies",
+    "offset": 276,
+    "type": "s32"
+   },
+   "e2_type": {
+    "symbol": "enemies",
+    "offset": 288,
+    "type": "u8"
+   },
+   "e2_state": {
+    "symbol": "enemies",
+    "offset": 289,
+    "type": "u8"
+   },
+   "e2_timer": {
+    "symbol": "enemies",
+    "offset": 292,
+    "type": "s32"
+   },
+   "e2_chit": {
+    "symbol": "enemies",
+    "offset": 296,
+    "type": "s32"
+   },
+   "e2_mode": {
+    "symbol": "enemies",
+    "offset": 352,
+    "type": "s32"
+   },
+   "e3_x": {
+    "symbol": "enemies",
+    "offset": 372,
+    "type": "s32"
+   },
+   "e3_y": {
+    "symbol": "enemies",
+    "offset": 376,
+    "type": "s32"
+   },
+   "e3_dir": {
+    "symbol": "enemies",
+    "offset": 380,
+    "type": "s32"
+   },
+   "e3_char": {
+    "symbol": "enemies",
+    "offset": 392,
+    "type": "s32"
+   },
+   "e3_active": {
+    "symbol": "enemies",
+    "offset": 396,
+    "type": "s32"
+   },
+   "e3_hp": {
+    "symbol": "enemies",
+    "offset": 400,
+    "type": "s32"
+   },
+   "e3_type": {
+    "symbol": "enemies",
+    "offset": 412,
+    "type": "u8"
+   },
+   "e3_state": {
+    "symbol": "enemies",
+    "offset": 413,
+    "type": "u8"
+   },
+   "e3_timer": {
+    "symbol": "enemies",
+    "offset": 416,
+    "type": "s32"
+   },
+   "e3_chit": {
+    "symbol": "enemies",
+    "offset": 420,
+    "type": "s32"
+   },
+   "e3_mode": {
+    "symbol": "enemies",
+    "offset": 476,
+    "type": "s32"
+   },
+   "e4_x": {
+    "symbol": "enemies",
+    "offset": 496,
+    "type": "s32"
+   },
+   "e4_y": {
+    "symbol": "enemies",
+    "offset": 500,
+    "type": "s32"
+   },
+   "e4_dir": {
+    "symbol": "enemies",
+    "offset": 504,
+    "type": "s32"
+   },
+   "e4_char": {
+    "symbol": "enemies",
+    "offset": 516,
+    "type": "s32"
+   },
+   "e4_active": {
+    "symbol": "enemies",
+    "offset": 520,
+    "type": "s32"
+   },
+   "e4_hp": {
+    "symbol": "enemies",
+    "offset": 524,
+    "type": "s32"
+   },
+   "e4_type": {
+    "symbol": "enemies",
+    "offset": 536,
+    "type": "u8"
+   },
+   "e4_state": {
+    "symbol": "enemies",
+    "offset": 537,
+    "type": "u8"
+   },
+   "e4_timer": {
+    "symbol": "enemies",
+    "offset": 540,
+    "type": "s32"
+   },
+   "e4_chit": {
+    "symbol": "enemies",
+    "offset": 544,
+    "type": "s32"
+   },
+   "e4_mode": {
+    "symbol": "enemies",
+    "offset": 600,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 40,
+   "capture": "00_start",
+   "state_capture": "start"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_auto_pick",
+     "value": 1
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "button_down": "UP",
+   "wait_until": {
+    "field": "hero_y",
+    "max_value": 389000,
+    "timeout_frames": 800
+   },
+   "capture": "01_borde",
+   "state_capture": "edge"
+  },
+  {
+   "wait_until": {
+    "field": "e0_state",
+    "max_value": 13,
+    "timeout_frames": 300
+   },
+   "capture": "02_despiertan",
+   "state_capture": "woken"
+  },
+  {
+   "button_up": "UP",
+   "frames": 50,
+   "capture": "03_avanzan",
+   "state_capture": "advance"
+  },
+  {
+   "frames": 25,
+   "capture": "03b_avanzan"
+  },
+  {
+   "poke": [
+    {
+     "field": "e0_hp",
+     "value": 200
+    }
+   ],
+   "frames": 1
+  },
+  {
+   "wait_until": {
+    "field": "e0_hp",
+    "min_value": 300,
+    "timeout_frames": 600
+   },
+   "capture": "04_monja_cura",
+   "state_capture": "healed"
+  },
+  {
+   "poke": [
+    {
+     "field": "e2_hp",
+     "value": 20
+    },
+    {
+     "field": "e2_state",
+     "value": 18
+    },
+    {
+     "field": "e2_timer",
+     "value": 900
+    }
+   ],
+   "frames": 1
+  },
+  {
+   "frames": 3,
+   "state_capture": "bebe_wobble"
+  },
+  {
+   "button_down": "L",
+   "frames": 1
+  },
+  {
+   "button_up": "L",
+   "frames": 14,
+   "capture": "14_remate_bebe_a",
+   "state_capture": "bebe_remate_run"
+  },
+  {
+   "frames": 20,
+   "capture": "15_remate_bebe_b"
+  },
+  {
+   "wait_until": {
+    "field": "e2_active",
+    "equals": 0,
+    "timeout_frames": 400
+   },
+   "capture": "16_bebe_muerto",
+   "state_capture": "bebe_dead"
+  },
+  {
+   "frames": 30
+  },
+  {
+   "poke": [
+    {
+     "field": "e1_active",
+     "value": 0
+    },
+    {
+     "field": "e0_hp",
+     "value": 400
+    }
+   ],
+   "frames": 1
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 10
+   },
+   "frames": 50,
+   "capture": "05_carga_de_frente",
+   "state_capture": "front_aim"
+  },
+  {
+   "poke": [
+    {
+     "field": "e0_dir",
+     "value": 0
+    }
+   ],
+   "frames": 1
+  },
+  {
+   "release": true,
+   "frames": 6,
+   "capture": "06_rayo_de_frente"
+  },
+  {
+   "frames": 20,
+   "capture": "07_escudo",
+   "state_capture": "front_done"
+  },
+  {
+   "poke": [
+    {
+     "field": "e0_hp",
+     "value": 400
+    }
+   ],
+   "frames": 1
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 10
+   },
+   "frames": 50,
+   "capture": "08_carga_espalda",
+   "state_capture": "back_aim"
+  },
+  {
+   "poke": [
+    {
+     "field": "e0_dir",
+     "value": 4
+    }
+   ],
+   "frames": 1
+  },
+  {
+   "release": true,
+   "frames": 6,
+   "capture": "09_rayo_espalda"
+  },
+  {
+   "frames": 12,
+   "capture": "10_tras_rayo",
+   "state_capture": "back_done"
+  },
+  {
+   "button_down": "L",
+   "frames": 1,
+   "state_capture": "remate_press"
+  },
+  {
+   "button_up": "L",
+   "frames": 12,
+   "capture": "11_remate_parroco_a",
+   "state_capture": "remate_run"
+  },
+  {
+   "frames": 25,
+   "capture": "12_remate_parroco_b"
+  },
+  {
+   "wait_until": {
+    "field": "e0_active",
+    "equals": 0,
+    "timeout_frames": 400
+   },
+   "capture": "13_parroco_muerto",
+   "state_capture": "parroco_dead"
+  },
+  {
+   "frames": 20
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "start",
+    "field": "e0_type",
+    "equals": 7
+   },
+   {
+    "at": "start",
+    "field": "e1_type",
+    "equals": 3
+   },
+   {
+    "at": "start",
+    "field": "e2_type",
+    "equals": 6
+   },
+   {
+    "at": "start",
+    "field": "e0_state",
+    "equals": 14
+   },
+   {
+    "at": "start",
+    "field": "e1_state",
+    "equals": 15
+   },
+   {
+    "at": "woken",
+    "field": "e1_state",
+    "equals": 15
+   },
+   {
+    "at": "healed",
+    "field": "e0_hp",
+    "min_value": 300
+   },
+   {
+    "at": "front_done",
+    "field": "e0_hp",
+    "equals": 400
+   },
+   {
+    "at": "back_done",
+    "field": "e0_hp",
+    "max_value": 300
+   },
+   {
+    "at": "back_done",
+    "field": "e0_state",
+    "equals": 18
+   },
+   {
+    "at": "parroco_dead",
+    "field": "e0_active",
+    "equals": 0
+   },
+   {
+    "at": "bebe_remate_run",
+    "field": "e2_state",
+    "equals": 19
+   },
+   {
+    "at": "bebe_dead",
+    "field": "e2_active",
+    "equals": 0
+   }
+  ]
+ }
+}
