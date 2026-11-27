@@ -1139,7 +1139,11 @@ void enc_relic_hit(int damage) {
         s_fx_y = s_relic_y;
         if (!g_enc_debug.no_dones) {
             g_enc_stats.dones++;
+#if DEMO_ROGUE
+            upgrades_demo_queue(k + 1, 1);                 // after a boss: three Reliquias / strong effects
+#else
             upgrades_queue_relic();
+#endif
         }
         s_relic_kind = RELIC_KIND_NONE;
         s_relic_k = -1;
@@ -1162,7 +1166,11 @@ void enc_relic_hit(int damage) {
         if (k < 16) g_enc_stats.relic_mask |= (uint16_t)(1u << k);
         if (!g_enc_debug.no_dones) {
             g_enc_stats.dones++;
+#if DEMO_ROGUE
+            upgrades_demo_queue(k + 1, 0);                 // Dones + ARPG passives (+ a Reliquia now and then)
+#else
             upgrades_queue_levelup();
+#endif
         }
     }
     s_relic_kind = RELIC_KIND_NONE;

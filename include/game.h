@@ -12,6 +12,11 @@
 #endif
 // Variant "encuentros-bot": the act played by an autopilot to measure its difficulty.
 // Skip the title menu and start the run directly (headless scenarios of the encounters variants).
+// Demo roguelike (see DESIGN.md "Demo roguelike"): upgrade cards also offer ARPG passives (DEMO_ROGUE, below).
+// Test variant "dr2-cartas-test": queues this many card offers at boot, one after another.
+#ifndef DR2_CARDS_BOOT
+#define DR2_CARDS_BOOT 0
+#endif
 #ifndef SKIP_TITLE
 #define SKIP_TITLE 0
 #endif

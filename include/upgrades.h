@@ -28,7 +28,10 @@ enum {
 // Capabilities an upgrade can require (DESIGN.md 6.12.4 "Requisitos"). Derived from the relics owned.
 #define UPG_CAP_BURN_SOURCE 1u      // owns Llama Votiva, Aura de Cilicio or Coraz�n Flagelado
 
-enum { UPG_KIND_DON = 0, UPG_KIND_RELIC, UPG_KIND_CURA };
+enum { UPG_KIND_DON = 0, UPG_KIND_RELIC, UPG_KIND_CURA, UPG_KIND_ARPG };   // ARPG: passives of the ARPG, DEMO_ROGUE only
+
+#define UPG_ARPG_COUNT 1
+enum { UPG_ARPG_PIRA = 0 };
 
 typedef struct {
     uint8_t kind;   // UPG_KIND_*
@@ -50,6 +53,8 @@ int upgrades_xp_needed(void);               // xp to go from the current level t
 void upgrades_begin_offer(void);
 int upgrades_offer_level(void);             // level this offer belongs to (header "NIVEL n")
 int upgrades_offer_is_relic(void);
+void upgrades_demo_queue(int stage, int boss);    // DEMO_ROGUE: queue one offer outside the level curve (boss = Reliquias / strong effects)
+int upgrades_has_arpg(int id);              // ARPG passive owned (UPG_ARPG_*)
 const UpgradeOffer *upgrades_offer(int i);  // i = 0..2
 void upgrades_choose(int i);
 
@@ -102,6 +107,8 @@ _Static_assert(offsetof(UpgradesDebug, level) == 19, "UpgradesDebug.level offset
 _Static_assert(offsetof(UpgradesDebug, owned_relics) == 22, "UpgradesDebug.owned_relics offset");
 
 extern volatile UpgradesDebug g_upg_debug;
+extern volatile uint8_t g_upg_arpg_grant;   // scenarios: write 1 << UPG_ARPG_* to grant that passive
+extern volatile uint8_t g_upg_arpg_owned;   // (read) owned ARPG passives
 void upgrades_debug_update(void);           // call once per frame
 
 #endif // UPGRADES_H

@@ -66,6 +66,12 @@
         "dr2-campanero-test": {
             "defines": ["ENCOUNTERS_PROTO=1", "SKIP_TITLE=1", "ENC_START_BOSS=1", "ENC_BOSS_CAMPANERO=1"]
         },
+        "dr2-cartas-test": {
+            "defines": ["ENCOUNTERS_PROTO=1", "DEMO_ROGUE=1", "SKIP_TITLE=1", "DR2_CARDS_BOOT=4"]
+        },
+        "dr2-cartas-pira": {
+            "defines": ["ENCOUNTERS_PROTO=1", "DEMO_ROGUE=1", "SKIP_TITLE=1"]
+        },
         "encuentros-jefe-perf": {
             "defines": ["ENCOUNTERS_PROTO=1", "SKIP_TITLE=1", "ENC_START_BOSS=1", "PERF_PROFILE=1"]
         }
