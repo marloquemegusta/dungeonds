@@ -18,6 +18,13 @@
 #ifndef ENC_BOT
 #define ENC_BOT 0
 #endif
+// Variant "demo-rogue": the Subida of the roguelike as a 50-screen demo (include/demo_rogue.h). Needs ENCOUNTERS_PROTO=1.
+#ifndef DEMO_ROGUE
+#define DEMO_ROGUE 0
+#endif
+#ifndef DEMO_START_STAGE
+#define DEMO_START_STAGE 1      // test builds: first screen (1..50); the screens before it count as won
+#endif
 
 #define SCREEN_W 256
 #define SCREEN_H 192

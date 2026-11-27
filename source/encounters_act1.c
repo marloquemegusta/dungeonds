@@ -20,13 +20,19 @@ typedef int encounters_act1_translation_unit_not_empty;
 #include "player_sprite.h"
 #include "chars_pool.h"
 #include "enc_relic_gfx.h"
+#include "demo_rogue.h"
+#include "dmg_numbers.h"
 
 #include "encounters_act1_tables.h"
 #include "encounters_act1_hp.h"
 
 #if ENC_BOT
 volatile EncDebug g_enc_debug = { .auto_pick = 2, .seed = 1,
-                                  .bot_reaction = 15, .bot_aim_err = 6, .bot_ojo_delay = 20 };   // human-like bot, cards at random, seed 1
+                                  .bot_reaction = 15, .bot_aim_err = 6, .bot_ojo_delay = 20,
+#if DEMO_ROGUE
+                                  .god = 1,        // demo-rogue bot: invulnerable, so it can walk the 50 screens
+#endif
+                                };   // human-like bot, cards at random, seed 1
 #elif ENC_START_BOSS
 volatile EncDebug g_enc_debug = { .start_boss = 1 };   // console test build: every act (and every retry) starts at the boss
 #else
@@ -38,12 +44,24 @@ volatile EncStats g_enc_stats;
 // Act plan: which plant, tier and mirror each encounter has. Pure function of the seed.
 // ---------------------------------------------------------------------------
 
+#if DEMO_ROGUE
+#define ENC_STAGES DEMO_STAGES              // demo: 50 screens, bosses on 25 and 50
+#define ENC_FIRST_BOSS (DEMO_BOSS_1 - 1)    // stage 25 (0-based index 24)
+#else
 #define ENC_STAGES 15                       // 3 acts x 5 stages (4 encounters + 1 boss each)
 #define ENC_FIRST_BOSS 4                    // stage 5 (0-based index 4)
-#define ENC_BOSS (ENC_STAGES - 1)           // final boss stage (stage 15, 0-based index 14)
+#endif
+#define ENC_BOSS (ENC_STAGES - 1)           // final boss stage (0-based index 14, demo 49)
 #define ENC_FIRST_BLOCK 3                   // block of the first encounter; blocks above 3 are the cleared start
 #define ENC_BOSS_HP_MARK 1
 
+#if DEMO_ROGUE
+static const int8_t s_boss_ks[3] = { DEMO_BOSS_1 - 1, DEMO_BOSS_2 - 1, -1 };
+static int is_boss_stage(int k) { return k == DEMO_BOSS_1 - 1 || k == DEMO_BOSS_2 - 1; }
+static int boss_slot_of_stage(int k) { return k == DEMO_BOSS_1 - 1 ? 0 : k == DEMO_BOSS_2 - 1 ? 1 : -1; }
+static int enc_idx_of_stage(int k) { return k < DEMO_BOSS_1 - 1 ? k : k - 1; }
+#else
+static const int8_t s_boss_ks[3] = { 4, 9, 14 };
 static int is_boss_stage(int k) { return k == 4 || k == 9 || k == 14; }
 static int boss_slot_of_stage(int k) { return k == 4 ? 0 : k == 9 ? 1 : k == 14 ? 2 : -1; }
 static int enc_idx_of_stage(int k) {
@@ -51,13 +69,14 @@ static int enc_idx_of_stage(int k) {
     if (k < 9) return k - 1;
     return k - 2;
 }
+#endif
 
 static int s_first_block = ENC_FIRST_BLOCK;   // moves down the strip with start_boss so the boss room is the first block
 static int s_active_boss_k = ENC_FIRST_BOSS;  // stage index (4, 9, or 13) of the active boss fight
 static uint32_t s_seed;
-static uint8_t s_plant[ENC_COUNT];
-static uint8_t s_mirror[ENC_COUNT];
-static uint8_t s_tier[ENC_COUNT];           // tier of each encounter (s_tier_of, with the debug force applied)
+static uint8_t s_plant[ENC_PLAN_N];
+static uint8_t s_mirror[ENC_PLAN_N];
+static uint8_t s_tier[ENC_PLAN_N];           // tier of each encounter (s_tier_of, with the debug force applied)
 
 typedef struct {
     uint8_t spawned, awake, cleared, wave2_done, barrier_open, back_closed, verja_opening, verja_lift, back_lift;
@@ -91,10 +110,11 @@ static uint32_t pick_hash(int slot, int salt) {
     return hash32(s_seed ^ ((uint32_t)slot * 0x9e3779b9u) ^ ((uint32_t)salt * 0x85ebca6bu) ^ 0x454e4331u);
 }
 
+#if !DEMO_ROGUE
 // Plant of each encounter: never the same twice in a row, at most twice per act, and a plant that comes
 // back does so in another tier. Depth-first search with a hashed candidate order (12 slots, 6 plants).
 static int assign_plants(int slot, uint8_t *count, uint8_t *first_tier) {
-    if (slot == ENC_COUNT) return 1;
+    if (slot == ENC_PLAN_N) return 1;
     const int tier = s_tier[slot];
     int order[ENC_PLANT_COUNT];
     for (int i = 0; i < ENC_PLANT_COUNT; i++) order[i] = i;
@@ -115,6 +135,20 @@ static int assign_plants(int slot, uint8_t *count, uint8_t *first_tier) {
     }
     return 0;
 }
+#endif
+
+#if DEMO_ROGUE
+// Demo plan: a plant per screen (never the same twice in a row, hashed) and the tier of demo_stage_tier().
+static void demo_assign_plants(void) {
+    for (int e = 0; e < ENC_PLAN_N; e++) {
+        const int stage = (e < DEMO_BOSS_1 - 1 ? e : e + 1) + 1;                    // screen number 1..50 of this encounter
+        s_tier[e] = (uint8_t)demo_stage_tier(stage);
+        int p = (int)(pick_hash(e, 7) % ENC_PLANT_COUNT);
+        if (e > 0 && p == s_plant[e - 1]) p = (p + 1 + (int)(pick_hash(e, 8) % (ENC_PLANT_COUNT - 1))) % ENC_PLANT_COUNT;
+        s_plant[e] = (uint8_t)p;
+    }
+}
+#endif
 
 static void boss_set_barriers(int closed);
 static void boss_spawn_escort(EnemyType type, int floor_x);
@@ -141,30 +175,51 @@ static const BossDef s_abanderado_def = {
     .escort = { s_abanderado_escort, s_abanderado_escort, s_abanderado_escort },
 };
 
+// DR2: punto de integración del jefe de la etapa 25 (Campanero). Devuelve la ficha del jefe de la pantalla `stage`
+// (1..50). De momento los dos jefes son el Abanderado; el integrador devuelve aquí la ficha del Campanero para
+// DEMO_BOSS_1. Si cambia el tipo de enemigo del jefe, hay que cambiar también s_boss_enemies (encounters_act1_tables.h)
+// y enemy_type_of().
+static const BossDef *demo_boss_for_stage(int stage) { (void)stage; return &s_abanderado_def; }
+
 static void room_art_prepare_act(void);
 
-int enc_start_up_px(void) { return g_enc_debug.start_boss ? 156 : 4 * g_enc_debug.start_up4; }   // hero ~100 px under the boss room's bottom edge
+static int s_start_k;   // screens (0-based) already won at the start: start_boss = up to the first boss; demo: DEMO_START_STAGE - 1
+
+int enc_start_up_px(void) { return s_start_k > 0 ? 156 : 4 * g_enc_debug.start_up4; }   // hero ~100 px under the boss room's bottom edge
 
 void enc_init(uint32_t seed) {
     s_seed = seed ? seed : 1u;
     for (int i = 0; i < ENC_COUNT; i++) s_tier[i] = s_tier_of[i];
+#if DEMO_ROGUE
+    s_start_k = g_enc_debug.start_boss ? ENC_FIRST_BOSS : DEMO_START_STAGE - 1;
+#else
+    s_start_k = g_enc_debug.start_boss ? ENC_FIRST_BOSS : 0;
+#endif
     // Lives of the act (DESIGN.md 6.13.6): two beams for an Exvoto, three for the Ojo and the Cireneo.
     g_enemy_tuning[ENEMY_TYPE_EXVOTO].max_hp = ENC_HP_EXVOTO;
     g_enemy_tuning[ENEMY_TYPE_MONAGUILLO].max_hp = ENC_HP_MONAGUILLO;
     g_enemy_tuning[ENEMY_TYPE_CHARGER].max_hp = ENC_HP_CIRENEO;
     g_enemy_tuning[ENEMY_TYPE_SHOOTER].max_hp = ENC_HP_OJO;
+#if DEMO_ROGUE
+    g_enemy_tuning[ENEMY_TYPE_ABANDERADO].max_hp = g_enc_debug.boss_hp ? g_enc_debug.boss_hp : ENC_HP_ABANDERADO * DEMO_ABANDERADO_HP_PCT / 100;
+#else
     g_enemy_tuning[ENEMY_TYPE_ABANDERADO].max_hp = g_enc_debug.boss_hp ? g_enc_debug.boss_hp : ENC_HP_ABANDERADO;
+#endif
     // The Cireneo of v2: it chases below the hero's pace so the player can break away and charge the beam,
     // telegraphs 0.75 s and then charges very fast.
     g_enemy_tuning[ENEMY_TYPE_CHARGER].speed = 105;
     g_enemy_tuning[ENEMY_TYPE_CHARGER].telegraph_duration = 45;
     g_enemy_tuning[ENEMY_TYPE_CHARGER].charge_speed = 1000;
+#if DEMO_ROGUE
+    demo_assign_plants();
+#else
     uint8_t count[ENC_PLANT_COUNT] = {0};
     uint8_t first_tier[ENC_PLANT_COUNT] = {0};
     if (!assign_plants(0, count, first_tier)) {                 // cannot happen with 6 plants; keep the game playable
         for (int i = 0; i < ENC_COUNT; i++) s_plant[i] = (uint8_t)(i % ENC_PLANT_COUNT);
     }
-    for (int i = 0; i < ENC_COUNT; i++) s_mirror[i] = (uint8_t)(pick_hash(i, 99) & 1u);
+#endif
+    for (int i = 0; i < ENC_PLAN_N; i++) s_mirror[i] = (uint8_t)(pick_hash(i, 99) & 1u);
     if (g_enc_debug.force_plant > 0 && g_enc_debug.force_plant <= ENC_PLANT_COUNT) {   // debug: the first encounter on demand
         s_plant[0] = (uint8_t)(g_enc_debug.force_plant - 1);
         s_mirror[0] = 0;
@@ -173,9 +228,9 @@ void enc_init(uint32_t seed) {
     memset(s_rt, 0, sizeof(s_rt));
     for (int i = 0; i < ENC_STAGES; i++) s_rt[i].back_lift = ENC_VERJA_H;
     s_first_block = ENC_FIRST_BLOCK;
-    if (g_enc_debug.start_boss) {              // debug: the act starts at the first boss (stage 5), stages 1..4 already won
-        s_first_block += 2 * ENC_FIRST_BOSS;
-        for (int i = 0; i < ENC_FIRST_BOSS; i++) {
+    if (s_start_k > 0) {              // debug: the act starts at screen s_start_k + 1 (start_boss: the first boss), the earlier ones already won
+        s_first_block += 2 * s_start_k;
+        for (int i = 0; i < s_start_k; i++) {
             s_rt[i].spawned = s_rt[i].awake = s_rt[i].cleared = s_rt[i].wave2_done = s_rt[i].barrier_open = 1;
             s_rt[i].verja_lift = ENC_VERJA_H;
         }
@@ -196,14 +251,14 @@ void enc_init(uint32_t seed) {
     {
         static const BossHooks hooks = { boss_spawn_escort, boss_set_barriers };
         boss_set_hooks(&hooks);
-        boss_reset(&s_abanderado_def, ENC_FIRST_BOSS);
+        boss_reset(demo_boss_for_stage(ENC_FIRST_BOSS + 1), ENC_FIRST_BOSS);
     }
     room_art_prepare_act();
     volatile EncStats *st = &g_enc_stats;
     uint8_t deaths = (uint8_t)s_deaths;
     memset((void *)st, 0, sizeof(EncStats));
     st->deaths = deaths;
-    if (g_enc_debug.start_boss) st->cleared = ENC_FIRST_BOSS;
+    if (s_start_k > 0) st->cleared = (uint8_t)s_start_k;
     for (int i = 0; i < ENC_COUNT; i++) st->plants[i] = s_plant[i];
     st->plant = s_plant[0];
     st->tier = s_tier[0];
@@ -269,6 +324,10 @@ int enc_block_pieces(int32_t block, EncPiecePlan *out, int max) {
     for (int i = 0; i < n; i++) {
         uint8_t piece = defs[i].piece;
         if (b.kind == ENC_BLOCK_CORRIDOR && b.idx == ENC_BOSS && piece == STRIP_PIECE_RELICARIO) continue;
+#if DEMO_ROGUE
+        // Cards every 2 screens: only the corridors after an even screen carry a relicario (after a boss the gold relic offers).
+        if (b.kind == ENC_BLOCK_CORRIDOR && piece == STRIP_PIECE_RELICARIO && !demo_stage_has_relic(b.idx + 1)) continue;
+#endif
         // One bench group in four is the variant with the broken bench, picked by (block, piece index). Only the
         // groups on tile row 0 of the kit phases have it baked (tile budget; tools/bake_cathedral_kit.py).
         if (piece == STRIP_PIECE_BANCO_GRUPO4 && ((((defs[i].y + 4) >> 3) & 15) == 0) &&
@@ -355,9 +414,23 @@ static EnemyType enemy_type_of(uint8_t t) {
     case ENC_E_OJO:        return ENEMY_TYPE_SHOOTER;
     case ENC_E_ABANDERADO: return ENEMY_TYPE_ABANDERADO;
     case ENC_E_MONAGUILLO: return ENEMY_TYPE_MONAGUILLO;
+    // DR2: sustituir al integrar enemigos. Mapeo temporal de los tipos nuevos de la demo a tipos que ya existen en
+    // esta rama; el integrador solo cambia estas cuatro lineas (y deja que `default` sea el Exvoto).
+    case ENC_E_SMONJA:     return ENEMY_TYPE_CHARGER;     // Super Monja -> Cireneo
+    case ENC_E_PARROCO:    return ENEMY_TYPE_SHOOTER;     // Parroco -> Ojo
+    case ENC_E_CERA:       return ENEMY_TYPE_EXVOTO;      // Monja de cera -> Exvoto
+    case ENC_E_BEBE:       return ENEMY_TYPE_EXVOTO;      // Bebe -> Exvoto
     default:               return ENEMY_TYPE_EXVOTO;
     }
 }
+
+#if DEMO_ROGUE
+// Demo: the group being spawned takes its life scale and swaps some Exvotos for the kinds of the screen's plan
+// (smonja, cera, parroco, bebe, in that order). Set by spawn_screen_group(), neutral otherwise.
+static int s_sg_pct = 100;
+static uint8_t s_sg_swap[4];
+static const uint8_t s_sg_swap_type[4] = { ENC_E_SMONJA, ENC_E_CERA, ENC_E_PARROCO, ENC_E_BEBE };
+#endif
 
 // Same field setup as encounters_spawn() / sandbox_place(); the owner encounter goes in `pack`.
 static void place_enemy(Enemy *e, const EncEnemyDef *d, int x, int y, int ordinal, int owner, int awake_now) {
@@ -370,6 +443,9 @@ static void place_enemy(Enemy *e, const EncEnemyDef *d, int x, int y, int ordina
     e->pack = owner;
     e->char_id = enemy_type_char_id(type);
     e->max_hp = g_enemy_tuning[type].max_hp;
+#if DEMO_ROGUE
+    if (s_sg_pct != 100 && type != ENEMY_TYPE_ABANDERADO && type != ENEMY_TYPE_MONAGUILLO) e->max_hp = e->max_hp * s_sg_pct / 100;
+#endif
     if (type == ENEMY_TYPE_ABANDERADO && g_enc_debug.boss_hp) e->max_hp = g_enc_debug.boss_hp;    // scenarios tune the boss
     e->hp = e->max_hp;
     e->dir = (ordinal * 2) % 8;
@@ -396,7 +472,16 @@ static int spawn_group(Enemy *enemies, int max_enemies, const EncEnemyDef *defs,
         if (slot < 0) break;
         int lx = mirror ? ENC_FLOOR_W - defs[i].x : defs[i].x;
         int ly = y_override >= 0 ? y_override : defs[i].y;
+#if DEMO_ROGUE
+        EncEnemyDef swapped = defs[i];
+        if (swapped.type == ENC_E_EXVOTO && swapped.state != ENC_S_GUARD) {
+            for (int w = 0; w < 4; w++)
+                if (s_sg_swap[w]) { s_sg_swap[w]--; swapped.type = s_sg_swap_type[w]; break; }
+        }
+        place_enemy(&enemies[slot], &swapped, ENC_FLOOR_X + lx, top + ly, i, owner, awake_now);
+#else
         place_enemy(&enemies[slot], &defs[i], ENC_FLOOR_X + lx, top + ly, i, owner, awake_now);
+#endif
         made++;
     }
     return made;
@@ -411,19 +496,27 @@ static const EncPopulation *population_of(int k) {
 // summons. Whatever this misses is loaded on demand by chars_ready() and counted in g_pool_misses.
 static void room_art_prepare_act(void) {
     uint32_t mask = 0;
-    for (int e = 0; e < ENC_COUNT; e++) {
+    for (int e = 0; e < ENC_PLAN_N; e++) {
         const EncPopulation *pop = population_of(e);
         for (int i = 0; i < pop->n; i++)
             mask |= 1u << g_char_group[enemy_type_char_id(enemy_type_of(pop->enemies[i].type))];
         for (int i = 0; i < pop->n2; i++)
             mask |= 1u << g_char_group[enemy_type_char_id(enemy_type_of(pop->wave2[i].type))];
     }
-    const BossDef *bd = &s_abanderado_def;
-    mask |= 1u << g_char_group[enemy_type_char_id(bd->enemy_type)];
-    mask |= 1u << CG_MONAGUILLO;                       // the Abanderado summons them
-    for (int ph = 0; ph < bd->n_phases; ph++)
-        for (int i = 0; i < bd->n_escort[ph]; i++)
-            mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
+#if DEMO_ROGUE
+    static const uint8_t demo_types[] = { ENC_E_SMONJA, ENC_E_CERA, ENC_E_PARROCO, ENC_E_BEBE };   // the types the demo plan swaps in
+    for (unsigned i = 0; i < sizeof(demo_types); i++) mask |= 1u << g_char_group[enemy_type_char_id(enemy_type_of(demo_types[i]))];
+    for (int b = 0; b < 2; b++) {
+#else
+    for (int b = 0; b < 1; b++) {
+#endif
+        const BossDef *bd = demo_boss_for_stage(b == 0 ? ENC_FIRST_BOSS + 1 : ENC_BOSS + 1);
+        mask |= 1u << g_char_group[enemy_type_char_id(bd->enemy_type)];
+        mask |= 1u << CG_MONAGUILLO;                       // the Abanderado summons them
+        for (int ph = 0; ph < bd->n_phases; ph++)
+            for (int i = 0; i < bd->n_escort[ph]; i++)
+                mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
+    }
     room_art_prepare(mask);
 }
 
@@ -484,6 +577,17 @@ static void open_barrier(int k, int px, int py) {
     nav_refresh_begin(px, py);          // the walkable grid knew the barrier as a wall
 }
 
+#if DEMO_ROGUE
+// Recovery of the demo: `hearts` hearts (never above the maximum), with the +N number over the hero.
+static void demo_heal(int hearts, int px, int py) {
+    PlayerState *ps = &g_player_state;
+    const int before = ps->hp;
+    ps->hp += hearts;
+    if (ps->hp > ps->max_hp) ps->hp = ps->max_hp;
+    if (ps->hp > before) dmg_numbers_spawn(TO_FIXED(px), TO_FIXED(py - 24), ps->hp - before, DMG_NUM_HEAL);
+}
+#endif
+
 static void apply_debug(void) {
     if (g_enc_debug.god) g_player_state.god_mode = 1;
     int n = g_enc_debug.start_dones;
@@ -501,6 +605,9 @@ static void apply_debug(void) {
 static int boss_relic_pos(int k, int *x, int *y) {
     int slot = boss_slot_of_stage(k);
     if (slot < 0 || !s_rt[k].cleared || s_boss_relic_broken[slot]) return 0;
+#if DEMO_ROGUE
+    if (k == ENC_BOSS) return 0;                // the demo ends when the last boss falls: no relic
+#endif
     if (k == s_active_boss_k && boss_state() == BOSS_VICTORY) return 0;
     int top = window_top(block_of_encounter(k));
     if (top < 0) return 0;
@@ -510,6 +617,10 @@ static int boss_relic_pos(int k, int *x, int *y) {
 }
 
 static int altar_pos(int *x, int *y) {
+#if DEMO_ROGUE
+    (void)x; (void)y;
+    return 0;                                   // no altar: the last boss ends the demo
+#endif
     if (!s_rt[ENC_BOSS].cleared || s_relic_broken[ENC_BOSS]) return 0;
     if (s_active_boss_k == ENC_BOSS && boss_state() == BOSS_VICTORY) return 0;
     int top = window_top(block_of_corridor(ENC_BOSS));
@@ -542,16 +653,16 @@ static void update_relic_target(int py) {
             }
         }
     }
-    static const int boss_k[3] = { 4, 9, 14 };
     for (int b = 0; b < 3; b++) {
         int rx, ry;
-        if (!boss_relic_pos(boss_k[b], &rx, &ry)) continue;
+        const int bk = s_boss_ks[b];
+        if (bk < 0 || !boss_relic_pos(bk, &rx, &ry)) continue;
         int dy = ry - py;
         if (dy < 0) dy = -dy;
         if (dy < 400 && dy < best) {
             best = dy;
             s_relic_kind = RELIC_KIND_BOSS_GOLD;
-            s_relic_k = boss_k[b];
+            s_relic_k = bk;
             s_relic_x = rx;
             s_relic_y = ry;
         }
@@ -600,6 +711,14 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         }
     }
 
+#if DEMO_ROGUE
+    // The demo ends when the last boss has fallen and its victory screen has run its course.
+    if (s_rt[ENC_BOSS].cleared && boss_state() == BOSS_REST) {
+        s_victory = 1;
+        st->state = ENC_STATE_VICTORY;
+        return;
+    }
+#endif
     int cur = ENC_BOSS;                       // the encounter the hero faces next
     for (int k = 0; k < ENC_STAGES; k++) {
         if (!s_rt[k].cleared) { cur = k; break; }
@@ -618,13 +737,25 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
                 rt->spawned = 1;
                 if (is_boss) {
                     s_active_boss_k = k;
-                    boss_reset(&s_abanderado_def, k);
+                    boss_reset(demo_boss_for_stage(k + 1), k);
                     spawn_group(enemies, max_enemies, s_boss_enemies,
                                 (int)(sizeof(s_boss_enemies) / sizeof(s_boss_enemies[0])), 0, top, -1, k, 0);
                 } else {
                     int e = enc_idx_of_stage(k);
                     const EncPopulation *pop = population_of(e);
+#if DEMO_ROGUE
+                    {
+                        DemoPlan dp;
+                        demo_stage_plan(k + 1, &dp);
+                        s_sg_pct = dp.hp_pct;
+                        s_sg_swap[0] = dp.smonja; s_sg_swap[1] = dp.cera; s_sg_swap[2] = dp.parroco; s_sg_swap[3] = dp.bebe;
+                    }
+#endif
                     spawn_group(enemies, max_enemies, pop->enemies, pop->n, s_mirror[e], top, -1, k, 0);
+#if DEMO_ROGUE
+                    memset(s_sg_swap, 0, sizeof(s_sg_swap));
+                    s_sg_pct = 100;
+#endif
                 }
             }
             continue;
@@ -656,7 +787,17 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
             const EncPopulation *pop = population_of(e);
             if (pop->n2 > 0 && alive <= 1) {
                 rt->wave2_done = 1;
+#if DEMO_ROGUE
+                {
+                    DemoPlan dp;
+                    demo_stage_plan(k + 1, &dp);
+                    s_sg_pct = dp.hp_pct;
+                }
+#endif
                 spawn_group(enemies, max_enemies, pop->wave2, pop->n2, s_mirror[e], top, 16, k, 1);
+#if DEMO_ROGUE
+                s_sg_pct = 100;
+#endif
                 alive = alive_of(enemies, max_enemies, k, &hurt);
             } else if (pop->n2 == 0) {
                 rt->wave2_done = 1;
@@ -684,10 +825,16 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
                 }
                 st->cleared = (uint8_t)(k + 1);
                 rt->verja_opening = 1;
+#if DEMO_ROGUE
+                demo_heal(DEMO_HEAL_HEARTS, px, py);
+#endif
             } else {
                 st->cleared = (uint8_t)(k + 1);
                 if (k == ENC_BOSS) st->boss_frames = st->wake_frames;
                 boss_victory();
+#if DEMO_ROGUE
+                demo_heal(g_player_state.max_hp, px, py);           // full life after every boss
+#endif
             }
         }
     }
@@ -798,7 +945,7 @@ void enc_relic_hit(int damage) {
     } else {
         s_relicarios++;
         g_enc_stats.relicarios = (uint16_t)s_relicarios;
-        g_enc_stats.relic_mask |= (uint16_t)(1u << k);
+        if (k < 16) g_enc_stats.relic_mask |= (uint16_t)(1u << k);
         if (!g_enc_debug.no_dones) {
             g_enc_stats.dones++;
             upgrades_queue_levelup();
@@ -841,7 +988,11 @@ void enc_player_hit(void) {
 #define ENC_CAP_PERIOD 600          // a capture every 600 frames
 #define ENC_CAP_WAKE_DELAY 45       // and this long after an encounter wakes
 #define ENC_CAP_CLEAR_DELAY 30      // and after one is cleared
+#if DEMO_ROGUE
+#define ENC_ACT_TIMEOUT 400000      // 50 screens
+#else
 #define ENC_ACT_TIMEOUT 40000       // frames after which the act counts as timed out (the base hero needs ~30000 to reach the boss)
+#endif
 #define ENC_CAP_QUEUE 6
 
 static uint32_t s_cap_due[ENC_CAP_QUEUE];
@@ -964,10 +1115,9 @@ void enc_draw_ground(uint16_t *buffer, int cam_x, int cam_y) {
 }
 
 static int dynamic_relic_active(int *out_x, int *out_y, int *out_is_altar) {
-    static const int boss_k[3] = { 4, 9, 14 };
     for (int b = 0; b < 3; b++) {
         int rx, ry;
-        if (boss_relic_pos(boss_k[b], &rx, &ry)) {
+        if (s_boss_ks[b] >= 0 && boss_relic_pos(s_boss_ks[b], &rx, &ry)) {
             *out_x = rx; *out_y = ry; *out_is_altar = 0;
             return 1;
         }

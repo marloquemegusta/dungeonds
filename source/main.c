@@ -30,6 +30,7 @@
 #include "hud_icons_gfx.h"
 #include "menu.h"
 #include "encounters_act1.h"
+#include "demo_rogue.h"
 #include "boss.h"
 #include "dmg_numbers.h"
 #include "bestiary_font.h"
@@ -1824,7 +1825,7 @@ static void draw_run_hud(uint16_t *buffer) {
     const uint16_t edge = RGB15(31, 24, 24) | BIT(15);
 
     if (s_strip_mode) {
-        char line[24];
+        char line[32];
         uint32_t seconds = horde_run_frames() / 60u;
         if (g_player_state.is_dead) {
             snprintf(line, sizeof(line), "Altura %d m", strip_height_m(TO_INT(s_player.y)));
@@ -1833,6 +1834,10 @@ static void draw_run_hud(uint16_t *buffer) {
             hud_text(buffer, (SCREEN_W - hud_text_width(line)) / 2, 92, line, ink);
             snprintf(line, sizeof(line), "Mejor %d m", s_best_height_m);
             hud_text(buffer, (SCREEN_W - hud_text_width(line)) / 2, 114, line, ink);
+#if DEMO_ROGUE
+            snprintf(line, sizeof(line), "A o toca: empezar de nuevo");
+            hud_text(buffer, (SCREEN_W - hud_text_width(line)) / 2, 140, line, ink);
+#endif
             return;
         }
         snprintf(line, sizeof(line), "Altura %d m", strip_height_m(TO_INT(s_player.y)));
@@ -1845,12 +1850,20 @@ static void draw_run_hud(uint16_t *buffer) {
         {   // 15 stages (3 acts x 5 stages), bosses at 5, 10 and 15.
             if (!boss_hud_active() && !boss_frozen()) {      // while the boss mode runs, its life bar takes this corner
                 int enc = enc_current_encounter();
+#if DEMO_ROGUE
+                snprintf(line, sizeof(line), "Pantalla %d de %d", enc, DEMO_STAGES);
+#else
                 if (enc == 5 || enc == 10 || enc == 15) snprintf(line, sizeof(line), "Jefe %d de 15", enc);
                 else snprintf(line, sizeof(line), "Enc. %d de 15", enc);
+#endif
                 hud_text(buffer, 6, 6, line, RGB15(27, 20, 11) | BIT(15));
                 if (enc_victory()) {
                     snprintf(line, sizeof(line), "Fin de la demo");
                     hud_text(buffer, (SCREEN_W - hud_text_width(line)) / 2, 84, line, RGB15(27, 20, 11) | BIT(15));
+#if DEMO_ROGUE
+                    snprintf(line, sizeof(line), "A o toca: empezar de nuevo");
+                    hud_text(buffer, (SCREEN_W - hud_text_width(line)) / 2, 104, line, RGB15(27, 20, 11) | BIT(15));
+#endif
                 }
             }
         }
@@ -3351,6 +3364,13 @@ int main(void) {
             g_strip_debug[1] = strip_shift_total_px();
             g_strip_debug[2] = (int32_t)enemies;
             g_strip_debug[3] = g_player_state.hp;
+#if DEMO_ROGUE
+            if (enc_victory()) {       // the demo is over: A or the stylus start again from screen 1
+                if (!(keys_held & KEY_A) && !touch_down) s_death_restart_armed = 1;
+                if (s_death_restart_armed && ((keys_down & KEY_A) || (touch_down && !s_death_prev_touch_down))) arena_restart();
+                s_death_prev_touch_down = touch_down;
+            }
+#endif
             if (!g_player_state.is_dead) {
                 int height_m = strip_height_m(TO_INT(s_player.y));
                 if (height_m > s_best_height_m) s_best_height_m = height_m;

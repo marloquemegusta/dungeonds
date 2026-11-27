@@ -19,6 +19,11 @@
 #define ENC_BLOCK_H 384          // one block = 2 screens
 #define ENC_COUNT 12             // encounters of the act
 #define ENC_PLANT_COUNT 6
+#if DEMO_ROGUE
+#define ENC_PLAN_N 48            // encounters of the demo: 50 screens, bosses on 25 and 50
+#else
+#define ENC_PLAN_N ENC_COUNT     // slots of the plant/tier/mirror plan
+#endif
 #define ENC_VERJA_H 56           // rastrillo piece height: stands at the foot of the corridor, base on the barrier line
 #define ENC_BARRIER_H 8          // closed barrier: the top 8 px of the encounter block
 #define ENC_WAKE_MARGIN 36       // the encounter wakes when the hero is this far inside its bottom edge (the rear barrier closes behind the body)
@@ -26,7 +31,8 @@
 #define ENC_MAX_RECTS 4
 #define ENC_MAX_PIECES 8
 
-enum { ENC_E_EXVOTO = 0, ENC_E_CIRENEO, ENC_E_OJO, ENC_E_ABANDERADO, ENC_E_MONAGUILLO };
+enum { ENC_E_EXVOTO = 0, ENC_E_CIRENEO, ENC_E_OJO, ENC_E_ABANDERADO, ENC_E_MONAGUILLO,
+       ENC_E_SMONJA, ENC_E_CERA, ENC_E_PARROCO, ENC_E_BEBE };   // last four: only the demo plan uses them (DR2 mapping in encounters_act1.c)
 enum { ENC_S_PRAY = 0, ENC_S_DORMANT, ENC_S_AWAKE, ENC_S_GUARD };   // GUARD: wakes with the room but stays at its post (6.13.9)
 enum { ENC_R_SACOS = 0, ENC_R_ALAMBRE, ENC_R_BARRERA };
 enum { ENC_BLOCK_CLEAR = 0, ENC_BLOCK_ENCOUNTER, ENC_BLOCK_CORRIDOR, ENC_BLOCK_BOSS };

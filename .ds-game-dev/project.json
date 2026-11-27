@@ -42,6 +42,21 @@
         "encuentros-bot": {
             "defines": ["ENCOUNTERS_PROTO=1", "SKIP_TITLE=1", "ENC_BOT=1"]
         },
+        "demo-rogue": {
+            "defines": ["ENCOUNTERS_PROTO=1", "DEMO_ROGUE=1"]
+        },
+        "demo-rogue-bot": {
+            "defines": ["ENCOUNTERS_PROTO=1", "DEMO_ROGUE=1", "SKIP_TITLE=1", "ENC_BOT=1"]
+        },
+        "demo-rogue-s25-bot": {
+            "defines": ["ENCOUNTERS_PROTO=1", "DEMO_ROGUE=1", "SKIP_TITLE=1", "ENC_BOT=1", "DEMO_START_STAGE=25"]
+        },
+        "demo-rogue-s50-bot": {
+            "defines": ["ENCOUNTERS_PROTO=1", "DEMO_ROGUE=1", "SKIP_TITLE=1", "ENC_BOT=1", "DEMO_START_STAGE=50"]
+        },
+        "demo-rogue-s50": {
+            "defines": ["ENCOUNTERS_PROTO=1", "DEMO_ROGUE=1", "SKIP_TITLE=1", "DEMO_START_STAGE=50"]
+        },
         "encuentros-jefe-perf": {
             "defines": ["ENCOUNTERS_PROTO=1", "SKIP_TITLE=1", "ENC_START_BOSS=1", "PERF_PROFILE=1"]
         }
