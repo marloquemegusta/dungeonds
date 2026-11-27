@@ -2,6 +2,7 @@
 #include "modifiers.h"
 #include "gameplay.h"
 #include "weapons.h"
+#include "game.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -68,6 +69,16 @@ static const UpgradeDef s_relic_defs[UPG_RELIC_COUNT] = {
       UPG_TAG_MARTIR, 3, UC(23, 21, 17) },
 };
 
+// DEMO_ROGUE: passives of the ARPG that have a consumer in the roguelike (the rest need the glyph, allies or
+// the ARPG inventory and were dropped). Applied on pick, no inventory. Art: the closest existing card.
+typedef struct { UpgradeDef def; const char *art; } ArpgCard;
+static const ArpgCard s_arpg_cards[UPG_ARPG_COUNT] = {
+    { { "Pira", "Al rematar a un quemado: explota y propaga el fuego.", 0, 0, UC(25, 13, 8) }, "martirio" },
+};
+static uint8_t s_arpg_mask;
+volatile uint8_t g_upg_arpg_grant;
+volatile uint8_t g_upg_arpg_owned;
+
 static const UpgradeDef s_cura = {
     "Cura", "Al elegirla: recuperas 1 corazón.", 0, 1, UC(27, 10, 10)
 };
@@ -89,6 +100,7 @@ static uint16_t s_relic_mask;
 static uint32_t s_rng = 1;
 static UpgradeOffer s_offer[3];
 static int s_offer_relic;
+static int s_demo_boss;       // DEMO_ROGUE: the pending offer is a boss offer (3 Reliquias / strong effects)
 
 static uint32_t ups_rng_next(void) {
     s_rng = s_rng * 1664525u + 1013904223u;
@@ -101,6 +113,8 @@ static int s_force_relic;      // variant "encuentros": the next offer is a Reli
 
 void upgrades_reset(uint32_t seed) {
     s_force_relic = 0;
+    s_demo_boss = 0;
+    s_arpg_mask = 0;
     s_xp = 0;
     s_level = 1;
     s_pending = 0;
@@ -120,6 +134,7 @@ int upgrades_xp_needed(void) { return UPG_XP_BASE + UPG_XP_STEP * (s_level - 1);
 int upgrades_pending(void) { return s_pending; }
 int upgrades_has_relic(int id) { return (unsigned)id < UPG_RELIC_COUNT && (s_relic_mask & (1u << id)) != 0; }
 int upgrades_don_rank(int id) { return (unsigned)id < UPG_DON_COUNT ? s_rank[id] : 0; }
+int upgrades_has_arpg(int id) { return (unsigned)id < UPG_ARPG_COUNT && (s_arpg_mask & (1u << id)) != 0; }
 int upgrades_offer_level(void) { return s_offer_level; }
 int upgrades_offer_is_relic(void) { return s_offer_relic; }
 const UpgradeOffer *upgrades_offer(int i) { return &s_offer[(unsigned)i < 3u ? i : 0]; }
@@ -172,9 +187,70 @@ static uint32_t owned_caps(void) {
 }
 
 // Builds the 3 cards for the next pending level (DESIGN.md 6.12.4).
+#if DEMO_ROGUE
+// DEMO_ROGUE: DESIGN.md "Demo roguelike". Normal card = Dones + ARPG passives (and one Reliquia one time in three);
+// boss card (Reliquia offers) = 3 Reliquias / strong effects. No candidates left: Dones, then the heal.
+void upgrades_demo_queue(int stage, int boss) {
+    if (s_pending >= UPG_MAX_PENDING) return;
+    s_rng ^= (uint32_t)stage * 2654435761u;
+    s_demo_boss = boss != 0;
+    s_pending++;
+}
+
+static void begin_offer_demo(void) {
+    int n = 0;
+    const int boss = s_demo_boss || s_force_relic;
+    uint32_t caps = owned_caps();
+    int cand[UPG_RELIC_COUNT + UPG_ARPG_COUNT];     // < UPG_RELIC_COUNT: Reliquia; above: ARPG passive
+    int nc = 0;
+    for (int i = 0; i < UPG_RELIC_COUNT; i++)
+        if (!(s_relic_mask & (1u << i)) && (s_relic_defs[i].requires & ~caps) == 0) cand[nc++] = i;
+    int pira = !(s_arpg_mask & (1u << UPG_ARPG_PIRA));
+    for (int i = 0; i < UPG_ARPG_COUNT; i++)
+        if (!(s_arpg_mask & (1u << i))) cand[nc++] = UPG_RELIC_COUNT + i;
+    // Normal pool: unowned Dones (below their top rank) and the ARPG passives, same weight.
+    int avail[UPG_DON_COUNT + UPG_ARPG_COUNT];     // < UPG_DON_COUNT: Don; above: ARPG passive
+    int na = 0;
+    for (int i = 0; i < UPG_DON_COUNT; i++)
+        if (s_rank[i] < UPG_MAX_RANK && (s_dones[i].requires & ~caps) == 0) avail[na++] = i;
+    s_offer_relic = 0;
+    int relics_wanted = boss ? 3 : (nc > 0 && rng_below(3) == 0 ? 1 : 0);
+    while (n < 3 && relics_wanted > 0 && nc > 0) {
+        int k = rng_below(nc);
+        if (cand[k] >= UPG_RELIC_COUNT) { s_offer[n].kind = UPG_KIND_ARPG; s_offer[n].id = (uint8_t)(cand[k] - UPG_RELIC_COUNT); }
+        else { s_offer[n].kind = UPG_KIND_RELIC; s_offer[n].id = (uint8_t)cand[k]; }
+        n++;
+        relics_wanted--;
+        cand[k] = cand[--nc];
+        s_offer_relic = 1;
+    }
+    // Normal offers: the ARPG passives still unowned join the Don pool (skipped if already on the card).
+    if (!boss && pira)
+        for (int i = 0; i < UPG_ARPG_COUNT; i++) {
+            int dup = 0;
+            for (int j = 0; j < n; j++) dup |= (s_offer[j].kind == UPG_KIND_ARPG && s_offer[j].id == i);
+            if (!dup && !(s_arpg_mask & (1u << i))) avail[na++] = UPG_DON_COUNT + i;
+        }
+    while (n < 3 && na > 0) {
+        int k = rng_below(na);
+        if (avail[k] >= UPG_DON_COUNT) { s_offer[n].kind = UPG_KIND_ARPG; s_offer[n].id = (uint8_t)(avail[k] - UPG_DON_COUNT); }
+        else { s_offer[n].kind = UPG_KIND_DON; s_offer[n].id = (uint8_t)avail[k]; }
+        n++;
+        avail[k] = avail[--na];
+    }
+    while (n < 3) { s_offer[n].kind = UPG_KIND_CURA; s_offer[n].id = 0; n++; }
+}
+#else
+void upgrades_demo_queue(int stage, int boss) { (void)stage; (void)boss; }
+#endif
+
 void upgrades_begin_offer(void) {
     int n = 0;
     s_offer_relic = 0;
+#if DEMO_ROGUE
+    begin_offer_demo();
+    return;
+#endif
 
     if (is_relic_level(s_offer_level)) {
         int cand[UPG_RELIC_COUNT];
@@ -291,7 +367,9 @@ void upgrades_choose(int i) {
     const UpgradeOffer *o = &s_offer[i];
     if (o->kind == UPG_KIND_DON) apply_don(o->id);
     else if (o->kind == UPG_KIND_RELIC) grant_relic(o->id);
+    else if (o->kind == UPG_KIND_ARPG && o->id < UPG_ARPG_COUNT) s_arpg_mask |= (uint8_t)(1u << o->id);
     else heal_one();
+    s_demo_boss = 0;
     s_pending--;
     s_offer_level++;
     if (s_offer_relic) s_force_relic = 0;      // a forced Reliquia offer is spent (variant "encuentros")
@@ -300,6 +378,7 @@ void upgrades_choose(int i) {
 static const UpgradeDef *def_of(const UpgradeOffer *o) {
     if (o->kind == UPG_KIND_DON && o->id < UPG_DON_COUNT) return &s_dones[o->id];
     if (o->kind == UPG_KIND_RELIC && o->id < UPG_RELIC_COUNT) return &s_relic_defs[o->id];
+    if (o->kind == UPG_KIND_ARPG && o->id < UPG_ARPG_COUNT) return &s_arpg_cards[o->id].def;
     return &s_cura;
 }
 
@@ -324,6 +403,7 @@ const char *upgrades_offer_art_id(const UpgradeOffer *o) {
     };
     if (o->kind == UPG_KIND_DON && o->id < UPG_DON_COUNT) return don_art[o->id];
     if (o->kind == UPG_KIND_RELIC && o->id < UPG_RELIC_COUNT) return relic_art[o->id];
+    if (o->kind == UPG_KIND_ARPG && o->id < UPG_ARPG_COUNT) return s_arpg_cards[o->id].art;
     return NULL;
 }
 
@@ -349,6 +429,22 @@ void upgrades_debug_update(void) {
         g_fx_style = g_design_variant;
         g_upg_debug.applied_seq = seq;
     }
+    if (g_upg_arpg_grant) {
+        s_arpg_mask |= (uint8_t)(g_upg_arpg_grant & ((1u << UPG_ARPG_COUNT) - 1));
+        g_upg_arpg_grant = 0;
+    }
+    g_upg_arpg_owned = s_arpg_mask;
+#if DR2_CARDS_BOOT
+    {   // test variant: DR2_CARDS_BOOT offers, one after another
+        static int s_boot_left = DR2_CARDS_BOOT;
+        static int s_boot_wait = 90;
+        if (s_boot_left > 0 && s_pending == 0 && --s_boot_wait <= 0) {
+            upgrades_demo_queue(s_boot_left, 0);
+            s_boot_left--;
+            s_boot_wait = 60;
+        }
+    }
+#endif
     g_upg_debug.design_variant = (uint8_t)g_design_variant;
     g_upg_debug.level = (uint8_t)s_level;
     g_upg_debug.xp = (uint16_t)s_xp;

@@ -365,6 +365,7 @@ void remate_update(Enemy *enemies, int max_enemies, fixed *hero_x, fixed *hero_y
     }
     remate_close_bin();
     s_killing = 1;
+    weapons_pira_explode(e);
     enemy_hit(e, 9999, 0, 0);
     s_killing = 0;
     if (s_hero_end_ok) {

@@ -1372,6 +1372,17 @@ void weapons_enemy_died(const Enemy *e) {
     s_mq_count++;
 }
 
+// Pira (ARPG passive, DEMO_ROGUE): a finisher on a burning enemy queues the same blast as Martirio Contagioso at its
+// feet. Called by remate.c just before the kill; with Martirio owned the death hook already blasts, so no double.
+void weapons_pira_explode(const Enemy *e) {
+    if (!upgrades_has_arpg(UPG_ARPG_PIRA) || upgrades_has_relic(RELIC_MARTIRIO)) return;
+    if (!e->burn_layers || s_mq_count >= MARTIRIO_QUEUE) return;
+    MartirioBlast *q = &s_mq[(s_mq_head + s_mq_count) & (MARTIRIO_QUEUE - 1)];
+    q->x = TO_INT(e->x);
+    q->y = TO_INT(e->y);
+    s_mq_count++;
+}
+
 // One fire blast: ring, burst of embers, then the layers to every enemy inside the radius (layers first, so a
 // kill chains) and fire damage by the quiet path. Shared by Martirio Contagioso and Corazon Flagelado.
 static void blast(int bx, int by, int radius, int damage, int layers, int embers, int kind, Enemy *enemies, int max_enemies) {
