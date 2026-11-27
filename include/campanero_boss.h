@@ -3,7 +3,7 @@
 // El Campanero de Animas as a boss of the Subida (DESIGN.md 6.13.7). Ported from the demo-rogue build of the ARPG branch.
 #include "boss.h"
 
-#define CAMPANERO_BOSS_HP 5000     // life in the demo (ARPG: 3000); same value as DEMO_CAMPANERO_HP of the demo-rogue variant
+#define CAMPANERO_BOSS_HP 3000     // life in the demo (the roguelike ray does 150 a hit: ~20 hits, 60-100 s for the bot)
 
 #if ENCOUNTERS_PROTO
 // Hook for the stage plan: makes the boss of the next boss stage the Campanero. Call it from enc_init / when a stage turns

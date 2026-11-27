@@ -7,7 +7,7 @@
 #define DEMO_STAGES 50
 #define DEMO_BOSS_1 25                       // Campanero de Animas (hook demo_boss_for_stage in encounters_act1.c)
 #define DEMO_BOSS_2 50                       // Abanderado: beating it ends the demo
-#define DEMO_ABANDERADO_HP_PCT 150           // life of the Abanderado in % of ENC_HP_ABANDERADO
+#define DEMO_ABANDERADO_HP_PCT 450           // life of the Abanderado in % of ENC_HP_ABANDERADO
 #define DEMO_HEAL_HEARTS 2                   // hearts recovered on clearing a screen (full life after a boss)
 
 // Members of a screen by kind, from the plan of the ARPG demo. Only the kinds that do not exist yet in the plants
