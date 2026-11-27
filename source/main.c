@@ -31,6 +31,8 @@
 #include "menu.h"
 #include "encounters_act1.h"
 #include "boss.h"
+#include "campanero_sprite.h"
+#include "campanero_fx.h"
 #include "dmg_numbers.h"
 #include "bestiary_font.h"
 #include <string.h>
@@ -1023,6 +1025,9 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
                      : (is_telegraph && tf)           ? g_charger_telegraph_frame_bounds[e->dir][0]
                      : (is_telegraph || is_charge)    ? g_charger_charge_frame_bounds[e->dir][is_telegraph ? 0 : cf]
                                                       : g_character_frame_bounds[e->char_id][e->dir][e->frame];
+    CampSprite cs;
+    const int is_camp = (e->type == ENEMY_TYPE_CAMPANERO) && campanero_sprite_get(e->kneel, e->dir, e->frame & 7, &cs);
+    if (is_camp) b = cs.bounds;
     int bw = b[2];
     int bh = b[3];
     if (bw == 0 || bh == 0) return;
@@ -1031,7 +1036,7 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
 
     int sw = g_characters[e->char_id].sprite_w;
     int sh = g_characters[e->char_id].sprite_h;
-    const uint16_t *frame = oc == CLIP_OJO_SENTENCE ? &g_ojo_sentence_frames[g_ojo_sentence_frame_offsets[e->dir][of]]
+    const uint16_t *frame = is_camp ? cs.pix : oc == CLIP_OJO_SENTENCE ? &g_ojo_sentence_frames[g_ojo_sentence_frame_offsets[e->dir][of]]
         : oc == CLIP_OJO_LOOK ? &g_ojo_look_frames[g_ojo_look_frame_offsets[e->dir][of]]
         : ac == CLIP_ABANDERADO_POINT ? &g_abanderado_point_frames[g_abanderado_point_frame_offsets[e->dir][af]]
         : is_jam ? (jsrc == 0 ? &g_charger_charge_frames[g_charger_charge_frame_offsets[e->dir][jidx]] : jsrc == 1 ? &g_charger_telegraph_frames[g_charger_telegraph_frame_offsets[e->dir][0]] : character_frame_ptr(CHAR_CHARGER, e->dir, jidx))
@@ -1042,7 +1047,7 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
         : (is_telegraph || is_charge)
         ? &g_charger_charge_frames[g_charger_charge_frame_offsets[e->dir][is_telegraph ? 0 : cf]]
         : character_frame_ptr(e->char_id, e->dir, e->frame);
-    const uint16_t *runs = oc == CLIP_OJO_SENTENCE ? &g_ojo_sentence_runs[g_ojo_sentence_run_offsets[e->dir][of]]
+    const uint16_t *runs = is_camp ? cs.runs : oc == CLIP_OJO_SENTENCE ? &g_ojo_sentence_runs[g_ojo_sentence_run_offsets[e->dir][of]]
         : oc == CLIP_OJO_LOOK ? &g_ojo_look_runs[g_ojo_look_run_offsets[e->dir][of]]
         : ac == CLIP_ABANDERADO_POINT ? &g_abanderado_point_runs[g_abanderado_point_run_offsets[e->dir][af]]
         : is_jam ? (jsrc == 0 ? &g_charger_charge_runs[g_charger_charge_run_offsets[e->dir][jidx]] : jsrc == 1 ? &g_charger_telegraph_runs[g_charger_telegraph_run_offsets[e->dir][0]] : character_runs_ptr(CHAR_CHARGER, e->dir, jidx))
@@ -1111,7 +1116,7 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
     }
 #endif
     if (e->hit_timer > 0)
-        draw_hit_spark(buffer, px, py - (sh * 3) / 5, cam_x, cam_y, e->hit_timer);
+        draw_hit_spark(buffer, px, py - ((e->type == ENEMY_TYPE_CAMPANERO ? 60 : sh) * 3) / 5, cam_x, cam_y, e->hit_timer);
 }
 
 // A dying Exvoto (DESIGN.md 6.10): the sprite it died with sinks into the floor, feet first. The lowest
@@ -1283,6 +1288,16 @@ static int shadow_select(const DrawItem *it, ShadowSel *sel) {
             sel->top = it->cy - shh / 2;
             return 1;
         }
+        if (e->type == ENEMY_TYPE_CAMPANERO) {
+            CampSprite cs;
+            if (campanero_sprite_get(e->kneel, e->dir, e->frame & 7, &cs)) {
+                sel->mask = cs.mask;
+                sel->bounds = cs.sbounds;
+                sel->left = it->cx - shw / 2;
+                sel->top = it->cy - shh / 2;
+                return 1;
+            }
+        }
         int ac = abanderado_clip(e);
         int af = abanderado_clip_frame(e, ac);
         if (ac == CLIP_ABANDERADO_POINT) {
@@ -1447,6 +1462,7 @@ ITCM_CODE static void render_screen(uint16_t *buffer, DirtySpan *spans, int cam_
 
     // 0) Ground decals of the weapons, Exvoto wax puddles, and boss puddles: under everything.
     weapons_render_floor(buffer, cam_x, cam_y);
+    cfx_render_floor(buffer, cam_x, cam_y);         // Campanero: bell rings on the floor
     enemy_puddles_render(buffer, cam_x, cam_y);
     {
         GroundTarget melt_ground = { buffer, cam_x, cam_y };
@@ -2224,6 +2240,7 @@ static void death_chunks_update(void) {
 static void weapons_and_effects_update(void) {
     weapons_set_hero_pos(TO_INT(s_player.x), TO_INT(s_player.y));
     weapons_update(g_enemies, MAX_ENEMIES);
+    cfx_update();
     death_chunks_update();
     exvoto_melt_update();
 }
@@ -2244,6 +2261,7 @@ static void strip_shift_world_y(int dy_px) {
     remate_shift_y(dy_px);
     s_cam_y += dy_px;
     weapons_shift_y(dy_px);
+    cfx_shift_y(dy_px);
     pickups_shift_y(dy_px);
     enemy_puddles_shift_y(dy_px);
 
@@ -2334,6 +2352,7 @@ static void player_init(void) {
     upgrades_reset((uint32_t)cpuGetTiming() ^ s_frame_index ^ 0x55504752u);   // DESIGN.md 6.12: after mods_reset
     player_state_init(&g_player_state);
     weapons_init();
+    cfx_reset();
 
     enemies_init();
 }
@@ -2796,6 +2815,7 @@ static void arena_restart(void) {
     player_state_init(&g_player_state);
     g_player_state.god_mode = god;
     weapons_init();
+    cfx_reset();
     nav_set_goal(g_arena->player_x, g_arena->player_y);
     if (!s_strip_mode) nav_rebuild_now();
     s_rooted = 0;

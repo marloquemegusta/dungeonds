@@ -26,7 +26,7 @@
 // The ground origin row varies per character/direction: see g_character_ground_anchors.
 #define PLAYER_ANCHOR_X 20
 
-#define NUM_CHARACTERS 10
+#define NUM_CHARACTERS 11
 
 enum {
     CHAR_HERO = 0,
@@ -40,7 +40,10 @@ enum {
     CHAR_ABANDERADO = 7,
     CHAR_MONAGUILLO = 8,
     // Hero crouched (cobertura baja, DESIGN.md 6.9): the player swaps char_id between CHAR_HERO and this slot.
-    CHAR_HERO_CROUCH_WALK = 9   // crouched walking, 8 frames, 40x40 cell; the still pose is one fixed frame of it
+    CHAR_HERO_CROUCH_WALK = 9,  // crouched walking, 8 frames, 40x40 cell; the still pose is one fixed frame of it
+    // El Campanero de Animas (boss): pixel-less slot in EWRAM; his 5 clips (80x80) are read from NitroFS
+    // (source/campanero_sprite.c) and the current clip travels in Enemy.kneel.
+    CHAR_CAMPANERO = 10
 };
 
 typedef struct {

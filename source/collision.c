@@ -45,6 +45,14 @@ ITCM_CODE int position_is_free(fixed x, fixed y) {
     return 1;
 }
 
+// A single ground point (world px) on walkable floor: the Campanero's rings are only painted where this holds.
+int ground_point_is_free(int wx, int wy) {
+    if (wx < 0 || wy < 0) return 0;
+    const int cx = wx / COLLISION_SCALE, cy = wy / COLLISION_SCALE;
+    if (cx >= g_arena->collision_w || cy >= g_arena->collision_h) return 0;
+    return world_collision_flags(cx, cy) == 0;
+}
+
 int bullet_position_is_free(fixed x, fixed y) {
     int px = (int)(x >> FIXED_SHIFT);
     int py = (int)(y >> FIXED_SHIFT);

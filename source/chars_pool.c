@@ -1,6 +1,7 @@
 #include "chars_pool.h"
 #include "room_pool.h"
 #include "gameplay.h"
+#include "campanero_sprite.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -19,6 +20,7 @@ const int8_t g_char_group[NUM_CHARACTERS] = {
     [CHAR_ABANDERADO] = CG_ABANDERADO,
     [CHAR_MONAGUILLO] = CG_MONAGUILLO,
     [CHAR_HERO_CROUCH_WALK] = -1,
+    [CHAR_CAMPANERO] = -1,          // streamed from nitro:/campanero/campanero.bin (campanero_sprite.c), not a clip group
 };
 
 // Bin of a clip: "CHR1", frames/runs/mask byte counts, then the three blocks each padded to 4 bytes.
@@ -110,6 +112,7 @@ uint32_t chars_group_bytes(int group) {
 }
 
 void room_art_prepare(uint32_t group_mask) {
+    campanero_sprite_unload();      // the pool is about to be emptied: the Campanero's file handle goes with it
     chars_unload_all();
     room_pool_reset();
     for (int g = 0; g < CG_COUNT; g++)

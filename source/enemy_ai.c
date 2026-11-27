@@ -1,4 +1,9 @@
 #include "enemy_ai.h"
+#include "campanero_sprite.h"
+#include "campanero_fx.h"
+#include "campanero_boss.h"
+#include "boss.h"
+#include "sfx.h"
 #include "horde.h"
 #include "enemy_laser.h"
 #include "groundfx.h"
@@ -1240,6 +1245,143 @@ static void update_abanderado(Enemy *e, Enemy *enemies, int num_enemies, int idx
     update_animation(e, moved);
 }
 
+// ---------------------------------------------------------------------------
+// El Campanero de Animas (boss ported from the ARPG branch, DESIGN-ARPG.md 9). One instance. Its clocks live in fields no
+// other type uses here: beam_len = minor-toll clock, state_timer = major-toll clock (start to start), beam_mx = telegraph
+// left, gesture = second toll pending (phase II), beam_my = window left (cannot move or toll).
+// The rings themselves (growth, shadows, sounds) belong to campanero_fx.c. Not ported: glyph silencing (this branch has
+// no glyphs) and the short leash of the Ojo while he lives.
+// ---------------------------------------------------------------------------
+#if ENCOUNTERS_PROTO
+#define CAMP_TANIDO_FRAMES 60       // [TUNABLE-PLACEHOLDER] minor toll every second, all phases
+#define CAMP_TELEGRAPH_FRAMES 36    // [TUNABLE-PLACEHOLDER] the bell is lifted (0.6 s)
+#define CAMP_WINDOW_FRAMES 60       // [TUNABLE-PLACEHOLDER] after a major toll he cannot move or toll for 1 s
+#define CAMP_DOUBLE_GAP 30          // [TUNABLE-PLACEHOLDER] phase II: second toll this long after the first
+#define CAMP_EXVOTOS_PER_TOQUE 2
+#define CAMP_EXVOTO_CAP 6
+#define CAMP_CONTACT_R 14           // ground px
+static const uint16_t s_camp_period[3] = { 210, 240, 180 };    // major toll start to start: 3.5 s, 4.0 s, 3.0 s
+
+volatile struct {                   // read by scenarios (symbol g_campanero_dbg)
+    uint16_t toques, tanidos, hero_hits, raised;
+    uint8_t phase, telegraph, window, pad;
+    uint16_t ring_frames;           // frames the major ring's front was on the hero (hit or not: i-frames can hide the hit)
+} g_campanero_dbg;
+
+static void camp_raise_exvotos(Enemy *boss, Enemy *enemies, int num_enemies) {
+    int live = 0;
+    for (int i = 0; i < num_enemies; i++)
+        if (enemies[i].active && enemies[i].hp > 0 && enemies[i].type == ENEMY_TYPE_EXVOTO) live++;
+    for (int k = 0; k < CAMP_EXVOTOS_PER_TOQUE && live < CAMP_EXVOTO_CAP; k++) {
+        int sx = 0, sy = 0, ok = 0;
+        for (int attempt = 0; attempt < 6 && !ok; attempt++) {      // beside a column or at a random floor spot
+            enc_boss_campanero_spot(rng_next(), &sx, &sy);
+            ok = position_is_free(TO_FIXED(sx), TO_FIXED(sy));
+        }
+        if (!ok) continue;
+        int slot = -1;
+        for (int i = 0; i < num_enemies; i++) if (!enemies[i].active) { slot = i; break; }
+        if (slot < 0) return;
+        Enemy *x = &enemies[slot];
+        memset(x, 0, sizeof(*x));
+        x->x = TO_FIXED(sx);
+        x->y = TO_FIXED(sy);
+        x->type = ENEMY_TYPE_EXVOTO;
+        x->char_id = CHAR_EXVOTO;
+        x->max_hp = g_enemy_tuning[ENEMY_TYPE_EXVOTO].max_hp;
+        x->hp = x->max_hp;
+        x->dir = DIR_SOUTH;
+        x->active = 1;
+        x->state = ENEMY_STATE_EMERGE;                 // rises from the floor: still and untouchable for half a second
+        x->state_timer = MONAGUILLO_EMERGE_FRAMES;
+        x->strafe_dir = (rng_next() & 1u) ? 1 : -1;
+        x->pack = boss->pack;                          // dies with the boss
+        live++;
+        g_campanero_dbg.raised++;
+        cfx_sfx_later(SND_MONAGUILLO_EMERGE, sx, 4 + 3 * k);          // spaced from the toll's own sounds (campanero_fx.c)
+    }
+}
+
+static void camp_toque(Enemy *e, Enemy *enemies, int num_enemies) {
+    cfx_emit(CFX_TOQUE, TO_INT(e->x), TO_INT(e->y));
+    g_campanero_dbg.toques++;
+    camp_raise_exvotos(e, enemies, num_enemies);
+}
+
+static void update_campanero(Enemy *e, Enemy *enemies, int num_enemies, int idx, fixed player_x, fixed player_y) {
+    const int ph = boss_phase();
+    g_campanero_dbg.phase = (uint8_t)ph;
+    if (g_player_state.is_dead) { update_animation(e, 0); return; }
+    const int wx = TO_INT(e->x), wy = TO_INT(e->y);
+    const int px = TO_INT(player_x), py = TO_INT(player_y);
+    const int dx = px - wx, dy = py - wy;
+    const int dist_sq = dx * dx + GROUND_DY2(dy);
+
+    // The major toll's front hurts the hero (through the normal path: i-frames respected).
+    if (cfx_toque_hit(px, py)) {
+        g_campanero_dbg.ring_frames++;
+        if (player_take_hit(&g_player_state)) g_campanero_dbg.hero_hits++;
+    }
+    // Contact (the bell and the man).
+    if (dist_sq <= CAMP_CONTACT_R * CAMP_CONTACT_R) player_take_hit(&g_player_state);
+
+    // Minor toll: always, every second, whatever he is doing.
+    if (++e->beam_len >= CAMP_TANIDO_FRAMES) {
+        e->beam_len = 0;
+        cfx_emit(CFX_TANIDO, wx, wy);
+        g_campanero_dbg.tanidos++;
+    }
+
+    int moved = 0;
+    if (e->state_timer < 30000) e->state_timer++;
+    if (e->beam_mx > 0) {                                   // the bell goes up
+        if (--e->beam_mx == 0) {
+            camp_toque(e, enemies, num_enemies);
+            if (ph == 2) e->gesture = CAMP_DOUBLE_GAP; else e->beam_my = CAMP_WINDOW_FRAMES;
+        }
+    } else if (e->gesture > 0) {                            // phase II: the second toll
+        if (--e->gesture == 0) {
+            camp_toque(e, enemies, num_enemies);
+            e->beam_my = CAMP_WINDOW_FRAMES;
+        }
+    } else if (e->beam_my > 0) {                            // the bell still hums: he cannot move or toll
+        e->beam_my--;
+    } else if (e->state_timer >= s_camp_period[ph >= 1 && ph <= 3 ? ph - 1 : 0]) {
+        e->state_timer = 0;
+        e->beam_mx = CAMP_TELEGRAPH_FRAMES;
+        sfx_play(SND_CFX_LIFT, wx);                          // lab_creak: the bell is lifted
+    } else if (ph >= 3) {                                   // phase III: he walks to the hero dragging the bell
+        if (dist_sq > CAMP_CONTACT_R * CAMP_CONTACT_R) {
+            const fixed x0 = e->x, y0 = e->y;
+            chase_step(e, enemies, num_enemies, idx, g_enemy_tuning[ENEMY_TYPE_EXVOTO].speed, wx, wy, px, py, dist_sq);
+            moved = (e->x != x0 || e->y != y0);
+        }
+    }
+    e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
+    {   // Clip and frame (source/campanero_sprite.c): the raise is the telegraph, the strike opens the window
+        int clip, fr;
+        if (e->beam_mx > 0) {
+            clip = CAMP_CLIP_TOQUE; fr = ((CAMP_TELEGRAPH_FRAMES - e->beam_mx) * 6) / CAMP_TELEGRAPH_FRAMES;
+        } else if (e->gesture > 0) {                        // phase II: strike, then raise again for the second toll
+            clip = CAMP_CLIP_TOQUE;
+            fr = e->gesture > CAMP_DOUBLE_GAP - 4 ? 6 : ((CAMP_DOUBLE_GAP - e->gesture) * 6) / CAMP_DOUBLE_GAP;
+        } else if (e->beam_my > 0) {
+            clip = CAMP_CLIP_TOQUE; fr = (CAMP_WINDOW_FRAMES - e->beam_my) < 4 ? 6 : 7;
+        } else if (e->beam_len < 16) {                      // minor toll: the bell swings for 16 frames
+            clip = CAMP_CLIP_TANIDO; fr = e->beam_len >> 1;
+        } else if (moved) {
+            clip = CAMP_CLIP_WALK; fr = (int)((s_ai_tick / 6u) & 7u);
+        } else {
+            clip = CAMP_CLIP_IDLE; fr = (int)((s_ai_tick / 8u) & 7u);
+        }
+        e->kneel = (uint8_t)clip;
+        e->frame = (uint8_t)fr;
+    }
+    g_campanero_dbg.telegraph = (uint8_t)e->beam_mx;
+    g_campanero_dbg.window = (uint8_t)e->beam_my;
+}
+#endif  // ENCOUNTERS_PROTO
+
 ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, fixed player_y) {
     if (!enemies || num_enemies <= 0) return;
 
@@ -1304,6 +1446,10 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
             update_exvoto(e, enemies, num_enemies, i, player_x, player_y, &g_enemy_tuning[ENEMY_TYPE_EXVOTO]);
         } else if (e->type == ENEMY_TYPE_MONAGUILLO) {
             update_exvoto(e, enemies, num_enemies, i, player_x, player_y, &g_enemy_tuning[ENEMY_TYPE_MONAGUILLO]);
+#if ENCOUNTERS_PROTO
+        } else if (e->type == ENEMY_TYPE_CAMPANERO) {
+            update_campanero(e, enemies, num_enemies, i, player_x, player_y);
+#endif
         } else if (e->type == ENEMY_TYPE_ABANDERADO) {
             update_abanderado(e, enemies, num_enemies, i, player_x, player_y);
         } else if (e->type == ENEMY_TYPE_CHARGER) {

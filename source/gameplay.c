@@ -2,6 +2,7 @@
 #include "crashlog.h"
 #include "encounters.h"
 #include "boss.h"
+#include "campanero_boss.h"
 #include "collision.h"
 #include "modifiers.h"
 #include "upgrades.h"
@@ -40,6 +41,11 @@ ENEMY_TUNING_CONST EnemyTuning g_enemy_tuning[NUM_ENEMY_TYPES] = {
         .max_hp = 1200,           // [TUNABLE-PLACEHOLDER] 8 charged sniper shots (150 each)
         .speed = 75,              // [TUNABLE-PLACEHOLDER] 8.8 fixed: slow patrol
         .attack_cooldown = ABANDERADO_SUMMON_FRAMES,
+    },
+    [ENEMY_TYPE_CAMPANERO] = {
+        .max_hp = CAMPANERO_BOSS_HP,
+        .speed = 130,             // [TUNABLE-PLACEHOLDER] 8.8 fixed: the Exvoto's pace (phase III drags the bell)
+        .attack_cooldown = 60,    // [TUNABLE-PLACEHOLDER] frames between minor tolls
     },
     [ENEMY_TYPE_MONAGUILLO] = {
         .max_hp = 100,            // [TUNABLE-PLACEHOLDER] same rules as Exvoto: dies in one hit

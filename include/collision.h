@@ -13,6 +13,7 @@
 // Body footprint test (a circle on the ground) against the baked collision grid.
 int position_is_free(fixed x, fixed y);
 // Point test for projectiles: only grid value 3 stops them (value 2, low cover, lets them pass over).
+int ground_point_is_free(int wx, int wy);   // world px point on walkable floor (no flag set)
 int bullet_position_is_free(fixed x, fixed y);
 // Moves (x, y) by (dx, dy) in <=1 px steps; returns 0 and leaves it unchanged if blocked.
 int sweep_position(fixed *x, fixed *y, fixed dx, fixed dy);

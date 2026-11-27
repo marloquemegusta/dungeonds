@@ -8,6 +8,9 @@ typedef int encounters_act1_translation_unit_not_empty;
 #include <string.h>
 #include "encounters.h"
 #include "boss.h"
+#include "campanero_boss.h"
+#include "campanero_boss_text.h"
+#include "campanero_sprite.h"
 #include "hwshadow.h"
 #include "sfx_voice_len.h"
 #include "collision.h"
@@ -141,6 +144,61 @@ static const BossDef s_abanderado_def = {
     .escort = { s_abanderado_escort, s_abanderado_escort, s_abanderado_escort },
 };
 
+// Sheet of the Campanero de Animas (DESIGN-ARPG.md 9, ported from the demo-rogue build). Posts in floor coordinates of the boss
+// block (see s_campanero_pieces). The demo escort has no healer: Ojo + Cireneo, then two Ojos + Cireneo.
+#define CAMP_BOSS_X 104                      // the bell hangs centre-up, in the open
+#define CAMP_BOSS_Y 70
+#define CAMP_OJO_X 20                        // fixed post of the Ojo, on the left side; he respawns here
+#define CAMP_OJO_Y 250
+static const BossEscortDef s_campanero_escort_1[] = {
+    { ENEMY_TYPE_SHOOTER, 1, 720, { CAMP_OJO_X, CAMP_OJO_X } },
+    { ENEMY_TYPE_CHARGER, 1, 900, { 104, 104 } },
+};
+static const BossEscortDef s_campanero_escort_2[] = {
+    { ENEMY_TYPE_SHOOTER, 1, 720, { CAMP_OJO_X, CAMP_OJO_X } },
+    { ENEMY_TYPE_SHOOTER, 1, 720, { 168, 168 } },
+    { ENEMY_TYPE_CHARGER, 1, 900, { 104, 104 } },
+};
+static const BossDef s_campanero_def = {
+    .enemy_type = ENEMY_TYPE_CAMPANERO,
+    .name = CAMPANERO_BOSS_NAME,
+    .title = CAMPANERO_BOSS_TITLE,
+    .line_intro = CAMPANERO_BOSS_LINE_INTRO,
+    .line_defeat = CAMPANERO_BOSS_LINE_DEFEAT,
+    .sfx_intro = CAMPANERO_BOSS_SFX_INTRO,
+    .sfx_defeat = CAMPANERO_BOSS_SFX_DEFEAT,
+    .voice_intro_frames = CAMPANERO_BOSS_VOICE_INTRO_FRAMES,
+    .voice_defeat_frames = CAMPANERO_BOSS_VOICE_DEFEAT_FRAMES,
+    .n_phases = 3,
+    .phase_pct = { 100, 66, 33 },
+    .n_escort = { 2, 3, 3 },
+    .escort = { s_campanero_escort_1, s_campanero_escort_2, s_campanero_escort_2 },
+};
+// His room: 5 columns in staggered rows and 2 statues at the sides (they stop the tolls' rings and shelter the hero).
+// Nominal top-left of each piece in block px (the compositor snaps them to the nearest legal phase of the kit).
+static const EncPieceDef s_campanero_pieces[] = {
+    { STRIP_PIECE_COLUMNA_ENTERA, 32, 140 },
+    { STRIP_PIECE_COLUMNA_ENTERA, 144, 140 },
+    { STRIP_PIECE_COLUMNA_ENTERA, 88, 208 },
+    { STRIP_PIECE_COLUMNA_ENTERA, 32, 276 },
+    { STRIP_PIECE_COLUMNA_ENTERA, 144, 276 },
+    { STRIP_PIECE_SANTO, 0, 196 },
+    { STRIP_PIECE_SANTO_DER, 160, 196 },
+};
+static const EncEnemyDef s_campanero_enemies[] = {
+    { ENC_E_CAMPANERO, ENC_S_AWAKE, CAMP_BOSS_X, CAMP_BOSS_Y },
+    { ENC_E_OJO, ENC_S_AWAKE, CAMP_OJO_X, CAMP_OJO_Y },
+    { ENC_E_CIRENEO, ENC_S_AWAKE, 104, 150 },
+};
+
+// Which boss the boss stages bring: the Abanderado unless the stage plan asked for the Campanero (enc_boss_campanero_setup).
+static const BossDef *s_boss_def = &s_abanderado_def;
+static const EncEnemyDef *s_boss_roster = s_boss_enemies;
+static int s_boss_roster_n = (int)(sizeof(s_boss_enemies) / sizeof(s_boss_enemies[0]));
+static int s_campanero_boss;
+
+static int is_boss_type(int t) { return t == ENEMY_TYPE_ABANDERADO || t == ENEMY_TYPE_CAMPANERO; }
+
 static void room_art_prepare_act(void);
 
 int enc_start_up_px(void) { return g_enc_debug.start_boss ? 156 : 4 * g_enc_debug.start_up4; }   // hero ~100 px under the boss room's bottom edge
@@ -170,6 +228,10 @@ void enc_init(uint32_t seed) {
         s_mirror[0] = 0;
         if (g_enc_debug.force_tier > 0 && g_enc_debug.force_tier <= 3) s_tier[0] = (uint8_t)(g_enc_debug.force_tier - 1);
     }
+    s_boss_def = &s_abanderado_def;               // the plan may swap it with enc_boss_campanero_setup()
+    s_boss_roster = s_boss_enemies;
+    s_boss_roster_n = (int)(sizeof(s_boss_enemies) / sizeof(s_boss_enemies[0]));
+    s_campanero_boss = 0;
     memset(s_rt, 0, sizeof(s_rt));
     for (int i = 0; i < ENC_STAGES; i++) s_rt[i].back_lift = ENC_VERJA_H;
     s_first_block = ENC_FIRST_BLOCK;
@@ -196,9 +258,12 @@ void enc_init(uint32_t seed) {
     {
         static const BossHooks hooks = { boss_spawn_escort, boss_set_barriers };
         boss_set_hooks(&hooks);
-        boss_reset(&s_abanderado_def, ENC_FIRST_BOSS);
+#if ENC_BOSS_CAMPANERO                          // test variant: the first boss is the Campanero
+        enc_boss_campanero_setup();
+#endif
+        boss_reset(s_boss_def, ENC_FIRST_BOSS);
     }
-    room_art_prepare_act();
+    if (!s_campanero_boss) room_art_prepare_act();      // (enc_boss_campanero_setup already did it for his room)
     volatile EncStats *st = &g_enc_stats;
     uint8_t deaths = (uint8_t)s_deaths;
     memset((void *)st, 0, sizeof(EncStats));
@@ -263,6 +328,9 @@ int enc_block_pieces(int32_t block, EncPiecePlan *out, int max) {
     } else if (b.kind == ENC_BLOCK_CORRIDOR) {
         defs = s_corridor_pieces;
         n = (int)(sizeof(s_corridor_pieces) / sizeof(s_corridor_pieces[0]));
+    } else if (b.kind == ENC_BLOCK_BOSS && s_campanero_boss && b.idx == s_active_boss_k) {
+        defs = s_campanero_pieces;                    // the Campanero's room: columns and statues
+        n = (int)(sizeof(s_campanero_pieces) / sizeof(s_campanero_pieces[0]));
     }
     if (n > max) n = max;
     int m = 0;
@@ -355,6 +423,7 @@ static EnemyType enemy_type_of(uint8_t t) {
     case ENC_E_OJO:        return ENEMY_TYPE_SHOOTER;
     case ENC_E_ABANDERADO: return ENEMY_TYPE_ABANDERADO;
     case ENC_E_MONAGUILLO: return ENEMY_TYPE_MONAGUILLO;
+    case ENC_E_CAMPANERO:  return ENEMY_TYPE_CAMPANERO;
     default:               return ENEMY_TYPE_EXVOTO;
     }
 }
@@ -370,7 +439,7 @@ static void place_enemy(Enemy *e, const EncEnemyDef *d, int x, int y, int ordina
     e->pack = owner;
     e->char_id = enemy_type_char_id(type);
     e->max_hp = g_enemy_tuning[type].max_hp;
-    if (type == ENEMY_TYPE_ABANDERADO && g_enc_debug.boss_hp) e->max_hp = g_enc_debug.boss_hp;    // scenarios tune the boss
+    if (is_boss_type(type) && g_enc_debug.boss_hp) e->max_hp = g_enc_debug.boss_hp;    // scenarios tune the boss
     e->hp = e->max_hp;
     e->dir = (ordinal * 2) % 8;
     e->strafe_dir = (ordinal & 1) ? 1 : -1;
@@ -411,20 +480,26 @@ static const EncPopulation *population_of(int k) {
 // summons. Whatever this misses is loaded on demand by chars_ready() and counted in g_pool_misses.
 static void room_art_prepare_act(void) {
     uint32_t mask = 0;
-    for (int e = 0; e < ENC_COUNT; e++) {
+    // With the Campanero the pool holds his boss room only (his 935 kB sprite takes what the enemy groups leave).
+    for (int e = 0; e < ENC_COUNT && !s_campanero_boss; e++) {
         const EncPopulation *pop = population_of(e);
         for (int i = 0; i < pop->n; i++)
             mask |= 1u << g_char_group[enemy_type_char_id(enemy_type_of(pop->enemies[i].type))];
         for (int i = 0; i < pop->n2; i++)
             mask |= 1u << g_char_group[enemy_type_char_id(enemy_type_of(pop->wave2[i].type))];
     }
-    const BossDef *bd = &s_abanderado_def;
-    mask |= 1u << g_char_group[enemy_type_char_id(bd->enemy_type)];
-    mask |= 1u << CG_MONAGUILLO;                       // the Abanderado summons them
+    const BossDef *bd = s_boss_def;
+    if (s_campanero_boss) {
+        mask |= 1u << CG_EXVOTO;                       // he raises Exvotos from the floor
+    } else {
+        mask |= 1u << g_char_group[enemy_type_char_id(bd->enemy_type)];
+        mask |= 1u << CG_MONAGUILLO;                   // the Abanderado summons them
+    }
     for (int ph = 0; ph < bd->n_phases; ph++)
         for (int i = 0; i < bd->n_escort[ph]; i++)
             mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
     room_art_prepare(mask);
+    if (s_campanero_boss) campanero_sprite_load();     // after the enemy groups: it takes what is left (whole file or streamed)
 }
 
 static int alive_of(const Enemy *enemies, int max_enemies, int owner, int *hurt) {
@@ -456,8 +531,10 @@ static int s_pool_n, s_hero_px, s_hero_py;
 static void boss_spawn_escort(EnemyType type, int floor_x) {
     if (!s_pool) return;
     const uint8_t t = type == ENEMY_TYPE_SHOOTER ? ENC_E_OJO : type == ENEMY_TYPE_CHARGER ? ENC_E_CIRENEO : ENC_E_EXVOTO;
-    EncEnemyDef def = { t, ENC_S_AWAKE, (int16_t)floor_x, 16 };
-    spawn_group(s_pool, s_pool_n, &def, 1, 0, window_top(block_of_encounter(s_active_boss_k)), 16, s_active_boss_k, 1);
+    int y = 16;                                       // the Abanderado's escort walks in from the top; the Campanero's Ojo returns to his post
+    if (s_campanero_boss && type == ENEMY_TYPE_SHOOTER) y = CAMP_OJO_Y;
+    EncEnemyDef def = { t, ENC_S_AWAKE, (int16_t)floor_x, (int16_t)y };
+    spawn_group(s_pool, s_pool_n, &def, 1, 0, window_top(block_of_encounter(s_active_boss_k)), y, s_active_boss_k, 1);
 }
 
 static void boss_set_barriers(int closed) {
@@ -592,7 +669,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
     if (g_enc_debug.boss_damage > 0) {          // debug: one shot of this damage at the boss, once it is there
         for (int i = 0; i < max_enemies; i++) {
             Enemy *e = &enemies[i];
-            if (e->active && e->hp > 0 && e->type == ENEMY_TYPE_ABANDERADO) {
+            if (e->active && e->hp > 0 && is_boss_type(e->type)) {
                 enemy_hit(e, g_enc_debug.boss_damage, 0, 0);
                 g_enc_debug.boss_damage = 0;
                 break;
@@ -618,9 +695,8 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
                 rt->spawned = 1;
                 if (is_boss) {
                     s_active_boss_k = k;
-                    boss_reset(&s_abanderado_def, k);
-                    spawn_group(enemies, max_enemies, s_boss_enemies,
-                                (int)(sizeof(s_boss_enemies) / sizeof(s_boss_enemies[0])), 0, top, -1, k, 0);
+                    boss_reset(s_boss_def, k);
+                    spawn_group(enemies, max_enemies, s_boss_roster, s_boss_roster_n, 0, top, -1, k, 0);
                 } else {
                     int e = enc_idx_of_stage(k);
                     const EncPopulation *pop = population_of(e);
@@ -732,7 +808,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
             const Enemy *e = &enemies[i];
             if (!e->active || e->hp <= 0) continue;
             if (e->state == ENEMY_STATE_DORMANT && !position_is_free(e->x, e->y)) blocked++;
-            if (e->type == ENEMY_TYPE_ABANDERADO) boss_hp = e->hp;
+            if (is_boss_type(e->type)) boss_hp = e->hp;
             else if (e->type == ENEMY_TYPE_MONAGUILLO) mona++;
         }
         st->boss_hp_now = (uint16_t)boss_hp;
@@ -816,7 +892,7 @@ int enc_untouchable(const Enemy *e) {
 }
 
 void enc_note_beam_hit(const Enemy *e) {
-    if (e->type == ENEMY_TYPE_ABANDERADO) {
+    if (is_boss_type(e->type)) {
         if (g_enc_stats.boss_hits < 0xFFFF) g_enc_stats.boss_hits++;
     } else if (e->type == ENEMY_TYPE_MONAGUILLO) {
         if (g_enc_stats.mona_hits < 0xFFFF) g_enc_stats.mona_hits++;
@@ -1037,6 +1113,38 @@ void enc_verja_draw(int sub, int cam_x, int cam_y) {
 #else
     (void)sub; (void)cam_x; (void)cam_y;
 #endif
+}
+
+// ---------------------------------------------------------------------------
+// Campanero de Animas as the boss of a stage (hook for the stage plan, include/campanero_boss.h).
+// ---------------------------------------------------------------------------
+const BossDef *enc_boss_campanero_setup(void) {
+    s_campanero_boss = 1;
+    s_boss_def = &s_campanero_def;
+    s_boss_roster = s_campanero_enemies;
+    s_boss_roster_n = (int)(sizeof(s_campanero_enemies) / sizeof(s_campanero_enemies[0]));
+    g_enemy_tuning[ENEMY_TYPE_CAMPANERO].max_hp = g_enc_debug.boss_hp ? g_enc_debug.boss_hp : CAMPANERO_BOSS_HP;
+    room_art_prepare_act();                           // empties the pool and loads his room's art (sprite included)
+    return &s_campanero_def;
+}
+
+int enc_boss_campanero_active(void) { return s_campanero_boss; }
+
+// Where the Campanero raises an Exvoto: beside one of the columns of his room or at a random floor spot of the block.
+void enc_boss_campanero_spot(uint32_t r, int *x, int *y) {
+    const int top = window_top(block_of_encounter(s_active_boss_k));
+    const uint32_t h = hash32(r ^ 0x43414d50u);
+    if (h & 1u) {
+        int cols[8], n = 0;
+        for (int i = 0; i < (int)(sizeof(s_campanero_pieces) / sizeof(s_campanero_pieces[0])) && n < 8; i++)
+            if (s_campanero_pieces[i].piece == STRIP_PIECE_COLUMNA_ENTERA) cols[n++] = i;
+        const EncPieceDef *c = &s_campanero_pieces[cols[(h >> 1) % (uint32_t)n]];
+        *x = ENC_FLOOR_X + c->x + 8 + (((h >> 9) & 1u) ? 20 : -20);
+        *y = top + c->y + 64;
+    } else {
+        *x = ENC_FLOOR_X + 20 + (int)((h >> 1) % 168u);
+        *y = top + 120 + (int)((h >> 12) % 200u);
+    }
 }
 
 #endif // ENCOUNTERS_PROTO
