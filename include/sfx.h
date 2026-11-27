@@ -15,6 +15,13 @@ typedef enum {
     SND_REMATE_CAIDA,        /* remate: Super Monja, the fall */
     SND_REMATE_MANO,         /* remate: Parroco, the hand */
     SND_MONJA_HEAL,          /* the Monja de cera heals her pack */
+    SND_MONAGUILLO_EMERGE,   /* a Monaguillo / Exvoto rises from the floor */
+    SND_CFX_LIFT,            /* Campanero: lifts the bell (lab_creak) */
+    SND_CFX_TANIDO,          /* Campanero: minor toll (lab_bell_h2) */
+    SND_CFX_BONG,            /* Campanero: major toll, the strike (lab_bong) */
+    SND_CFX_BELL_LOW,        /* Campanero: major toll, the hum under it (lab_bell_h0) */
+    SND_CAMPANERO_INTRO,     /* Campanero boss presentation (no voice: the bell) */
+    SND_CAMPANERO_DEFEAT,
     SND_COUNT
 } SfxId;
 

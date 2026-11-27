@@ -22,6 +22,7 @@ typedef enum {
     ENEMY_TYPE_BEBE,        // Exvoto tier: swarm, dies in one hit, a bit faster than the base (v3 tiers)
     ENEMY_TYPE_PARROCO,     // Exvoto tier: melee tank, shield only in front, hits harder and shoves the hero (v3 tiers)
     ENEMY_TYPE_MONJA,       // Super Monja: scuttles around the hero in bursts, kites at punch range and charges (v3 tiers)
+    ENEMY_TYPE_CAMPANERO,   // Boss (DESIGN-ARPG.md 9): the Campanero de Animas, bell rings on the floor
     NUM_ENEMY_TYPES
 } EnemyType;
 
@@ -101,6 +102,7 @@ static inline int enemy_type_char_id(EnemyType type) {
     if (type == ENEMY_TYPE_BEBE) return CHAR_EXVOTO_BEBE;
     if (type == ENEMY_TYPE_PARROCO) return CHAR_EXVOTO_PARROCO_RUN;
     if (type == ENEMY_TYPE_MONJA) return CHAR_SMONJA_WALK;
+    if (type == ENEMY_TYPE_CAMPANERO) return CHAR_CAMPANERO;    // frames streamed from NitroFS (campanero_sprite.h)
     return CHAR_CHARGER;
 }
 

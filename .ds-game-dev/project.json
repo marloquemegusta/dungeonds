@@ -63,6 +63,9 @@
         "demo-rogue-s50": {
             "defines": ["ENCOUNTERS_PROTO=1", "DEMO_ROGUE=1", "SKIP_TITLE=1", "DEMO_START_STAGE=50"]
         },
+        "dr2-campanero-test": {
+            "defines": ["ENCOUNTERS_PROTO=1", "SKIP_TITLE=1", "ENC_START_BOSS=1", "ENC_BOSS_CAMPANERO=1"]
+        },
         "encuentros-jefe-perf": {
             "defines": ["ENCOUNTERS_PROTO=1", "SKIP_TITLE=1", "ENC_START_BOSS=1", "PERF_PROFILE=1"]
         }

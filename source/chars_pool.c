@@ -1,6 +1,7 @@
 #include "chars_pool.h"
 #include "room_pool.h"
 #include "gameplay.h"
+#include "campanero_sprite.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -121,6 +122,7 @@ uint32_t chars_group_bytes(int group) {
 }
 
 void room_art_prepare(uint32_t group_mask) {
+    campanero_sprite_unload();      // the pool is about to be emptied: the Campanero's file handle goes with it
     chars_unload_all();
     room_pool_reset();
     for (int g = 0; g < CG_COUNT; g++)

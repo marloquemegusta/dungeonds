@@ -32,7 +32,8 @@
 #define ENC_MAX_PIECES 8
 
 enum { ENC_E_EXVOTO = 0, ENC_E_CIRENEO, ENC_E_OJO, ENC_E_ABANDERADO, ENC_E_MONAGUILLO,
-       ENC_E_SMONJA, ENC_E_CERA, ENC_E_PARROCO, ENC_E_BEBE };   // last four: only the demo plan uses them (DR2 mapping in encounters_act1.c)
+       ENC_E_SMONJA, ENC_E_CERA, ENC_E_PARROCO, ENC_E_BEBE,
+       ENC_E_CAMPANERO };   // last four: only the demo plan uses them (DR2 mapping in encounters_act1.c)
 #define ENC_E_MONJA ENC_E_SMONJA   // the Super Monja (name used by the enemy tiers)
 enum { ENC_S_PRAY = 0, ENC_S_DORMANT, ENC_S_AWAKE, ENC_S_GUARD };   // GUARD: wakes with the room but stays at its post (6.13.9)
 enum { ENC_R_SACOS = 0, ENC_R_ALAMBRE, ENC_R_BARRERA };

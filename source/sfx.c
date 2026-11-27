@@ -46,6 +46,13 @@ static const mm_word s_mm_ids[SND_COUNT] = {
     [SND_REMATE_CAIDA]      = SFX_REMATE_CAIDA,
     [SND_REMATE_MANO]       = SFX_REMATE_MANO,
     [SND_MONJA_HEAL]        = SFX_MONJA_HEAL,
+    [SND_MONAGUILLO_EMERGE] = SFX_MONAGUILLO_EMERGE,
+    [SND_CFX_LIFT]          = SFX_LAB_CREAK,
+    [SND_CFX_TANIDO]        = SFX_LAB_BELL_H2,
+    [SND_CFX_BONG]          = SFX_LAB_BONG,
+    [SND_CFX_BELL_LOW]      = SFX_LAB_BELL_H0,
+    [SND_CAMPANERO_INTRO]   = SFX_CAMPANERO_INTRO,
+    [SND_CAMPANERO_DEFEAT]  = SFX_CAMPANERO_DERROTA,
 };
 #endif
 
@@ -69,6 +76,13 @@ static const SfxMixRule s_mix_rules[SND_COUNT] = {
     [SND_REMATE_CAIDA]      = { .volume = 245, .cooldown = 6, .jitter_pct = 4  },
     [SND_REMATE_MANO]       = { .volume = 245, .cooldown = 6, .jitter_pct = 4  },
     [SND_MONJA_HEAL]        = { .volume = 165, .cooldown = 12, .jitter_pct = 4 },
+    [SND_MONAGUILLO_EMERGE] = { .volume = 175, .cooldown = 6, .jitter_pct = 10 },
+    [SND_CFX_LIFT]          = { .volume = 255, .cooldown = 4, .jitter_pct = 4 },
+    [SND_CFX_TANIDO]        = { .volume = 215, .cooldown = 4, .jitter_pct = 3 },
+    [SND_CFX_BONG]          = { .volume = 250, .cooldown = 4, .jitter_pct = 2 },
+    [SND_CFX_BELL_LOW]      = { .volume = 235, .cooldown = 4, .jitter_pct = 2 },
+    [SND_CAMPANERO_INTRO]   = { .volume = 255, .cooldown = 0, .jitter_pct = 0 },
+    [SND_CAMPANERO_DEFEAT]  = { .volume = 255, .cooldown = 0, .jitter_pct = 0 },
 };
 
 static uint32_t next_rng(void) {

@@ -191,7 +191,12 @@ static int spawn_enemy(Enemy *e, Enemy *enemies, int count, int upper_screen_y, 
     return 1;
 }
 
-ITCM_CODE void horde_update(Enemy *enemies, int count, fixed player_y, int upper_screen_y) {
+#if ENCOUNTERS_PROTO
+#define HORDE_CODE   // the Subida never runs the horde: its code stays out of the scarce ITCM
+#else
+#define HORDE_CODE ITCM_CODE
+#endif
+HORDE_CODE void horde_update(Enemy *enemies, int count, fixed player_y, int upper_screen_y) {
     if (!enemies || count <= 0) return;
     s_run_frames++;
     if (s_interval > HORDE_MIN_INTERVAL && --s_interval_ramp <= 0) {
