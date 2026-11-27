@@ -5,9 +5,12 @@
 #include "groundfx.h"
 #include "hitvolume.h"
 #include "sfx.h"
+#include "dmg_numbers.h"
 #if ENCOUNTERS_PROTO
 #include "encounters_act1.h"
 #endif
+
+#define PARROCO_FLASH_FRAMES 5   // frames the Parroco body flashes wax-white when the Ray breaks on its shield
 
 /* TUNABLE-PLACEHOLDER: Player Weapon Tuning Table (Fixed-Point 8.8). */
 const WeaponTuning g_weapon_tuning[NUM_WEAPON_TYPES] = {
@@ -637,6 +640,15 @@ static int sniper_touches(const Enemy *e, int i, uint32_t hit_mask, fixed cur_x,
         : body_hit_test(edx, edy, in->muzzle_h);
 }
 
+// Parroco (demo roguelike): 1 when a ray travelling along (dir_x, dir_y) (8.8 unit) strikes its shield, i.e. comes from inside
+// its frontal arc (130 deg: cos 65 = 108/256) around the facing `dir` (DIR_SOUTH..DIR_SOUTHEAST). The dot is 256 head-on.
+int weapons_parroco_front_dot(int dir, int dir_x, int dir_y) {
+    static const short fx[8] = { 0, -181, -256, -181, 0, 181, 256, 181 };
+    static const short fy[8] = { 256, 181, 0, -181, -256, -181, 0, 181 };
+    const int d = dir & 7;
+    return (fx[d] * -dir_x + fy[d] * -dir_y) >> 8;
+}
+
 // Ray (DESIGN.md 6.12.2): pierces the enemies it kills and stops at the first one that survives the hit
 // (Lanza de Longinos: pierces them all) and at the first wall. Beam damage goes through upgrades.c.
 static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed dir_x, fixed dir_y,
@@ -682,6 +694,23 @@ static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed
             if (hit) {
                 hit_mask |= 1u << i;
 #if ENCOUNTERS_PROTO
+                if (e->type == ENEMY_TYPE_PARROCO && weapons_parroco_front_dot(e->dir, dir_x, dir_y) >= 108) {
+                    // The Parroco shield covers only the front arc (~130 deg toward its facing); a ray from the back or the
+                    // sides hurts it as any enemy. In front the Ray breaks on it: no damage, a 0 number, a short fan of sparks
+                    // and a wax-white flash of its body. The Lanza goes through it without a mark.
+                    if (pierce_all) continue;
+                    int padv = (TO_INT(e->x - cur_x) * dir_x + TO_INT(e->y - cur_y) * dir_y) >> 8;
+                    if (padv < 0) padv = 0;
+                    if (padv > 14) padv = 14;
+                    cur_x += dir_x * padv;
+                    cur_y += dir_y * padv;
+                    e->gesture = PARROCO_FLASH_FRAMES;
+                    dmg_numbers_spawn_zero(e->x, e->y - TO_FIXED(16));
+                    survivor = 1;
+                    spawn_impact(TO_INT(cur_x), TO_INT(cur_y) - in->muzzle_h, -dir_x, -dir_y, 8, 1);
+                    sniper_hit_fx(in, cur_x, cur_y);
+                    continue;
+                }
                 int sniper_damage = beam_left;
                 const int hp_before = e->hp;
 #else

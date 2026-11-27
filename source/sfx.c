@@ -40,6 +40,12 @@ static const mm_word s_mm_ids[SND_COUNT] = {
     [SND_PLAYER_HURT]  = SFX_PLAYER_HURT,
     [SND_ABANDERADO_INTRO]  = SFX_ABANDERADO_INTRO,
     [SND_ABANDERADO_DEFEAT] = SFX_ABANDERADO_DERROTA,
+    [SND_REMATE_CERA]       = SFX_REMATE_CERA,
+    [SND_REMATE_DERRETIR]   = SFX_REMATE_DERRETIR,
+    [SND_REMATE_TIRON]      = SFX_REMATE_TIRON,
+    [SND_REMATE_CAIDA]      = SFX_REMATE_CAIDA,
+    [SND_REMATE_MANO]       = SFX_REMATE_MANO,
+    [SND_MONJA_HEAL]        = SFX_MONJA_HEAL,
 };
 #endif
 
@@ -57,6 +63,12 @@ static const SfxMixRule s_mix_rules[SND_COUNT] = {
     [SND_PLAYER_HURT]  = { .volume = 255, .cooldown = 0, .jitter_pct = 0  },
     [SND_ABANDERADO_INTRO]  = { .volume = 255, .cooldown = 0, .jitter_pct = 0 },
     [SND_ABANDERADO_DEFEAT] = { .volume = 255, .cooldown = 0, .jitter_pct = 0 },
+    [SND_REMATE_CERA]       = { .volume = 245, .cooldown = 6, .jitter_pct = 4  },
+    [SND_REMATE_DERRETIR]   = { .volume = 245, .cooldown = 6, .jitter_pct = 4  },
+    [SND_REMATE_TIRON]      = { .volume = 245, .cooldown = 6, .jitter_pct = 4  },
+    [SND_REMATE_CAIDA]      = { .volume = 245, .cooldown = 6, .jitter_pct = 4  },
+    [SND_REMATE_MANO]       = { .volume = 245, .cooldown = 6, .jitter_pct = 4  },
+    [SND_MONJA_HEAL]        = { .volume = 165, .cooldown = 12, .jitter_pct = 4 },
 };
 
 static uint32_t next_rng(void) {

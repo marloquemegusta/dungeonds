@@ -33,6 +33,7 @@
 
 enum { ENC_E_EXVOTO = 0, ENC_E_CIRENEO, ENC_E_OJO, ENC_E_ABANDERADO, ENC_E_MONAGUILLO,
        ENC_E_SMONJA, ENC_E_CERA, ENC_E_PARROCO, ENC_E_BEBE };   // last four: only the demo plan uses them (DR2 mapping in encounters_act1.c)
+#define ENC_E_MONJA ENC_E_SMONJA   // the Super Monja (name used by the enemy tiers)
 enum { ENC_S_PRAY = 0, ENC_S_DORMANT, ENC_S_AWAKE, ENC_S_GUARD };   // GUARD: wakes with the room but stays at its post (6.13.9)
 enum { ENC_R_SACOS = 0, ENC_R_ALAMBRE, ENC_R_BARRERA };
 enum { ENC_BLOCK_CLEAR = 0, ENC_BLOCK_ENCOUNTER, ENC_BLOCK_CORRIDOR, ENC_BLOCK_BOSS };
@@ -65,6 +66,11 @@ typedef struct { uint8_t piece, mirror; int16_t lx, ly; } EncPiecePlan;
 typedef struct { uint8_t kind; int16_t x, y, w, h; } EncRect;
 
 void enc_init(uint32_t seed);
+
+// Makes an enemy of tier 2 (Ojo / Cireneo of the later naves): x2 life and x1.5 damage (2 hits instead of 1). Call after placing it.
+void enc_enemy_make_tier2(struct Enemy *e);
+// Hit points of the Monja de cera praying at her post (ENC_E_EXVOTO + ENC_S_PRAY).
+#define ENC_HP_MONJA_CERA 120
 int enc_start_up_px(void);                 // px the hero starts above the usual spot (start_boss: just below the boss room)
 void enc_block_info(int32_t block, EncBlock *out);
 int enc_block_pieces(int32_t block, EncPiecePlan *out, int max);
