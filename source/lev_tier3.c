@@ -51,6 +51,28 @@ bool lev_tier3_dark(int slot) {
     return slot >= 0 && slot < MAX_GAMEPLAY_ENEMIES && s_l3_fast[slot] && s_en && s_en[slot].type == ENEMY_TYPE_EXVOTO;
 }
 
+void lev_tier3_clear_slot(int slot) {
+    if ((unsigned)slot >= MAX_GAMEPLAY_ENEMIES) return;
+    if (s_l3_shk[slot] && s_en) s_en[slot].x -= TO_FIXED(s_l3_shk[slot]);
+    s_l3_fast[slot] = 0; s_l3_rest[slot] = 0; s_l3_rush[slot] = 0; s_l3_prey[slot] = 0; s_l3_warn[slot] = 0; s_l3_shk[slot] = 0;
+    s_vx[slot] = 0; s_vy[slot] = 0;
+}
+
+void lev_tier3_reset(void) {
+    s_en = 0;
+    s_hx = s_hy = 0;
+    for (int i = 0; i < MAX_GAMEPLAY_ENEMIES; i++) {
+        s_l3_fast[i] = 0; s_l3_rest[i] = 0; s_l3_rush[i] = 0; s_l3_prey[i] = 0; s_l3_warn[i] = 0; s_l3_shk[i] = 0;
+        s_vx[i] = 0; s_vy[i] = 0;
+    }
+}
+
+void lev_tier3_cancel(int slot) {
+    if ((unsigned)slot >= MAX_GAMEPLAY_ENEMIES) return;
+    if (s_l3_shk[slot] && s_en) s_en[slot].x -= TO_FIXED(s_l3_shk[slot]);
+    s_l3_shk[slot] = 0; s_l3_warn[slot] = 0; s_l3_rush[slot] = 0;
+}
+
 void lev_tier3_begin(Enemy *en, int max, int hx, int hy) {
     s_en = en;
     s_hx = hx;
@@ -130,7 +152,11 @@ static bool smonja_step(Enemy *a, int slot) {
 
     if (s_l3_warn[slot] > 0) {                                             // the warning, as the enemy one: still, kneeling pose, 1 px shake every 2 frames
         const Enemy *t = &s_en[s_l3_prey[slot]];
-        if (t->active && t->hp > 0 && !g_enemy_ally[s_l3_prey[slot]]) allies_face(a, TO_INT(t->x), TO_INT(t->y));
+        if (g_enemy_ally[s_l3_prey[slot]] || !allies_foe_ok(t)) {         // the prey reels, is being finished, sleeps or is gone: she drops it
+            s_l3_warn[slot] = 0;
+            return smonja_step(a, slot);                                    // (the shake was undone above; the normal branch picks a new one)
+        }
+        allies_face(a, TO_INT(t->x), TO_INT(t->y));
         a->frame = 6; a->anim_timer = 0;
         const int n = ARPG_SMONJA_WARN_FRAMES - s_l3_warn[slot];
         if ((n & 1) == 0) { s_l3_shk[slot] = (int8_t)((n & 2) ? -1 : 1); a->x += TO_FIXED(s_l3_shk[slot]); }
@@ -144,7 +170,7 @@ static bool smonja_step(Enemy *a, int slot) {
     if (s_l3_rush[slot] > 0) {                                             // the rush: straight at the prey, heading re-aimed until it is close
         Enemy *t = &s_en[s_l3_prey[slot]];
         int moved = 0, done = 0;
-        if (!t->active || t->hp <= 0 || g_enemy_ally[s_l3_prey[slot]]) done = 1;
+        if (g_enemy_ally[s_l3_prey[slot]] || !allies_foe_ok(t)) done = 1;       // reeling / being finished / asleep / hidden: not hit
         else {
             const int dx = TO_INT(t->x) - ax, dy = TO_INT(t->y) - ay;
             const int d2 = dx * dx + GROUND_DY2(dy);

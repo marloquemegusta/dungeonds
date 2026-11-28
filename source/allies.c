@@ -1,6 +1,7 @@
 #include "allies.h"
 #include "arpg.h"
 #include "arpg_inv.h"
+#include "chains.h"
 #include "collision.h"
 #include "enemy_ai.h"
 #include "player_sprite.h"
@@ -44,6 +45,8 @@ void allies_reset(void) {
     memset(s_inv, 0, sizeof(s_inv));
     memset(s_heal_t, 0, sizeof(s_heal_t));
     s_n_allies = 0;
+    lev_auras_reset();
+    lev_tier3_reset();
 }
 
 int allies_is_ally(const Enemy *e, const Enemy *base) {
@@ -74,6 +77,7 @@ void allies_on_enemy_death(const Enemy *dead, Enemy *enemies, int max_enemies) {
         g_enemy_ally[slot] = 0;
         g_ally_timer[slot] = 0;
         s_rise[slot] = 0;
+        lev_tier3_clear_slot(slot);
         if (s_end_reason != LEV_END_SACRIFICE && eligible_corpse(dead->type))     // a sacrificed ally leaves no puddle
             exvoto_corpse_spawn(dead->type, s_orig_hp[slot] > 0 ? s_orig_hp[slot] : dead->max_hp, dead->char_id, dead->dir,
                                 dead->frame, dead->x, dead->y, LEV_CORPSE_FRAMES);
@@ -108,12 +112,22 @@ static void make_room(Enemy *en, int max) {
     }
 }
 
+// don Tomás (the Párroco miniboss of the Parroquia) is never chained (DESIGN.md 18).
+static inline int is_tomas(const Enemy *e) {
+#if ENCOUNTERS_PROTO
+    return enc_is_tomas(e);
+#else
+    (void)e;
+    return 0;
+#endif
+}
+
 // A reeling (WOBBLE) eligible enemy under the stylus: -1 if none.
 static int wobbling_pick(Enemy *en, int max, int tx, int ty) {
     int best = -1, best_d2 = 0x7FFFFFFF;
     for (int i = 0; i < max; i++) {
         const Enemy *e = &en[i];
-        if (g_enemy_ally[i] || !e->active || e->hp <= 0 || e->state != ENEMY_STATE_WOBBLE || !eligible_corpse(e->type)) continue;
+        if (g_enemy_ally[i] || !e->active || e->hp <= 0 || e->state != ENEMY_STATE_WOBBLE || !eligible_corpse(e->type) || is_tomas(e)) continue;
         const int dx = tx - TO_INT(e->x), dy = ty - TO_INT(e->y);   // dy: from the feet, the body goes ~40 px up
         if (dx < -LEV_TOUCH_TOL || dx > LEV_TOUCH_TOL || dy > LEV_TOUCH_TOL || dy < -40) continue;   // the body: wide at the feet, tall upward
         const int d2 = dx * dx + dy * dy;
@@ -135,7 +149,7 @@ static int wobbling_near(Enemy *en, int max, int tx, int ty, int r2, int *d2_out
     int best = -1, best_d2 = r2 + 1;
     for (int i = 0; i < max; i++) {
         const Enemy *e = &en[i];
-        if (g_enemy_ally[i] || !e->active || e->hp <= 0 || e->state != ENEMY_STATE_WOBBLE || !eligible_corpse(e->type)) continue;
+        if (g_enemy_ally[i] || !e->active || e->hp <= 0 || e->state != ENEMY_STATE_WOBBLE || !eligible_corpse(e->type) || is_tomas(e)) continue;
         const int dx = tx - TO_INT(e->x), dy = ty - (TO_INT(e->y) - 8);
         const int d2 = dx * dx + dy * dy;
         if (d2 < best_d2) { best_d2 = d2; best = i; }
@@ -153,7 +167,19 @@ static int cast_one(PlayerState *player, Enemy *en, int max, int wi, int ci, int
     const int char_id = ally_char(type);
     if (!chars_ready(char_id)) return 3;
     if (wi < 0) {
-        if (relieve) make_room(en, max);                    // past the cap the oldest ally melts first and may free its slot
+        if (relieve) {                                      // past the cap the oldest ally melts first and may free its slot
+            // The puddle touched is consumed BEFORE the relieved one melts (its own puddle must not take the same slot).
+            // Room is guaranteed first: a free slot now, or an ally that will leave one (the relieved).
+            int free_now = 0, can_relieve = 0;
+            for (int s = 0; s < max; s++) {
+                if (!en[s].active) free_now = 1;
+                else if (g_enemy_ally[s] && en[s].hp > 0 && g_ally_timer[s] != 0xFFFF) can_relieve = 1;
+            }
+            if (!free_now && !(can_relieve && ally_count(en, max) >= lev_sequito())) return 3;
+            exvoto_corpse_take(ci);
+            ci = -1;
+            make_room(en, max);
+        }
         for (int s = max - 1; s >= 0; s--) if (!en[s].active) { slot = s; break; }   // the top of the pool: the rooms fill it from the bottom
         if (slot < 0) return 3;
     }
@@ -179,7 +205,7 @@ static int cast_one(PlayerState *player, Enemy *en, int max, int wi, int ci, int
         if (a->burn_layers) burn_clear(a);
         s_rise[slot] = 0;
     } else {
-        exvoto_corpse_take(ci);
+        if (ci >= 0) exvoto_corpse_take(ci);
         Enemy *a = &en[slot];
         memset(a, 0, sizeof(*a));
         a->x = x;
@@ -200,6 +226,7 @@ static int cast_one(PlayerState *player, Enemy *en, int max, int wi, int ci, int
     s_orig_hp[slot] = (int16_t)orig_hp;
     s_inv[slot] = 0;
     s_heal_t[slot] = 0;
+    lev_tier3_clear_slot(slot);                             // a reused slot inherits no rush, shake or prey
     sfx_play(SND_HEART_CHARGE, TO_INT(x));
     return 1;
 }
@@ -214,7 +241,7 @@ int allies_cast(PlayerState *player, Enemy *en, int max, int tx, int ty) {
         type = en[wi].type;
         orig_hp = en[wi].max_hp;
     } else {                                                // else a puddle left by a fallen ally: the perpetual slave
-        ci = exvoto_corpse_pick(tx, ty, LEV_TOUCH_TOL, &type, &orig_hp, &cid, &dir, &x, &y);
+        ci = exvoto_corpse_pick(tx, ty, LEV_TOUCH_TOL, 1, &type, &orig_hp, &cid, &dir, &x, &y);
         if (ci < 0) return 0;                               // nothing under the stylus: nothing happens, nothing is spent
         if (!eligible_corpse(type)) return 0;               // a Párroco / Súper Monja puddle without Desacato: lo de siempre
     }
@@ -230,7 +257,7 @@ int allies_cast(PlayerState *player, Enemy *en, int max, int tx, int ty) {
             if (player->mana < LEV_MANA_COST || ally_count(en, max) >= lev_sequito()) break;
             int dw;
             const int w2 = wobbling_near(en, max, tx, ty, r2, &dw);
-            int ci2 = exvoto_corpse_pick(tx, ty, rad, &type, &orig_hp, &cid, &dir, &x, &y);
+            int ci2 = exvoto_corpse_pick(tx, ty, rad, lev_tier3_eligible(ENEMY_TYPE_PARROCO), &type, &orig_hp, &cid, &dir, &x, &y);
             int dp = r2 + 1;
             if (ci2 >= 0) {
                 const int dx = tx - TO_INT(x), dy = ty - (TO_INT(y) - 8);
@@ -306,6 +333,8 @@ static int foe_ok(const Enemy *c) {
 #endif
     return 1;
 }
+
+int allies_foe_ok(const Enemy *c) { return foe_ok(c); }     // for lev_tier3.c: is this enemy still a valid prey?
 
 // Nearest living enemy (not an ally) within max_d2 (ground metric) of the point (cx, cy).
 Enemy *allies_nearest_foe(Enemy *en, int max, int cx, int cy, int max_d2, int *out_d2) {
@@ -509,9 +538,19 @@ void allies_update(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y) 
         a->stun_timer = 0;
         a->gesture = 0;
 
-        if (lev_tier3_step(i)) continue;
-        if (a->type == ENEMY_TYPE_EXVOTO) monja_step(a, i, enemies, max_enemies, hero_x, hero_y);
-        else fighter_step(a, i, enemies, max_enemies, hx, hy);
+        // Taut chain commands: the role does not move it (it keeps biting / healing in place); slack, the role walks it.
+        const int taut = chains_is_taut(i);
+        if (taut && a->type == ENEMY_TYPE_MONJA) { lev_tier3_cancel(i); continue; }   // Super Monja: the rush waits / is cancelled
+        const fixed ox = a->x, oy = a->y;
+        const int ofr = a->frame, oat = a->anim_timer, och = a->char_id;
+        if (!lev_tier3_step(i)) {
+            if (a->type == ENEMY_TYPE_EXVOTO) monja_step(a, i, enemies, max_enemies, hero_x, hero_y);
+            else fighter_step(a, i, enemies, max_enemies, hx, hy);
+        }
+        if (taut) {                                           // undo the role's displacement (the chain walks it and plays the walk)
+            a->x = ox; a->y = oy;
+            if (a->char_id == och) { a->frame = ofr; a->anim_timer = oat; }
+        }
     }
 }
 
@@ -541,7 +580,7 @@ Enemy *allies_melee_victim(const Enemy *e, int range, int hero_d2) {
     for (int j = 0; j < MAX_GAMEPLAY_ENEMIES; j++) {
         if (!g_enemy_ally[j] || s_rise[j]) continue;
         Enemy *o = &s_en[j];
-        if (!o->active || o->hp <= 0) continue;
+        if (!o->active || o->hp <= 0 || o->state == ENEMY_STATE_REMATE) continue;   // nobody kills it mid-sacrifice
         const int dx = TO_INT(o->x - e->x), dy = TO_INT(o->y - e->y);
         const int d2 = dx * dx + GROUND_DY2(dy);
         if (d2 <= r2 && d2 < best_d) { best_d = d2; best = o; }
@@ -558,7 +597,7 @@ int allies_beam(int mx, int my, int ux, int uy, int len, int half_width, int dam
         along_of[j] = -1;
         if (!g_enemy_ally[j] || s_rise[j]) continue;
         const Enemy *o = &s_en[j];
-        if (!o->active || o->hp <= 0) continue;
+        if (!o->active || o->hp <= 0 || o->state == ENEMY_STATE_REMATE) continue;
         const int rx = TO_INT(o->x) - mx, ry2 = 2 * (TO_INT(o->y) - my);
         const int along = (rx * ux + ry2 * uy) >> 8;
         int cross = (rx * uy - ry2 * ux) >> 8;

@@ -156,6 +156,11 @@ static Chain *chain_of(int slot) {
     return 0;
 }
 
+int chains_is_taut(int slot) {
+    const Chain *c = chain_of(slot);
+    return c && c->taut;
+}
+
 int chains_lean(int slot) {
     const Chain *c = chain_of(slot);
     return c ? c->lean : 0;
@@ -181,8 +186,9 @@ static void chain_update(Chain *c, Enemy *lev, fixed hero_x, fixed hero_y) {
         const int dzu = (HAND_H - c->ch) * U;
         const int reach = sqrt32(LTOT_PX * U * LTOT_PX * U - dzu * dzu);     // U
         const int E = sqrt32(ax * ax + ay * ay) / 2 - reach / 2;             // 1/16 px
-        const int taut = E > 0 && D > 0;
-        if (taut) c->walk = 1; else if (c->walk && E <= -SLACK16) c->walk = 0;
+        const int rem = lev->state == ENEMY_STATE_REMATE;                    // Sacrificio: the chain does not pull it nor hurt with it
+        const int taut = !rem && E > 0 && D > 0;
+        if (taut) c->walk = 1; else if (rem || (c->walk && E <= -SLACK16)) c->walk = 0;
         int moved = 0, v16 = 0;
         if (c->walk && D > 0) {
             v16 = 16 + (taut ? E >> 2 : 0);                      // 1 px / frame, plus a quarter px per px of pull
