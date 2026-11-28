@@ -13,6 +13,10 @@
 void remate_test_reset(void);
 // Una vez por frame simulado: coloca el montaje la primera vez y repone cada enemigo ~2 s despues de caer.
 void remate_test_update(Enemy *enemies, int max_enemies, int hero_x, int hero_y);
+#define RT_PACK_WALK (-2)   // Levantar room: the crossers (they walk back and forth through the chains)
+#if LEVANTAR_TEST
+int remate_test_walk_target(const Enemy *e, const Enemy *enemies, fixed *tx, fixed *ty);
+#endif
 #endif
 
 #endif

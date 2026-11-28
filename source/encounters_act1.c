@@ -1249,11 +1249,17 @@ static void room_art_prepare_current(void) {
     mask |= 1u << CG_OJO;            // arpg-ojo: the only enemy is the Ojo (ojo_test.c)
 #endif
 #if LEVANTAR_TEST
-    mask |= (1u << CG_OJO) | (1u << CG_CHARGER);   // arpg-levantar-prueba: the Ojo and the Charger try the Monaguillo bodyguard (remate_test.c)
+    mask |= 1u << CG_OJO;                          // arpg-levantar-prueba: the Ojo and the Charger try the Monaguillo bodyguard (remate_test.c)
+#if !LEVANTAR_SALA_B
+    mask |= 1u << CG_CHARGER;
+#endif
 #endif
 #if ARPG_EXVOTO_TEST || ARPG_REMATE_TEST
     // Test variants: the rooms are empty and the test code spawns the whole Exvoto family around the hero.
-    mask |= (1u << CG_EXVOTO) | (1u << CG_MONAGUILLO) | (1u << CG_PARROCO) | (1u << CG_SMONJA);
+    mask |= (1u << CG_EXVOTO) | (1u << CG_MONAGUILLO);
+#if !LEVANTAR_TEST || LEVANTAR_SALA_B
+    mask |= (1u << CG_PARROCO) | (1u << CG_SMONJA);
+#endif
 #endif
     // Implied art: the Párroco prays with the Exvoto poses; under a Súper Monja's aura the Exvotos and Monaguillos of the
     // room turn into spiders (their spider clips are only loaded in her rooms).

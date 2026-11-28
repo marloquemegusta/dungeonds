@@ -101,6 +101,12 @@
         },
         "levantar-prueba-perf": {
             "defines": ["LEVANTAR_TEST=1", "ARPG_REMATE_TEST=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1", "PERF_PROFILE=1", "ROOM_POOL_BYTES=1500000"]
+        },
+        "levantar-prueba-desacato": {
+            "defines": ["LEVANTAR_TEST=1", "LEVANTAR_SALA_B=1", "ARPG_REMATE_TEST=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1", "ROOM_POOL_BYTES=1850000"]
+        },
+        "levantar-prueba-desacato-perf": {
+            "defines": ["LEVANTAR_TEST=1", "LEVANTAR_SALA_B=1", "ARPG_REMATE_TEST=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1", "PERF_PROFILE=1", "ROOM_POOL_BYTES=1850000"]
         }
     },
     "hostTests": [
