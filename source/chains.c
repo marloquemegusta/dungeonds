@@ -61,37 +61,6 @@ typedef struct {
 
 static Chain s_ch[LEV_MAX];
 
-#if LEVANTAR_SCENE == 3
-int g_collar_dir;
-#endif
-#if LEVANTAR_SCENE
-// Scenario build (abc_cadenas): there are no raised allies, so the first live Exvoto / Monaguillo is the stand-in.
-static void scene_pick(Enemy *en, int count) {
-    int n = count < MAX_GAMEPLAY_ENEMIES ? count : MAX_GAMEPLAY_ENEMIES;
-#if LEVANTAR_SCENE == 3      // collar sheet: every slot is an ally of the scenario type facing g_collar_dir (poked by the scenario)
-    for (int i = 0; i < n; i++)
-        if (en[i].active && en[i].hp > 0) { g_enemy_ally[i] = 1; g_ally_timer[i] = 0xFFFF; en[i].dir = g_collar_dir & 7; en[i].char_id = enemy_type_char_id(en[i].type); }
-    return;
-#endif
-#if LEVANTAR_SCENE == 2      // look round: slots 2.. are the raised allies, slots 0 and 1 stay hostile (frozen) for the side by side
-    for (int i = 2; i < n; i++)
-        if (en[i].active && en[i].hp > 0 && (en[i].type == ENEMY_TYPE_EXVOTO || en[i].type == ENEMY_TYPE_MONAGUILLO)) {
-            g_enemy_ally[i] = 1;
-            g_ally_timer[i] = 0xFFFF;
-        }
-    return;
-#endif
-    for (int i = 0; i < n; i++)
-        if (en[i].active && en[i].hp > 0 && g_enemy_ally[i]) return;
-    for (int i = 0; i < n; i++)
-        if (en[i].active && en[i].hp > 0 && (en[i].type == ENEMY_TYPE_EXVOTO || en[i].type == ENEMY_TYPE_MONAGUILLO)) {
-            g_enemy_ally[i] = 1;                   // the stand-in is an ally, so enemy_ai leaves it alone
-            g_ally_timer[i] = 0xFFFF;
-            return;
-        }
-}
-#endif
-
 // Collar: the chain hooks on the front of the neck. Measured on the 40 px frames of assets/sprites/characters/<type>/frames/<dir>
 // (centre of the scarf / collar band, averaged over the walk frames): {height above the feet (the ground anchor row), screen dx
 // from the feet column, screen dy} per direction (DIR_SOUTH, SW, W, NW, N, NE, E, SE). The Bebe crawls: its neck is 5..7 px up, just behind the head, so its dx is 3..4 px toward the head on W / E.
@@ -288,9 +257,6 @@ static void chain_update(Chain *c, Enemy *lev, fixed hero_x, fixed hero_y) {
 }
 
 void chains_update(Enemy *en, int count, fixed hero_x, fixed hero_y) {
-#if LEVANTAR_SCENE
-    scene_pick(en, count);
-#endif
     const int n = count < MAX_GAMEPLAY_ENEMIES ? count : MAX_GAMEPLAY_ENEMIES;
     for (int k = 0; k < LEV_MAX; k++) {                         // release the chains whose ally is gone
         Chain *c = &s_ch[k];
@@ -311,9 +277,6 @@ void chains_update(Enemy *en, int count, fixed hero_x, fixed hero_y) {
     }
     for (int k = 0; k < LEV_MAX; k++)
         if (s_ch[k].slot > 0) chain_update(&s_ch[k], &en[s_ch[k].slot - 1], hero_x, hero_y);
-#if LEVANTAR_SCENE == 3
-    for (int i = 0; i < n; i++) if (g_enemy_ally[i]) en[i].dir = g_collar_dir & 7;     // the sheet keeps the facing it asks for
-#endif
     s_tick++;
     if (s_tick % 24 == 0) {                                      // an ember comes off a link (few: cost)
         const Chain *c = &s_ch[rnd() % LEV_MAX];

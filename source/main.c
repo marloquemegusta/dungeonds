@@ -4464,9 +4464,7 @@ int main(void) {
         if (simulate) {
             if (s_strip_mode) strip_enemies_update();
             else enemies_update();
-#if !LEVANTAR_SCENE
             allies_update(g_enemies, MAX_ENEMIES, s_player.x, s_player.y);
-#endif
             chains_update(g_enemies, MAX_ENEMIES, s_player.x, s_player.y);
         }
         PP_ADD(PP_ENEMIES, pp_en);

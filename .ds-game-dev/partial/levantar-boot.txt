@@ -3,6 +3,12 @@ archivo: arpg_luz/nave_100.bin
 archivo: arpg_luz/nave_100_fix.bin
 archivo: arpg_luz/nave_100_verja.bin
 archivo: bgm.raw
+archivo: chars/charger.bin
+archivo: chars/charger_charge.bin
+archivo: chars/charger_telegraph.bin
+archivo: chars/ojo.bin
+archivo: chars/ojo_look.bin
+archivo: chars/ojo_sentence.bin
 archivo: chars/exvoto.bin
 archivo: chars/exvoto_arana_trans.bin
 archivo: chars/exvoto_arana_walk.bin

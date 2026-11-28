@@ -30,12 +30,6 @@
         "cathedral-sandbox": {
             "defines": ["SANDBOX=1", "CATHEDRAL_PLAYGROUND=1", "CATHEDRAL_AI=1"]
         },
-        "levantado-a": {
-            "defines": ["SANDBOX=1", "CATHEDRAL_PLAYGROUND=1", "CATHEDRAL_AI=1", "LEVANTAR_SCENE=2"]
-        },
-        "levantado-b": {
-            "defines": ["SANDBOX=1", "CATHEDRAL_PLAYGROUND=1", "CATHEDRAL_AI=1", "LEVANTAR_SCENE=3"]
-        },
         "cathedral-horde": {
             "defines": ["SANDBOX=1", "CATHEDRAL_PLAYGROUND=1", "CATHEDRAL_AI=2"]
         },
