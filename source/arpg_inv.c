@@ -235,7 +235,7 @@ void arpg_inv_socket_discard(int school, int socket) {
     if ((unsigned)school < ARPG_INV_SCHOOLS && (unsigned)socket < ARPG_INV_SOCKETS) item_clear(&g_arpg.inv.socket[school][socket]);
 }
 
-#if ARPG_ALL_UNLOCKED   // solo las variantes de prueba lo usan: fuera del juego por defecto (cada KB de código resta heap libre)
+#if ARPG_ALL_UNLOCKED || MINIROM   // solo las variantes de prueba lo usan: fuera del juego por defecto (cada KB de código resta heap libre)
 // Bolsa de ejemplo de la variante arpg-todo (16 huecos): las reliquias de Rayo, Ejecución y Pecho que no están ya
 // engarzadas por arpg_inv_unlock_all y, sin engarzar para equiparlas a mano, todo lo de Levantar: una reliquia por
 // línea, una por aura, Procesión, Desacato y Sacrificio (Ejecución). Con el tomo de Levantar de la partida nueva son 16.
