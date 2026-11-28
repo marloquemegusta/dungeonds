@@ -8,7 +8,7 @@ Entradas: modelo con esqueleto sin animar (corazon/source/corazon.fbx) y clips p
 al armature del modelo (mismos nombres de hueso, sin retarget); fps y tiempos de clave se conservan.
 Salidas (derivadas, ignoradas por git): <raiz>/assets/models/characters/corazon/corazon_{walk,disparo,agachado_andar}.fbx
 """
-import bpy, sys, os
+import bpy, sys, os, math
 from mathutils import Matrix, Quaternion, Vector
 
 ROOT = sys.argv[sys.argv.index('--') + 1]
@@ -21,9 +21,10 @@ CLIPS = [('walk', 'corazon_walk', 2), ('disparo', 'corazon_disparo', 0),
          ('agachado_andar', 'corazon_agachado_andar', 1),
          ('punch_a', 'corazon_punch_a', 1), ('punch_b', 'corazon_punch_b', 1),
          ('gancho', 'corazon_gancho', 1),
-         ('pray', 'corazon_pray', 1)]
+         ('pray', 'corazon_pray', 1), ('levantar', 'corazon_levantar', 1)]
 # Clips cuya fuente de Mixamo vive fuera de animations/corazon/ (ruta relativa a la raiz del worktree).
-CLIP_SRC = {'pray': 'assets/models/animations/pray/pray_standing.fbx'}
+CLIP_SRC = {'pray': 'assets/models/animations/pray/pray_standing.fbx',
+            'levantar': 'assets/models/animations/levantar/levantar_gesto.fbx'}
 # Rezar (DESIGN.md 6, Glifo): el clip de Mixamo «pray standing» es un bucle con las manos ya juntas, sin el gesto de
 # juntarlas. Se construye un clip de 8 fotogramas que lleva al heroe de su pose de reposo (primer fotograma del andar) a la
 # pose del rezo: la rotacion en mundo de cada hueso se interpola (slerp) con una rampa suave que cierra las manos en el
@@ -35,7 +36,7 @@ PRAY_PLAN = [(1, 0.0), (1, 0.104), (1, 0.352), (1, 0.648), (1, 0.896), (1, 1.0),
 # primer fotograma del tramo, asi que el lab muestrea solo el golpe y no la pose de reposo de los extremos.
 TRIM = {'punch_a': (1, 20),   # F0-F19
         'punch_b': (3, 21),   # F2-F20
-        'gancho': (19, 43)}   # F18-F42
+        'gancho': (19, 43)}   # F54-F69: tramo de asentamiento del hechizo (cuerpo quieto); el trazo lo pone LEVANTAR_PATH   # F18-F42
 # Retoque del andar agachado (procedural, tras el retarget): se baja la pelvis `drop` unidades del esqueleto (el modelo
 # mide ~82 u de alto), los pies se quedan donde estaban (IK analitica de pierna con el polo hacia delante, rodillas
 # hacia delante) y la espalda/cabeza se enderezan o inclinan: la inclinacion de Spine*, Neck y Head se multiplica por
@@ -78,7 +79,10 @@ def shift_fbx_times(path, dt):
     print('SHIFT', path, dt)
 
 
-RETARGET = ('agachado_andar', 'punch_a', 'punch_b', 'gancho', 'pray')   # clips Mixamo con otra orientacion de ejes de hueso: se retargetean por orientacion en mundo
+# Levantar (DESIGN.md, Elias encadena): el clip de Mixamo «Standing 1H Magic Attack 03» (levantar_gesto.fbx) entero, sin
+# recorte ni retoques de brazo (cuerpo y brazos tal cual, 70 claves a 30 fps = 2,3 s). Sin retoque alguno: ni el giro de la
+# cadera ni los brazos; solo un temblor minimo de cuello (ver levantar_neck).
+RETARGET = ('agachado_andar', 'punch_a', 'punch_b', 'gancho', 'pray', 'levantar')   # clips Mixamo con otra orientacion de ejes de hueso: se retargetean por orientacion en mundo
 
 
 def _rot3(m):
@@ -175,6 +179,17 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
                     T1[n] = T0[n]
         return T1, hips1
 
+    def levantar_neck(T0, k):
+        """El lab inclina cuello y cabeza (neckPitchDegrees) sobre lo que escribe el mixer: si sus pistas son constantes, la
+        inclinacion se acumula fotograma a fotograma; un temblor de 0.1 grados por clave las mantiene vivas. El giro de cadera de
+        Mixamo (de -58 a +56 grados respecto al reposo y de vuelta a -58) se deja tal cual: no hay deriva neta entre el
+        primer y el ultimo fotograma."""
+        T1 = dict(T0)
+        tr = Matrix.Rotation(0.0017 * (1 if int(k) % 2 else -1), 3, 'X')
+        for n in ('Neck', 'Head'):
+            T1[P + n] = tr @ T1[P + n]
+        return T1
+
     arm.animation_data_create()
     new_act = bpy.data.actions.new(aname)
     arm.animation_data.action = new_act
@@ -192,6 +207,8 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
         if fwd is not None:
             d -= fwd * (d.dot(fwd) - drift[0].dot(fwd))
         hips_pos = rh[P + 'Hips'] + d * ratio
+        if aname == 'levantar':
+            T = levantar_neck(T, f)
         if pray:
             k = PRAY_PLAN[i][1]
             for b in order:
