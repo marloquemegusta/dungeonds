@@ -29,14 +29,17 @@ SRC_FILES = {
     'walk': os.path.join(ANIM, 'walk/walk_normal.fbx'),
     'run': os.path.join(ANIM, 'walk/running.fbx'),
     'crawl': os.path.join(ANIM, 'crawl/crawling.fbx'),
+    'mazazo': os.path.join(ANIM, 'campanero/melee_downward.fbx'),  # Mixamo «Standing Melee Attack Downward»
 }
 RUN_ONLY = '--run-only' in sys.argv
 CRAWL_ONLY = '--crawl-only' in sys.argv
-if RUN_ONLY or CRAWL_ONLY:
-    _solo = 'run' if RUN_ONLY else 'crawl'
+TOMAS_ONLY = '--tomas-only' in sys.argv   # don Tomas: andar en guardia + mazazo (DESIGN-ARPG.md, Capilla del parroco)
+if RUN_ONLY or CRAWL_ONLY or TOMAS_ONLY:
+    _solo = 'run' if RUN_ONLY else 'crawl' if CRAWL_ONLY else 'mazazo'
     SRC_FILES = {k: v for k, v in SRC_FILES.items() if k in ('walk', _solo)}  # 'walk' fija la orientacion de referencia
 else:
     del SRC_FILES['crawl']
+    del SRC_FILES['mazazo']
 FPS = 30
 P = 'mixamorig:'
 
@@ -136,7 +139,7 @@ HIPS_K = (A_W @ arm.data.bones[P + 'Hips'].head_local).z / (SRC['walk'].matrix_w
 print('HIPS K (altura %s / altura Beta) = %.4f' % (PERSONAJE, HIPS_K))
 
 
-def retarget_frame(src, frame, damp=None):
+def retarget_frame(src, frame, damp=None, arm_axes=None):
     scene.frame_set(frame)
     update()
     SM = src.matrix_world
@@ -150,7 +153,17 @@ def retarget_frame(src, frame, damp=None):
         Rs_rest = SR @ sb.matrix_local.to_3x3().normalized()
         short = n.replace(P, '')
         Rt_rest = A_RW @ tb.matrix_local.to_3x3().normalized()
-        if is_arm_bone(n):
+        if arm_axes is not None and is_arm_bone(n):
+            # Pose de brazos dada por direcciones de mundo (guardia de don Tomas): el hueso apunta a arm_axes[short]
+            # por el giro minimo desde su reposo; sin entrada (hombros) se queda en reposo; los dedos siguen a la mano.
+            if short in arm_axes:
+                R0 = Rt_rest.col[1].normalized().rotation_difference(arm_axes[short].normalized()).to_matrix() @ Rt_rest
+                R_arm = A_RW.inverted() @ R0
+            elif short.endswith('Shoulder'):
+                R_arm = A_RW.inverted() @ Rt_rest
+            else:
+                R_arm = None   # dedos: giro local nulo respecto a la mano
+        elif is_arm_bone(n):
             # Los tier Tripo no comparten el reposo del Y-bot del Exvoto en el brazo: reposo a 22,5 / 53,8 /
             # 60,2 / 77,2 grados de diferencia en hombro/brazo/antebrazo/mano (el Bebe 9,9 / 7,2 / 5,2 / 2,8).
             # Trasladar el delta de mundo hereda ese desfase y acaba con las manos abiertas a la altura de la
@@ -183,7 +196,10 @@ def retarget_frame(src, frame, damp=None):
             head = A_INV @ head_w
         else:
             head = Pm.translation.copy()
-        Md = Matrix.Translation(head) @ R_arm.to_4x4()
+        if R_arm is None:
+            Md = Pm
+        else:
+            Md = Matrix.Translation(head) @ R_arm.to_4x4()
         M[n] = Md
         B = Pm.inverted() @ Md
         loc, rot, _ = B.decompose()
@@ -381,8 +397,103 @@ def build_crawl():
     return ground(res), '%d-%d' % (f0, f1)
 
 
+# ---- don Tomas: guardia (antebrazos cruzados delante de la cara) y mazazo ----
+GUARD_FRAMES = 44            # ciclo de andar en guardia (se muestrea a 8 en el lab)
+GUARD_LEAN = {}              # erguido y decidido: sin la inclinacion del andar normal
+# Direcciones de mundo de los huesos del brazo en la guardia, como (adelante, arriba, hacia-su-lado-exterior).
+# El antebrazo sube y cruza hacia el lado contrario; el izquierdo va algo mas adelantado que el derecho para que se crucen en X.
+GUARD_ARMS = {  # (f, up, out) del hueso del lado "izquierdo"; el derecho refleja out
+    'Arm': (0.75, -0.50, -0.30), 'ForeArm': (0.30, 0.62, -0.62), 'Hand': (0.25, 0.70, -0.50),
+}
+GUARD_ARMS_R_FWD = -0.14     # el brazo derecho queda esa cantidad mas atras en la direccion «adelante» del antebrazo y mano
+# prueba otra pose con GUARD_ARMS="Arm=0.5/-0.3/0.6,ForeArm=0.2/0.9/-0.5"
+GUARD_ARMS.update({e.split('=')[0]: tuple(float(v) for v in e.split('=')[1].split('/'))
+                   for e in os.environ.get('GUARD_ARMS', '').split(',') if e})
+
+
+def guard_axes(spec=None, r_fwd=None):
+    f = _ft.normalized()
+    up = Vector((0, 0, 1))
+    right = f.cross(up).normalized()
+    ax = {}
+    spec = spec or GUARD_ARMS
+    r_fwd = GUARD_ARMS_R_FWD if r_fwd is None else r_fwd
+    for side, sgn in (('Left', -1), ('Right', 1)):   # sgn: hacia el lado exterior del propio brazo (derecha = +right)
+        for bone, (cf, cu, co) in spec.items():
+            fwd = cf + (r_fwd if side == 'Right' and bone != 'Arm' else 0)
+            ax[side + bone] = (f * fwd + up * cu + right * (sgn * co)).normalized()
+    return ax
+
+
+def build_guardia():
+    """Ciclo de andar en guardia: el andar de Mixamo del Parroco con los brazos en la pose fija de antebrazos cruzados."""
+    axes = guard_axes()
+    raw = [retarget_frame(SRC['walk'], f, damp={
+        'Spine': WALK_SPINE_DAMP, 'Spine1': WALK_SPINE_DAMP, 'Spine2': WALK_SPINE_DAMP,
+        'Neck': WALK_SPINE_DAMP, 'Head': WALK_SPINE_DAMP,
+        'LeftUpLeg': WALK_STRIDE, 'RightUpLeg': WALK_STRIDE, 'LeftLeg': WALK_STRIDE, 'RightLeg': WALK_STRIDE,
+    }, arm_axes=axes) for f in range(1, 33)]
+    loop = raw + [raw[0]]
+    res = []
+    for i in range(GUARD_FRAMES + 1):
+        x = i * (len(loop) - 1) / GUARD_FRAMES
+        i0 = int(x); i1 = min(i0 + 1, len(loop) - 1)
+        res.append(blend_basis(loop[i0], loop[i1], x - i0) if i1 != i0 else loop[i0])
+    res = anchor_hips_xy(res)
+    if GUARD_LEAN:
+        res = [apply_lean(b, GUARD_LEAN) for b in res]
+    res[-1] = res[0]
+    return ground(res), '1-32 (+1 cierre) -> %d frames, brazos en guardia' % GUARD_FRAMES
+
+
+# Mazazo: 8 poses clave que el lab muestrea como fotogramas 0..7: 0-3 aviso (de la guardia a los dos brazos en alto,
+# puños juntos), 4-5 golpe (los dos puños abajo y adelante), 6-7 abierto (brazos caidos y hombros hundidos; el 7 mas hundido:
+# jadeo). El cuerpo (piernas, caderas, tronco) sale de «Standing Melee Attack Downward» de Mixamo; ese clip solo alza UN
+# brazo, asi que los brazos se fijan por direcciones de mundo (las mismas que la guardia) para que sean los dos.
+# (fotograma del clip, direcciones de brazo (adelante, arriba, lado-exterior) por hueso o None = guardia, grados de lean)
+def _arms(arm, fore, hand=None):
+    return {'Arm': arm, 'ForeArm': fore, 'Hand': hand or fore}
+
+
+MAZAZO_POSES = [
+    (0,  None, 0),
+    (11, _arms((0.45, 0.75, 0.35), (0.25, 0.90, -0.15)), 0),
+    (16, _arms((0.25, 0.92, 0.25), (0.10, 0.75, -0.65)), 0),
+    (21, _arms((0.15, 0.95, 0.15), (0.10, 0.55, -0.85)), 0),
+    (25, _arms((0.55, 0.50, 0.15), (0.65, 0.20, -0.70)), 0),
+    (29, _arms((0.30, -0.88, 0.15), (0.78, -0.45, -0.50)), 0),
+    (50, _arms((0.00, -1.00, 0.15), (0.25, -0.95, 0.00)), 10),
+    (50, _arms((0.00, -1.00, 0.15), (0.25, -0.95, 0.00)), 16),
+]
+
+
+def build_mazazo():
+    src = SRC['mazazo']
+    act = src.animation_data.action
+    f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
+    print('MAZAZO source frames', f0, f1)
+    poses = []
+    for fr, spec, lean in MAZAZO_POSES:
+        axes = guard_axes() if spec is None else guard_axes(spec, r_fwd=0)
+        b = retarget_frame(src, fr, arm_axes=axes)
+        if lean:
+            b = apply_lean(b, {'Spine': lean * 0.4, 'Spine1': lean * 0.3, 'Spine2': lean * 0.3, 'Neck': lean * 0.5})
+        poses.append(b)
+    poses = anchor_hips_xy(poses)
+    # el lab muestrea duration*i/8: 33 fotogramas (32 intervalos) con la pose i en el fotograma 4*i y el ultimo repetido
+    res = []
+    for i in range(33):
+        x = i / 4.0
+        i0 = min(int(x), 7); i1 = min(i0 + 1, 7)
+        res.append(poses[i0] if i0 == i1 or x == i0 else blend_basis(poses[i0], poses[i1], x - i0))
+    return ground(res), 'claves %s' % [p[0] for p in MAZAZO_POSES]
+
+
 clips = {}
-if CRAWL_ONLY:
+if TOMAS_ONLY:
+    clips['guardia'] = build_guardia()
+    clips['mazazo'] = build_mazazo()
+elif CRAWL_ONLY:
     clips['crawl'] = build_crawl()
 elif not RUN_ONLY:
 
@@ -463,7 +574,7 @@ else:
 
 NAMES = {'pray_stand': PERSONAJE + '_pray_stand', 'pray_kneel': PERSONAJE + '_pray_kneel',
          'stand_up': PERSONAJE + '_stand_up', 'walk': PERSONAJE + '_walk', 'run': PERSONAJE + '_run',
-         'crawl': PERSONAJE + '_crawl'}
+         'crawl': PERSONAJE + '_crawl', 'guardia': PERSONAJE + '_guardia', 'mazazo': PERSONAJE + '_mazazo'}
 made = {}
 for key, (poses, rng) in clips.items():
     report(key, poses, rng)

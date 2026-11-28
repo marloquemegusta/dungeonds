@@ -15,6 +15,8 @@ typedef int encounters_act1_translation_unit_not_empty;
 #include "arpg_progress.h"
 #include "arpg_quest.h"
 #include "arpg_log.h"
+#include "dialog.h"
+#include "remate.h"
 #include "arpg_campaign.h"
 #include "boss.h"
 #include "chars_pool.h"
@@ -48,6 +50,8 @@ volatile EncDebug g_enc_debug = { .auto_pick = 2, .seed = 1,
                                   .bot_reaction = 15, .bot_aim_err = 6, .bot_ojo_delay = 20 };   // human-like bot, cards at random, seed 1
 #elif ENC_START_BOSS || ENC_START_CAMPANERO
 volatile EncDebug g_enc_debug = { .start_boss = 1 };   // console test build: every act (and every retry) starts at the boss
+#elif ENC_START_TOMAS
+volatile EncDebug g_enc_debug = { .start_room = 11, .restart = 1 };   // partial ROM: boots with a restart (proper arrival), every start/retry lands in the Capilla del parroco (room id 10)
 #else
 volatile EncDebug g_enc_debug;
 #endif
@@ -163,6 +167,8 @@ static const RoomDef s_rooms[ENC_ROOM_COUNT] = {
 
 #if ENC_START_CAMPANERO
 static int s_room = ENC_ROOM_CRIPTA;          // test variant: the first strip is the boss room, no camp in between
+#elif ENC_START_TOMAS
+static int s_room = 10;                       // partial ROM: the first strip is the Capilla del parroco (room id 10)
 #else
 static int s_room;                            // room loaded now (enc_room_select before strip_start)
 #endif
@@ -257,6 +263,10 @@ static void quest_pick(const RoomDef *room, int k) {
     pickups_toast(s_quest_names[q], 180);
 }
 
+// Pending save of the progress after a room clear: written a moment later (or when leaving the room, on the loading screen).
+#define SAVE_DELAY_FRAMES 90
+static int s_save_delay;
+
 // Guaranteed rewards when a group, a miniboss or the boss of the room falls (DESIGN-ARPG.md 7). The relic drops a little above the hero.
 static void clear_rewards(const RoomDef *room, int k, int first_time, int px, int py) {
     if (room->type == RT_PARROQUIA || is_special_stage(k)) arpg_add_xp(ARPG_XP_SPECIAL);   // a special encounter fell whole
@@ -272,7 +282,7 @@ static void clear_rewards(const RoomDef *room, int k, int first_time, int px, in
         }
     }
     quest_pick(room, k);
-    if (room->type == RT_PARROQUIA) arpg_progress_save_quiet();
+    if (room->type == RT_PARROQUIA) s_save_delay = SAVE_DELAY_FRAMES;   // the SD write stalls ~4 frames: not on the frame the group falls
 }
 
 typedef struct {
@@ -732,11 +742,14 @@ int enc_block_has_door(int32_t block) {
 
 int enc_room_top_block(void) { return s_first_block - (room_def()->blocks - 1); }
 
+static void tomas_reset(void);
 void enc_room_select(int room, int from_room) {
     pickups_bank_relics();           // a relic left on the floor must not be lost with the room
     s_room = (room >= 0 && room < ENC_ROOM_COUNT) ? room : 0;
     s_from_room = from_room;
+    if (s_save_delay > 0) { s_save_delay = 0; arpg_progress_save_quiet(); }     // loading screen: the stall is hidden
     s_world_bonus = arpg_quest_world_tier();      // the peldaño of this room's groups, fixed for the visit
+    tomas_reset();
     room_light_load(s_room);       // loading screen: the room's light pack (kit, hero, enemy tables); the clips and remates read from it
     if (!((g_arpg.rooms_seen >> s_room) & 1)) {      // first visit: the overlay map reveals it (kept in the save)
         g_arpg.rooms_seen |= (uint16_t)(1u << s_room);
@@ -811,6 +824,11 @@ int enc_map_hero(int px, int py, int *mx, int *my) {
 uint32_t enc_room_seed(int room) { return hash32(0x53414c41u + (uint32_t)room * 0x9e3779b9u) | 1u; }
 
 int enc_room_entry(void) {
+#if ENC_START_TOMAS
+    // partial ROM: the hero who really reaches the Capilla (DESIGN-ARPG.md 7): level 2 (xp of the Nave 1 groups), only the Rayo
+    // (no relic is guaranteed before the first penance), no penance delivered. Death keeps the xp, so only raise, never lower.
+    if (g_arpg.level < 2) { g_arpg.level = 2; g_arpg_level = 2; }
+#endif
     if (g_enc_debug.start_boss) return ENC_ROOM_CRIPTA;
     if (g_enc_debug.start_room > 0 && g_enc_debug.start_room <= ENC_ROOM_COUNT) return g_enc_debug.start_room - 1;
     return g_arpg.last_altar < ENC_ROOM_COUNT ? g_arpg.last_altar : 0;
@@ -1169,7 +1187,7 @@ static const GroupDef s_groups[G_COUNT] = {
     [G_CLAUSURA]      = { "Clausura",         5, 4, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 2 }, { RK_MONAGUILLO, 3 } } },
     [G_VIGILIA]       = { "Vigilia",          5, 4, { { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 1 }, { RK_CIRENEO, 2 }, { RK_MONAGUILLO, 2 } } },
     // Special encounters (the nuns come first: they take the back slots; the Parroco and the Monaguillos stand in front).
-    [G_PARROQUIA]  = { "Parroquia",  99, 3, { { RK_EXVOTO_PRAY, 7 }, { RK_MONAGUILLO, 4 }, { RK_PARROCO, 1 } } },
+    [G_PARROQUIA]  = { "Parroquia",  99, 3, { { RK_EXVOTO_PRAY, 4 }, { RK_MONAGUILLO, 4 }, { RK_PARROCO, 1 } } },   // miniboss don Tomas (DESIGN-ARPG.md)
     [G_MISA]       = { "La Misa",    99, 4, { { RK_EXVOTO, 4 }, { RK_MONAGUILLO, 3 }, { RK_PARROCO, 2 }, { RK_MONJA, 2 } } },
     [G_MONJARANA]  = { "La monjaraña", 99, 5, { { RK_MONJA, 2 }, { RK_EXVOTO, 3 }, { RK_PARROCO, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 4 } } },
     // Guardian of the Galeria del secreto: a peldaño 2 group fixed in place, the first Ojo of the way.
@@ -1242,6 +1260,7 @@ static void room_art_prepare_current(void) {
             for (int i = 0; i < bd->n_escort[ph]; i++)
                 mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
     }
+    if (r->type == RT_PARROQUIA) mask |= 1u << CG_TOMAS;      // don Tomás: guard walk, smash and kneeling (miniboss of the room)
     if (arpg_inv_has_mechanic(ARPG_MECH_LEVANTAR)) mask |= 1u << CG_EXVOTO;
 #if ARPG_OJO_TEST
     mask |= 1u << CG_OJO;            // arpg-ojo: the only enemy is the Ojo (ojo_test.c)
@@ -1312,6 +1331,7 @@ static void place_room_enemy(Enemy *e, const RoomKind *kind, int x, int y, int o
     e->type = type;
     e->pack = owner;
     e->char_id = enemy_type_char_id(type);
+    if (enc_is_tomas(e)) e->char_id = CHAR_PARROCO_GUARDIA;     // don Tomás stands (and walks) with his forearms crossed
     // Same life in every room; then the tier (x2 life) and the miniboss multiplier.
     e->max_hp = g_enemy_tuning[type].max_hp * BAL_AT(hp_pct, type, 100) / 100;
     if (kind->guard == 2 && type == ENEMY_TYPE_EXVOTO) e->max_hp = ARPG_MONJA_HP * BAL_AT(hp_pct, type, 100) / 100;   // the praying nun has her own life
@@ -1486,6 +1506,84 @@ static void wake_owner(Enemy *enemies, int max_enemies, int owner) {
     }
 }
 
+// Miniboss don Tomas (DESIGN-ARPG.md, Capilla del párroco): the Parroco of the room. The group waking is held until the entrance
+// scene is closed; with him kneeling and every Monaguillo down, the lucid scene plays and he gets up reeling (the finisher kills
+// him, and then the rest of the group falls). Enemy.kneel is his stage (gameplay.c tomas_takes_blow).
+static const char *const s_tomas_intro[4] = { "¿Otro más que viene a por ellos?", "Me planté en mi puerta y no los entregué.", "Mis muchachos... No os los llevaréis.", "Nadie volverá a tocar a mis niños." };
+static const char *const s_tomas_lucid[5] = { "Ya no rezan... Por fin descansan.", "Pedí que nada los alcanzara a través de mí.", "Y me encerré con ellos en esta cera.", "Por fin los has liberado.", "Libérame a mí también." };
+static const char *const s_tomas_plea[2] = { "No puedo más... Ya no puedo protegerlos.", "Perdonadme, muchachos." };
+enum { TOMAS_NONE = 0, TOMAS_TALKING, TOMAS_DONE };
+static uint8_t s_tomas_intro_st, s_tomas_lucid_st, s_tomas_plea_st;
+static uint8_t s_tomas_seen;       // the Parroco has been placed in this room: when he is gone he fell
+
+int enc_is_tomas(const Enemy *e) { return e->type == ENEMY_TYPE_PARROCO && room_def()->type == RT_PARROQUIA; }
+
+int enc_tomas_guarding(const Enemy *e) {
+    return enc_is_tomas(e) && e->kneel == 0 && e->state != ENEMY_STATE_TOMAS_ABIERTO && e->state != ENEMY_STATE_KNEEL;
+}
+
+int enc_tomas_scene_done(void) { return s_tomas_intro_st == TOMAS_DONE; }
+
+static void tomas_reset(void) {
+    s_tomas_intro_st = s_tomas_lucid_st = s_tomas_plea_st = TOMAS_NONE;
+    s_tomas_seen = 0;
+    dialog_cancel();
+}
+
+// Wake gate of the group (called when it is about to wake): 1 = go ahead, 0 = hold it this frame (scene in progress).
+static int tomas_wake_gate(void) {
+    if (room_def()->type != RT_PARROQUIA || s_tomas_intro_st == TOMAS_DONE) return 1;
+    if (s_tomas_intro_st == TOMAS_NONE) {
+        dialog_start("Don Tomás", s_tomas_intro, 4);
+        s_tomas_intro_st = TOMAS_TALKING;
+        return 0;
+    }
+    if (dialog_active()) return 0;
+    s_tomas_intro_st = TOMAS_DONE;
+    return 1;
+}
+
+// Once per frame for the group k of the Capilla: lucid scene and the fall of the group.
+static void tomas_update(Enemy *enemies, int max_enemies, int k) {
+    Enemy *t = 0;
+    int monaguillos = 0;
+    for (int i = 0; i < max_enemies; i++) {
+        Enemy *e = &enemies[i];
+        if (!e->active || e->pack != k || e->hp <= 0) continue;
+        if (e->type == ENEMY_TYPE_PARROCO) t = e;
+        else if (e->type == ENEMY_TYPE_MONAGUILLO) monaguillos++;
+    }
+    if (!t) {
+        if (!s_tomas_seen) return;
+        s_tomas_seen = 0;                                   // he fell: his group falls with him
+        for (int i = 0; i < max_enemies; i++)
+            if (enemies[i].active && enemies[i].hp > 0 && enemies[i].pack == k) enemy_hit(&enemies[i], 9999, 0, 0);
+        return;
+    }
+    s_tomas_seen = 1;
+    if (s_tomas_lucid_st == TOMAS_TALKING) {
+        if (dialog_active()) return;
+        s_tomas_lucid_st = TOMAS_DONE;                      // the scene is over: he gets up reeling, for the finisher
+        t->kneel = 2;
+        t->state = ENEMY_STATE_RISE;                        // his own getting-up clip; enemy_ai.c leaves him reeling when it ends
+        t->state_timer = EXVOTO_RISE_FRAMES;
+        t->char_id = CHAR_PARROCO_STAND_UP;
+        t->frame = 0;
+        t->anim_timer = 0;
+        return;
+    }
+    if (s_tomas_plea_st == TOMAS_TALKING && !dialog_active()) s_tomas_plea_st = TOMAS_DONE;   // Monaguillos go for the hero
+    if (s_tomas_plea_st == TOMAS_NONE && t->state == ENEMY_STATE_KNEEL && monaguillos > 0) {
+        dialog_start("Don Tomás", s_tomas_plea, 2);
+        s_tomas_plea_st = TOMAS_TALKING;
+        return;
+    }
+    if (s_tomas_lucid_st == TOMAS_NONE && t->state == ENEMY_STATE_KNEEL && monaguillos == 0) {
+        dialog_start("Don Tomás", s_tomas_lucid, 5);
+        s_tomas_lucid_st = TOMAS_TALKING;
+    }
+}
+
 // Escort and phases live in boss.c (BossDef above); these are the hooks it calls. They need the enemy pool and the hero
 // position the last enc_update saw.
 static Enemy *s_pool;
@@ -1609,6 +1707,7 @@ static void tier_debug_spawn(Enemy *enemies, int max_enemies, int px, int py) {
 
 void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
     volatile EncStats *st = &g_enc_stats;
+    if (s_save_delay > 0 && --s_save_delay == 0) arpg_progress_save_quiet();
     apply_debug();
     if (g_tier_debug.spawn) tier_debug_spawn(enemies, max_enemies, px, py);
 #if RELIC_SHOWCASE
@@ -1752,6 +1851,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
             for (int j = lo; j < hi; j++) if (s_rt[j].awake && !s_rt[j].cleared) awake++;
             if (awake >= ARPG_ROOM_MAX_AWAKE) continue;               // this group waits its turn
         }
+        if (!tomas_wake_gate()) continue;                          // the entrance scene of don Tomas holds the group asleep
         rt->awake = 1;
         if (s_room + 1 > g_arpg.deepest) g_arpg.deepest = (uint16_t)(s_room + 1);   // progress: the highest room reached
         wake_owner(enemies, max_enemies, k);
@@ -1765,6 +1865,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (!rt->spawned) continue;
         const int is_boss = is_boss_stage(k);
         int hurt;
+        if (rt->awake && room->type == RT_PARROQUIA) tomas_update(enemies, max_enemies, k);
         int alive = alive_of(enemies, max_enemies, k, &hurt);
         if (rt->awake) {
             if (k == cur && st->wake_frames < 0xFFFF) st->wake_frames++;

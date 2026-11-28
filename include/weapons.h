@@ -104,5 +104,7 @@ void weapons_last_shot_dir(fixed *dir_x, fixed *dir_y);
 void weapons_shake_offset(int *dx, int *dy);
 // Asks for a screen shake.
 void weapons_request_shake(int amp, int frames);
+// A blow that bounces off a guard (don Tomás): a short fan of sparks at (x, y), thrown toward the side (dx, dy) points to (any scale).
+void weapons_block_spark(int x, int y, int dx, int dy);
 
 #endif // WEAPONS_H

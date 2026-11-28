@@ -116,6 +116,26 @@ extern uint8_t g_monaguillo_arana_trans_frame_bounds[];
 extern uint8_t g_monaguillo_arana_trans_run_offsets[];
 extern uint8_t g_monaguillo_arana_trans_shadow_offsets[];
 extern uint8_t g_monaguillo_arana_trans_shadow_bounds[];
+extern uint8_t g_exvoto_parroco_guardia_frame_offsets[];
+extern uint8_t g_exvoto_parroco_guardia_frame_bounds[];
+extern uint8_t g_exvoto_parroco_guardia_run_offsets[];
+extern uint8_t g_exvoto_parroco_guardia_shadow_offsets[];
+extern uint8_t g_exvoto_parroco_guardia_shadow_bounds[];
+extern uint8_t g_exvoto_parroco_mazazo_frame_offsets[];
+extern uint8_t g_exvoto_parroco_mazazo_frame_bounds[];
+extern uint8_t g_exvoto_parroco_mazazo_run_offsets[];
+extern uint8_t g_exvoto_parroco_mazazo_shadow_offsets[];
+extern uint8_t g_exvoto_parroco_mazazo_shadow_bounds[];
+extern uint8_t g_exvoto_parroco_pray_kneel_frame_offsets[];
+extern uint8_t g_exvoto_parroco_pray_kneel_frame_bounds[];
+extern uint8_t g_exvoto_parroco_pray_kneel_run_offsets[];
+extern uint8_t g_exvoto_parroco_pray_kneel_shadow_offsets[];
+extern uint8_t g_exvoto_parroco_pray_kneel_shadow_bounds[];
+extern uint8_t g_exvoto_parroco_stand_up_frame_offsets[];
+extern uint8_t g_exvoto_parroco_stand_up_frame_bounds[];
+extern uint8_t g_exvoto_parroco_stand_up_run_offsets[];
+extern uint8_t g_exvoto_parroco_stand_up_shadow_offsets[];
+extern uint8_t g_exvoto_parroco_stand_up_shadow_bounds[];
 extern uint8_t g_charger_charge_frame_offsets[];
 extern uint8_t g_charger_charge_frame_bounds[];
 extern uint8_t g_charger_charge_run_offsets[];
@@ -263,6 +283,26 @@ const RoomLightSlot g_room_light_slots[] = {
     { g_monaguillo_arana_trans_run_offsets, 256 },
     { g_monaguillo_arana_trans_shadow_offsets, 256 },
     { g_monaguillo_arana_trans_shadow_bounds, 256 },
+    { g_exvoto_parroco_guardia_frame_offsets, 256 },
+    { g_exvoto_parroco_guardia_frame_bounds, 256 },
+    { g_exvoto_parroco_guardia_run_offsets, 256 },
+    { g_exvoto_parroco_guardia_shadow_offsets, 256 },
+    { g_exvoto_parroco_guardia_shadow_bounds, 256 },
+    { g_exvoto_parroco_mazazo_frame_offsets, 256 },
+    { g_exvoto_parroco_mazazo_frame_bounds, 256 },
+    { g_exvoto_parroco_mazazo_run_offsets, 256 },
+    { g_exvoto_parroco_mazazo_shadow_offsets, 256 },
+    { g_exvoto_parroco_mazazo_shadow_bounds, 256 },
+    { g_exvoto_parroco_pray_kneel_frame_offsets, 256 },
+    { g_exvoto_parroco_pray_kneel_frame_bounds, 256 },
+    { g_exvoto_parroco_pray_kneel_run_offsets, 256 },
+    { g_exvoto_parroco_pray_kneel_shadow_offsets, 256 },
+    { g_exvoto_parroco_pray_kneel_shadow_bounds, 256 },
+    { g_exvoto_parroco_stand_up_frame_offsets, 256 },
+    { g_exvoto_parroco_stand_up_frame_bounds, 256 },
+    { g_exvoto_parroco_stand_up_run_offsets, 256 },
+    { g_exvoto_parroco_stand_up_shadow_offsets, 256 },
+    { g_exvoto_parroco_stand_up_shadow_bounds, 256 },
     { g_charger_charge_frame_offsets, 128 },
     { g_charger_charge_frame_bounds, 128 },
     { g_charger_charge_run_offsets, 128 },
@@ -295,4 +335,4 @@ const RoomLightSlot g_room_light_slots[] = {
     { g_abanderado_point_shadow_offsets, 256 },
     { g_abanderado_point_shadow_bounds, 256 },
 };
-const uint32_t g_room_light_slot_count = 145;
+const uint32_t g_room_light_slot_count = 165;

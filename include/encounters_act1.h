@@ -144,6 +144,9 @@ void enc_verja_end(int sub, int cam_x, int cam_y);
 // The sniper ray asks for the relicario target in front of the hero: ground point in window px.
 int enc_relic_target(int *x, int *y);
 void enc_relic_hit(int damage);
+int enc_tomas_guarding(const Enemy *e);   // 1 = don Tomás with his guard up (anything but the open window and the kneeling): the punches bounce
+int enc_tomas_scene_done(void);            // 1 = the entrance scene of don Tomás is over (the fight proper has begun)
+int enc_is_tomas(const Enemy *e);          // 1 = the Parroco of the Capilla del parroco (miniboss don Tomas, DESIGN-ARPG.md)
 int enc_untouchable(const Enemy *e);       // 1 = the enemy belongs to an encounter that has not woken: no damage
 void enc_note_beam_hit(const Enemy *e);   // stats: the ray hurt this enemy (after the damage was applied)
 void enc_player_hit(void);                 // stats: the hero took a hit

@@ -141,6 +141,9 @@ int arpg_enemy_damage(int enemy_type) {
 
 int arpg_enemy_damage_of(const Enemy *e) {
     int d = arpg_enemy_damage(e->type);
+#if ENCOUNTERS_PROTO
+    if (enc_is_tomas(e)) return ARPG_TOMAS_CONTACT_DMG;       // don Tomás: his contact hurts a lot (DESIGN-ARPG.md)
+#endif
     if (e->home_flags & ENEMY_TIER2) d = d * BAL(tier2_dmg_pct, ARPG_TIER2_DAMAGE_PCT) / 100;
     return d;
 }
@@ -262,10 +265,34 @@ static void wobble_cue_update(void) {
     }
 }
 
+#if ENCOUNTERS_PROTO
+// Don Tomas (the Parroco of the Capilla del parroco). Enemy.kneel is his stage: 0 fighting, 1 kneeling, 2 got up after the lucid
+// scene (then he is a normal reeling enemy and the finisher kills him). Returns 1 when the blow is swallowed here.
+static int tomas_takes_blow(Enemy *e, int damage) {
+    if (!enc_is_tomas(e) || e->kneel >= 2) return 0;
+    if (e->state == ENEMY_STATE_KNEEL) return 1;                // kneeling: no blow lands, no damage, no hit sound
+    if (remate_killing() || (e->hp - damage) * 4 > e->max_hp) return 0;
+    // This blow takes him to the reel threshold (or to zero): he does not die, he kneels at a quarter of his life.
+    dmg_numbers_spawn(e->x, e->y - TO_FIXED(16), damage, DMG_NUM_NORMAL);
+    if (e->hp * 4 > e->max_hp) e->hp = e->max_hp / 4 > 0 ? e->max_hp / 4 : 1;
+    e->kneel = 1;
+    e->state = ENEMY_STATE_KNEEL;
+    e->state_timer = 0;
+    e->char_id = CHAR_PARROCO_KNEEL;                    // his own kneeling pose (exvoto_parroco_pray_kneel)
+    e->frame = 0;
+    e->anim_timer = 0;
+    e->hit_timer = 0;
+    e->aim_px = e->aim_py = 0;
+    sfx_play(SND_WOBBLE_CUE, TO_INT(e->x));
+    return 1;
+}
+#endif
+
 static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int quiet) {
     if (!e || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || e->state == ENEMY_STATE_REMATE) return;
 #if ENCOUNTERS_PROTO
     if (boss_blocks_damage(e)) return;           // the invulnerable second of a phase change (DESIGN.md 6.13.7)
+    if (tomas_takes_blow(e, damage)) return;     // don Tomas never dies in combat: he kneels at the reel threshold (DESIGN-ARPG.md)
 #endif
     e->hp -= damage;
     dmg_numbers_spawn(e->x, e->y - TO_FIXED(16), damage, quiet ? DMG_NUM_DOT : DMG_NUM_NORMAL);

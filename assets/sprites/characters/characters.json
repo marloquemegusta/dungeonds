@@ -196,7 +196,7 @@
     "exvoto_parroco_pray_kneel": {
       "model": "assets/models/characters/exvoto_parroco/exvoto_parroco_pray_kneel.fbx",
       "anim": "exvoto_parroco_pray_kneel (1.93s)",
-      "resolution": 40,
+      "resolution": 48,
       "scaleRef": "exvoto_parroco",
       "template": "assets/sprites/characters/skeleton/settings.json",
       "speedFixed8_8": 31,
@@ -218,6 +218,24 @@
       "scaleRef": "exvoto_parroco",
       "template": "assets/sprites/characters/skeleton/settings.json",
       "speedFixed8_8": 105,
+      "ticksPerFrame": 10
+    },
+    "exvoto_parroco_guardia": {
+      "model": "assets/models/characters/exvoto_parroco/exvoto_parroco_guardia.fbx",
+      "anim": "exvoto_parroco_guardia (1.47s)",
+      "resolution": 48,
+      "scaleRef": "exvoto_parroco",
+      "template": "assets/sprites/characters/skeleton/settings.json",
+      "speedFixed8_8": 105,
+      "ticksPerFrame": 12
+    },
+    "exvoto_parroco_mazazo": {
+      "model": "assets/models/characters/exvoto_parroco/exvoto_parroco_mazazo.fbx",
+      "anim": "exvoto_parroco_mazazo (1.07s)",
+      "resolution": 56,
+      "scaleRef": "exvoto_parroco",
+      "template": "assets/sprites/characters/skeleton/settings.json",
+      "speedFixed8_8": 0,
       "ticksPerFrame": 10
     },
     "monaguillo": {

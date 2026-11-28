@@ -99,6 +99,7 @@ static const char *const s_snd_file[SND_COUNT] = {
     [SND_LEVEL_UP] = "level_up", [SND_CFX_TANIDO] = "lab_bell_h2", [SND_CFX_BONG] = "lab_bong",
     [SND_CFX_BELL_LOW] = "lab_bell_h0", [SND_CFX_GLASS_A] = "lab_glass1", [SND_CFX_GLASS_B] = "lab_glass4",
     [SND_CAMPANERO_INTRO] = "campanero_intro", [SND_CAMPANERO_DEFEAT] = "campanero_derrota",
+    [SND_DIALOG_PIP] = "dialog_pip",
 };
 
 static const char *const s_labv_file[LABV_COUNT] = {

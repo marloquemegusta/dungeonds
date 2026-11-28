@@ -44,6 +44,7 @@
 #include "inventory.h"
 #include "encounters_act1.h"
 #include "boss.h"
+#include "dialog.h"
 #include "bestiary_font.h"
 #include "arpg.h"
 #include "arpg_progress.h"
@@ -176,7 +177,7 @@ static const int s_strip_mode = 1;
 static int s_draw_item_depth;
 #if ENCOUNTERS_PROTO
 #define ENC_AUTO_PICK() (g_enc_debug.auto_pick != 0)
-#define ENC_STOPPED() boss_frozen()          // the boss intro and the victory screen stop the simulation
+#define ENC_STOPPED() (boss_frozen() || dialog_active())   // the boss intro, the victory screen and a dialog box stop the simulation
 #define ENC_PICK() (g_enc_debug.auto_pick == 2 ? enc_pick_index() : 0)
 #else
 #define ENC_AUTO_PICK() 0
@@ -2251,6 +2252,29 @@ static void draw_hud_chain(uint16_t *buffer, int x0, int y0, int w, int h, const
     }
 }
 
+#if ENCOUNTERS_PROTO
+// Dialog box (dialog.h): the name of who speaks and one line of text, at the foot of the touch screen (the hero and the speaker
+// stand above it); a small arrow blinks when
+// the line is whole and A goes on.
+static void draw_dialog_box(uint16_t *buffer) {
+    const int lh = bestiary_font_line_height();
+    const int x1 = SCREEN_W - 6, x0 = 6, y1 = SCREEN_H - 6, y0 = y1 - (2 * lh + 16);
+    const uint16_t fill = RGB15(3, 2, 3) | BIT(15), edge = RGB15(25, 19, 10) | BIT(15);
+    for (int y = y0; y <= y1; y++) {
+        dirty_row(y, x0, x1 + 1);
+        for (int x = x0; x <= x1; x++)
+            hud_px(buffer, x, y, (x == x0 || x == x1 || y == y0 || y == y1) ? edge : fill);
+    }
+    hud_text(buffer, x0 + 8, y0 + 5, dialog_name(), RGB15(27, 20, 11) | BIT(15));
+    hud_text(buffer, x0 + 8, y0 + 9 + lh, dialog_text(), RGB15(30, 29, 26) | BIT(15));
+    if (dialog_line_done() && ((s_frame_index >> 4) & 1)) {
+        const uint16_t ink = RGB15(27, 20, 11) | BIT(15);
+        for (int r = 0; r < 3; r++)
+            for (int x = x1 - 12 + r; x <= x1 - 6 - r; x++) hud_px(buffer, x, y1 - 7 + r, ink);
+    }
+}
+#endif
+
 static void draw_run_hud(uint16_t *buffer) {
     const uint16_t ink = RGB15(31, 31, 31) | BIT(15);
     const uint16_t dark = RGB15(5, 1, 1) | BIT(15);
@@ -2359,8 +2383,9 @@ static void draw_run_hud(uint16_t *buffer) {
 #if ENCOUNTERS_PROTO
         {   // Short notices (first-time tips, key, relic picked up, full bag), centred near the top of the touch screen: clear of the hero, the orbs and their numbers.
             const char *toast = pickups_loot_toast();
-            if (toast) hud_text(buffer, (SCREEN_W - hud_text_width(toast)) / 2, 30, toast, RGB15(27, 24, 18) | BIT(15));
+            if (toast && !dialog_active()) hud_text(buffer, (SCREEN_W - hud_text_width(toast)) / 2, 30, toast, RGB15(27, 24, 18) | BIT(15));
         }
+        if (dialog_active()) draw_dialog_box(buffer);
         if (boss_hud_active()) boss_draw_hud(buffer, SCREEN_W - 6, hud_text);      // thin bar from the right edge, above the orbs
         radial_render(buffer);                                                      // spell radial while L is held; no-op closed
 #endif
@@ -4098,6 +4123,12 @@ int main(void) {
             const int was_frozen = boss_frozen();
             if (!menu_is_open()) boss_tick(bdt, keys_down);
             if (was_frozen) keys_down &= ~KEY_START;
+        }
+        if (dialog_active()) {      // dialog box (dialog.h): A advances it; no other key reaches the frozen game meanwhile
+            if (!menu_is_open()) {
+                dialog_update((keys_down & KEY_A) != 0);
+                keys_down &= KEY_START;
+            }
         }
 #endif
         int touch_down = (keys_held & KEY_TOUCH) && touch.px < SCREEN_W && touch.py < SCREEN_H;

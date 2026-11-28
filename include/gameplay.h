@@ -163,7 +163,11 @@ typedef enum {
     ENEMY_STATE_SUSPENDED,    // Viatico: killed (counted dead) but held inert ~0.3 s while the thread leaves its body
     ENEMY_STATE_WOBBLE,       // Exvoto: reeling after a hit that did not kill (glows, still, no dodge); L finishes it (remate.h)
     ENEMY_STATE_REMATE,       // Exvoto: held inert while the hero's finisher animation plays (remate.h)
-    ENEMY_STATE_GUARD         // Exvoto / Cireneo of the garrison (DESIGN.md 6.13.9): awake but holding its post, facing the hero, until released
+    ENEMY_STATE_GUARD,        // Exvoto / Cireneo of the garrison (DESIGN.md 6.13.9): awake but holding its post, facing the hero, until released
+    ENEMY_STATE_KNEEL,        // don Tomas (miniboss of the Capilla del parroco, DESIGN-ARPG.md): kneeling, still, harmless and untouchable until the lucid scene
+    ENEMY_STATE_TOMAS_AVISO,  // don Tomas: stopped, both arms rising and trembling before the smash (a punch does not cancel it; punches still bounce)
+    ENEMY_STATE_TOMAS_MAZAZO, // don Tomas: the downward smash (one blow, damage on the impact frame)
+    ENEMY_STATE_TOMAS_ABIERTO // don Tomas: open after the smash (panting, arms down): the only moment the punches land
 } EnemyState;
 
 struct Enemy {

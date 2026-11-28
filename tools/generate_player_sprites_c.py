@@ -292,6 +292,7 @@ STREAMED = {
     'exvoto_super_monja_pray_kneel': 'CG_SMONJA', 'exvoto_super_monja_stand_up': 'CG_SMONJA',
     'exvoto_arana_walk': 'CG_ARANA_EXVOTO', 'exvoto_arana_trans': 'CG_ARANA_EXVOTO',
     'monaguillo_arana_walk': 'CG_ARANA_MONA', 'monaguillo_arana_trans': 'CG_ARANA_MONA',
+    'exvoto_parroco_guardia': 'CG_TOMAS', 'exvoto_parroco_mazazo': 'CG_TOMAS', 'exvoto_parroco_pray_kneel': 'CG_TOMAS', 'exvoto_parroco_stand_up': 'CG_TOMAS',
 }
 BINS = {}               # clip name -> {'frames': [uint16], 'runs': [uint16], 'masks': [uint8]}
 
@@ -364,6 +365,12 @@ chars_meta = [
     ('exvoto_arana_trans', 'exvoto_arana_trans', 'Exvoto lying down into the spider', 0, 3),
     ('monaguillo_arana_walk', 'monaguillo_arana_walk', 'Monaguillo spider walking', 39, 6),
     ('monaguillo_arana_trans', 'monaguillo_arana_trans', 'Monaguillo lying down into the spider', 0, 3),
+    # Don Tomas (miniboss of the Capilla del parroco; 48x48 cell, Parroco scale; group CG_TOMAS, only loaded in that room):
+    # walking in guard (forearms crossed), the smash (8 poses: warning 0-3, blow 4-5, open 6-7) and his own kneeling.
+    ('exvoto_parroco_guardia', 'exvoto_parroco_guardia', 'Exvoto Parroco guard walk', 0, 12),
+    ('exvoto_parroco_mazazo', 'exvoto_parroco_mazazo', 'Exvoto Parroco smash', 0, 10),
+    ('exvoto_parroco_pray_kneel', 'exvoto_parroco_pray_kneel', 'Exvoto Parroco kneeling', 0, 14),
+    ('exvoto_parroco_stand_up', 'exvoto_parroco_stand_up', 'Exvoto Parroco standing up', 0, 9),
 ]
 SINGLE_FRAME = set()
 STUB_NO_PIXELS = {'campanero'}

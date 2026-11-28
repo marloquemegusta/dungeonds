@@ -37,6 +37,18 @@
 // Exvoto tiers (v3, walkthroughs/arpg-predemo Â§10).
 #define ARPG_BEBE_SPEED_BONUS_PCT 23    // [TUNABLE-PLACEHOLDER] % faster than the Exvoto (130 -> ~160 in 8.8)
 #define ARPG_PARROCO_PUNCH_MULT 5       // [TUNABLE-PLACEHOLDER] punch damage x this against the Parroco only (immune to the Ray; DESIGN-ARPG.md)
+// Don Tomás (miniboss of the Capilla del párroco, DESIGN-ARPG.md «Don Tomás en guardia», «Mazazo y ventana»): in guard the punches bounce
+// (0 damage), contact hurts a lot; at ARPG_TOMAS_AVISO_DIST he stops and raises both arms (AVISO), swings (MAZAZO) and stays open (ABIERTO).
+#define ARPG_TOMAS_CONTACT_DMG 45       // [TUNABLE-PLACEHOLDER] his contact in guard (the other Párrocos: ARPG_DMG_PARROCO)
+#define ARPG_TOMAS_MAZAZO_DMG 70        // [TUNABLE-PLACEHOLDER] the smash, one hit
+#define ARPG_TOMAS_AVISO_DIST 40        // [TUNABLE-PLACEHOLDER] ground px: from here (and beyond contact range) he stops and warns
+#define ARPG_TOMAS_AVISO_FRAMES 36      // [TUNABLE-PLACEHOLDER] still, arms rising and trembling (0.6 s); a punch does not cancel it
+#define ARPG_TOMAS_MAZAZO_FRAMES 12     // [TUNABLE-PLACEHOLDER] the smash state: ARPG_TOMAS_SWING_FRAMES of swing, then the blow lands, then holds
+#define ARPG_TOMAS_SWING_FRAMES 5       // [TUNABLE-PLACEHOLDER] frames before the blow lands (pose 4); the damage is dealt on the first frame of pose 5
+#define ARPG_TOMAS_MAZAZO_REACH 30      // [TUNABLE-PLACEHOLDER] ground px: the blow reaches this far (contact range is 20)
+#define ARPG_TOMAS_ABIERTO_FRAMES 60    // [TUNABLE-PLACEHOLDER] open window after the smash (1 s): the punches land (x ARPG_PARROCO_PUNCH_MULT)
+#define ARPG_TOMAS_HIDE_Y 268           // [TUNABLE-PLACEHOLDER] ground px above the south edge of the Capilla: the row where the Monaguillos shelter, in front of the altar
+#define ARPG_TOMAS_HIDE_GAP 40          // [TUNABLE-PLACEHOLDER] ground px between sheltering Monaguillos
 #define ARPG_PARROCO_HP_X 4             // [TUNABLE-PLACEHOLDER] life multiplier over the Exvoto base
 #define ARPG_MONJA_HP_X 2               // [TUNABLE-PLACEHOLDER] life multiplier over the Exvoto base
 // Super Monja (ENEMY_TYPE_MONJA): stays behind her group praying; while she prays the Exvoto family around her

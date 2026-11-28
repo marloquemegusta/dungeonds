@@ -9,6 +9,7 @@
 #include "modifiers.h"
 #include "upgrades.h"
 #include "sfx.h"
+#include "dmg_numbers.h"
 #include "lab_tuning.h"
 #if ENCOUNTERS_PROTO
 #include "encounters_act1.h"
@@ -146,8 +147,22 @@ static void punch_apply(Enemy *enemies, int idx, fixed hero_x, fixed hero_y, int
                        : (move == PUNCH_MOVE_A)    ? BAL(punch_a, PUNCH_DAMAGE_A) : BAL(punch_b, PUNCH_DAMAGE_B);
     int dmg = upgrades_punch_damage(base_dmg);
     if (e->type == ENEMY_TYPE_PARROCO) dmg *= ARPG_PARROCO_PUNCH_MULT;
+#if ENCOUNTERS_PROTO
+    if (enc_tomas_guarding(e)) {
+        // Don Tomás with his guard up (everything but the open window): the punch bounces. 0 damage, no push, no stagger, a
+        // block spark, and his smash in progress is not cancelled (DESIGN-ARPG.md «Don Tomás en guardia»).
+        dmg_numbers_spawn_zero(e->x, e->y - TO_FIXED(16));
+        weapons_block_spark(ex, TO_INT(e->y) - 14, TO_INT(hero_x) - ex, TO_INT(hero_y) - TO_INT(e->y));
+        sfx_play(SND_PUNCH_HIT, ex);
+        if (g_hitstop_frames < 2) g_hitstop_frames = 2;
+        return;
+    }
+#endif
     fixed px = 0, py = 0;
     punch_push_vec(e, hero_x, hero_y, push, &px, &py);
+#if ENCOUNTERS_PROTO
+    if (e->state == ENEMY_STATE_TOMAS_ABIERTO) px = py = 0;   // open window: the punches do not push him, so the whole combo lands
+#endif
     enemy_hit(e, dmg, px, py);
     if (g_mods.punch_burn_pct > 0) burn_apply(e, 1);   // DESIGN-ARPG.md: Quemadura de Ejecución
     // enemy_hit solo usa el empuje al morir: al que sobrevive se le da aqui el retroceso y un hit-stun corto

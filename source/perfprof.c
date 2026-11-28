@@ -40,7 +40,7 @@ static uint32_t s_hud_fps10 = 600;
 
 static char s_hud_text[2][56];
 static const char *s_log_path = NULL;
-static char s_line[1400];
+static char s_line[1024];   // the longest window line is ~700 characters
 static void build_hud_text(void);
 
 static void reset_window(void) {
