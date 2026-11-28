@@ -29,7 +29,7 @@
 //  3, 4 sparring Bebes (-30,-190), (34,-190); 5 Ojo (80,-120); 6 Charger (-80,-140): lots of life.
 //  7 Parroco (-110,-50), 8 Super Monja (-100,-80): rematable, for the tier-3 chain (Desacato / Sacrificio).
 //  11-14 four more rematable Bebes on the north band y = -100 (x -90, -60, -30, 0): extra bodies to raise (Procesion, tope).
-//  9, 10 crossers (Bebes, pack RT_PACK_WALK), parked at (60,-100) and (84,-100) until Cadena de penitente is equipped; then they walk the free lane y = -16 (between the pews) between x = -40 and x = +85, there and back, through the
+//  9, 10 crossers (Bebes, pack RT_PACK_WALK), parked at (60,-100) and (84,-100) until Cadena de penitente is equipped; then they walk the free lanes y = -16 (slot 9) and y = -58 (slot 10), between the pews between x = -40 and x = +85, there and back, through the
 //  chains between the hero and his raised row (chain_penitente: the chain hurts what crosses it).
 static const EnemyType s_types[RT_COUNT] = { ENEMY_TYPE_EXVOTO, ENEMY_TYPE_MONAGUILLO, ENEMY_TYPE_BEBE, ENEMY_TYPE_BEBE, ENEMY_TYPE_BEBE,
                                              ENEMY_TYPE_SHOOTER, ENEMY_TYPE_CHARGER, ENEMY_TYPE_PARROCO, ENEMY_TYPE_MONJA,
@@ -146,6 +146,8 @@ void remate_test_update(Enemy *enemies, int max_enemies, int hero_x, int hero_y)
 }
 
 #if LEVANTAR_TEST
+#define RT_MECH_SLOTS 24      // the scenarios address g_lev_state by byte offset: the arrays keep their 24-slot width
+_Static_assert(ARPG_MECH_COUNT <= RT_MECH_SLOTS, "g_lev_state: more mechanics than the scenarios' offsets allow");
 // State read by the levantar2_* scenarios (symbol g_lev_state). Everything comes from public reads (allies.h, arpg.h, enemies[]).
 typedef struct {
     int32_t allies;          // 0   raised allies alive (g_enemy_ally && active && hp > 0)
@@ -161,24 +163,33 @@ typedef struct {
     int32_t allies_max;      // 40  latched: most allies alive at once (reset with cmd 9)
     int32_t bag_count;       // 44  pieces in the bag
     int32_t wax;             // 48  wax (what melting gives)
-    uint8_t bag_mech[24];    // 52  relics in the bag per mechanic id (ARPG_MECH_*)
-    uint8_t bag_line[16];    // 76  relics in the bag per line kind (ARPG_LINE_*)
-    uint8_t eq_mech[24];     // 92  relics in sockets per mechanic id
-    uint8_t eq_line[16];     // 116 relics in sockets per line kind
+    uint8_t bag_mech[ARPG_MECH_COUNT];   // 52  relics in the bag per mechanic id (ARPG_MECH_*)
+    uint8_t pad_a[RT_MECH_SLOTS - ARPG_MECH_COUNT];   // keeps the offsets the scenarios read (24 mechanic slots)
+    uint8_t bag_line[ARPG_LINE_COUNT];   // 76  relics in the bag per line kind (ARPG_LINE_*)
+    uint8_t eq_mech[ARPG_MECH_COUNT];    // 92  relics in sockets per mechanic id
+    uint8_t pad_b[RT_MECH_SLOTS - ARPG_MECH_COUNT];
+    uint8_t eq_line[ARPG_LINE_COUNT];    // 116 relics in sockets per line kind
     int32_t cmd_res;         // 132 result of the last cmd (bag slot used, or -1)
+    int32_t crossers_hp0;    // 136 crossers_hp when cmd 9 last ran
+    int32_t crossers_rem;    // 140 (hp0 - crossers_hp) modulo the value of Cadena de penitente: 0 when every loss is a whole number of hits
 } LevState;
-volatile LevState g_lev_state = { 0, -1, 0, 0, 0, -2, 0, 0, 0, -2, 0, 0, 0, {0}, {0}, {0}, {0}, -1 };
+volatile LevState g_lev_state = { 0, -1, 0, 0, 0, -2, 0, 0, 0, -2, 0, 0, 0, {0}, {0}, {0}, {0}, {0}, {0}, -1, 0, 0 };
 
 // Mailbox the scenarios poke (symbol g_lev_cmd): they equip and arrange pieces by state, whatever order the bag has.
 //  cmd 1 arg = mech: equips the first bag relic with that mechanic into a free socket of its own school.
 //  cmd 2 arg = line kind: equips the first Levantar bag relic whose lines include it.
 //  cmd 3: empties the Levantar and Ejecucion sockets, discarding the relics (the bag of ARPG_ALL_UNLOCKED has no room to take them back).
+//  cmd 4: empties the sockets of EVERY school (no aura of any school left that could do damage), discarding the relics.
 //  cmd 5 arg = n: sets to n the value of every equipped Sequito line (to push the total past the cap of 8).
 //  cmd 6 arg = mech (-1 = any Levantar relic): moves that bag piece to slot 0 (and bag slot 0 to its place).
 //  cmd 7 arg = 0/1: the crossers walk even without Cadena de penitente equipped (room demo).
-//  cmd 9: resets the latches (allies_max, charger_seen).
+//  cmd 8 arg = 1/0: pins every live ally at the place it stands now (rewritten each frame, so a chain pulled taut stays taut); 0 frees them.
+//  cmd 9: resets the latches (allies_max, charger_seen, crossers_hp0).
 typedef struct { int32_t cmd; int32_t arg; } LevCmd;
 volatile LevCmd g_lev_cmd;
+extern Enemy g_enemies[];   // main.c
+static int s_pin_on;
+static fixed s_pin_x[MAX_GAMEPLAY_ENEMIES], s_pin_y[MAX_GAMEPLAY_ENEMIES];
 
 static int rt_equip_bag(int b) {
     const ArpgInvItem *it = arpg_inv_bag_item(b);
@@ -217,6 +228,18 @@ static void rt_cmd_update(void) {
         }
         arpg_inv_recalc();
         res = 0;
+    } else if (c == 4) {
+        for (int sc = 0; sc < ARPG_INV_SCHOOLS; sc++)
+            for (int k = 0; k < ARPG_INV_SOCKETS; k++) {
+                ArpgInvItem *w = &g_arpg.inv.socket[sc][k];
+                memset(w, 0, sizeof(*w)); w->mech = ARPG_MECH_NONE;
+            }
+        arpg_inv_recalc();
+        res = 0;
+    } else if (c == 8) {
+        s_pin_on = a;
+        if (a) for (int i = 0; i < MAX_GAMEPLAY_ENEMIES; i++) { s_pin_x[i] = g_enemies[i].x; s_pin_y[i] = g_enemies[i].y; }
+        res = 0;
     } else if (c == 5) {
         for (int k = 0; k < ARPG_INV_SOCKETS; k++) {
             const ArpgInvItem *it = arpg_inv_socket_item(ARPG_SCHOOL_LEVANTAR, k);
@@ -239,6 +262,7 @@ static void rt_cmd_update(void) {
     } else if (c == 9) {
         g_lev_state.allies_max = 0;
         g_lev_state.charger_seen = -2;
+        g_lev_state.crossers_hp0 = g_lev_state.crossers_hp;
         res = 0;
     }
     g_lev_state.cmd_res = res;
@@ -247,20 +271,20 @@ static void rt_cmd_update(void) {
 static void rt_inv_state_update(void) {
     g_lev_state.bag_count = arpg_inv_bag_count();
     g_lev_state.wax = g_arpg.inv.wax;
-    for (int i = 0; i < 24; i++) { g_lev_state.bag_mech[i] = 0; g_lev_state.eq_mech[i] = 0; }
-    for (int i = 0; i < 16; i++) { g_lev_state.bag_line[i] = 0; g_lev_state.eq_line[i] = 0; }
+    for (int i = 0; i < ARPG_MECH_COUNT; i++) { g_lev_state.bag_mech[i] = 0; g_lev_state.eq_mech[i] = 0; }
+    for (int i = 0; i < ARPG_LINE_COUNT; i++) { g_lev_state.bag_line[i] = 0; g_lev_state.eq_line[i] = 0; }
     for (int b = 0; b < ARPG_INV_BAG; b++) {
         const ArpgInvItem *it = arpg_inv_bag_item(b);
         if (!it || it->kind != ARPG_ITEM_RELIC) continue;
-        if (it->mech < 24) g_lev_state.bag_mech[it->mech]++;
-        for (int i = 0; i < it->nlines && i < 2; i++) if (it->line_kind[i] < 16) g_lev_state.bag_line[it->line_kind[i]]++;
+        if (it->mech < ARPG_MECH_COUNT) g_lev_state.bag_mech[it->mech]++;
+        for (int i = 0; i < it->nlines && i < 2; i++) if (it->line_kind[i] < ARPG_LINE_COUNT) g_lev_state.bag_line[it->line_kind[i]]++;
     }
     for (int sc = 0; sc < ARPG_INV_SCHOOLS; sc++)
         for (int k = 0; k < ARPG_INV_SOCKETS; k++) {
             const ArpgInvItem *it = arpg_inv_socket_item(sc, k);
             if (!it || it->kind != ARPG_ITEM_RELIC) continue;
-            if (it->mech < 24) g_lev_state.eq_mech[it->mech]++;
-            for (int i = 0; i < it->nlines && i < 2; i++) if (it->line_kind[i] < 16) g_lev_state.eq_line[it->line_kind[i]]++;
+            if (it->mech < ARPG_MECH_COUNT) g_lev_state.eq_mech[it->mech]++;
+            for (int i = 0; i < it->nlines && i < 2; i++) if (it->line_kind[i] < ARPG_LINE_COUNT) g_lev_state.eq_line[it->line_kind[i]]++;
         }
 }
 
@@ -278,6 +302,15 @@ static void rt_state_update(Enemy *en, int max_enemies, int hero_x, int hero_y) 
     g_lev_state.latest_dmg = best >= 0 ? (arpg_enemy_damage(en[best].type) * lev_potencia_pct()) / 100 : 0;
     g_lev_state.latest_frames = best >= 0 ? best_t : 0;
     g_lev_state.crossers_hp = (en[9].active ? en[9].hp : 0) + (en[10].active ? en[10].hp : 0);
+    {   // the loss since cmd 9, as a remainder of the piece's value (a loop: no division by a variable)
+        int loss = g_lev_state.crossers_hp0 - g_lev_state.crossers_hp;
+        const int v = arpg_inv_mechanic_value(ARPG_MECH_CADENA_PENITENTE);
+        if (v > 0) while (loss >= v) loss -= v;
+        g_lev_state.crossers_rem = loss;
+    }
+    if (s_pin_on)
+        for (int i = 0; i < max_enemies && i < MAX_GAMEPLAY_ENEMIES; i++)
+            if (g_enemy_ally[i] && en[i].active && en[i].hp > 0) { en[i].x = s_pin_x[i]; en[i].y = s_pin_y[i]; }
     g_lev_state.parroco_ally = 0; g_lev_state.smonja_ally = 0;      // a live raised Parroco / Super Monja (by type, wherever it landed)
     for (int i = 0; i < max_enemies && i < MAX_GAMEPLAY_ENEMIES; i++) {
         if (!g_enemy_ally[i] || !en[i].active || en[i].hp <= 0) continue;
@@ -314,7 +347,7 @@ int remate_test_walk_target(const Enemy *e, const Enemy *enemies, fixed *tx, fix
     if (k >= 0 && !s_walk_force && !arpg_inv_has_mechanic(ARPG_MECH_CADENA_PENITENTE)) return 0;   // parked until the relic is on: nothing else in the room is about the chains
     if (k < 0) return 0;
     const int wx = s_hero0[0] + s_walk_dx[k][s_leg[k]];
-    const int wy = s_hero0[1] + s_off[k][1];
+    const int wy = s_hero0[1] - (k == 9 ? 16 : 58);      // two free lanes between the pews (y = -16 and -58), so the two never meet head on
     const int dx = TO_INT(e->x) - wx;
     if (dx < 8 && dx > -8) s_leg[k] ^= 1;
     *tx = TO_FIXED(wx);

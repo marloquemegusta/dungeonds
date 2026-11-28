@@ -1,6 +1,6 @@
 {
  "name": "levantar2_cadena_penitente",
- "description": "Cadena de penitente: with three allies chained to the hero, the two Bebes that walk the lane between him and them lose life when they cross a taut chain.",
+ "description": "Cadena de penitente: the chains of three allies pinned 96 px north of the hero are taut; two Bebes walk the lane across them. Control phase (no piece, every socket of every school empty): the Bebes lose nothing. Piece phase (Cadena de penitente equipped alone): they lose life, always in whole multiples of the piece's value (20).",
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds-levantar-prueba-perf.elf",
   "symbols": {
@@ -1558,6 +1558,11 @@
     "symbol": "iconf",
     "offset": 0,
     "type": "s32"
+   },
+   "crem": {
+    "symbol": "lev",
+    "offset": 140,
+    "type": "s32"
    }
   }
  },
@@ -1635,24 +1640,10 @@
     },
     {
      "field": "cmd",
-     "value": 3
+     "value": 4
     }
    ],
    "frames": 3
-  },
-  {
-   "poke": [
-    {
-     "field": "cmdarg",
-     "value": 19
-    },
-    {
-     "field": "cmd",
-     "value": 1
-    }
-   ],
-   "frames": 3,
-   "state_capture": "eq"
   },
   {
    "poke": [
@@ -1864,6 +1855,167 @@
   {
    "poke": [
     {
+     "field": "e0_x",
+     "value": 55296
+    },
+    {
+     "field": "e0_y",
+     "value": 358400
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "e1_x",
+     "value": 65536
+    },
+    {
+     "field": "e1_y",
+     "value": 358400
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "e2_x",
+     "value": 75776
+    },
+    {
+     "field": "e2_y",
+     "value": 358400
+    },
+    {
+     "field": "alt2",
+     "value": 60000
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    }
+   ],
+   "frames": 3,
+   "state_capture": "north"
+  },
+  {
+   "poke": [
+    {
+     "field": "cmdarg",
+     "value": 1
+    },
+    {
+     "field": "cmd",
+     "value": 8
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    }
+   ],
+   "frames": 3
+  },
+  {
+   "poke": [
+    {
+     "field": "cmdarg",
+     "value": 0
+    },
+    {
+     "field": "cmd",
+     "value": 4
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
+    }
+   ],
+   "frames": 3,
+   "state_capture": "empty"
+  },
+  {
+   "poke": [
+    {
+     "field": "cmdarg",
+     "value": 1
+    },
+    {
+     "field": "cmd",
+     "value": 7
+    },
+    {
      "field": "e9_x",
      "value": 55296
     },
@@ -1897,7 +2049,7 @@
     },
     {
      "field": "e10_y",
-     "value": 378880
+     "value": 368128
     },
     {
      "field": "e10_hp",
@@ -1942,10 +2094,71 @@
     {
      "field": "hp",
      "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "poke": [
+    {
+     "field": "cmdarg",
+     "value": 0
+    },
+    {
+     "field": "cmd",
+     "value": 9
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
     }
    ],
    "frames": 2,
-   "state_capture": "pre"
+   "state_capture": "ctl_pre"
   },
   {
    "poke": [
@@ -1972,11 +2185,22 @@
     {
      "field": "hp",
      "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
     }
    ],
    "frames": 50,
-   "capture": "cruce_0",
-   "state_capture": "c0"
+   "state_capture": "ctl0"
   },
   {
    "poke": [
@@ -2003,11 +2227,23 @@
     {
      "field": "hp",
      "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
     }
    ],
    "frames": 50,
-   "capture": "cruce_1",
-   "state_capture": "c1"
+   "state_capture": "ctl1",
+   "capture": "control_1"
   },
   {
    "poke": [
@@ -2034,11 +2270,22 @@
     {
      "field": "hp",
      "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
     }
    ],
    "frames": 50,
-   "capture": "cruce_2",
-   "state_capture": "c2"
+   "state_capture": "ctl2"
   },
   {
    "poke": [
@@ -2065,11 +2312,23 @@
     {
      "field": "hp",
      "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
     }
    ],
    "frames": 50,
-   "capture": "cruce_3",
-   "state_capture": "c3"
+   "state_capture": "ctl3",
+   "capture": "control_3"
   },
   {
    "poke": [
@@ -2096,11 +2355,22 @@
     {
      "field": "hp",
      "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
     }
    ],
    "frames": 50,
-   "capture": "cruce_4",
-   "state_capture": "c4"
+   "state_capture": "ctl4"
   },
   {
    "poke": [
@@ -2127,11 +2397,179 @@
     {
      "field": "hp",
      "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
     }
    ],
    "frames": 50,
-   "capture": "cruce_5",
-   "state_capture": "c5"
+   "state_capture": "ctl5",
+   "capture": "control_5"
+  },
+  {
+   "poke": [
+    {
+     "field": "cmdarg",
+     "value": 19
+    },
+    {
+     "field": "cmd",
+     "value": 1
+    },
+    {
+     "field": "e9_x",
+     "value": 55296
+    },
+    {
+     "field": "e9_y",
+     "value": 378880
+    },
+    {
+     "field": "e9_hp",
+     "value": 900
+    },
+    {
+     "field": "e9_st",
+     "value": 0
+    },
+    {
+     "field": "e9_stt",
+     "value": 0
+    },
+    {
+     "field": "e9_act",
+     "value": 1
+    },
+    {
+     "field": "rtd9",
+     "value": -1000000
+    },
+    {
+     "field": "e10_x",
+     "value": 87296
+    },
+    {
+     "field": "e10_y",
+     "value": 368128
+    },
+    {
+     "field": "e10_hp",
+     "value": 900
+    },
+    {
+     "field": "e10_st",
+     "value": 0
+    },
+    {
+     "field": "e10_stt",
+     "value": 0
+    },
+    {
+     "field": "e10_act",
+     "value": 1
+    },
+    {
+     "field": "rtd10",
+     "value": -1000000
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
+    }
+   ],
+   "frames": 3,
+   "state_capture": "eq"
+  },
+  {
+   "poke": [
+    {
+     "field": "cmdarg",
+     "value": 0
+    },
+    {
+     "field": "cmd",
+     "value": 9
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
+    }
+   ],
+   "frames": 2,
+   "state_capture": "pc_pre"
   },
   {
    "poke": [
@@ -2158,11 +2596,22 @@
     {
      "field": "hp",
      "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
     }
    ],
    "frames": 50,
-   "capture": "cruce_6",
-   "state_capture": "c6"
+   "state_capture": "pc0"
   },
   {
    "poke": [
@@ -2189,11 +2638,23 @@
     {
      "field": "hp",
      "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
     }
    ],
    "frames": 50,
-   "capture": "cruce_7",
-   "state_capture": "c7"
+   "state_capture": "pc1",
+   "capture": "pieza_1"
   },
   {
    "poke": [
@@ -2220,11 +2681,150 @@
     {
      "field": "hp",
      "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
     }
    ],
    "frames": 50,
-   "capture": "cruce_8",
-   "state_capture": "c8"
+   "state_capture": "pc2"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
+    }
+   ],
+   "frames": 50,
+   "state_capture": "pc3",
+   "capture": "pieza_3"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
+    }
+   ],
+   "frames": 50,
+   "state_capture": "pc4"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "alt0",
+     "value": 60000
+    },
+    {
+     "field": "alt1",
+     "value": 60000
+    },
+    {
+     "field": "alt2",
+     "value": 60000
+    }
+   ],
+   "frames": 50,
+   "state_capture": "pc5",
+   "capture": "pieza_5"
   }
  ],
  "assertions": {
@@ -2235,9 +2835,9 @@
     "equals": 1
    },
    {
-    "at": "eq",
+    "at": "empty",
     "field": "em19",
-    "equals": 1
+    "equals": 0
    },
    {
     "at": "a3",
@@ -2245,10 +2845,50 @@
     "equals": 3
    },
    {
-    "from": "pre",
-    "to": "c8",
+    "at": "ctl_pre",
+    "field": "allies",
+    "equals": 3
+   },
+   {
+    "at": "ctl_pre",
     "field": "cross_hp",
-    "max_delta": -1
+    "equals": 1800
+   },
+   {
+    "at": "ctl5",
+    "field": "cross_hp",
+    "equals": 1800
+   },
+   {
+    "at": "ctl5",
+    "field": "allies",
+    "equals": 3
+   },
+   {
+    "at": "eq",
+    "field": "em19",
+    "equals": 1
+   },
+   {
+    "at": "pc_pre",
+    "field": "cross_hp",
+    "equals": 1800
+   },
+   {
+    "from": "pc_pre",
+    "to": "pc5",
+    "field": "cross_hp",
+    "max_delta": -20
+   },
+   {
+    "at": "pc5",
+    "field": "crem",
+    "equals": 0
+   },
+   {
+    "at": "pc5",
+    "field": "allies",
+    "equals": 3
    }
   ]
  }
