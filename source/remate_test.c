@@ -8,6 +8,7 @@
 #include "allies.h"
 #include "arpg.h"
 #include "arpg_progress.h"
+#include "levgesto.h"
 
 #if LEVANTAR_TEST
 #define RT_COUNT 15
@@ -172,8 +173,13 @@ typedef struct {
     int32_t cmd_res;         // 132 result of the last cmd (bag slot used, or -1)
     int32_t crossers_hp0;    // 136 crossers_hp when cmd 9 last ran
     int32_t crossers_rem;    // 140 (hp0 - crossers_hp) modulo the value of Cadena de penitente: 0 when every loss is a whole number of hits
+    int32_t gesto_active;    // 144 Elias's chaining gesture is playing (1/0)
+    int32_t gesto_frame;     // 148 its photo (0..27)
+    int32_t gesto_dir;       // 152 its direction (0..7)
+    int32_t gesto_starts;    // 156 gestures started since boot
+    int32_t sbrk_free;       // 160 bytes the heap can still grow (getHeapLimit - getHeapEnd)
 } LevState;
-volatile LevState g_lev_state = { 0, -1, 0, 0, 0, -2, 0, 0, 0, -2, 0, 0, 0, {0}, {0}, {0}, {0}, {0}, {0}, -1, 0, 0 };
+volatile LevState g_lev_state = { 0, -1, 0, 0, 0, -2, 0, 0, 0, -2, 0, 0, 0, {0}, {0}, {0}, {0}, {0}, {0}, -1, 0, 0, 0, 0, 0, 0, 0 };
 
 // Mailbox the scenarios poke (symbol g_lev_cmd): they equip and arrange pieces by state, whatever order the bag has.
 //  cmd 1 arg = mech: equips the first bag relic with that mechanic into a free socket of its own school.
@@ -296,6 +302,15 @@ static void rt_state_update(Enemy *en, int max_enemies, int hero_x, int hero_y) 
         if ((int)g_ally_timer[i] > best_t) { best_t = g_ally_timer[i]; best = i; }
     }
     g_lev_state.allies = n;
+    g_lev_state.gesto_active = levgesto_active();
+    g_lev_state.gesto_frame = levgesto_frame();
+    g_lev_state.gesto_dir = levgesto_dir();
+    g_lev_state.gesto_starts = g_levgesto_starts;
+    {
+        extern unsigned char *getHeapEnd(void);
+        extern unsigned char *getHeapLimit(void);
+        g_lev_state.sbrk_free = (int32_t)(getHeapLimit() - getHeapEnd());
+    }
     if (n > g_lev_state.allies_max) g_lev_state.allies_max = n;
     g_lev_state.latest_slot = best;
     g_lev_state.latest_hp = best >= 0 ? en[best].hp : 0;

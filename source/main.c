@@ -27,6 +27,7 @@
 #include "chars_pool.h"
 #include "remate_sprites.h"
 #include "punch.h"
+#include "levgesto.h"
 #include "sfx.h"
 #include "lab_tuning.h"
 #include "boxeo.h"
@@ -1033,6 +1034,21 @@ static void draw_pray(uint16_t *buffer, int cam_x, int cam_y) {
                 cam_x, cam_y, s_draw_item_depth);
 }
 
+// Gesto de Elias al encadenar (levgesto.c): el clip entero, siempre parado (en cuanto anda se corta). Fuera de ITCM, una sola llamada
+// desde draw_player. Devuelve 1 si ha dibujado al heroe.
+__attribute__((noinline)) static int draw_levgesto(uint16_t *buffer, int cam_x, int cam_y) {
+    const uint16_t *pix = levgesto_pixels();
+    const uint8_t *b = levgesto_bounds();
+    if (!pix || !b) return 0;
+    if (b[2] == 0 || b[3] == 0) return 1;
+    const int px = player_screen_x(s_player.x, s_player.y);
+    const int py = player_screen_y(s_player.x, s_player.y);
+    blit_stride(buffer, pix, levgesto_runs(), sprite_pitch(b[2]), b[2], b[3],
+                px - PUNCH_CELL / 2 + b[0], py - levgesto_ground_anchor() + b[1],
+                cam_x, cam_y, s_draw_item_depth);
+    return 1;
+}
+
 static void draw_player(uint16_t *buffer, int cam_x, int cam_y) {
     if (remate_active()) {
         int ax, ay;
@@ -1045,6 +1061,7 @@ static void draw_player(uint16_t *buffer, int cam_x, int cam_y) {
         return;
     }
     if (glifo_busy() && glifo_pray_pixels()) { draw_pray(buffer, cam_x, cam_y); return; }
+    if (levgesto_active() && draw_levgesto(buffer, cam_x, cam_y)) return;
     if (punch_active()) { draw_punch(buffer, cam_x, cam_y); return; }
     int px = player_screen_x(s_player.x, s_player.y);
     int py = player_screen_y(s_player.x, s_player.y);
@@ -3228,6 +3245,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         l_tracking_abort(keys);
         remate_reset();
         punch_reset();
+        levgesto_cancel();
         s_player.is_moving = 0;
         s_player.frame = 0;
         s_shot_active = 0;
@@ -3280,6 +3298,9 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         s_hero_clip_frame = -1;
     }
     shot_clip_step();
+    // Gesto de Levantar: avanza y se corta con el pad, el dano o cualquier otra accion (Rayo, Glifo, golpe). Nunca bloquea controles.
+    levgesto_tick((keys & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) != 0,
+                  s_rooted || s_shot_active || punch_active() || glifo_busy(), g_player_state.hp);
 
 #if STRESS_TEST && HW_SHADOWS
     // Stress build: hold L+R and press A to switch between hardware and software shadows.
@@ -3315,6 +3336,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     int l_fresh_press = (keys_down & KEY_L) || ((keys & KEY_L) && !s_l_tracking && !s_l_consumed);
     if (l_fresh_press && !(keys & KEY_R) && remate_start(g_enemies, MAX_ENEMIES, s_player.x, s_player.y, s_player.dir)) {
         s_rooted = 0;
+        levgesto_cancel();
         s_shot_active = 0;
         s_hero_clip_frame = -1;
         s_latch_pressed = s_latch_released = 0;
@@ -3578,6 +3600,8 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
             if (ally_slot >= 0 && lev_auras_touch_ally(ally_slot)) cast = 3;   // a touch on one's own ally the aura consumes: Levantar's stroke, no blink
         }
         if (cast == 0) cast = arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) ? allies_cast(&g_player_state, g_enemies, MAX_ENEMIES, in.touch_x, in.touch_y) : 0;
+        if (cast == 1) levgesto_start(s_player.dir);    // the chain took: the hero gestures towards the one touched (a new one restarts it)
+        else levgesto_cancel();                         // any other press is another action
         s_lev_stroke = cast != 0;                       // 3 (no room / sprites) is still Levantar's stroke: no shot, no blink
         if (cast == 2) {   // a target but no mana: the reliquary blinks and a short "no" sounds
             s_mana_flash = MANA_FLASH_FRAMES;
@@ -3626,6 +3650,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
 
 // Death restarts the current arena at once: full health, the wave respawned.
 static void arena_restart(void) {
+    levgesto_cancel();
     int god = g_player_state.god_mode;
     int spawn_x = g_arena->player_x, spawn_y = g_arena->player_y, spawn_dir = DIR_SOUTH;
     if (s_strip_mode) {
@@ -3740,6 +3765,7 @@ static int s_room_dest = -1;
 // Light reload (no run reset): builds the destination room, which enc_room_select() already chose, and lands the hero on its
 // arrival point. Life, mana, xp, level and inventory are untouched (arena_restart is the "new run" and resets them).
 static void room_reload_light(void) {
+    levgesto_cancel();
     uint32_t seed = enc_room_seed(enc_room_current());
     strip_start(seed);
     horde_init(seed ^ 0x684f5244u);
