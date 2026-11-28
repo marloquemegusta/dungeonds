@@ -13,6 +13,7 @@
 #include "sandbox.h"
 #include "arpg.h"
 #include "dmg_numbers.h"
+#include "lev_auras.h"
 #include "allies.h"
 #include "glifo.h"
 #include "sfx.h"
@@ -508,8 +509,24 @@ static int monja_pack_view(const Enemy *m, const Enemy *enemies, int num_enemies
 }
 #endif
 
+// Velatorio / Desacato (lev_auras.c): an awake enemy near a raised ally goes for it instead of the hero. Returns the ally slot (and
+// puts its position in x, y) or -1. Kept out of line: the callers sit next to the ITCM.
+// kind 0: melee types (not the bodyguards, which defend the hero); 1: the Ojo while it looks; 2: the Charger while it walks.
+__attribute__((noinline)) static int taunt_retarget(const Enemy *e, int idx, int kind, fixed *x, fixed *y) {
+    const int st = e->state;
+    if (kind == 0 && !((st == ENEMY_STATE_CHASE || st == ENEMY_STATE_ATTACK) && e->type != ENEMY_TYPE_PARROCO && e->type != ENEMY_TYPE_MONAGUILLO)) return -1;
+    if (kind == 1 && st != ENEMY_STATE_CHASE && st != ENEMY_STATE_POSITION && st != ENEMY_STATE_TRACK && st != ENEMY_STATE_LOCK) return -1;
+    if (kind == 2 && st != ENEMY_STATE_CHASE) return -1;
+    int tx, ty;
+    const int s = lev_taunt_target(idx, &tx, &ty);
+    if (s >= 0) { *x = TO_FIXED(tx); *y = TO_FIXED(ty); }
+    return s;
+}
+
 static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
-                          fixed player_x, fixed player_y, const EnemyTuning *tuning) {
+                          fixed hero_x, fixed hero_y, const EnemyTuning *tuning) {
+    fixed player_x = hero_x, player_y = hero_y;                 // the target: the hero, or the ally that draws the enemy (tslot)
+    const int tslot = taunt_retarget(e, idx, 0, &player_x, &player_y);
     if (e->type == ENEMY_TYPE_PARROCO && e->gesture > 0) e->gesture--;      // wax-white flash timer (set when the Ray breaks on it)
     if (e->state == ENEMY_STATE_EMERGE) {
         e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
@@ -678,8 +695,9 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
             int melee_range = tuning->preferred_dist_max;
             // Levantar: a raised ally closer than the hero and within reach is bitten instead of him.
             Enemy *victim = allies_melee_victim(e, melee_range, ground_dist_sq);
+            if (tslot >= 0 && !victim && ground_dist_sq <= melee_range * melee_range) victim = &enemies[tslot];   // the ally it goes for
             if (victim ||
-                (ground_dist_sq <= melee_range * melee_range &&
+                (tslot < 0 && ground_dist_sq <= melee_range * melee_range &&
                 los_has_line_of_sight(wx, wy, px, py, 0) && line_is_walkable(wx, wy, px, py))) {
                 if (e->type != ENEMY_TYPE_PARROCO) {
                     if (e->gesture == 0) e->gesture = ARPG_BITE_WARN_FRAMES + 1;
@@ -707,7 +725,7 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
             refresh_view(e, idx, wx, wy, px, py, ground_dist_sq, CHASE_DIRECT_RANGE);
 #if ENCOUNTERS_PROTO
             if (e->type == ENEMY_TYPE_EXVOTO || e->type == ENEMY_TYPE_PARROCO) {
-                if (e->type == ENEMY_TYPE_EXVOTO && exvoto_dodge(e, wx, wy, ground_dist_sq, tuning->speed)) break;
+                if (e->type == ENEMY_TYPE_EXVOTO && tslot < 0 && exvoto_dodge(e, wx, wy, ground_dist_sq, tuning->speed)) break;
                 exvoto_weave(e, idx, dx, dy);
             }
 #endif
@@ -722,8 +740,10 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 // A wall or column in the way of the charge, or a ray hit during TELEGRAPH / CHARGE, leaves it STUNNED.
 // noinline: the charger body stays out of the ITCM so enemy_ai_update fits in its 32 KB.
 __attribute__((noinline)) static void update_charger(Enemy *e, Enemy *enemies, int num_enemies, int idx,
-                           fixed player_x, fixed player_y) {
+                           fixed hero_x, fixed hero_y) {
     const EnemyTuning *tuning = &g_enemy_tuning[ENEMY_TYPE_CHARGER];
+    fixed player_x = hero_x, player_y = hero_y;                 // the target: the hero, or the ally that draws it (Velatorio / Desacato)
+    taunt_retarget(e, idx, 2, &player_x, &player_y);
 
     if (g_player_state.is_dead) {
         update_animation(e, 0);
@@ -783,8 +803,8 @@ __attribute__((noinline)) static void update_charger(Enemy *e, Enemy *enemies, i
                 e->frame = (e->frame + 1) & 3;
             }
             if (!e->charge_hit) {
-                int hx = TO_INT(player_x - e->x);
-                int hy = TO_INT(player_y - e->y);
+                int hx = TO_INT(hero_x - e->x);                // the hit lands on whoever is in the way, not on the target
+                int hy = TO_INT(hero_y - e->y);
                 const int hd2 = hx * hx + GROUND_DY2(hy);
                 // Levantar: a raised ally in the way (the Monaguillo bodyguard) takes the hit instead of the hero.
                 Enemy *shield = allies_melee_victim(e, CHARGER_HIT_RADIUS, hd2);
@@ -1108,8 +1128,10 @@ static int ojo_wants_to_move(Enemy *e, int idx, int wx, int wy, int px, int py) 
 #endif
 
 static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
-                           fixed player_x, fixed player_y) {
+                           fixed hero_x, fixed hero_y) {
     const EnemyTuning *tuning = &g_enemy_tuning[ENEMY_TYPE_SHOOTER];
+    fixed player_x = hero_x, player_y = hero_y;                 // what it aims at: the hero, or the ally that draws it (tslot)
+    const int tslot = taunt_retarget(e, idx, 1, &player_x, &player_y);
 
     if (g_player_state.is_dead) {
         if (e->state == ENEMY_STATE_TRACK || e->state == ENEMY_STATE_LOCK) e->state = ENEMY_STATE_CHASE;
@@ -1128,7 +1150,7 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 
     switch (e->state) {
         case ENEMY_STATE_TRACK: {
-            if (ojo_hero_covered(e, player_x, player_y)) {
+            if (tslot < 0 && ojo_hero_covered(e, hero_x, hero_y)) {
                 // Hero behind low cover: no beam against a bench. The cycle waits at its start (eyes on him); when he is exposed the
                 // whole TRACK -> LOCK -> SENTENCE runs with its normal times. Covering again mid-cycle sends it back here.
                 if (ground_dist <= OJO_SIGHT_RANGE + OJO_RANGE_MARGIN && los_has_line_of_sight(wx, wy, px, py, 0)) {
@@ -1156,7 +1178,7 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
         }
 
         case ENEMY_STATE_LOCK: {
-            if (ojo_hero_covered(e, player_x, player_y)) {      // covered again mid-cycle: back to the start of the aim
+            if (tslot < 0 && ojo_hero_covered(e, hero_x, hero_y)) {      // covered again mid-cycle: back to the start of the aim
                 e->state = ENEMY_STATE_TRACK;
                 e->state_timer = OJO_TRACK_FRAMES;
                 ojo_look_anim(e);
@@ -1169,7 +1191,7 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                 e->state_timer = OJO_BEAM_FRAMES;
                 e->frame = 0;
                 e->gesture = 1;
-                ojo_fire(e, player_x, player_y);
+                ojo_fire(e, hero_x, hero_y);
                 sfx_play(SND_OJO_FIRE, TO_INT(e->x));
             }
             break;
@@ -1177,7 +1199,7 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 
         case ENEMY_STATE_SENTENCE: {
             ojo_gesture_tick(e);
-            if (OJO_BEAM_FRAMES - e->state_timer < OJO_BEAM_HIT_FRAMES) ojo_beam_hurts(e, player_x, player_y);   // impact + flare, not dissipation
+            if (OJO_BEAM_FRAMES - e->state_timer < OJO_BEAM_HIT_FRAMES) ojo_beam_hurts(e, hero_x, hero_y);   // impact + flare, not dissipation
             if (--e->state_timer <= 0) {
                 e->state = ENEMY_STATE_COOLDOWN;
                 e->state_timer = tuning->attack_cooldown;

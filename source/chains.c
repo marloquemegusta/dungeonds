@@ -488,3 +488,15 @@ void chains_render_floor(uint16_t *buffer, int cam_x, int cam_y) {
     }
 }
 
+
+// Read-only: the taut stretch of chain k (0..LEV_MAX-1), for the Cadena de penitente aura (lev_auras.c). 1 if that chain exists and is
+// pulled tight; the ends in world px (x, y; y = the ground row, not doubled) and their heights above the floor (px).
+int chains_taut_segment(int k, int *x0, int *y0, int *x1, int *y1, int *z0, int *z1) {
+    if ((unsigned)k >= LEV_MAX) return 0;
+    const Chain *c = &s_ch[k];
+    if (c->slot <= 0 || !c->taut) return 0;
+    *x0 = c->X[0] >> 5;            *y0 = c->Y[0] >> 6;
+    *x1 = c->X[N_NODES - 1] >> 5;  *y1 = c->Y[N_NODES - 1] >> 6;
+    *z0 = c->Z[0] >> 5;            *z1 = c->Z[N_NODES - 1] >> 5;
+    return 1;
+}
