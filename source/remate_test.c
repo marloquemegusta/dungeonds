@@ -7,7 +7,7 @@
 #include "arpg_inv.h"
 
 #if LEVANTAR_TEST
-#define RT_COUNT 5
+#define RT_COUNT 7
 #else
 #define RT_COUNT 8
 #endif
@@ -17,10 +17,12 @@
 #define RT_HP 101
 
 #if LEVANTAR_TEST
-// Levantar: three rematable Exvotos in a row (Monja de cera, Monaguillo, Bebe) and two sparring Bebes to the north.
-static const EnemyType s_types[RT_COUNT] = { ENEMY_TYPE_EXVOTO, ENEMY_TYPE_MONAGUILLO, ENEMY_TYPE_BEBE, ENEMY_TYPE_BEBE, ENEMY_TYPE_BEBE };
-static const int16_t s_off[RT_COUNT][2] = { {-56, -50}, {0, -50}, {56, -50}, {-30, -190}, {34, -190} };
-static const int16_t s_hp[RT_COUNT] = { RT_HP, RT_HP, RT_HP, 900, 900 };
+// Levantar: three rematable Exvotos in a row (Monja de cera, Monaguillo, Bebe), two sparring Bebes to the north, and an Ojo and a
+// Charger far away with a lot of life (to try the Monaguillo bodyguard against the beam and the charge).
+static const EnemyType s_types[RT_COUNT] = { ENEMY_TYPE_EXVOTO, ENEMY_TYPE_MONAGUILLO, ENEMY_TYPE_BEBE, ENEMY_TYPE_BEBE, ENEMY_TYPE_BEBE,
+                                             ENEMY_TYPE_SHOOTER, ENEMY_TYPE_CHARGER };
+static const int16_t s_off[RT_COUNT][2] = { {-56, -50}, {0, -50}, {56, -50}, {-30, -190}, {34, -190}, {80, -120}, {-80, -140} };
+static const int16_t s_hp[RT_COUNT] = { RT_HP, RT_HP, RT_HP, 900, 900, 900, 900 };
 #else
 static const EnemyType s_types[RT_COUNT] = {
     // Fila (de oeste a este): la Super Monja queda a 120 px de la Monja de cera y del Monaguillo (> radio de posesion + histeresis)
@@ -60,6 +62,11 @@ static void rt_place(Enemy *e, EnemyType type, int x, int y, int ordinal, int hp
     e->dir = 4;
     e->strafe_dir = (ordinal & 1) ? 1 : -1;
     e->state = ENEMY_STATE_CHASE;
+    if (type == ENEMY_TYPE_SHOOTER) {                  // the Ojo holds its post (as in ojo_test.c)
+        e->home_flags = ENEMY_HOME_SET;
+        *enemy_home_x(e) = x;
+        *enemy_home_y(e) = y;
+    }
 }
 
 void remate_test_update(Enemy *enemies, int max_enemies, int hero_x, int hero_y) {

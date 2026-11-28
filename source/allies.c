@@ -17,7 +17,7 @@
 #include <string.h>
 
 // Levantar (DESIGN-ARPG.md 13). Every ally does what it did as an enemy, in favour of the hero:
-//   Bebé: bites the nearest enemy; Monaguillo: bites too and stands in the line of an Ojo that aims at the hero;
+//   Bebé: bites the nearest enemy; Monaguillo: bites too and stands in the line of an Ojo or a Charger that aims at the hero;
 //   Monja de cera (ENEMY_TYPE_EXVOTO): walks behind the hero praying and heals him and the other allies, never attacks.
 // While the chain is taut (chains.c) the chain commands; with slack, the role below. Life, damage and heal are a percentage
 // of the original's (lev_potencia_pct).
@@ -59,11 +59,8 @@ int allies_chain_ready(int slot) {
 
 int allies_hidden_rows(int slot, int bh) {
     if (slot < 0 || slot >= MAX_GAMEPLAY_ENEMIES || !g_enemy_ally[slot]) return 0;
-    const int full = (bh * LEV_HIDE_PCT) / 100;
-    if (s_rise[slot]) return (full * s_rise[slot]) / LEV_RISE_FRAMES;
-    const int t = g_ally_timer[slot];
-    if (t != 0xFFFF && t < LEV_SINK_FRAMES) return (full * (LEV_SINK_FRAMES - t)) / LEV_SINK_FRAMES;
-    return 0;
+    if (s_rise[slot]) return (bh * s_rise[slot]) / LEV_RISE_FRAMES;      // the whole body comes up out of the puddle
+    return 0;                                                          // the end is the full melt (exvoto_melt.c), not a sink here
 }
 
 static int eligible_corpse(int type) {
@@ -111,19 +108,19 @@ static int ally_char(int type) {
     return type == ENEMY_TYPE_EXVOTO ? exvoto_pose_char(ENEMY_TYPE_EXVOTO, EXVOTO_POSE_PRAY_STAND) : enemy_type_char_id((EnemyType)type);
 }
 
-// Makes room for one more: past the cap the oldest solid ally starts to sink (it dissolves in its last seconds).
+// Makes room for one more: past the cap the oldest ally (least time left) melts entirely into its puddle now.
 static void make_room(Enemy *en, int max) {
-    int solid = 0, total = 0, oldest = -1, oldest_t = 0x10000, sink = -1, sink_t = 0x10000;
-    for (int i = 0; i < max; i++) {
-        if (!g_enemy_ally[i] || !en[i].active || en[i].hp <= 0) continue;
-        total++;
-        const int t = g_ally_timer[i];
-        if (t == 0xFFFF) { solid++; continue; }
-        if (t > LEV_SINK_FRAMES) { solid++; if (t < oldest_t) { oldest_t = t; oldest = i; } }
-        else if (t < sink_t) { sink_t = t; sink = i; }
+    for (;;) {
+        int n = 0, oldest = -1, oldest_t = 0x10000;
+        for (int i = 0; i < max; i++) {
+            if (!g_enemy_ally[i] || !en[i].active || en[i].hp <= 0) continue;
+            n++;
+            const int t = g_ally_timer[i];
+            if (t != 0xFFFF && t < oldest_t) { oldest_t = t; oldest = i; }
+        }
+        if (n < lev_sequito() || oldest < 0) return;
+        enemy_expire(&en[oldest]);
     }
-    if (solid >= lev_sequito() && oldest >= 0) { g_ally_timer[oldest] = LEV_SINK_FRAMES; }
-    if (total >= LEV_MAX && sink >= 0) enemy_expire(&en[sink]);       // the DS cap: the one already sinking goes now
 }
 
 // A reeling (WOBBLE) eligible enemy under the stylus: -1 if none.
@@ -256,7 +253,7 @@ static int foe_ok(const Enemy *c) {
     if (!c->active || c->hp <= 0) return 0;
     if (c->state == ENEMY_STATE_EMERGE || c->state == ENEMY_STATE_SUSPENDED || c->state == ENEMY_STATE_DEAD ||
         c->state == ENEMY_STATE_REMATE) return 0;
-    if (c->state == ENEMY_STATE_WOBBLE) return 0;            // a reeling Exvoto is left for the hero's finisher (or to be raised by the stylus)
+    if (c->state == ENEMY_STATE_WOBBLE) return 0;            // allies never attack a reeling Exvoto: finishing it (L) or chaining it (stylus) is always the hero's choice
 #if ENCOUNTERS_PROTO
     if (enc_untouchable(c)) return 0;                        // an encounter that sleeps is left alone
 #endif
@@ -290,14 +287,20 @@ static int bite_damage(int type) {
     return d < 1 ? 1 : d;
 }
 
-// Monaguillo bodyguard: an Ojo that aims at the hero (TRACK / LOCK / SENTENCE) -> it stands on the line between them.
+// Monaguillo bodyguard (DESIGN-ARPG.md 13): an Ojo that aims at the hero (TRACK / LOCK / SENTENCE) or a Charger that warns or
+// charges at him (TELEGRAPH / CHARGE) -> it stands on the line between them: the beam is cut there (allies_beam) and the
+// charge hits it instead of the hero (update_charger, allies_melee_victim).
 static int shield_step(Enemy *a, Enemy *en, int max, int hx, int hy, fixed speed) {
     const Enemy *ojo = NULL;
     int best = ALLY_SHIELD_RANGE * ALLY_SHIELD_RANGE;
     for (int j = 0; j < max; j++) {
         const Enemy *o = &en[j];
-        if (g_enemy_ally[j] || !o->active || o->hp <= 0 || o->type != ENEMY_TYPE_SHOOTER) continue;
-        if (o->state != ENEMY_STATE_TRACK && o->state != ENEMY_STATE_LOCK && o->state != ENEMY_STATE_SENTENCE) continue;
+        if (g_enemy_ally[j] || !o->active || o->hp <= 0) continue;
+        if (o->type == ENEMY_TYPE_SHOOTER) {
+            if (o->state != ENEMY_STATE_TRACK && o->state != ENEMY_STATE_LOCK && o->state != ENEMY_STATE_SENTENCE) continue;
+        } else if (o->type == ENEMY_TYPE_CHARGER) {
+            if (o->state != ENEMY_STATE_TELEGRAPH && o->state != ENEMY_STATE_CHARGE) continue;
+        } else continue;
         const int dx = TO_INT(o->x) - hx, dy = TO_INT(o->y) - hy;
         const int d2 = dx * dx + GROUND_DY2(dy);
         if (d2 < best) { best = d2; ojo = o; }

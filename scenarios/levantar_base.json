@@ -1016,7 +1016,7 @@
    "state_capture": "k3_up"
   },
   {
-   "frames": 260,
+   "frames": 60,
    "capture_sequence": "e_melt",
    "capture_every": 20,
    "state_capture": "melting"
@@ -1185,7 +1185,7 @@
    },
    {
     "at": "melted",
-    "field": "c0_corpse",
+    "field": "c1_corpse",
     "equals": 1
    },
    {

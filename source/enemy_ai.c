@@ -785,7 +785,13 @@ __attribute__((noinline)) static void update_charger(Enemy *e, Enemy *enemies, i
             if (!e->charge_hit) {
                 int hx = TO_INT(player_x - e->x);
                 int hy = TO_INT(player_y - e->y);
-                if (hx * hx + GROUND_DY2(hy) <= CHARGER_HIT_RADIUS * CHARGER_HIT_RADIUS) {
+                const int hd2 = hx * hx + GROUND_DY2(hy);
+                // Levantar: a raised ally in the way (the Monaguillo bodyguard) takes the hit instead of the hero.
+                Enemy *shield = allies_melee_victim(e, CHARGER_HIT_RADIUS, hd2);
+                if (shield) {
+                    enemy_hit_quiet(shield, arpg_enemy_damage_of(e));
+                    e->charge_hit = 1;
+                } else if (hd2 <= CHARGER_HIT_RADIUS * CHARGER_HIT_RADIUS) {
                     player_take_damage(&g_player_state, arpg_enemy_damage_of(e));          // one hit per charge; i-frames may absorb it
                     e->charge_hit = 1;
                 }
@@ -2199,7 +2205,11 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
         if (g_sandbox_freeze_ai) continue;                 // sandbox: stand still, no move and no attack
 #if ARPG_REMATE_TEST
         if (possess_phase(e) == 1 && possession_step(e)) continue;   // remate room: frozen, but the possessed still lie down
+#if LEVANTAR_TEST
+        if (e->type != ENEMY_TYPE_SHOOTER && e->type != ENEMY_TYPE_CHARGER) continue;   // Levantar room: only the Ojo and the Charger act (to try the bodyguard); the rest only reel
+#else
         continue;                                          // no walking, no attack, no guard, no dodge: they only reel from hits
+#endif
 #endif
 #if SOUND_TEST
         if (sound_test_freeze()) continue;                 // prueba-sonidos: scenes 1, 2 and 5 hold their enemies still (they only reel from hits)

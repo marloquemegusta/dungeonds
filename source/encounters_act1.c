@@ -1248,6 +1248,9 @@ static void room_art_prepare_current(void) {
 #if ARPG_OJO_TEST
     mask |= 1u << CG_OJO;            // arpg-ojo: the only enemy is the Ojo (ojo_test.c)
 #endif
+#if LEVANTAR_TEST
+    mask |= (1u << CG_OJO) | (1u << CG_CHARGER);   // arpg-levantar-prueba: the Ojo and the Charger try the Monaguillo bodyguard (remate_test.c)
+#endif
 #if ARPG_EXVOTO_TEST || ARPG_REMATE_TEST
     // Test variants: the rooms are empty and the test code spawns the whole Exvoto family around the hero.
     mask |= (1u << CG_EXVOTO) | (1u << CG_MONAGUILLO) | (1u << CG_PARROCO) | (1u << CG_SMONJA);
