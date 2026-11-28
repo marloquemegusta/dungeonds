@@ -7,23 +7,21 @@
 #include <stdint.h>
 #include "gameplay.h"
 
-// ---- Levantar numbers (one place; the relic lines of the school raise them later: Potencia, Séquito, Duración, Radio) ----
+// ---- Levantar numbers (one place; the relic lines of the school raise them later: Potencia, Séquito, Duración) ----
 #define LEV_POTENCIA_BASE_PCT 20        // % of the original's life, damage and heal (decided, DESIGN.md 18)
 #define LEV_SEQUITO_BASE 3              // raised allies at once (decided, DESIGN.md 18)
 #define LEV_DURACION_BASE_FRAMES 1200   // ~20 s (decided, DESIGN.md 18)
-#define LEV_RADIO_BASE_PX 0             // 0 = only the touched corpse rises (decided: base touches one; the line adds radius)
 #define LEV_MANA_COST 15                // decided, DESIGN.md 18
 #define LEV_MAX 8                       // DS cap of raised allies at once (to measure on the console; no line goes past it)
 #define LEV_CORPSE_FRAMES 240           // [TUNABLE] frames the puddle waits for the stylus (it fades after)
 #define LEV_TOUCH_TOL 12                // [TUNABLE] px of tolerance of the stylus around the body
 #define LEV_RISE_FRAMES 24              // [TUNABLE] the body comes up out of its puddle
 
-// The values the lines of the school will change (Potencia: + points; Séquito: + allies; Duración: + %; Radio: + px).
+// The values the lines of the school will change (Potencia: + points; Séquito: + allies; Duración: + %).
 // Defined at the end of arpg_inv.c ("Levantar: lecturas de líneas").
 int lev_potencia_pct(void);
 int lev_sequito(void);
 int lev_duracion_frames(void);
-int lev_radio_px(void);
 
 // Why an ally stops being one (lev_auras_on_ally_end).
 enum { LEV_END_MELT = 0, LEV_END_DIED, LEV_END_RELIEVED, LEV_END_SACRIFICE };
