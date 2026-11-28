@@ -1,0 +1,157 @@
+{
+  "name": "boot_check",
+  "suite": true,
+  "tags": [
+    "boot"
+  ],
+  "description": "Prueba de arranque: desde el encendido, titulo del ARPG (etiqueta de version abajo a la izquierda), Nueva partida, entrar en juego, mover al heroe en zona libre y comprobar que responde. g_arpg.magic solo existe en la rama arpg (si arranca otro juego, el simbolo no existe y falla).",
+  "state": {
+    "symbols": {
+      "nav": "g_nav_state",
+      "ps": "g_player_state",
+      "arpg": "g_arpg",
+      "en": "g_enemies"
+    },
+    "default_symbol": "nav",
+    "fields": {
+      "x": {
+        "offset": 0,
+        "type": "s32"
+      },
+      "y": {
+        "offset": 4,
+        "type": "s32"
+      },
+      "enemies": {
+        "offset": 28,
+        "type": "u32"
+      },
+      "frame": {
+        "offset": 36,
+        "type": "u32"
+      },
+      "hp": {
+        "symbol": "ps",
+        "offset": 0,
+        "type": "s32"
+      },
+      "arpg_magic": {
+        "symbol": "arpg",
+        "offset": 0,
+        "type": "u32"
+      }
+    }
+  },
+  "steps": [
+    {
+      "frames": 90,
+      "capture": "00_titulo",
+      "state_capture": "titulo"
+    },
+    {
+      "tap": {
+        "x": 128,
+        "y": 66
+      },
+      "frames": 6
+    },
+    {
+      "release": true,
+      "frames": 30,
+      "capture": "01_tutorial"
+    },
+    {
+      "tap": {
+        "x": 128,
+        "y": 171
+      },
+      "frames": 6
+    },
+    {
+      "release": true,
+      "frames": 120,
+      "capture": "02_tras_tutorial",
+      "state_capture": "antes"
+    },
+    {
+      "button_down": "RIGHT",
+      "frames": 20,
+      "comment": "camp: un poco a la derecha para rodear la hoguera (bloquea su base), luego arriba hasta la puerta"
+    },
+    {
+      "button_up": "RIGHT",
+      "button_down": "UP",
+      "frames": 330,
+      "state_capture": "p1",
+      "capture": "03_puerta"
+    },
+    {
+      "button_down": "A",
+      "frames": 10
+    },
+    {
+      "button_up": "A",
+      "frames": 10,
+      "state_capture": "p2"
+    },
+    {
+      "button_up": "UP",
+      "frames": 2,
+      "capture": "04_nave1",
+      "state_capture": "sala1"
+    },
+    {
+      "button_down": "UP",
+      "frames": 40
+    },
+    {
+      "button_up": "UP",
+      "frames": 8,
+      "capture": "05_en_juego",
+      "state_capture": "despues"
+    }
+  ],
+  "assertions": {
+    "state_changes": [
+      {
+        "field": "arpg_magic",
+        "at": "sala1",
+        "min_value": 1095000000
+      },
+      {
+        "field": "hp",
+        "at": "despues",
+        "min_value": 1
+      },
+      {
+        "field": "enemies",
+        "at": "sala1",
+        "min_value": 1
+      },
+      {
+        "field": "y",
+        "from": "sala1",
+        "to": "despues",
+        "min_abs_delta": 512
+      },
+      {
+        "field": "y",
+        "from": "antes",
+        "to": "sala1",
+        "min_abs_delta": 50000
+      }
+    ],
+    "screen_changes": [
+      {
+        "from": "00_titulo",
+        "to": "02_tras_tutorial",
+        "min_changed_pixels": 500
+      },
+      {
+        "from": "04_nave1",
+        "to": "05_en_juego",
+        "min_changed_pixels": 100
+      }
+    ]
+  }
+}

@@ -24,6 +24,7 @@
 #endif
 #if ENCOUNTERS_PROTO
 #include "weapons.h"
+#include "remate.h"
 #endif
 #include <nds.h>
 #include <string.h>
@@ -182,7 +183,7 @@ static void update_animation(Enemy *e, int moved) {
 
 // Super Monja haste: while one prays, the Exvoto family inside her radius walks ARPG_MONJA_HASTE_PCT % faster.
 // Rebuilt every frame in enemy_ai_update (haste_refresh); attacks and cooldowns are not touched. No visual yet
-// (pending a design decision, DESIGN-ARPG).
+// (pending a design decision, DESIGN).
 // Also the speed of the Exvotos possessed by a Súper Monja (possession_update).
 static uint8_t s_haste[MAX_GAMEPLAY_ENEMIES];
 static const Enemy *s_haste_base;
@@ -218,7 +219,7 @@ static int s_chase_bias_x, s_chase_bias_y;    // v2: lateral offset of the walki
 #endif
 static void chase_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, fixed speed,
                        int wx, int wy, int px, int py, int ground_dist_sq) {
-    speed = burn_slow(e, haste_speed(e, speed));   // Quemado frena (DESIGN.md 6.12.2); Super Monja acelera
+    speed = burn_slow(e, haste_speed(e, speed));   // Quemado frena (DESIGN-ROGUELIKE.md 6.12.2); Super Monja acelera
     int target_x = px, target_y = py;
     int direct = (e->has_los & VIEW_DIRECT) && ground_dist_sq <= CHASE_DIRECT_RANGE * CHASE_DIRECT_RANGE;
     if (!direct) {
@@ -261,7 +262,7 @@ static void refresh_view(Enemy *e, int idx, int wx, int wy, int px, int py, int 
     if (clear) e->has_los |= VIEW_ENGAGE;
 }
 
-// ---- Exvoto & Monaguillo praying / emerging / melee (DESIGN.md 6.10) -------------------------------------
+// ---- Exvoto & Monaguillo praying / emerging / melee (DESIGN.md 17.2) -------------------------------------
 // The pose of a praying Exvoto is a character slot of its own (player_sprite.h): the enemy swaps char_id.
 
 // Pose slot and first frame of a praying Exvoto: on its feet or on its knees.
@@ -322,11 +323,11 @@ static void exvoto_wake_chain(Enemy *enemies, int num_enemies, int idx) {
     }
 }
 
-// Exvoto & Monaguillo (DESIGN.md 6.10): relentless melee pressure, no telegraph.
+// Exvoto & Monaguillo (DESIGN.md 17.2): relentless melee pressure, no telegraph.
 // Exvoto: PRAY -> (RISE) -> CHASE <-> ATTACK; * -> DEAD.
 // Monaguillo: EMERGE (~0.5 s, invulnerable, still) -> CHASE <-> ATTACK; * -> DEAD.
 #if ENCOUNTERS_PROTO
-// ---- v2: the Exvoto dodges the hero's ray and does not walk straight (DESIGN.md 6.13.6) ----------------------
+// ---- v2: the Exvoto dodges the hero's ray and does not walk straight (DESIGN-ROGUELIKE.md 6.13.6) ----------------------
 // While the hero charges the ray the aiming line is a straight line from his muzzle. An awake Exvoto within
 // EXVOTO_DODGE_HALF px of it (ground), ahead of the hero and farther than EXVOTO_DODGE_MIN_DIST from him, reacts after
 // EXVOTO_DODGE_REACT frames and steps sideways for EXVOTO_DODGE_STEP frames, to its own side of the line (sign of the
@@ -405,24 +406,51 @@ static void exvoto_weave(const Enemy *e, int idx, int dx, int dy) {
 }
 #endif
 
-// Bodyguard (DESIGN-ARPG s5, Monaguillo and Parroco): while the hero charges the Ray, the guard runs to the point of the
+// Walks one step to (tgx, tgy) (ground px) facing the way it goes; returns 0 (and only turns to the hero) when it is already there.
+static int guard_goto(Enemy *e, int tgx, int tgy, int mult, fixed speed, int px, int py) {
+    const int wx = TO_INT(e->x), wy = TO_INT(e->y);
+    const int ex = tgx - wx, ey = tgy - wy;
+    const int d2 = ex * ex + GROUND_DY2(ey);
+    e->dir = dir_from_vector(TO_FIXED(px) - e->x, TO_FIXED(py) - e->y);
+    int ux, uy;
+    if ((d2 <= 3 * 3 && mult != 1) || !aim_vector(wx, wy, tgx, tgy, &ux, &uy)) return 0;
+    const int sp = (int)burn_slow(e, haste_speed(e, speed)) * mult;
+    fixed vx = (fixed)((ux * sp) >> 8);
+    fixed vy = (fixed)((uy * sp) >> 8);
+    if (d2 < 256 && vx * vx + 4 * vy * vy > d2 * 65536) { vx = TO_FIXED(ex); vy = TO_FIXED(ey); }                   // do not overshoot the post
+    const int moved = move_with_slide(&e->x, &e->y, vx, vy);
+    e->dir = dir_from_vector(vx, vy * 2);
+    update_animation(e, moved);
+    return 1;
+}
+
+// Bodyguard (DESIGN s5, Monaguillo and Parroco): while the hero charges the Ray, the guard runs to the point of the
 // line hero -> nearest ally (the Súper Monja first, else the ally nearest the hero; never the Bebé or another guard) that is ARPG_GUARD_DIST ground px from the hero, and waits there
-// facing him. Returns 1 when it spent the frame on that (no walk, no bite); 0 when there is nothing to guard.
+// facing him. The Párroco (any room) guards first the living Monaguillo nearest the hero (his muchachos), and the usual ally only
+// when none is left. Returns 1 when it spent the frame on that (no walk, no bite); 0 when there is nothing to guard.
 static int bodyguard_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, int px, int py, fixed speed, int retreat) {
     if (!weapons_aim_charging()) return 0;
     if (num_enemies > MAX_GAMEPLAY_ENEMIES) num_enemies = MAX_GAMEPLAY_ENEMIES;
     int best = -1, best_d = 0, best_monja = 0;
+    int best_mon = -1, best_mon_d = 0;                 // the Párroco's first choice: the Monaguillo nearest the hero
     for (int j = 0; j < num_enemies; j++) {
         const Enemy *o = &enemies[j];
         if (j == idx || !o->active || o->hp <= 0 || g_enemy_ally[j]) continue;
+        if (o->state == ENEMY_STATE_DORMANT || o->state == ENEMY_STATE_DEAD || o->state == ENEMY_STATE_EMERGE) continue;
+        if (e->type == ENEMY_TYPE_PARROCO && o->type == ENEMY_TYPE_MONAGUILLO) {
+            const int mx = TO_INT(o->x) - px, my = TO_INT(o->y) - py;
+            const int md = mx * mx + GROUND_DY2(my);
+            if (best_mon < 0 || md < best_mon_d) { best_mon = j; best_mon_d = md; }
+            continue;
+        }
         if (o->type == ENEMY_TYPE_PARROCO || o->type == ENEMY_TYPE_MONAGUILLO) continue;      // other bodyguards are not guarded
         if (o->type == ENEMY_TYPE_BEBE) continue;      // the Bebé is filler, not worth guarding
-        if (o->state == ENEMY_STATE_DORMANT || o->state == ENEMY_STATE_DEAD || o->state == ENEMY_STATE_EMERGE) continue;
         const int ox = TO_INT(o->x) - px, oy = TO_INT(o->y) - py;
         const int d = ox * ox + GROUND_DY2(oy);
         const int mj = o->type == ENEMY_TYPE_MONJA;
         if (best < 0 || (mj && !best_monja) || (mj == best_monja && d < best_d)) { best = j; best_d = d; best_monja = mj; }
     }
+    if (best_mon >= 0) { best = best_mon; best_d = best_mon_d; }
     if (best < 0) return 0;
     const int tx = TO_INT(enemies[best].x) - px, ty = TO_INT(enemies[best].y) - py;
     const int len = (int)int_sqrt((uint32_t)best_d);
@@ -449,21 +477,43 @@ static int bodyguard_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, in
             tgx = px + div32(tx * sd, len); tgy = py + div32(ty * sd, len);
         }
     }
-    const int ex = tgx - wx, ey = tgy - wy;
-    const int d2 = ex * ex + GROUND_DY2(ey);
-    e->dir = dir_from_vector(TO_FIXED(px) - e->x, TO_FIXED(py) - e->y);
-    if (d2 <= 3 * 3 && mult != 1) { update_animation(e, 0); return 1; }
-    int ux, uy;
-    if (!aim_vector(wx, wy, tgx, tgy, &ux, &uy)) { update_animation(e, 0); return 1; }
-    const int sp = (int)burn_slow(e, haste_speed(e, speed)) * mult;
-    fixed vx = (fixed)((ux * sp) >> 8);
-    fixed vy = (fixed)((uy * sp) >> 8);
-    if (d2 < 256 && vx * vx + 4 * vy * vy > d2 * 65536) { vx = TO_FIXED(ex); vy = TO_FIXED(ey); }                   // do not overshoot the post
-    const int moved = move_with_slide(&e->x, &e->y, vx, vy);
-    e->dir = dir_from_vector(vx, vy * 2);
-    update_animation(e, moved);
+    if (!guard_goto(e, tgx, tgy, mult, speed, px, py)) update_animation(e, 0);
     return 1;
 }
+
+#if ENCOUNTERS_PROTO
+// "Los muchachos se esconden tras el" (DESIGN.md): in the Capilla del parroco, with no Monja left alive and don Tomas on his feet
+// (awake, not kneeling) his Monaguillos hide behind him instead of biting. Returns don Tomas, or NULL when they act as usual.
+static const Enemy *tomas_hide_boss(const Enemy *enemies, int num_enemies) {
+    if (num_enemies > MAX_GAMEPLAY_ENEMIES) num_enemies = MAX_GAMEPLAY_ENEMIES;
+    const Enemy *boss = 0;
+    int nuns = 0;
+    for (int j = 0; j < num_enemies; j++) {
+        const Enemy *o = &enemies[j];
+        if (!o->active || o->hp <= 0 || g_enemy_ally[j]) continue;
+        if ((o->type == ENEMY_TYPE_EXVOTO || o->type == ENEMY_TYPE_MONJA) && o->state != ENEMY_STATE_DEAD) nuns = 1;   // the Monjas de cera (Exvoto family)
+        if (o->type == ENEMY_TYPE_PARROCO && enc_is_tomas(o) && o->kneel == 0 && o->state != ENEMY_STATE_KNEEL &&
+            o->state != ENEMY_STATE_DORMANT && o->state != ENEMY_STATE_EMERGE) boss = o;
+    }
+    return (nuns || !enc_tomas_scene_done()) ? 0 : boss;     // not while the room spawns / the entrance scene runs
+}
+
+// One frame of hiding: walk to a fixed post in a row in front of the altar (slot = order among the Monaguillos, stable) and wait there
+// still in frame 0, facing the hero (re-aimed every 20 frames; beam_uy is the turn counter, unused by the Monaguillo). Never bites, never covers the Ray.
+static void tomas_hide_step(Enemy *e, const Enemy *enemies, int idx, int px, int py, fixed speed) {
+    int slot = 0;
+    for (int j = 0; j < idx; j++)
+        if (enemies[j].active && enemies[j].type == ENEMY_TYPE_MONAGUILLO && !g_enemy_ally[j]) slot++;
+    const int gx = ENC_FLOOR_X + ENC_FLOOR_W / 2 + (slot - 2) * ARPG_TOMAS_HIDE_GAP + ARPG_TOMAS_HIDE_GAP / 2;
+    const int gy = enc_room_floor_bottom() - ARPG_TOMAS_HIDE_Y;
+    e->gesture = 0;
+    if (e->char_id != enemy_type_char_id(e->type)) { e->char_id = enemy_type_char_id(e->type); e->frame = 0; e->anim_timer = 0; }
+    const int ex = gx - TO_INT(e->x), ey = gy - TO_INT(e->y);
+    if (ex * ex + GROUND_DY2(ey) > 4 * 4) { guard_goto(e, gx, gy, 1, speed, px, py); return; }
+    e->frame = 0; e->anim_timer = 0;                         // arrived: still
+    if (++e->beam_uy >= 20) { e->beam_uy = 0; e->dir = dir_from_vector(TO_FIXED(px) - e->x, TO_FIXED(py) - e->y); }
+}
+#endif
 
 #if ENCOUNTERS_PROTO
 // Monja de cera praying (also walking after her pack): every ARPG_EXVOTO_HEAL_PERIOD frames she heals ARPG_EXVOTO_HEAL_PCT %
@@ -475,6 +525,7 @@ static void exvoto_pray_heal(Enemy *e, Enemy *enemies, int num_enemies, int idx)
     for (int j = 0; j < num_enemies; j++) {
         Enemy *o = &enemies[j];
         if (j == idx || !o->active || o->hp <= 0 || o->hp >= o->max_hp || g_enemy_ally[j]) continue;
+        if (o->state == ENEMY_STATE_KNEEL) continue;                  // don Tomas on his knees is not healed back up
         if (o->type != ENEMY_TYPE_BEBE && o->type != ENEMY_TYPE_EXVOTO && o->type != ENEMY_TYPE_PARROCO &&
             o->type != ENEMY_TYPE_MONAGUILLO) continue;
         int dx = TO_INT(o->x - e->x);
@@ -507,6 +558,22 @@ static int monja_pack_view(const Enemy *m, const Enemy *enemies, int num_enemies
     }
     if (n > 0) { *cx = div32(sx, n); *cy = div32(sy, n); }   // centre of her awake, living pack (where she walks to)
     return view;
+}
+#endif
+
+#if ENCOUNTERS_PROTO
+// Don Tomás (DESIGN.md «Mazazo y ventana»): ABIERTO is the open window after the smash. Its clock runs even while a punch
+// staggers him (enemy_ai_update calls this from the stagger branch too), so the window is the same length however many punches land.
+static void tomas_open_tick(Enemy *e) {
+    e->char_id = CHAR_PARROCO_MAZAZO;
+    e->frame = 6 + ((e->state_timer >> 3) & 1);              // panting: the two open poses alternate
+    if (--e->state_timer <= 0) {                             // guard up again
+        e->state = ENEMY_STATE_CHASE;
+        e->state_timer = 0;
+        e->char_id = CHAR_PARROCO_GUARDIA;
+        e->frame = 0;
+        e->anim_timer = 0;
+    }
 }
 #endif
 
@@ -631,8 +698,65 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
             if (--e->state_timer <= 0) {
                 e->state = ENEMY_STATE_CHASE;
                 e->state_timer = 0;
+#if ENCOUNTERS_PROTO
+                if (enc_is_tomas(e)) { e->state = ENEMY_STATE_WOBBLE; e->state_timer = REMATE_WOBBLE_FRAMES; }   // don Tomas stays reeling until the finisher
+#endif
             }
             break;
+
+#if ENCOUNTERS_PROTO
+        case ENEMY_STATE_KNEEL: {
+            // Don Tomas on his knees: still, facing the hero, harmless (no bite, no guard), the pose clip loops. enemy_damage
+            // swallows every blow; encounters_act1.c ends it (lucid scene, then he gets up reeling).
+            e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
+            const int kp = g_characters[e->char_id].anim_period;
+            if (++e->anim_timer >= kp) {
+                e->anim_timer = 0;
+                e->frame = (e->frame + 1) % PLAYER_NUM_FRAMES;
+            }
+            break;
+        }
+#endif
+
+#if ENCOUNTERS_PROTO
+        case ENEMY_STATE_TOMAS_AVISO: {
+            // Warning: stopped, the guard opens and both arms rise (poses 0-3 of the smash clip), trembling. He keeps facing the hero;
+            // a punch bounces and does not cancel it (enc_tomas_guarding).
+            e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
+            const int el = ARPG_TOMAS_AVISO_FRAMES - e->state_timer;
+            e->char_id = CHAR_PARROCO_MAZAZO;
+            e->frame = el < ARPG_TOMAS_AVISO_FRAMES / 4 ? 0 : el < ARPG_TOMAS_AVISO_FRAMES / 2 ? 1 : el < ARPG_TOMAS_AVISO_FRAMES * 3 / 4 ? 2 : 3;
+            if (el > ARPG_TOMAS_AVISO_FRAMES / 4) e->x += (e->state_timer & 1) ? TO_FIXED(1) : -TO_FIXED(1);    // trembling (as the bite warning)
+            if (--e->state_timer <= 0) {
+                e->state = ENEMY_STATE_TOMAS_MAZAZO;
+                e->state_timer = ARPG_TOMAS_MAZAZO_FRAMES;
+            }
+            break;
+        }
+
+        case ENEMY_STATE_TOMAS_MAZAZO: {
+            // The blow: pose 4 (swing) for ARPG_TOMAS_SWING_FRAMES, then pose 5 where it lands, once, on whoever is inside the reach.
+            e->char_id = CHAR_PARROCO_MAZAZO;
+            const int landing = e->state_timer == ARPG_TOMAS_MAZAZO_FRAMES - ARPG_TOMAS_SWING_FRAMES;
+            e->frame = e->state_timer > ARPG_TOMAS_MAZAZO_FRAMES - ARPG_TOMAS_SWING_FRAMES ? 4 : 5;
+            if (landing) {
+                if (dx * dx + GROUND_DY2(dy) <= ARPG_TOMAS_MAZAZO_REACH * ARPG_TOMAS_MAZAZO_REACH)
+                    player_take_damage(&g_player_state, ARPG_TOMAS_MAZAZO_DMG);
+                weapons_request_shake(3, 8);
+                sfx_play(SND_CIRENEO_WALL, wx);
+            }
+            if (--e->state_timer <= 0) {
+                e->state = ENEMY_STATE_TOMAS_ABIERTO;
+                e->state_timer = ARPG_TOMAS_ABIERTO_FRAMES;
+            }
+            break;
+        }
+
+        case ENEMY_STATE_TOMAS_ABIERTO:
+            tomas_open_tick(e);
+            break;
+
+#endif
 
         case ENEMY_STATE_RISE: {
             // stand_up clip: 8 frames over EXVOTO_RISE_FRAMES, still. Ends on the first walk frame.
@@ -646,6 +770,9 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                 e->char_id = exvoto_up_char(e);
                 e->frame = 0;
                 e->anim_timer = 0;
+#if ENCOUNTERS_PROTO
+                if (enc_is_tomas(e)) { e->state = ENEMY_STATE_WOBBLE; e->state_timer = REMATE_WOBBLE_FRAMES; }   // don Tomas got up: reeling until the finisher
+#endif
             }
             break;
         }
@@ -672,8 +799,18 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                 break;
             }
 
+#if ENCOUNTERS_PROTO
+            const int tomas = e->type == ENEMY_TYPE_PARROCO && e->kneel == 0 && enc_is_tomas(e);
+            if (tomas) e->char_id = CHAR_PARROCO_GUARDIA;       // forearms crossed in front of the face while he walks
+#endif
+#if ENCOUNTERS_PROTO
+            const Enemy *hide_boss = (e->type == ENEMY_TYPE_MONAGUILLO || tomas) ? tomas_hide_boss(enemies, num_enemies) : 0;
+            if (hide_boss && e->type == ENEMY_TYPE_MONAGUILLO) { tomas_hide_step(e, enemies, idx, px, py, tuning->speed); break; }
+#else
+            const Enemy *hide_boss = 0;
+#endif
             // Bodyguards (Monaguillo, Párroco): while the hero charges the Ray they run to stand in the line of fire (before the bite: covering beats biting).
-            if ((e->type == ENEMY_TYPE_PARROCO || e->type == ENEMY_TYPE_MONAGUILLO) &&
+            if (!hide_boss && (e->type == ENEMY_TYPE_PARROCO || e->type == ENEMY_TYPE_MONAGUILLO) &&
                 bodyguard_step(e, enemies, num_enemies, idx, px, py, tuning->speed, 0)) break;
 
             // Bite when in melee range and nothing solid is in between.
@@ -697,6 +834,19 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                 break;
             }
             if (e->type != ENEMY_TYPE_PARROCO) e->gesture = 0;   // out of reach: no warning in progress
+#if ENCOUNTERS_PROTO
+            if (tomas && ground_dist_sq <= ARPG_TOMAS_AVISO_DIST * ARPG_TOMAS_AVISO_DIST &&
+                los_has_line_of_sight(wx, wy, px, py, 0) && line_is_walkable(wx, wy, px, py)) {
+                // The hero is close (and not yet in contact): he stops, opens the guard and raises both arms (AVISO -> MAZAZO -> ABIERTO).
+                e->state = ENEMY_STATE_TOMAS_AVISO;
+                e->state_timer = ARPG_TOMAS_AVISO_FRAMES;
+                e->char_id = CHAR_PARROCO_MAZAZO;
+                e->frame = 0;
+                e->anim_timer = 0;
+                e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
+                break;
+            }
+#endif
 
             refresh_view(e, idx, wx, wy, px, py, ground_dist_sq, CHASE_DIRECT_RANGE);
 #if ENCOUNTERS_PROTO
@@ -711,7 +861,7 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
     }
 }
 
-// Charger (DESIGN.md 6.9.1): lunge and dodge. FSM CHASE (slow approach) -> TELEGRAPH (still, blinks,
+// Charger (DESIGN-ROGUELIKE.md 6.9.1): lunge and dodge. FSM CHASE (slow approach) -> TELEGRAPH (still, blinks,
 // locks the direction) -> CHARGE (straight line) -> RECOVER (still, vulnerable) -> CHASE.
 // A wall or column in the way of the charge, or a ray hit during TELEGRAPH / CHARGE, leaves it STUNNED.
 // noinline: the charger body stays out of the ITCM so enemy_ai_update fits in its 32 KB.
@@ -853,7 +1003,7 @@ __attribute__((noinline)) static void update_charger(Enemy *e, Enemy *enemies, i
 }
 
 // ---------------------------------------------------------------------------
-// Ojo del Tribunal (DESIGN.md 6.10, "sentencia escrita en el suelo"), ENEMY_TYPE_SHOOTER. FSM
+// Ojo del Tribunal (DESIGN.md 17.2, "sentencia escrita en el suelo"), ENEMY_TYPE_SHOOTER. FSM
 // CHASE (search) -> TRACK (40 frames: a crack on the ground grows from its feet to the hero and follows him)
 // -> LOCK (20 frames: the crack freezes and extends to the first wall or column; a light runs along it opening
 // each eye, the countdown) -> SENTENCE (the whole line bursts at once into spectral flames; the head opens its
@@ -893,7 +1043,7 @@ static void ojo_look_anim(Enemy *e) {
     }
 }
 
-// A crouched hero is covered when the line from the shooter to him crosses low cover (DESIGN.md 6.9). One rule for the damage
+// A crouched hero is covered when the line from the shooter to him crosses low cover (DESIGN-ROGUELIKE.md 6.9). One rule for the damage
 // (ojo_beam_hurts) and for the Ojo's decision to hold its fire (ojo_hero_covered), so it never spends a beam on a bench.
 static int ojo_cover_shields(int ox, int oy, int px, int py) {
     return g_hero_crouched && line_crosses_low_cover(ox, oy, px, py);
@@ -915,7 +1065,7 @@ static void ojo_beam_hurts(const Enemy *e, fixed player_x, fixed player_y) {
     int cross = (rx * e->beam_uy - ry2 * e->beam_ux) >> 8;
     if (cross < 0) cross = -cross;
     if (along >= 0 && along <= e->beam_len && cross <= OJO_HIT_HALF_WIDTH) {
-        // Low cover (DESIGN.md 6.9): a crouched hero is safe when the line from the Ojo's feet to him crosses a bench or
+        // Low cover (DESIGN-ROGUELIKE.md 6.9): a crouched hero is safe when the line from the Ojo's feet to him crosses a bench or
         // sacks before reaching him. The crack is still drawn over the cover; only the hit is cancelled.
         if (ojo_cover_shields(e->beam_mx, e->beam_my, TO_INT(player_x), TO_INT(player_y))) return;
         player_take_damage(&g_player_state, arpg_enemy_damage_of(e));
@@ -989,7 +1139,7 @@ static void hero_velocity_update(int px, int py) {
     s_hero_prev_x = px; s_hero_prev_y = py; s_hero_prev_ok = 1;
 }
 
-// The Ojo keeps the hero in view (DESIGN.md 6.13.9). While it is not aiming (CHASE with no sight), every OJO_PURSUE_TICKS frames it picks
+// The Ojo keeps the hero in view (DESIGN-ROGUELIKE.md 6.13.9). While it is not aiming (CHASE with no sight), every OJO_PURSUE_TICKS frames it picks
 // the nearest walkable point from which it sees the hero where he is now AND where he will be in OJO_PURSUE_LOOKAHEAD frames at his
 // current velocity (if none sees both: the nearest that sees him now), and walks there at full speed. The point is kept until reached or
 // until it loses sight of the hero. The search is a grid around the Ojo scanned ring by ring, inside a leash around its post that grows
@@ -1244,7 +1394,7 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
     }
 }
 
-// Garrison (DESIGN.md 6.13.9): an Exvoto or Cireneo that wakes with the room but holds its post, watching the hero, until the hero
+// Garrison (DESIGN-ROGUELIKE.md 6.13.9): an Exvoto or Cireneo that wakes with the room but holds its post, watching the hero, until the hero
 // comes within GUARD_RELEASE_DIST of the post, it is hurt, or the Ojos it guards (posts within GUARD_OJO_BOND_DIST) are all dead.
 static void guard_release(Enemy *e) {
     e->home_flags &= ENEMY_TIER2;                              // the post goes, the tier stays
@@ -1294,9 +1444,10 @@ static void update_guard(Enemy *e, Enemy *enemies, int num_enemies, int idx, fix
 static int monja_heals_ally(const Enemy *m, const Enemy *o) {
     if (!o->active || o->hp <= 0) return 0;
     if (o == m) return 0;                                     // she never heals herself
+    if (o->state == ENEMY_STATE_KNEEL) return 0;              // don Tomas on his knees is not healed back up
     if (o->type != ENEMY_TYPE_BEBE && o->type != ENEMY_TYPE_EXVOTO && o->type != ENEMY_TYPE_PARROCO &&
         o->type != ENEMY_TYPE_MONAGUILLO && o->type != ENEMY_TYPE_MONJA &&
-        o->type != ENEMY_TYPE_CAMPANERO) return 0;   // the Exvoto family and the Campanero (DESIGN-ARPG.md 9)
+        o->type != ENEMY_TYPE_CAMPANERO) return 0;   // the Exvoto family and the Campanero (DESIGN.md 9)
     int dx = TO_INT(o->x - m->x);
     int dy = TO_INT(o->y - m->y);
     return dx * dx + GROUND_DY2(dy) <= ARPG_MONJA_PRAY_RADIUS * ARPG_MONJA_PRAY_RADIUS;
@@ -1432,7 +1583,7 @@ static void monja_rest(Enemy *e) {
 }
 
 #if !ARPG_MONJA_PRAYS
-// Super Monja (DESIGN-ARPG s5): circles the hero at mid distance with the scuttle, kites when he gets to punching
+// Super Monja (DESIGN s5): circles the hero at mid distance with the scuttle, kites when he gets to punching
 // range, and every few seconds warns (still, trembling), charges in a straight line and stops (vulnerable).
 // Mode in beam_my (0 scuttle, 1 warn, 2 charge, 3 recover, 4 bounce), mode clock in state_timer, charge direction in
 // aim_dir_x/y. Moving backwards facing the hero (bounce, kite) plays the walk in reverse so she does not skate.
@@ -1678,7 +1829,7 @@ static void update_monja(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 #endif  // ENCOUNTERS_PROTO
 
 // ---------------------------------------------------------------------------
-// El Abanderado (jefe, version minima) & cream puddles (DESIGN.md 6.10)
+// El Abanderado (jefe, version minima) & cream puddles (DESIGN.md 17.2)
 // ---------------------------------------------------------------------------
 #define MAX_PUDDLES 8
 #define PUDDLE_DURATION 36    // ~0.6 s total: opens, monaguillos emerge (30 f), dries out
@@ -1888,7 +2039,7 @@ static void update_abanderado(Enemy *e, Enemy *enemies, int num_enemies, int idx
     update_animation(e, moved);
 }
 
-// ---- Possession by the Súper Monja's aura (DESIGN-ARPG s5, "Aura de posesión") ---------------------------------
+// ---- Possession by the Súper Monja's aura (DESIGN s5, "Aura de posesión") ---------------------------------
 // The Exvoto (Monja de cera) and the Monaguillo awake inside the radius of a living Súper Monja turn into spiders: the
 // transition clip (still, ~0.4 s), then the scuttling walk with haste (s_haste). Outside the radius (+ hysteresis) or
 // without a Súper Monja they get up with the transition played backwards. They keep their own AI (the Exvoto walks and
@@ -2000,7 +2151,7 @@ static int possession_step(Enemy *e) {
     return 1;
 }
 // ---------------------------------------------------------------------------
-// El Campanero de Animas (jefe ARPG, DESIGN-ARPG.md 9). One instance. Its clocks live in fields no other type uses here:
+// El Campanero de Animas (jefe ARPG, DESIGN.md 9). One instance. Its clocks live in fields no other type uses here:
 //   beam_len = minor-toll clock, state_timer = major-toll clock (start to start), beam_mx = telegraph left,
 //   gesture = second toll pending (phase II), beam_my = window left (cannot move or toll).
 // The rings themselves (growth, shadows, glyph silencing, sounds) belong to campanero_fx.c.
@@ -2198,6 +2349,9 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
                 (e->type == ENEMY_TYPE_EXVOTO || e->type == ENEMY_TYPE_BEBE || e->type == ENEMY_TYPE_MONAGUILLO))
                 e->gesture = 0;                      // a hit cancels the bite warning
             e->stun_timer--;
+#if ENCOUNTERS_PROTO
+            if (e->state == ENEMY_STATE_TOMAS_ABIERTO) tomas_open_tick(e);
+#endif
             move_with_slide(&e->x, &e->y, e->knock_vx, e->knock_vy);
             e->knock_vx = (e->knock_vx * 224) >> 8;
             e->knock_vy = (e->knock_vy * 224) >> 8;

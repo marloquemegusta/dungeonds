@@ -282,7 +282,7 @@ void sandbox_update(Enemy *enemies, int max_enemies, fixed *player_x, fixed *pla
     g_player_state.god_mode = (flags & SANDBOX_FLAG_GOD) != 0;
     g_player_state.current_weapon = WEAPON_SNIPER;
     g_fx_style = g_sandbox.style % FX_STYLE_COUNT;
-    /* Las auras vienen solo de las reliquias (DESIGN.md §6.12.8); los bits de flag de aura se ignoran. */
+    /* Las auras vienen solo de las reliquias (DESIGN-ROGUELIKE.md §6.12.8); los bits de flag de aura se ignoran. */
     g_aura_debug_mask = 0;
 
     g_sandbox_freeze_ai = (flags & SANDBOX_FLAG_FREEZE_AI) != 0;

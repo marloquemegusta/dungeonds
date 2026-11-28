@@ -148,7 +148,7 @@ static int add_item(ArpgInventory *inv, const ArpgInvItem *item) {
     return -1;
 }
 
-// Partida nueva (DESIGN-ARPG.md §3): solo el Rayo equipado y la bolsa vacía; el tomo de Glifo se gana en la
+// Partida nueva (DESIGN.md §3): solo el Rayo equipado y la bolsa vacía; el tomo de Glifo se gana en la
 // Capilla del párroco (encounters_act1.c).
 void arpg_inv_new_game(void) {
     arpg_inv_init(&g_arpg.inv);
@@ -701,7 +701,7 @@ static void line_add(InvModDelta *d, const ArpgInvItem *it, int kind, int val) {
 
 // Reliquia del roguelike que corresponde a una mecánica equipada (-1 si no hay ninguna).
 // Prisa y Brasa no tienen reliquia propia y no se tiran en el botín (Prisa es una línea de stat; Brasa se
-// descartó, DESIGN-ARPG.md §5), así que aquí solo cuentan sus líneas.
+// descartó, DESIGN.md §5), así que aquí solo cuentan sus líneas.
 static int mech_relic_bit(int mech) {
     switch (mech) {
     case ARPG_MECH_SED_CENIZA:   return RELIC_SED_CENIZA;

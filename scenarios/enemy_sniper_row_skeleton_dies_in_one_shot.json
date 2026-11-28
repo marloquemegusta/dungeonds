@@ -1,6 +1,6 @@
 {
   "name": "enemy_sniper_row_skeleton_dies_in_one_shot",
-  "description": "Frozen skeleton (100 hp), Ojo (shooter type, 300) and charger (300) in a row along the sniper ray, at x 110, 130 and 190 on open floor. One sniper shot (100 in the sandbox) kills the skeleton, the ray pierces it and stops at the first survivor: the Ojo ends at 200 and the charger behind it stays at 300 (DESIGN.md 6.12.2).",
+  "description": "Frozen skeleton (100 hp), Ojo (shooter type, 300) and charger (300) in a row along the sniper ray, at x 110, 130 and 190 on open floor. One sniper shot (100 in the sandbox) kills the skeleton, the ray pierces it and stops at the first survivor: the Ojo ends at 200 and the charger behind it stays at 300 (DESIGN-ROGUELIKE.md 6.12.2).",
   "tags": [
     "enemy-tiers"
   ],

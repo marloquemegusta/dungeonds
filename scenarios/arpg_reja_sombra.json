@@ -1,6 +1,6 @@
 {
  "name": "arpg_reja_sombra",
- "description": "Evidencia de la sombra de la reja: heroe y camara quietos, el mismo fotograma con y sin la sombra (g_verja_shadow_off, solo para escenarios), en Nave 1, Nave 4 y Capilla con llave, con el heroe de pie sobre la sombra.",
+ "description": "Evidencia de la sombra de la reja: heroe y camara quietos, el mismo fotograma con y sin la sombra (g_verja_shadow_off, solo para escenarios), en Nave 1, Nave 4 y Capilla con llave, con el heroe de pie sobre la sombra. Arranca con los grupos de la sala caidos (dead_groups) para que la reja de cierre no tape la de llave.",
  "suite": false,
  "evidence_only": true,
  "state": {
@@ -10,7 +10,8 @@
    "dbg": "g_enc_debug",
    "stats": "g_enc_stats",
    "q": "g_quest",
-   "vsh": "g_verja_shadow_off"
+   "vsh": "g_verja_shadow_off",
+   "arpg": "g_arpg"
   },
   "default_symbol": "pl",
   "fields": {
@@ -67,6 +68,21 @@
    "vsh_off": {
     "symbol": "vsh",
     "offset": 0,
+    "type": "u8"
+   },
+   "dead0": {
+    "symbol": "arpg",
+    "offset": 514,
+    "type": "u8"
+   },
+   "dead3": {
+    "symbol": "arpg",
+    "offset": 517,
+    "type": "u8"
+   },
+   "dead13": {
+    "symbol": "arpg",
+    "offset": 527,
     "type": "u8"
    }
   }
@@ -159,6 +175,18 @@
     {
      "field": "vsh_off",
      "value": 0
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -258,6 +286,18 @@
     {
      "field": "vsh_off",
      "value": 0
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -320,6 +360,18 @@
     {
      "field": "vsh_off",
      "value": 0
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80

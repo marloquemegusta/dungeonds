@@ -1,6 +1,6 @@
 {
   "name": "arpg_inv_ficha",
-  "description": "Variante arpg-todo: ficha de la escuela en la pantalla superior del inventario (Pecho, Rayo con Longinos/Llama/Auto de Fe, Ejecucion), ficha de reliquia de Longinos y comparacion; cifras de aura en linea propia (DESIGN-ARPG.md 3 y 5).",
+  "description": "Variante arpg-todo: ficha de la escuela en la pantalla superior del inventario (Pecho, Rayo con Longinos/Llama/Auto de Fe, Ejecucion), ficha de reliquia de Longinos y comparacion; cifras de aura en linea propia (DESIGN.md 3 y 5).",
   "suite": false,
   "evidence_only": true,
   "state": {

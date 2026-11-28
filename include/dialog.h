@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-// Dialog box (DESIGN-ARPG.md, "Diálogo con texto"): one line of at most DIALOG_MAX_CHARS characters with the name of who
+// Dialog box (DESIGN.md, "Diálogo con texto"): one line of at most DIALOG_MAX_CHARS characters with the name of who
 // speaks. The text appears letter by letter (~30 letters/s) with a funeral pip every three letters (none on spaces); A with the line
 // half shown completes it, with the whole line shown goes on to the next one, and after the last one the box closes.
 // While dialog_active() the combat is frozen: main.c stops the simulation (enemies, hero, projectiles) and draws the box on the

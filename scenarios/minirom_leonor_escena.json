@@ -751,7 +751,7 @@
   {
    "wait_until": {
     "field": "le_char",
-    "equals": 21,
+    "equals": 25,
     "timeout_frames": 120
    },
    "state_capture": "puente_st"
@@ -759,7 +759,7 @@
   {
    "wait_until": {
     "field": "le_char",
-    "equals": 22,
+    "equals": 26,
     "timeout_frames": 120
    },
    "state_capture": "puente_mitad"
@@ -843,7 +843,7 @@
    {
     "at": "puente_st",
     "field": "le_char",
-    "equals": 21
+    "equals": 25
    },
    {
     "at": "combate1",
@@ -903,7 +903,7 @@
    {
     "at": "puente_mitad",
     "field": "le_char",
-    "equals": 22
+    "equals": 26
    }
   ]
  }

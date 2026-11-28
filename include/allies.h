@@ -1,7 +1,7 @@
 #ifndef ALLIES_H
 #define ALLIES_H
 
-// Resurreccion (DESIGN.md 7.3): Exvotos that die inside a Glifo rise as allies. An ally lives in g_enemies like any
+// Resurreccion (DESIGN-ARCHIVE.md 7.3): Exvotos that die inside a Glifo rise as allies. An ally lives in g_enemies like any
 // enemy (same slot, same drawing), but its flag lives here, indexed by slot, so struct Enemy keeps its layout.
 #include <stdint.h>
 #include "gameplay.h"

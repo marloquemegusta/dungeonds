@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates scenarios/abc_<element>.json: one staged scene per upgrade-system visual (DESIGN.md 6.12), shot three
+"""Generates scenarios/abc_<element>.json: one staged scene per upgrade-system visual (DESIGN-ROGUELIKE.md 6.12), shot three
 times (design variant A, B, C) on the cathedral-sandbox ROM. Only the hero and the enemies the effect needs are
 spawned (sandbox mailbox, AI frozen, god mode); nothing else exists in the scene.
 
@@ -124,7 +124,7 @@ def build(el):
                     seq(vi, "3shot", 16, every=1), seq(vi, "4after", 28)]
             steps += sw(vi, RELIC["AUTO_FE"], en, extra=tough(2, burn=4) + pokes(dbg=128 if vi == 2 else 64), body=body)
         elif el == "llaga":
-            # Llaga Abierta looks (DESIGN.md 6.12.11): A floor heartbeat ring, B hero tint + blood drops, C screen vignette.
+            # Llaga Abierta looks (DESIGN-ROGUELIKE.md 6.12.11): A floor heartbeat ring, B hero tint + blood drops, C screen vignette.
             # The hero stands still at 1 heart (the strongest state); no shot is needed, the looks run all the time.
             en = [(EXVOTO, 250, HY)]
             # Staged at 4, 3, 2 and 1 hearts so the scaling is visible (A renders like B; only B and C are shot).
@@ -150,7 +150,7 @@ def build(el):
     }
 
 
-# Variants shot per element (the others were dropped in DESIGN.md 6.12.12).
+# Variants shot per element (the others were dropped in DESIGN-ROGUELIKE.md 6.12.12).
 VARIANTS = {"autofe": (0, 2), "burn": (0, 1), "llaga": (1, 2), "viatico": (0, 2)}
 ELEMENTS = ["burn", "votiva", "flagelado", "martirio", "autofe", "llaga", "viatico"]
 

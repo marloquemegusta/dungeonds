@@ -683,6 +683,11 @@
    "frames": 60,
    "capture": "w10",
    "state_capture": "w10"
+  },
+  {
+   "frames": 60,
+   "capture": "w11",
+   "state_capture": "w11"
   }
  ],
  "assertions": {
@@ -693,17 +698,17 @@
     "equals": 65536
    },
    {
-    "at": "w10",
+    "at": "w11",
     "field": "px",
     "equals": 65536
    },
    {
-    "at": "w10",
+    "at": "w11",
     "field": "dlg_open",
     "equals": 1
    },
    {
-    "at": "w10",
+    "at": "w11",
     "field": "py",
     "max_value": 281600
    }

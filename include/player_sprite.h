@@ -26,20 +26,20 @@
 // The ground origin row varies per character/direction: see g_character_ground_anchors.
 #define PLAYER_ANCHOR_X 20
 
-#define NUM_CHARACTERS 23
+#define NUM_CHARACTERS 27
 
 enum {
     CHAR_HERO = 0,
     CHAR_CHARGER = 1,
     CHAR_OJO = 2,               // El Ojo del Tribunal (ENEMY_TYPE_SHOOTER); the old necron assets are kept on disk but unused
-    CHAR_EXVOTO = 3,            // wax nun walking (the horde mass; replaces the skeleton, DESIGN.md 6.10)
+    CHAR_EXVOTO = 3,            // wax nun walking (the horde mass; replaces the skeleton, DESIGN.md 17.2)
     // Exvoto clips: one slot each, the enemy swaps char_id with its pose (same 40x40 cell as the walk).
     CHAR_EXVOTO_PRAY_STAND = 4, // praying on her feet (loop)
     CHAR_EXVOTO_PRAY_KNEEL = 5, // praying on her knees (loop)
     CHAR_EXVOTO_STAND_UP = 6,   // kneeling -> standing, ends where the walk starts
     CHAR_ABANDERADO = 7,
     CHAR_MONAGUILLO = 8,
-    // Hero crouched (cobertura baja, DESIGN.md 6.9): the player swaps char_id between CHAR_HERO and this slot.
+    // Hero crouched (cobertura baja, DESIGN-ROGUELIKE.md 6.9): the player swaps char_id between CHAR_HERO and this slot.
     CHAR_HERO_CROUCH_WALK = 9,  // crouched walking, 8 frames, 40x40 cell; the still pose is one fixed frame of it
     // Exvoto tiers (v3, walkthroughs/arpg-predemo §10): the Bebé, the Párroco running and the Súper Monja have their own
     // sheets (room pool, groups CG_EXVOTO / CG_PARROCO / CG_SMONJA); the praying/rising poses of the Párroco borrow
@@ -61,10 +61,16 @@ enum {
     CHAR_EXVOTO_ARANA_TRANS = 18,
     CHAR_MONAGUILLO_ARANA_WALK = 19,
     CHAR_MONAGUILLO_ARANA_TRANS = 20,
+    // Don Tomás (the Párroco of the Capilla del párroco, DESIGN.md), 48x48 cell, group CG_TOMAS: walking with the forearms
+    // crossed in front of the face, the smash (frames 0-3 warning, 4-5 blow, 6-7 open and panting) and his own kneeling pose.
+    CHAR_PARROCO_GUARDIA = 21,
+    CHAR_PARROCO_MAZAZO = 22,
+    CHAR_PARROCO_KNEEL = 23,
+    CHAR_PARROCO_STAND_UP = 24,  // getting up after the lucid scene (exvoto_parroco_stand_up), then he reels with the running sprite
     // Sor Leonor (the Súper Monja of the Galería de la monjaraña, group CG_SMONJA, 64x64 cell like her walk): standing -> spider bridge, once, at the end of her
     // entrance scene. Her walk (CHAR_SMONJA_WALK) already is the spider.
-    CHAR_SMONJA_ARANA_TRANS = 21,
-    CHAR_SMONJA_ARANA_TRANS2 = 22   // second half (frames 8-15) of the same bridge: PLAYER_NUM_FRAMES is 8, so it is two clips in a row
+    CHAR_SMONJA_ARANA_TRANS = 25,
+    CHAR_SMONJA_ARANA_TRANS2 = 26   // second half (frames 8-15) of the same bridge: PLAYER_NUM_FRAMES is 8, so it is two clips in a row
 };
 
 typedef struct {
@@ -201,7 +207,7 @@ extern uint8_t g_abanderado_point_shadow_bounds[PLAYER_NUM_DIRS][ABANDERADO_POIN
 // Enemy art lives in NitroFS (nitrofiles/chars/<clip>.bin) and is loaded into the room pool (room_pool.h,
 // chars_pool.h): the big arrays of every enemy clip (frames, runs, shadow masks) are pointers that stay NULL until
 // the group is loaded. The small tables (offsets, bounds, muzzles) and the hero clips stay resident in C.
-enum { CG_EXVOTO = 0, CG_OJO, CG_CHARGER, CG_ABANDERADO, CG_MONAGUILLO, CG_PARROCO, CG_SMONJA, CG_ARANA_EXVOTO, CG_ARANA_MONA, CG_SMONJA_POSES, CG_COUNT };   // CG_SMONJA_POSES: her kneeling prayer and getting-up clips (not loaded in the Galeria de la monjaraña)
+enum { CG_EXVOTO = 0, CG_OJO, CG_CHARGER, CG_ABANDERADO, CG_MONAGUILLO, CG_PARROCO, CG_SMONJA, CG_ARANA_EXVOTO, CG_ARANA_MONA, CG_TOMAS, CG_SMONJA_POSES, CG_COUNT };   // CG_SMONJA_POSES: her kneeling prayer and getting-up clips (not loaded in the Galeria de la monjaraña)
 typedef struct {
     const char *file;               // path under nitro:/ (written by tools/generate_player_sprites_c.py)
     const uint16_t **frames;

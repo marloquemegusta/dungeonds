@@ -55,7 +55,7 @@
 #define SANDBOX_ENEMY_MONAGUILLO 5
 #define SANDBOX_ENEMY_PARROCO    6
 #define SANDBOX_ENEMY_FLAG_ASLEEP 1   // spawn dormant instead of awake
-// Exvoto only (DESIGN.md 6.10): PRAY spawns it praying (it wakes by the hero's distance or a hit), KNEEL on its knees
+// Exvoto only (DESIGN.md 17.2): PRAY spawns it praying (it wakes by the hero's distance or a hit), KNEEL on its knees
 // instead of standing, and bits 3-5 hold the facing (DIR_*) it prays with.
 #define SANDBOX_ENEMY_FLAG_PRAY 2
 #define SANDBOX_ENEMY_FLAG_KNEEL 4

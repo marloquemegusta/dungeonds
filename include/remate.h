@@ -4,7 +4,7 @@
 #include "gameplay.h"
 #include "remate_sprites.h"
 
-// Remates (DESIGN.md 6.13.8): un golpe que no mata deja al enemigo TAMBALEANDOSE (WOBBLE); con L el heroe ejecuta
+// Remates (DESIGN.md 17.4.8): un golpe que no mata deja al enemigo TAMBALEANDOSE (WOBBLE); con L el heroe ejecuta
 // el remate (animacion combinada de remate_sprites.h), el enemigo muere sin su efecto estandar de muerte y el rayo
 // del heroe queda cargado al instante. Cada tipo (Exvoto, Cireneo, Ojo) trae sus fotogramas y ticks de juego en
 // g_remate_kind_info: el Exvoto y el Cireneo duran 12x6 = 72 frames (~1,2 s); el Ojo, 38x4 = 152 (~2,5 s).

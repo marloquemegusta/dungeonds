@@ -16,6 +16,8 @@ typedef int encounters_act1_translation_unit_not_empty;
 #include "arpg_progress.h"
 #include "arpg_quest.h"
 #include "arpg_log.h"
+#include "dialog.h"
+#include "remate.h"
 #include "arpg_campaign.h"
 #include "boss.h"
 #include "chars_pool.h"
@@ -50,6 +52,8 @@ volatile EncDebug g_enc_debug = { .auto_pick = 2, .seed = 1,
                                   .bot_reaction = 15, .bot_aim_err = 6, .bot_ojo_delay = 20 };   // human-like bot, cards at random, seed 1
 #elif ENC_START_BOSS || ENC_START_CAMPANERO
 volatile EncDebug g_enc_debug = { .start_boss = 1 };   // console test build: every act (and every retry) starts at the boss
+#elif ENC_START_TOMAS
+volatile EncDebug g_enc_debug = { .start_room = 11, .restart = 1 };   // partial ROM: boots with a restart (proper arrival), every start/retry lands in the Capilla del parroco (room id 10)
 #else
 volatile EncDebug g_enc_debug;
 #endif
@@ -118,7 +122,7 @@ enum { G_REBANO = 0, G_PROCESION, G_CORRILLO,                 // Nave 1 (peldañ
 // Doors come in pairs (the arrival looks for the door that leads back). Doors that leave upwards have no pair below: the way down
 // is the foot of the room (down_exit: Nave 2 -> 1, 3 -> 2, 4 -> 3, Cripta -> Nave 4, which lands under the upper door), the lateral
 // doors (Enfermeria/Osario/Capilla, Claustros) or a one-way door (Capilla con llave -> Nave 1, Galeria de bajada -> Nave 3).
-// Map C (DESIGN-ARPG.md, campaign): Nave 1 branches to the Claustro bajo (right) and the Enfermeria (left) and climbs to Nave 2
+// Map C (DESIGN.md, campaign): Nave 1 branches to the Claustro bajo (right) and the Enfermeria (left) and climbs to Nave 2
 // behind the reja of the choir list; Nave 2 only climbs; Nave 3 has the Misa (left) and the Capilla con llave (right, reja of the
 // Misa's key, shortcut to Nave 1) and climbs to Nave 4; Nave 4 has the monjarana (right), the Galeria de bajada (left, the way back
 // down) and the Cripta behind the reja of Sor Leonor's denunciation.
@@ -165,6 +169,8 @@ static const RoomDef s_rooms[ENC_ROOM_COUNT] = {
 
 #if ENC_START_CAMPANERO
 static int s_room = ENC_ROOM_CRIPTA;          // test variant: the first strip is the boss room, no camp in between
+#elif ENC_START_TOMAS
+static int s_room = 10;                       // partial ROM: the first strip is the Capilla del parroco (room id 10)
 #else
 static int s_room;                            // room loaded now (enc_room_select before strip_start)
 #endif
@@ -259,7 +265,11 @@ static void quest_pick(const RoomDef *room, int k) {
     pickups_toast(s_quest_names[q], 180);
 }
 
-// Guaranteed rewards when a group, a miniboss or the boss of the room falls (DESIGN-ARPG.md 7). The relic drops a little above the hero.
+// Pending save of the progress after a room clear: written a moment later (or when leaving the room, on the loading screen).
+#define SAVE_DELAY_FRAMES 90
+static int s_save_delay;
+
+// Guaranteed rewards when a group, a miniboss or the boss of the room falls (DESIGN.md 7). The relic drops a little above the hero.
 static void clear_rewards(const RoomDef *room, int k, int first_time, int px, int py) {
     if (room->type == RT_PARROQUIA || is_special_stage(k)) arpg_add_xp(ARPG_XP_SPECIAL);   // a special encounter fell whole
     if (is_special_stage(k)) arpg_log_event(CLOG_MINIBOSS, room->type == RT_MISA ? "misa" : "leonor");
@@ -274,7 +284,7 @@ static void clear_rewards(const RoomDef *room, int k, int first_time, int px, in
         }
     }
     quest_pick(room, k);
-    if (room->type == RT_PARROQUIA) arpg_progress_save_quiet();
+    if (room->type == RT_PARROQUIA) s_save_delay = SAVE_DELAY_FRAMES;   // the SD write stalls ~4 frames: not on the frame the group falls
 }
 
 typedef struct {
@@ -296,15 +306,36 @@ static int s_victory;                         // never set: the dungeon has no v
 // Reja (RoomDef.gate): cruza la sala de pared a pared en su ultimo bloque hasta que el heroe lleva lo que pide. La de la capilla
 // va entre la entrada y el cofre; las de las naves 1 y 4 tapan el arco de la puerta de arriba.
 #define ENC_GATE_LOCAL_Y 150        // block-local y of the base of the reja of the capilla (the chest stands at 90, out of reach through the bars)
-#define ENC_GATE_UP_LOCAL_Y 64      // block-local y of the base of a reja that closes the upper door
+#define ENC_GATE_UP_LOCAL_Y 6       // block-local y of the base of a reja that closes the upper door: at the threshold, at the foot of the back wall
 #define ENC_CAMP_EXIT_PX 14         // the hero leaves Nave 1 for the camp this far above the bottom edge of its first block
 #define ENC_DOWN_ARRIVE_PX 128      // block-local y where the hero lands under the upper door after walking down (below the reja, out of reach of the door)
 static uint8_t s_down_armed;  // the foot exit only fires once the hero has been above it (the Cripta lands a few px from the edge)
 #define ENC_GATE_NEAR_PX 40         // with the key, the reja rises when the hero is this close to its line
 static uint8_t s_gate_lift, s_gate_opening, s_gate_open;
 static uint16_t s_gate_toast_cd;
+
+// ---------------------------------------------------------------------------
+// Reja de cierre (DESIGN.md "Reja de cierre"): while a group of the room lives, every exit but the one the hero came in by is shut
+// with the same reja as the key one, in dull ember. Exit slots: the back door, the foot of the room (Nave 1 -> camp, Naves 2..4 ->
+// down) and each lateral opening. s_cl_mask = slots whose reja is down (body barrier + gate drawn); they rise together when the
+// last group falls. Dead groups stay dead (g_arpg.dead_groups), so a cleared room never closes again.
+// ---------------------------------------------------------------------------
+enum { CL_BACK = 0, CL_FOOT = 1, CL_SIDE0 = 2, CL_SLOTS = 5 };
+#define CL_BACK_Y ENC_GATE_UP_LOCAL_Y   // block-local y of the base of the gate at the threshold of the back wall
+#define CL_FOOT_Y (ENC_BLOCK_H - 18)    // block-local y of the base of the gate at the foot of the room
+#define CL_LIFT_STEP 2                  // px per frame the vertical gates rise (ENC_VERJA_H = 56: 28 frames)
+#define CL_SLIDE_STEP 9                 // px per frame a lateral gate slides back (ARPG_ROOM_HOLE_H_PX = 256: 29 frames)
+static uint8_t s_cl_mask;               // bit per slot: its reja is down
+static uint8_t s_cl_opening;            // the last group fell: the gates rise
+static uint8_t s_cl_toast;              // "Limpia la sala" already shown in this visit
+static uint8_t s_lat_t;                 // frame counter of the flames of the lateral reja (cl_update)
+static uint16_t s_cl_lift[CL_SLOTS];    // 0 = down; ENC_VERJA_H (vertical) / ARPG_ROOM_HOLE_H_PX (lateral) = risen
+static int cl_rect(int slot, int *blk, int *x, int *y, int *w, int *h);
+static void cl_init(void);
+static int group_of_block(int k);
+
 static int gate_local_y(void) { return room_def()->gate == GATE_CAPILLA ? ENC_GATE_LOCAL_Y : ENC_GATE_UP_LOCAL_Y; }
-// What the reja of this room asks for (DESIGN-ARPG.md, campaign): carrying counts, so the hero walks through with the object in hand.
+// What the reja of this room asks for (DESIGN.md, campaign): carrying counts, so the hero walks through with the object in hand.
 static int gate_satisfied(void) {
     switch (room_def()->gate) {
     case GATE_LISTA:   return arpg_quest_has(QUEST_TOMAS);
@@ -341,7 +372,7 @@ static uint32_t pick_hash(int slot, int salt) {
 static void boss_set_barriers(int closed);
 static void boss_spawn_escort(EnemyType type, int floor_x);
 
-// Sheet of the Abanderado (DESIGN.md 6.13.7). Floors 5 and 10 share the escort of the prototype: 2 Ojos and 1 Cireneo
+// Sheet of the Abanderado (DESIGN.md 17.4.7). Floors 5 and 10 share the escort of the prototype: 2 Ojos and 1 Cireneo
 // per phase, one that falls comes back from the top ~4 s later.
 static const BossEscortDef s_abanderado_escort[] = {
     { ENEMY_TYPE_SHOOTER, 2, 240, { 40, 168 } },
@@ -362,7 +393,7 @@ static const BossDef s_abanderado_def = {
     .n_escort = { 2, 2, 2 },
     .escort = { s_abanderado_escort, s_abanderado_escort, s_abanderado_escort },
 };
-// Sheet of the Campanero de Animas (DESIGN-ARPG.md 9). Posts in floor coordinates of the boss block (see s_campanero_pieces).
+// Sheet of the Campanero de Animas (DESIGN.md 9). Posts in floor coordinates of the boss block (see s_campanero_pieces).
 #define CAMP_BOSS_X 104                      // the bell hangs centre-up, in the open
 #define CAMP_BOSS_Y 70
 #define CAMP_OJO_X 20                        // fixed post of the Ojo, on the left side; he respawns here
@@ -431,13 +462,13 @@ static void room_art_prepare_current(void);
 void enc_init(uint32_t seed) {
     s_seed = seed ? seed : 1u;
     const RoomDef *room = room_def();
-    // Lives of the zone (DESIGN.md 6.13.6): two beams for an Exvoto, three for the Ojo and the Cireneo.
+    // Lives of the zone (DESIGN-ROGUELIKE.md 6.13.6): two beams for an Exvoto, three for the Ojo and the Cireneo.
     g_enemy_tuning[ENEMY_TYPE_EXVOTO].max_hp = ENC_HP_EXVOTO;
     g_enemy_tuning[ENEMY_TYPE_MONAGUILLO].max_hp = ENC_HP_MONAGUILLO;
     g_enemy_tuning[ENEMY_TYPE_CHARGER].max_hp = ENC_HP_CIRENEO;
     g_enemy_tuning[ENEMY_TYPE_SHOOTER].max_hp = ENC_HP_OJO;
     g_enemy_tuning[ENEMY_TYPE_ABANDERADO].max_hp = g_enc_debug.boss_hp ? g_enc_debug.boss_hp : ENC_HP_ABANDERADO;
-    g_enemy_tuning[ENEMY_TYPE_CAMPANERO].max_hp = g_enc_debug.boss_hp ? g_enc_debug.boss_hp : 3000;   // DESIGN-ARPG.md 9
+    g_enemy_tuning[ENEMY_TYPE_CAMPANERO].max_hp = g_enc_debug.boss_hp ? g_enc_debug.boss_hp : 3000;   // DESIGN.md 9
     // The Cireneo of v2: it chases below the hero's pace so the player can break away and charge the beam,
     // telegraphs 0.75 s and then charges very fast.
     g_enemy_tuning[ENEMY_TYPE_CHARGER].speed = 105;
@@ -488,6 +519,7 @@ void enc_init(uint32_t seed) {
     }
     if (room->chest && ((g_arpg.chests_open >> s_room) & 1)) s_rt[room->blocks - 1].chest_open = 1;
     if (room->altar && ((g_arpg.altars_lo >> s_room) & 1)) s_rt[0].altar_touched = 1;
+    cl_init();
     g_enc_debug.start_dones = 0;       // a new room never inherits a "apply Dones now" debug request
     s_victory = 0;
     s_boss_locked = 0;
@@ -654,6 +686,19 @@ int enc_block_rects(int32_t block, EncRect *out, int max) {
             n++;
         }
     }
+    // Reja de cierre: a body barrier in every exit whose reja is down.
+    if (b.kind == ENC_BLOCK_ENCOUNTER) {
+        for (int s = 0; s < CL_SLOTS && n < max; s++) {
+            int blk, x, y, w, h;
+            if (!((s_cl_mask >> s) & 1) || !cl_rect(s, &blk, &x, &y, &w, &h) || blk != b.idx) continue;
+            out[n].kind = ENC_R_BARRERA;
+            out[n].x = (int16_t)x;
+            out[n].y = (int16_t)y;
+            out[n].w = (int16_t)w;
+            out[n].h = (int16_t)h;
+            n++;
+        }
+    }
     // Rooms have no gates (salas ARPG): no top barrier and nothing closes behind the hero. Only the
     // boss lock keeps the bottom edge of its own room closed while the fight lasts.
     if (b.kind == ENC_BLOCK_BOSS && s_boss_locked && b.idx == s_active_boss_k && n < max) {
@@ -678,7 +723,7 @@ int enc_block_rects(int32_t block, EncRect *out, int max) {
 }
 
 int enc_collision_value(uint8_t rect_kind) {
-    // 0 free, 1 bodies, 2 low cover, 3 bodies and bullets: sacos are low cover (the hero crouches behind them, DESIGN.md 6.9),
+    // 0 free, 1 bodies, 2 low cover, 3 bodies and bullets: sacos are low cover (the hero crouches behind them, DESIGN-ROGUELIKE.md 6.9),
     // the alambre stops bodies, the barrier stops bullets too
     return rect_kind == ENC_R_BARRERA ? 3 : rect_kind == ENC_R_SACOS ? 2 : 1;
 }
@@ -712,6 +757,24 @@ static EnemyType enemy_type_of(uint8_t t) {
 static int door_block(const RoomDef *r, const RoomDoor *d) { return d->side == DOOR_UP ? r->blocks - 1 : (d->screen - 1) / 2; }
 static int door_hole_y(const RoomDoor *d) { (void)d; return ARPG_ROOM_HOLE_Y_PX; }
 
+static int cl_slot_of_door(const RoomDef *r, int i) { return r->doors[i].side == DOOR_UP ? CL_BACK : CL_SIDE0 + i; }
+
+// Body barrier of an exit slot: the block of the room it lies in and its rectangle inside that block (block-local px).
+static int cl_rect(int slot, int *blk, int *x, int *y, int *w, int *h) {
+    const RoomDef *r = room_def();
+    if (slot == CL_BACK) { *blk = r->blocks - 1; *x = ENC_FLOOR_X; *y = CL_BACK_Y - 4; *w = ENC_FLOOR_W; *h = 8; return 1; }
+    if (slot == CL_FOOT) { *blk = 0; *x = ENC_FLOOR_X; *y = CL_FOOT_Y - 8; *w = ENC_FLOOR_W; *h = 8; return 1; }
+    const int i = slot - CL_SIDE0;
+    if (i < 0 || i >= r->n_doors || r->doors[i].side == DOOR_UP) return 0;
+    const RoomDoor *d = &r->doors[i];
+    *blk = door_block(r, d);
+    *x = d->side == DOOR_RIGHT ? ENC_FLOOR_X + ENC_FLOOR_W - ENC_BARRIER_H : ENC_FLOOR_X;
+    *y = door_hole_y(d);
+    *w = ENC_BARRIER_H;
+    *h = ARPG_ROOM_HOLE_H_PX;
+    return 1;
+}
+
 int enc_room_openings(int32_t block, EncRoomOpening *out, int max) {
     const RoomDef *r = room_def();
     const int k = s_first_block - (int)block;
@@ -738,11 +801,14 @@ int enc_block_has_door(int32_t block) {
 
 int enc_room_top_block(void) { return s_first_block - (room_def()->blocks - 1); }
 
+static void tomas_reset(void);
 void enc_room_select(int room, int from_room) {
     pickups_bank_relics();           // a relic left on the floor must not be lost with the room
     s_room = (room >= 0 && room < ENC_ROOM_COUNT) ? room : 0;
     s_from_room = from_room;
+    if (s_save_delay > 0) { s_save_delay = 0; arpg_progress_save_quiet(); }     // loading screen: the stall is hidden
     s_world_bonus = arpg_quest_world_tier();      // the peldaño of this room's groups, fixed for the visit
+    tomas_reset();
     room_light_load(s_room);       // loading screen: the room's light pack (kit, hero, enemy tables); the clips and remates read from it
     if (!((g_arpg.rooms_seen >> s_room) & 1)) {      // first visit: the overlay map reveals it (kept in the save)
         g_arpg.rooms_seen |= (uint16_t)(1u << s_room);
@@ -817,6 +883,11 @@ int enc_map_hero(int px, int py, int *mx, int *my) {
 uint32_t enc_room_seed(int room) { return hash32(0x53414c41u + (uint32_t)room * 0x9e3779b9u) | 1u; }
 
 int enc_room_entry(void) {
+#if ENC_START_TOMAS
+    // partial ROM: the hero who really reaches the Capilla (DESIGN.md 7): level 2 (xp of the Nave 1 groups), only the Rayo
+    // (no relic is guaranteed before the first penance), no penance delivered. Death keeps the xp, so only raise, never lower.
+    if (g_arpg.level < 2) { g_arpg.level = 2; g_arpg_level = 2; }
+#endif
     if (g_enc_debug.start_boss) return ENC_ROOM_CRIPTA;
     if (g_enc_debug.start_room > 0 && g_enc_debug.start_room <= ENC_ROOM_COUNT) return g_enc_debug.start_room - 1;
     return g_arpg.last_altar < ENC_ROOM_COUNT ? g_arpg.last_altar : 0;
@@ -932,7 +1003,7 @@ int enc_room_take_exit(int *out_room) {
 }
 
 // ---------------------------------------------------------------------------
-// Rest behaviours (DESIGN-ARPG.md 12): a sleeping enemy (ENEMY_STATE_DORMANT, the AI skips it) wanders around its post until its
+// Rest behaviours (DESIGN.md 12): a sleeping enemy (ENEMY_STATE_DORMANT, the AI skips it) wanders around its post until its
 // group wakes. The post is implicit: position minus offset (ox, oy), so the world shifting under the strip needs no fixing.
 // ---------------------------------------------------------------------------
 typedef struct { uint8_t mode, phase, aux; int16_t timer; fixed ox, oy; } RestRec;
@@ -1102,7 +1173,7 @@ static void place_enemy(Enemy *e, const EncEnemyDef *d, int x, int y, int ordina
     // v2: every enemy of an encounter is there from the start and waits still (asleep, untouchable) until the hero
     // crosses the bottom edge; then all wake at once (wake_owner). Only the boss escort reinforcements walk in awake.
     e->state = awake_now ? ENEMY_INITIAL_STATE(type) : ENEMY_STATE_DORMANT;
-    // Post of the Ojo (its leash) and of the garrison (DESIGN.md 6.13.9). Set after strafe_dir: the Ojo keeps its post there.
+    // Post of the Ojo (its leash) and of the garrison (DESIGN-ROGUELIKE.md 6.13.9). Set after strafe_dir: the Ojo keeps its post there.
     if (type == ENEMY_TYPE_SHOOTER || d->state == ENC_S_GUARD) {
         e->home_flags = ENEMY_HOME_SET | (d->state == ENC_S_GUARD ? ENEMY_HOME_GUARD : 0);
         *enemy_home_x(e) = x;
@@ -1140,7 +1211,7 @@ typedef struct {
 static const RoomKind s_room_kinds[RK_COUNT] = {
     [RK_BEBE]         = { ENC_E_BEBE, 0 },        // swarm, dies in one hit, a bit faster
     [RK_EXVOTO]       = { ENC_E_EXVOTO, 0 },      // the base Exvoto
-    [RK_EXVOTO_GUARD] = { ENC_E_EXVOTO, 1 },      // Exvoto of the garrison (DESIGN.md 6.13.9)
+    [RK_EXVOTO_GUARD] = { ENC_E_EXVOTO, 1 },      // Exvoto of the garrison (DESIGN-ROGUELIKE.md 6.13.9)
     [RK_EXVOTO_PRAY]  = { ENC_E_EXVOTO, 2 },      // Monja de cera praying at the back: heals those around her until the hero is on her
     [RK_MONAGUILLO]   = { ENC_E_MONAGUILLO, 0 },  // Exvoto branch "chico", tier 2 (walks in, no puddle)
     [RK_PARROCO]      = { ENC_E_PARROCO, 0 },     // Exvoto branch "chico", tier 3: tank, shoves the hero
@@ -1151,7 +1222,7 @@ static const RoomKind s_room_kinds[RK_COUNT] = {
 typedef struct { uint8_t kind, count; } GroupPart;
 typedef struct {
     const char *name;
-    uint8_t nave;       // the nave (1..4) whose rooms draw it; each nave has its own list (DESIGN-ARPG.md 10)
+    uint8_t nave;       // the nave (1..4) whose rooms draw it; each nave has its own list (DESIGN.md 10)
     uint8_t n_parts;
     GroupPart parts[5];
 } GroupDef;
@@ -1175,14 +1246,14 @@ static const GroupDef s_groups[G_COUNT] = {
     [G_CLAUSURA]      = { "Clausura",         5, 4, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 2 }, { RK_MONAGUILLO, 3 } } },
     [G_VIGILIA]       = { "Vigilia",          5, 4, { { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 1 }, { RK_CIRENEO, 2 }, { RK_MONAGUILLO, 2 } } },
     // Special encounters (the nuns come first: they take the back slots; the Parroco and the Monaguillos stand in front).
-    [G_PARROQUIA]  = { "Parroquia",  99, 3, { { RK_EXVOTO_PRAY, 7 }, { RK_MONAGUILLO, 4 }, { RK_PARROCO, 1 } } },
+    [G_PARROQUIA]  = { "Parroquia",  99, 3, { { RK_EXVOTO_PRAY, 4 }, { RK_MONAGUILLO, 4 }, { RK_PARROCO, 1 } } },   // miniboss don Tomas (DESIGN.md)
     [G_MISA]       = { "La Misa",    99, 4, { { RK_EXVOTO, 4 }, { RK_MONAGUILLO, 3 }, { RK_PARROCO, 2 }, { RK_MONJA, 2 } } },
     [G_MONJARANA]  = { "La monjaraña", 99, 5, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 4 }, { RK_PARROCO, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 4 } } },
     // Guardian of the Galeria del secreto: a peldaño 2 group fixed in place, the first Ojo of the way.
     [G_GUARDIA_SECRETO]  = { "Guardia del secreto", 99, 4, { { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 3 }, { RK_BEBE, 3 } } },
 };
 
-// Peldaño of the groups of the current room (DESIGN-ARPG.md, campaign): the nave of the room plus the objects delivered plus one
+// Peldaño of the groups of the current room (DESIGN.md, campaign): the nave of the room plus the objects delivered plus one
 // while the hero carries a mission object, capped at 5. Taken when the room loads: what a room holds does not change while the hero is in it.
 // With nothing delivered or carried it is the nave itself and the poster's own groups stand (they are the lists of the naves).
 static int tier_step(void) { const int t = room_def()->nave + s_world_bonus; return t > 5 ? 5 : t; }
@@ -1210,9 +1281,113 @@ static int group_of_block(int k) {
 }
 
 // Poster population of block k: none. The poster's members were the same lists as the groups of the naves, but the campaign balance
-// (DESIGN-ARPG.md, campaign: fewer bodies, richer mix, peldaño by objects delivered) lives in s_groups, so groups populate every
+// (DESIGN.md, campaign: fewer bodies, richer mix, peldaño by objects delivered) lives in s_groups, so groups populate every
 // block; the poster keeps its props and rects (layout_of).
 static const RoomLayout *poster_pop(int k) { (void)k; return 0; }
+
+// ---------------------------------------------------------------------------
+// Reja de cierre: the rule. A room is locked while any of its groups lives (those that have not come out yet included); the Cripta
+// keeps its own boss lock and rooms without population (test ROMs, mini ROMs with a list) are never locked.
+// ---------------------------------------------------------------------------
+static int cl_population_off(void) {
+    int off = 0;
+#if ARPG_BOXEO || ARPG_EXVOTO_TEST || ARPG_REMATE_TEST || ARPG_OJO_TEST
+    off = 1;
+#endif
+#if MINIROM
+    if (minirom_skip_population()) off = 1;
+#endif
+#if SOUND_TEST
+    if (sound_test_rooms_empty()) off = 1;
+#endif
+    return off;
+}
+
+static int cl_live_groups(void) {
+    const RoomDef *r = room_def();
+    if (r->type == RT_CRIPTA || cl_population_off()) return 0;
+    for (int k = 0; k < r->blocks; k++)
+        if (group_of_block(k) >= 0 && !s_rt[k].cleared) return 1;
+    return 0;
+}
+
+// Room start: every exit but the one the hero came in by (the door that leads back, or the foot) is shut while a group lives.
+static void cl_init(void) {
+    const RoomDef *r = room_def();
+    s_cl_mask = 0;
+    s_cl_opening = 0;
+    s_cl_toast = 0;
+    memset(s_cl_lift, 0, sizeof(s_cl_lift));
+    if (!cl_live_groups()) return;
+    int entrance = CL_FOOT;
+    for (int i = 0; i < r->n_doors && s_from_room >= 0; i++)
+        if (r->doors[i].dest == s_from_room) { entrance = cl_slot_of_door(r, i); break; }
+    for (int i = 0; i < r->n_doors; i++) {
+        const int s = cl_slot_of_door(r, i);
+        if (s != entrance) s_cl_mask |= (uint8_t)(1u << s);
+    }
+    if ((r->camp_exit || r->down_exit) && entrance != CL_FOOT) s_cl_mask |= (uint8_t)(1u << CL_FOOT);
+}
+
+// The last group fell: every gate rises at once.
+static void cl_check_open(void) {
+    if (!s_cl_mask || s_cl_opening || cl_live_groups()) return;
+    s_cl_opening = 1;
+    sfx_play(SND_DOOR_OPEN, -1);
+}
+
+// The reja of the key (RoomDef.gate) closes the back door (Nave 1 and 4) or the one-way shortcut door (Capilla con llave) with its own
+// barrier, the same rectangle as the one of the reja de cierre of that exit: whichever rises last frees the collision.
+static int cl_key_gate_shuts(int slot) {
+    const RoomDef *r = room_def();
+    if (s_gate_open || !r->gate) return 0;
+    if (slot == CL_BACK) return r->gate != GATE_CAPILLA;
+    return slot >= CL_SIDE0 && r->locked_door == slot - CL_SIDE0 + 1;
+}
+
+static int cl_pushing(int px, int py) {
+    for (int s = 0; s < CL_SLOTS; s++) {
+        int blk, x, y, w, h;
+        if (!((s_cl_mask >> s) & 1) || !cl_rect(s, &blk, &x, &y, &w, &h)) continue;
+        const int y0 = window_top(block_of_encounter(blk)) + y;
+        if (s == CL_BACK) { if (py <= y0 + h + 14) return 1; }
+        else if (s == CL_FOOT) { if (py >= y0 - 14) return 1; }
+        else if (py >= y0 && py <= y0 + h) {
+            if (x < ENC_CAM_X + 128 ? px <= x + w + 8 : px >= x - 8) return 1;
+        }
+    }
+    return 0;
+}
+
+static void cl_update(int px, int py) {
+    s_lat_t++;
+    if (!s_cl_mask) return;
+    if (!s_cl_opening) {
+        if (!s_cl_toast && cl_pushing(px, py)) {
+            pickups_toast("Limpia la sala", 150);
+            s_cl_toast = 1;
+        }
+        return;
+    }
+    int done = 1;
+    for (int s = 0; s < CL_SLOTS; s++) {
+        if (!((s_cl_mask >> s) & 1)) continue;
+        const int max = s >= CL_SIDE0 ? ARPG_ROOM_HOLE_H_PX : ENC_VERJA_H;
+        const int next = s_cl_lift[s] + (s >= CL_SIDE0 ? CL_SLIDE_STEP : CL_LIFT_STEP);
+        s_cl_lift[s] = (uint16_t)(next >= max ? max : next);
+        if (s_cl_lift[s] < max) done = 0;
+    }
+    if (!done) return;
+    for (int s = 0; s < CL_SLOTS; s++) {         // risen: the bodies pass, unless the reja of the key still shuts the same exit
+        int blk, x, y, w, h;
+        if (!((s_cl_mask >> s) & 1) || !cl_rect(s, &blk, &x, &y, &w, &h)) continue;
+        if (cl_key_gate_shuts(s)) continue;
+        strip_collision_fill_win(x, window_top(block_of_encounter(blk)) + y, w, h, 0);
+    }
+    s_cl_mask = 0;
+    s_cl_opening = 0;
+    nav_refresh_begin(px, py);
+}
 
 // Room pool (room_pool.h): empties it and loads the enemy art this room can show: the groups of its blocks, the boss
 // and its escort (the Abanderado also summons Monaguillos), the Exvoto when LEVANTAR can raise allies, and the
@@ -1248,6 +1423,7 @@ static void room_art_prepare_current(void) {
             for (int i = 0; i < bd->n_escort[ph]; i++)
                 mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
     }
+    if (r->type == RT_PARROQUIA) mask |= 1u << CG_TOMAS;      // don Tomás: guard walk, smash and kneeling (miniboss of the room)
     if (arpg_inv_has_mechanic(ARPG_MECH_LEVANTAR)) mask |= 1u << CG_EXVOTO;
 #if ARPG_OJO_TEST
     mask |= 1u << CG_OJO;            // arpg-ojo: the only enemy is the Ojo (ojo_test.c)
@@ -1299,7 +1475,7 @@ static int group_kinds(int g, int8_t *kinds) {
     return total;
 }
 
-// Tier of an Ojo / Cireneo: Parte 1 of the cathedral (this demo) has no tier 2 (DESIGN-ARPG.md 7); Parte 2 brings it back.
+// Tier of an Ojo / Cireneo: Parte 1 of the cathedral (this demo) has no tier 2 (DESIGN.md 7); Parte 2 brings it back.
 static int tier2_of(int k, int slot) { (void)k; (void)slot; return 0; }
 
 static void room_group_slot(int k, int i, int *out_x, int *out_y) {
@@ -1323,6 +1499,7 @@ static void place_room_enemy(Enemy *e, const RoomKind *kind, int x, int y, int o
     e->type = type;
     e->pack = owner;
     e->char_id = enemy_type_char_id(type);
+    if (enc_is_tomas(e)) e->char_id = CHAR_PARROCO_GUARDIA;     // don Tomás stands (and walks) with his forearms crossed
     // Same life in every room; then the tier (x2 life) and the miniboss multiplier.
     e->max_hp = g_enemy_tuning[type].max_hp * BAL_AT(hp_pct, type, 100) / 100;
     if (kind->guard == 2 && type == ENEMY_TYPE_EXVOTO) e->max_hp = ARPG_MONJA_HP * BAL_AT(hp_pct, type, 100) / 100;   // the praying nun has her own life
@@ -1573,6 +1750,84 @@ static void wake_owner(Enemy *enemies, int max_enemies, int owner) {
     }
 }
 
+// Miniboss don Tomas (DESIGN.md, Capilla del párroco): the Parroco of the room. The group waking is held until the entrance
+// scene is closed; with him kneeling and every Monaguillo down, the lucid scene plays and he gets up reeling (the finisher kills
+// him, and then the rest of the group falls). Enemy.kneel is his stage (gameplay.c tomas_takes_blow).
+static const char *const s_tomas_intro[4] = { "¿Otro más que viene a por ellos?", "Me planté en mi puerta y no los entregué.", "Mis muchachos... No os los llevaréis.", "Nadie volverá a tocar a mis niños." };
+static const char *const s_tomas_lucid[5] = { "Ya no rezan... Por fin descansan.", "Pedí que nada los alcanzara a través de mí.", "Y me encerré con ellos en esta cera.", "Por fin los has liberado.", "Libérame a mí también." };
+static const char *const s_tomas_plea[2] = { "No puedo más... Ya no puedo protegerlos.", "Perdonadme, muchachos." };
+enum { TOMAS_NONE = 0, TOMAS_TALKING, TOMAS_DONE };
+static uint8_t s_tomas_intro_st, s_tomas_lucid_st, s_tomas_plea_st;
+static uint8_t s_tomas_seen;       // the Parroco has been placed in this room: when he is gone he fell
+
+int enc_is_tomas(const Enemy *e) { return e->type == ENEMY_TYPE_PARROCO && room_def()->type == RT_PARROQUIA; }
+
+int enc_tomas_guarding(const Enemy *e) {
+    return enc_is_tomas(e) && e->kneel == 0 && e->state != ENEMY_STATE_TOMAS_ABIERTO && e->state != ENEMY_STATE_KNEEL;
+}
+
+int enc_tomas_scene_done(void) { return s_tomas_intro_st == TOMAS_DONE; }
+
+static void tomas_reset(void) {
+    s_tomas_intro_st = s_tomas_lucid_st = s_tomas_plea_st = TOMAS_NONE;
+    s_tomas_seen = 0;
+    dialog_cancel();
+}
+
+// Wake gate of the group (called when it is about to wake): 1 = go ahead, 0 = hold it this frame (scene in progress).
+static int tomas_wake_gate(void) {
+    if (room_def()->type != RT_PARROQUIA || s_tomas_intro_st == TOMAS_DONE) return 1;
+    if (s_tomas_intro_st == TOMAS_NONE) {
+        dialog_start("Don Tomás", s_tomas_intro, 4);
+        s_tomas_intro_st = TOMAS_TALKING;
+        return 0;
+    }
+    if (dialog_active()) return 0;
+    s_tomas_intro_st = TOMAS_DONE;
+    return 1;
+}
+
+// Once per frame for the group k of the Capilla: lucid scene and the fall of the group.
+static void tomas_update(Enemy *enemies, int max_enemies, int k) {
+    Enemy *t = 0;
+    int monaguillos = 0;
+    for (int i = 0; i < max_enemies; i++) {
+        Enemy *e = &enemies[i];
+        if (!e->active || e->pack != k || e->hp <= 0) continue;
+        if (e->type == ENEMY_TYPE_PARROCO) t = e;
+        else if (e->type == ENEMY_TYPE_MONAGUILLO) monaguillos++;
+    }
+    if (!t) {
+        if (!s_tomas_seen) return;
+        s_tomas_seen = 0;                                   // he fell: his group falls with him
+        for (int i = 0; i < max_enemies; i++)
+            if (enemies[i].active && enemies[i].hp > 0 && enemies[i].pack == k) enemy_hit(&enemies[i], 9999, 0, 0);
+        return;
+    }
+    s_tomas_seen = 1;
+    if (s_tomas_lucid_st == TOMAS_TALKING) {
+        if (dialog_active()) return;
+        s_tomas_lucid_st = TOMAS_DONE;                      // the scene is over: he gets up reeling, for the finisher
+        t->kneel = 2;
+        t->state = ENEMY_STATE_RISE;                        // his own getting-up clip; enemy_ai.c leaves him reeling when it ends
+        t->state_timer = EXVOTO_RISE_FRAMES;
+        t->char_id = CHAR_PARROCO_STAND_UP;
+        t->frame = 0;
+        t->anim_timer = 0;
+        return;
+    }
+    if (s_tomas_plea_st == TOMAS_TALKING && !dialog_active()) s_tomas_plea_st = TOMAS_DONE;   // Monaguillos go for the hero
+    if (s_tomas_plea_st == TOMAS_NONE && t->state == ENEMY_STATE_KNEEL && monaguillos > 0) {
+        dialog_start("Don Tomás", s_tomas_plea, 2);
+        s_tomas_plea_st = TOMAS_TALKING;
+        return;
+    }
+    if (s_tomas_lucid_st == TOMAS_NONE && t->state == ENEMY_STATE_KNEEL && monaguillos == 0) {
+        dialog_start("Don Tomás", s_tomas_lucid, 5);
+        s_tomas_lucid_st = TOMAS_TALKING;
+    }
+}
+
 // Escort and phases live in boss.c (BossDef above); these are the hooks it calls. They need the enemy pool and the hero
 // position the last enc_update saw.
 static Enemy *s_pool;
@@ -1761,6 +2016,14 @@ static void open_barrier(int k, int px, int py) {
     const int top = window_top(block_of_encounter(k));
     strip_collision_fill_win(ENC_FLOOR_X, top, ENC_FLOOR_W, ENC_BARRIER_H, 0);
     strip_collision_fill_win(ENC_FLOOR_X, top + ENC_BLOCK_H - ENC_BARRIER_H, ENC_FLOOR_W, ENC_BARRIER_H, 0);
+    // The block-edge barrier overlaps the rows of the exit rejas (the back one sits 2..10 px under the top line): put back every one still down.
+    for (int s = 0; s < CL_SLOTS; s++) {
+        int blk, x, y, w, h;
+        if (!((s_cl_mask >> s) & 1) || !cl_rect(s, &blk, &x, &y, &w, &h) || blk != k) continue;
+        strip_collision_fill_win(x, top + y, w, h, enc_collision_value(ENC_R_BARRERA));
+    }
+    if (!s_gate_open && room_def()->gate && room_def()->gate != GATE_CAPILLA && k == room_def()->blocks - 1)
+        strip_collision_fill_win(ENC_FLOOR_X, top + gate_local_y() - ENC_BARRIER_H / 2, ENC_FLOOR_W, ENC_BARRIER_H, enc_collision_value(ENC_R_BARRERA));
     nav_refresh_begin(px, py);          // the walkable grid knew the barrier as a wall
 }
 
@@ -1846,6 +2109,7 @@ static void tier_debug_spawn(Enemy *enemies, int max_enemies, int px, int py) {
 
 void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
     volatile EncStats *st = &g_enc_stats;
+    if (s_save_delay > 0 && --s_save_delay == 0) arpg_progress_save_quiet();
     apply_debug();
     if (g_tier_debug.spawn) tier_debug_spawn(enemies, max_enemies, px, py);
 #if RELIC_SHOWCASE
@@ -1993,6 +2257,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
             if (awake >= ARPG_ROOM_MAX_AWAKE) continue;               // this group waits its turn
         }
         if (k == room->special_block && !leo_wake_gate()) continue;   // the entrance scene of Sor Leonor holds the group asleep
+        if (!tomas_wake_gate()) continue;                          // the entrance scene of don Tomas holds the group asleep
         rt->awake = 1;
         if (s_room + 1 > g_arpg.deepest) g_arpg.deepest = (uint16_t)(s_room + 1);   // progress: the highest room reached
         wake_owner(enemies, max_enemies, k);
@@ -2006,6 +2271,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (!rt->spawned) continue;
         const int is_boss = is_boss_stage(k);
         int hurt;
+        if (rt->awake && room->type == RT_PARROQUIA) tomas_update(enemies, max_enemies, k);
         int alive = alive_of(enemies, max_enemies, k, &hurt);
         if (rt->awake) {
             if (k == cur && st->wake_frames < 0xFFFF) st->wake_frames++;
@@ -2030,7 +2296,8 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
                     }
                     if (st->cleared < k + 1) st->cleared = (uint8_t)(k + 1);
                     rt->verja_opening = 1;
-                    sfx_play(SND_DOOR_OPEN, -1);
+                    if (s_cl_mask) cl_check_open();              // the gates of the room rise with the last group
+                    else sfx_play(SND_DOOR_OPEN, -1);
                     if (is_boss) {
                         st->boss_frames = st->wake_frames;
                         boss_victory();
@@ -2059,27 +2326,32 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
                       (d->side == DOOR_LEFT ? px < ENC_FLOOR_X - 4 : px > ENC_FLOOR_X + ENC_FLOOR_W + 4);
             }
             if (hit && room->locked_door == i + 1 && !s_gate_open) hit = 0;   // the one-way shortcut behind the reja
+            if (hit && ((s_cl_mask >> cl_slot_of_door(room, i)) & 1)) hit = 0;   // shut by the reja de cierre
+            if (hit && d->side == DOOR_UP && room->gate && room->gate != GATE_CAPILLA && !s_gate_open) hit = 0;   // the reja of the key stands in the threshold, closer than the trigger line
             if (hit) { s_exit_room = d->dest; break; }
         }
     }
 
     // Nave 1 opens onto the camp at its foot: walking past the bottom edge of its first block leaves the cathedral on foot.
-    if (room->camp_exit && s_exit_room < 0 &&
+    if (room->camp_exit && s_exit_room < 0 && !((s_cl_mask >> CL_FOOT) & 1) &&
         py >= window_top(block_of_encounter(0)) + ENC_BLOCK_H - ENC_CAMP_EXIT_PX) s_exit_room = ARPG_EXIT_TO_CAMP;
 
     // Walking down: the foot of Naves 2..4 and the Cripta (not while the boss barrier is closed) leads to the room below.
-    if (room->down_exit && s_exit_room < 0) {
+    if (room->down_exit && s_exit_room < 0 && !((s_cl_mask >> CL_FOOT) & 1)) {
         const int line = window_top(block_of_encounter(0)) + ENC_BLOCK_H - ENC_CAMP_EXIT_PX;
         if (py < line - 8) s_down_armed = 1;
         else if (py >= line && s_down_armed && !s_boss_locked) s_exit_room = room->down_exit - 1;
     }
+
+    cl_update(px, py);
 
     // The reja: rises when the hero carries what it asks for and comes close; without it, a toast on touching it.
     if (room->gate && !s_gate_open) {
         const int gy = window_top(block_of_encounter(room_chest_block())) + gate_local_y();
         const int ok = gate_satisfied();
         if (s_gate_toast_cd) s_gate_toast_cd--;
-        if (!s_gate_opening && py >= gy - 24 && py <= gy + ENC_GATE_NEAR_PX) {
+        const int shut_by_cl = room->gate != GATE_CAPILLA && ((s_cl_mask >> CL_BACK) & 1);   // the red reja is down in the same threshold
+        if (!s_gate_opening && !shut_by_cl && py >= gy - 24 && py <= gy + ENC_GATE_NEAR_PX) {
             if (ok && py <= gy + ENC_GATE_NEAR_PX) {
                 s_gate_opening = 1;
                 sfx_play(SND_DOOR_OPEN, -1);
@@ -2093,8 +2365,9 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
             if (s_gate_lift >= ENC_VERJA_H) {
                 s_gate_opening = 0;
                 s_gate_open = 1;
-                strip_collision_fill_win(ENC_FLOOR_X, gy - ENC_BARRIER_H / 2, ENC_FLOOR_W, ENC_BARRIER_H, 0);
-                if (room->locked_door) {         // the shortcut door opens with the reja
+                if (!((s_cl_mask >> CL_BACK) & 1) || room->gate == GATE_CAPILLA)
+                    strip_collision_fill_win(ENC_FLOOR_X, gy - ENC_BARRIER_H / 2, ENC_FLOOR_W, ENC_BARRIER_H, 0);
+                if (room->locked_door && !((s_cl_mask >> (CL_SIDE0 + room->locked_door - 1)) & 1)) {         // the shortcut door opens with the reja
                     const RoomDoor *ld = &room->doors[room->locked_door - 1];
                     const int ly = window_top(block_of_encounter(door_block(room, ld))) + door_hole_y(ld);
                     strip_collision_fill_win(ld->side == DOOR_RIGHT ? ENC_FLOOR_X + ENC_FLOOR_W - ENC_BARRIER_H : ENC_FLOOR_X, ly,
@@ -2203,7 +2476,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
 int enc_relic_target(int *x, int *y) { (void)x; (void)y; return 0; }
 void enc_relic_hit(int damage) { (void)damage; }
 
-// DESIGN.md 6.13.6: every enemy of an encounter that has not woken takes no damage (the ray goes through it), so the
+// DESIGN-ROGUELIKE.md 6.13.6: every enemy of an encounter that has not woken takes no damage (the ray goes through it), so the
 // corridor cannot hurt the next room before the hero steps in, whatever state the sleeper is in.
 int enc_untouchable(const Enemy *e) {
     int k = e->pack;
@@ -2424,16 +2697,29 @@ void enc_dynamic_relic_draw(uint16_t *buffer, int cam_x, int cam_y, int depth) {
 // of assets/environment/cathedral/props/render, baked into include/enc_room_gfx.h.
 // ---------------------------------------------------------------------------
 #define ENC_FIXTURE_MAX 12
-enum { ENC_FIX_CHEST = 0, ENC_FIX_ALTAR = 1, ENC_FIX_VERJA = 2 };
+enum { ENC_FIX_CHEST = 0, ENC_FIX_ALTAR = 1, ENC_FIX_VERJA = 2, ENC_FIX_REJA_LAT = 3 };
 static int verja_visible(int index, int cam_y, int *floor_y);
 static void verja_draw(int index, uint16_t *buffer, int cam_x, int cam_y);
-#define ENC_VERJA_N (1 + 2 * ENC_STAGES)
+#define ENC_VERJA_CL_BACK (1 + 2 * ENC_STAGES)      // reja de cierre of the back door; the one of the foot follows
+#define ENC_VERJA_N (ENC_VERJA_CL_BACK + 2)
 // Per gate and screen: shown at all / painted in software / an actor stands in front of it / behind it.
 static uint8_t s_vj_on[ENC_VERJA_N], s_vj_sw[ENC_VERJA_N], s_vj_front[ENC_VERJA_N], s_vj_back[ENC_VERJA_N];
 static int16_t s_vj_fy[ENC_VERJA_N];
 typedef struct { int16_t x, y; uint8_t k, kind, sprite; } EncFixture;
 static EncFixture s_fixtures[ENC_FIXTURE_MAX];
 static int s_fixture_n;
+static void reja_lat_draw(const EncFixture *f, uint16_t *buffer, int cam_x, int cam_y);
+#define LAT_W 24                    // = ARPG_ROOM_HOLE_W_PX
+#define LAT_OCC_FROM 120            // rows below the top of the opening where the south module can hide the flames
+#define LF_H 26                     // tallest flame tongue (about the hero's height)
+#define LF_STEP 12                  // world rows between two rows of tongues
+#define LF_DIE 170                  // lift at which the last flame is out (embers and smoke carry on to the end of the slide)
+static int lat_ext(int slot) { return ARPG_ROOM_HOLE_H_PX - (int)s_cl_lift[slot]; }
+static int lat_y0(int slot) {
+    const RoomDef *r = room_def();
+    const RoomDoor *d = &r->doors[slot - CL_SIDE0];
+    return window_top(block_of_encounter(door_block(r, d))) + door_hole_y(d);
+}
 
 int enc_dynamic_fixture_count(int cam_x, int cam_y) {
     (void)cam_x;
@@ -2469,12 +2755,24 @@ int enc_dynamic_fixture_count(int cam_x, int cam_y) {
             s_fixture_n++;
         }
     }
+    // Lateral rejas de cierre: a fixture per opening whose gate is down or still sliding back (their depth is the leading frame's line).
+    for (int s = CL_SIDE0; s < CL_SLOTS && s_fixture_n < ENC_FIXTURE_MAX; s++) {
+        if (!((s_cl_mask >> s) & 1) || s - CL_SIDE0 >= room->n_doors || room->doors[s - CL_SIDE0].side == DOOR_UP) continue;
+        const int y0 = lat_y0(s), ext = lat_ext(s);
+        if (ext <= 0 || y0 + ext <= cam_y || y0 >= cam_y + SCREEN_H) continue;
+        s_fixtures[s_fixture_n].x = (int16_t)(room->doors[s - CL_SIDE0].side == DOOR_RIGHT ? ENC_FLOOR_X + ENC_FLOOR_W : ENC_CAM_X);
+        s_fixtures[s_fixture_n].y = (int16_t)(y0 + ext - 1);
+        s_fixtures[s_fixture_n].k = (uint8_t)s;
+        s_fixtures[s_fixture_n].kind = ENC_FIX_REJA_LAT;
+        s_fixtures[s_fixture_n].sprite = 0;
+        s_fixture_n++;
+    }
     // Rastrillo gates join the list so the software path can sort them with the actors (their floor line is the depth).
     for (int i = 0; i < ENC_VERJA_N && s_fixture_n < ENC_FIXTURE_MAX; i++) {
         int fy = 0;
         if (!verja_visible(i, cam_y, &fy)) continue;
         s_fixtures[s_fixture_n].x = 0;
-        s_fixtures[s_fixture_n].y = (int16_t)fy;
+        s_fixtures[s_fixture_n].y = (int16_t)(fy + (i >= ENC_VERJA_CL_BACK));   // the red reja is painted after the black one of the same threshold
         s_fixtures[s_fixture_n].k = (uint8_t)i;
         s_fixtures[s_fixture_n].kind = ENC_FIX_VERJA;
         s_fixtures[s_fixture_n].sprite = 0;
@@ -2513,7 +2811,7 @@ static void fixture_origin(const EncFixture *f, int *out_x, int *out_y) {
 int enc_dynamic_fixture_item(int index, int cam_x, int cam_y, int *out_depth) {
     if (index < 0 || index >= s_fixture_n) return 0;
     const EncFixture *f = &s_fixtures[index];
-    if (f->kind == ENC_FIX_VERJA) { if (out_depth) *out_depth = f->y; return 1; }
+    if (f->kind == ENC_FIX_VERJA || f->kind == ENC_FIX_REJA_LAT) { if (out_depth) *out_depth = f->y; return 1; }
     const EncRoomSprite *s = &s_enc_room_sprites[f->sprite];
     int wx0, wy0;
     fixture_origin(f, &wx0, &wy0);
@@ -2527,6 +2825,7 @@ void enc_dynamic_fixture_draw(int index, uint16_t *buffer, int cam_x, int cam_y,
     if (index < 0 || index >= s_fixture_n) return;
     const EncFixture *f = &s_fixtures[index];
     if (f->kind == ENC_FIX_VERJA) { verja_draw(f->k, buffer, cam_x, cam_y); return; }
+    if (f->kind == ENC_FIX_REJA_LAT) { reja_lat_draw(f, buffer, cam_x, cam_y); return; }
     const EncRoomSprite *s = &s_enc_room_sprites[f->sprite];
     int wx0, wy0;
     fixture_origin(f, &wx0, &wy0);
@@ -2577,7 +2876,8 @@ void enc_dynamic_fixture_draw(int index, uint16_t *buffer, int cam_x, int cam_y,
     }
 }
 
-// Rastrillo gates. Index 0 = chapel gate; 1 + 2k = front gate of stage k; 2 + 2k = back gate of stage k.
+// Rastrillo gates. Index 0 = key gate of the room (iron); 1 + 2k = front gate of stage k and 2 + 2k = back gate of stage k (iron, the
+// boss lock of the Cripta); ENC_VERJA_CL_BACK / ENC_VERJA_CL_FOOT = reja de cierre of the back door and of the foot (ember).
 // Fills the gate's floor line (world y) and lift; returns 0 when it is fully raised or absent.
 static int verja_params(int index, int *floor_y, int *lift) {
     if (index == 0) {
@@ -2585,6 +2885,13 @@ static int verja_params(int index, int *floor_y, int *lift) {
         *floor_y = window_top(block_of_encounter(room_chest_block())) + gate_local_y();
         *lift = s_gate_lift;
         return 1;
+    }
+    if (index >= ENC_VERJA_CL_BACK) {
+        const int slot = index - ENC_VERJA_CL_BACK + CL_BACK;
+        if (!((s_cl_mask >> slot) & 1)) return 0;
+        *floor_y = window_top(block_of_encounter(slot == CL_BACK ? room_def()->blocks - 1 : 0)) + (slot == CL_BACK ? CL_BACK_Y : CL_FOOT_Y);
+        *lift = s_cl_lift[slot];
+        return *lift < ENC_VERJA_H;
     }
     const int k = (index - 1) >> 1;
     if (k >= ENC_STAGES) return 0;
@@ -2616,11 +2923,16 @@ static uint16_t s_vj_px[VERJA_H][VERJA_W];
 static uint8_t s_vj_run_n[VERJA_H];
 static uint8_t s_vj_run[VERJA_H][VERJA_RUNS_MAX][2];   // {start, length}
 static uint8_t s_vj_ready;
+static uint16_t s_vj_ember[16];                          // the ember palette of the closing gates (BIT(15) set)
+static uint8_t s_lf_h[4][LAT_W];                         // cortina de brasas: height of each column of a tongue row, 4 animation frames
+static uint8_t s_lat_ready;
 
 // The gate art (g_verja_pixels / g_verja_palette) was overwritten with the room's light: bake the runs again.
-void enc_verja_gfx_changed(void) { s_vj_ready = 0; }
+void enc_verja_gfx_changed(void) { s_vj_ready = 0; s_lat_ready = 0; }
 
 static void verja_bake_runs(void) {
+    hwshadow_ember_palette(g_verja_palette, s_vj_ember);
+    for (int i = 1; i < 16; i++) s_vj_ember[i] |= BIT(15);
     for (int r = 0; r < VERJA_H; r++) {
         int n = 0, i = 0;
         while (i < VERJA_W) {
@@ -2658,12 +2970,90 @@ static void verja_draw(int index, uint16_t *buffer, int cam_x, int cam_y) {
                 if (dx + len > SCREEN_W) len = SCREEN_W - dx;
                 if (len <= 0) continue;
                 uint16_t *dst = row + dx;
-                const uint16_t *sp = src + st;
-                for (int i = 0; i < len; i++) dst[i] = sp[i];
+                if (index >= ENC_VERJA_CL_BACK) {         // ember: the palette of the closing gates through the art's indices
+                    const uint8_t *ip = g_verja_pixels[r] + st;
+                    for (int i = 0; i < len; i++) dst[i] = s_vj_ember[ip[i]];
+                } else {
+                    const uint16_t *sp = src + st;
+                    for (int i = 0; i < len; i++) dst[i] = sp[i];
+                }
             }
         }
         if (hi_x > lo_x) dirty_row(sy, lo_x, hi_x);
     }
+}
+
+// Lateral cierre, variant B "cortina de brasas": low tight flames fill the floor of the opening along the pass, about as tall as the hero,
+// in a muted ramp (gold, amber, ember, crimson tip: FX_SH_* of weapons.c). Rows of tongues every LF_STEP px, painted back to front into the
+// page at the depth of the south end, so the south module hides what falls behind it (one world_span_hidden per row). No art asset: each column is
+// a height from a small table; the colour is computed from the height below the tip. On opening (s_cl_lift 0..256, 29 frames) the tongues
+// shrink and darken until LF_DIE, then a few embers and smoke wisps fade out.
+static const uint16_t k_lf_ramp[7] = {   // gold, amber, ember, crimson, deep, ash (FX_SH_*), BIT(15) = painted
+    RGB15(27, 20, 11) | BIT(15), RGB15(24, 15, 7) | BIT(15), RGB15(20, 9, 5) | BIT(15), RGB15(15, 5, 4) | BIT(15),
+    RGB15(9, 3, 3) | BIT(15), RGB15(10, 9, 8) | BIT(15), RGB15(6, 5, 5) | BIT(15) };
+static const uint16_t k_lf_smoke[2] = { RGB15(22, 20, 18) | BIT(15), RGB15(18, 16, 14) | BIT(15) };
+
+static void lat_bake(void) {
+    static const int8_t wob[4] = { 0, 3, -2, 2 };          // per frame, height change of the tongues
+    for (int f = 0; f < 4; f++)
+        for (int x = 0; x < LAT_W; x++) {
+            int d = x % 6 - (3 + (f & 1));                 // tongues every 6 columns, peak at 3 (at 4 on odd frames)
+            if (d < 0) d = -d;
+            int h = 5 + (3 - (d > 3 ? 3 : d)) * 6 + wob[(f + x / 6) & 3];   // about 5..23 px
+            if (h < 4) h = 4;
+            if (h > LF_H) h = LF_H;
+            s_lf_h[f][x] = (uint8_t)h;
+        }
+    s_lat_ready = 1;
+}
+
+ITCM_CODE static void reja_lat_draw(const EncFixture *f, uint16_t *buffer, int cam_x, int cam_y) {
+    const int slot = f->k, lift = s_cl_lift[slot];
+    if (lat_ext(slot) <= 0) return;
+    if (!s_lat_ready) lat_bake();
+    const int sx0 = f->x - cam_x;
+    if (sx0 + LAT_W <= 0 || sx0 >= SCREEN_W) return;
+    const int y0 = lat_y0(slot), yend = y0 + ARPG_ROOM_HOLE_H_PX;
+    const int depth = yend - 1;
+    const int wa = y0 > cam_y ? y0 : cam_y, wb = yend < cam_y + SCREEN_H ? yend : cam_y + SCREEN_H;
+    if (wb <= wa) return;
+    static uint8_t hid[SCREEN_H];                              // per screen row: behind the south module
+    for (int wy = wa; wy < wb; wy++)
+        hid[wy - cam_y] = (uint8_t)(wy - y0 >= LAT_OCC_FROM && world_span_hidden(wy, f->x, f->x + LAT_W, depth));
+    const int scale = lift >= LF_DIE ? 0 : 256 * (LF_DIE - lift) / LF_DIE;   // 256 = full height
+    const int shift = lift / 48;                                // the ramp darkens as it dies
+    const int xa = sx0 < 0 ? -sx0 : 0, xb = sx0 + LAT_W > SCREEN_W ? SCREEN_W - sx0 : LAT_W;
+    const int t = s_lat_t;
+    for (int k = 0, base = y0 + 8; base - LF_H < wb && base < yend + LF_STEP; k++, base += LF_STEP) {
+        if (base < wa) continue;                               // its whole body is north of the visible band
+        const int fr = ((t >> 2) + k * 3) & 3;
+        const int ph = (k * 4) % 6;                            // stagger the tongues of neighbouring rows
+        for (int x = xa; x < xb; x++) {
+            uint16_t *col = buffer + sx0 + x;
+            if (scale) {
+                const int hs = (s_lf_h[fr][(x + ph) % LAT_W] * scale + 255) >> 8;
+                for (int j = 0; j < hs; j++) {
+                    const int wy = base - j;
+                    if (wy < wa) break;
+                    if (wy >= wb || hid[wy - cam_y]) continue;
+                    int ci = j * 4 < hs ? 1 : j * 3 < 2 * hs ? 2 : (j >= hs - 2 ? 4 : 3);   // amber base, ember, crimson, deep tip
+                    ci += shift; if (ci > 6) ci = 6;
+                    col[(wy - cam_y) * SCREEN_W] = k_lf_ramp[ci];
+                }
+            } else {                                           // flames are out: scattered embers on the floor and wisps of smoke
+                const int life = (256 - lift) >> 5;            // 3..0
+                if (((x * 7 + k * 5 + (t >> 3)) & 7) < life && base < wb && !hid[base - cam_y])
+                    col[(base - cam_y) * SCREEN_W] = k_lf_ramp[(x + k) & 1 ? 3 : 4];
+            }
+            if (lift > 90 && lift < 236 && ((x * 5 + k * 3) & 7) == 0) {   // smoke rises from the dying tongues
+                const int wy = base - 6 - ((lift - 90) >> 2);
+                if (wy >= wa && wy < wb && !hid[wy - cam_y])
+                    col[(wy - cam_y) * SCREEN_W] = k_lf_smoke[lift > 190];
+            }
+        }
+    }
+    const int x0 = sx0 < 0 ? 0 : sx0, x1 = sx0 + LAT_W > SCREEN_W ? SCREEN_W : sx0 + LAT_W;
+    for (int wy = wa; wy < wb; wy++) dirty_row(wy - cam_y, x0, x1);
 }
 
 // Per-screen routing. The gate is a hardware sprite (free). Its priority decides the occlusion: above the page
@@ -2678,7 +3068,7 @@ void enc_verja_begin(int sub, int cam_y) {
         s_vj_on[i] = (uint8_t)verja_visible(i, cam_y, &fy);
         s_vj_fy[i] = (int16_t)fy;
         // sub 0 is the bottom screen: the chapel and back gates would sit over the HUD band (rows from 136 down) and are not shown there.
-        if (s_vj_on[i] && sub == 0 && fy - cam_y > 136 && (i == 0 || ((i - 1) & 1))) s_vj_on[i] = 0;
+        if (s_vj_on[i] && sub == 0 && fy - cam_y > 136 && i < ENC_VERJA_CL_BACK && (i == 0 || ((i - 1) & 1))) s_vj_on[i] = 0;
     }
 }
 
@@ -2693,7 +3083,10 @@ void enc_verja_note(int depth) {
 
 void enc_verja_end(int sub, int cam_x, int cam_y) {
 #if HW_SHADOWS
-    for (int i = 0; i < ENC_VERJA_N; i++) {
+    // The hardware gates share one set of tiles (one lift at a time): the red one rising over the black key reja of the same threshold
+    // (Nave 1 and 4, cleared without the object) goes by software together with it, red in front.
+    const int sw_pair = s_vj_on[0] && s_vj_on[ENC_VERJA_CL_BACK];
+    for (int i = ENC_VERJA_N - 1; i >= 0; i--) {         // the ember gates first: lower OAM entries cover the iron one at the same threshold
         if (!s_vj_on[i]) continue;
         {   // ground shadow of the gate (light of the room), whichever way the gate itself is drawn
             int sfy, slift;
@@ -2702,11 +3095,11 @@ void enc_verja_end(int sub, int cam_x, int cam_y) {
         }
         // Above the page would cover the HUD band of the bottom screen: there the gate stays below (old behaviour).
         const int hud_clash = sub == 0 && s_vj_fy[i] - cam_y > 136;
-        if (s_vj_front[i] && s_vj_back[i] && !hud_clash) { s_vj_sw[i] = 1; continue; }
+        if ((s_vj_front[i] && s_vj_back[i] && !hud_clash) || (sw_pair && (i == 0 || i == ENC_VERJA_CL_BACK))) { s_vj_sw[i] = 1; continue; }
         const int above = !s_vj_front[i] && !hud_clash;
         int fy, lift;
         verja_params(i, &fy, &lift);
-        hwshadow_add_verja(sub, ENC_FLOOR_X - cam_x, fy - ENC_VERJA_H - cam_y, lift, above);
+        hwshadow_add_verja(sub, ENC_FLOOR_X - cam_x, fy - ENC_VERJA_H - cam_y, lift, above, i >= ENC_VERJA_CL_BACK);
     }
 #else
     (void)sub; (void)cam_x; (void)cam_y;
@@ -2744,6 +3137,15 @@ void arpg_bot_room(ArpgBotRoom *o) {
         o->altar = 1;
         o->altar_x = room_altar_x();
         o->altar_y = room_altar_y();
+    }
+    o->locked = s_cl_mask != 0;
+    {
+        int best = -1;
+        for (int k = 0; k < r->blocks; k++) {       // nearest block (to the hero's) whose group has not fallen: they wake when he gets close
+            if (group_of_block(k) < 0 || s_rt[k].cleared) continue;
+            if (best < 0 || (k > o->hero_block ? k - o->hero_block : o->hero_block - k) < (best > o->hero_block ? best - o->hero_block : o->hero_block - best)) best = k;
+        }
+        o->live_y = best < 0 ? 0 : window_top(block_of_encounter(best)) + 190;
     }
     o->foot_y = window_top(block_of_encounter(0)) + ENC_BLOCK_H;
     o->top_y = window_top(block_of_encounter(r->blocks - 1));

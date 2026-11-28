@@ -38,13 +38,6 @@
    },
    {
     "piece": "banco_entero",
-    "k": 0,
-    "lx": 144,
-    "ly": 320,
-    "mirror": 1
-   },
-   {
-    "piece": "banco_entero",
     "k": 1,
     "lx": 8,
     "ly": 8,

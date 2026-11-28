@@ -1,6 +1,6 @@
 {
  "name": "arpg_reja_oclusion",
- "description": "Evidencia: heroe delante y detras de la reja de la Capilla con llave (sin llave) y de la Nave 1.",
+ "description": "Evidencia: heroe delante y detras de la reja de la Capilla con llave (sin llave) y de la Nave 1. Arranca con los grupos de la sala caidos (dead_groups) para que la reja de cierre no tape la de llave.",
  "suite": false,
  "evidence_only": true,
  "state": {
@@ -9,7 +9,8 @@
    "pl": "s_player",
    "dbg": "g_enc_debug",
    "stats": "g_enc_stats",
-   "q": "g_quest"
+   "q": "g_quest",
+   "arpg": "g_arpg"
   },
   "default_symbol": "pl",
   "fields": {
@@ -61,6 +62,21 @@
    "q_carrying": {
     "symbol": "q",
     "offset": 1,
+    "type": "u8"
+   },
+   "dead0": {
+    "symbol": "arpg",
+    "offset": 514,
+    "type": "u8"
+   },
+   "dead3": {
+    "symbol": "arpg",
+    "offset": 517,
+    "type": "u8"
+   },
+   "dead13": {
+    "symbol": "arpg",
+    "offset": 527,
     "type": "u8"
    }
   }
@@ -149,6 +165,18 @@
     {
      "field": "q_carrying",
      "value": 0
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -195,6 +223,18 @@
     {
      "field": "q_carrying",
      "value": 2
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -241,6 +281,18 @@
     {
      "field": "q_carrying",
      "value": 1
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -287,6 +339,18 @@
     {
      "field": "q_carrying",
      "value": 0
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -333,6 +397,18 @@
     {
      "field": "q_carrying",
      "value": 3
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -379,6 +455,18 @@
     {
      "field": "q_carrying",
      "value": 4
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -425,6 +513,18 @@
     {
      "field": "q_carrying",
      "value": 0
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -530,6 +630,18 @@
     {
      "field": "q_carrying",
      "value": 0
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80

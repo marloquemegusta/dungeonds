@@ -22,7 +22,7 @@
 #define MAX_STAMP_TILES 7424   // pack maximum 7248 (tools/room_light_slots.py)
 #define MAX_ENTRIES 96
 #define END_TILES 608             // 32 x 19
-#define HOLE_TILES 99             // 3 x 33
+#define HOLE_TILES 210            // 6 x 35 (left 3 + right 3 columns)
 
 typedef struct {
     uint32_t magic;
@@ -76,14 +76,14 @@ const char *room_light_id(void) {
     return s_light >= 0 ? k_light_ids[s_light] : "dia";
 }
 
-// Los nombres del trailer son 24 bytes: tools/arpg_light_pack.py abrevia exvoto_super_monja -> smonja si pasan de 23.
+// Los nombres del trailer son 24 bytes (truncados, sin terminador): tools/arpg_light_pack.py abrevia exvoto_super_monja -> smonja si pasan de 23.
 static void entry_name(const char *name, char *out) {
     char tmp[48];
     snprintf(tmp, sizeof(tmp), "%s", name);
     if (strlen(tmp) > 23 && strncmp(tmp, "exvoto_super_monja", 18) == 0) snprintf(tmp, sizeof(tmp), "smonja%s", name + 18);
     memset(out, 0, 24);
     size_t l = strlen(tmp);
-    memcpy(out, tmp, l > 23 ? 23 : l);
+    memcpy(out, tmp, l > 24 ? 24 : l);   // 24 como struct "24s" del empaquetador (sin terminador si mide 24+)
 }
 
 // Tinte de cada luz para los bins de punetazo (nitro:/punch no viaja en el paquete: se tintan al leerlos), x256. Es el cociente

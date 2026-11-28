@@ -16,7 +16,7 @@ typedef struct {
     int speed_pct;
     int iframes;                // extra invulnerability frames after a hit
     int knock_pct;              // ray shove and stun
-    // Open Heart upgrades (DESIGN.md 6.12.5)
+    // Open Heart upgrades (DESIGN-ROGUELIKE.md 6.12.5)
     int sniper_range;           // extra ray length in ground px, Alcance
     int fire_dmg_pct;           // 100 = normal, Brasa (read by the fire code)
     int burn_cap_bonus;         // extra Quemado layers, Rescoldo

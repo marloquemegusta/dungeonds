@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 tests/test_bestiary_contract.py - Contracts for the Bestiary module.
-Verifies DESIGN.md §6.11 presence, no float/double in C runtime code,
+Verifies no float/double in C runtime code,
 no duplication of player_sprite.c assets, existence of all 4 entries,
 UTF-8 character coverage in bestiary font, and registration in project.json.
 """
@@ -17,18 +17,6 @@ if WT_ROOT not in sys.path:
     sys.path.insert(0, WT_ROOT)
 
 class TestBestiaryContract(unittest.TestCase):
-    def test_design_doc_section_present(self):
-        design_path = os.path.join(WT_ROOT, 'DESIGN.md')
-        self.assertTrue(os.path.exists(design_path), "DESIGN.md must exist")
-        with open(design_path, 'r', encoding='utf-8') as f:
-            content = f.read()
-        self.assertIn('6.11 Bestiario', content, "DESIGN.md must have section 6.11 Bestiario")
-        self.assertIn('El Corazón Abierto', content)
-        self.assertIn('El Exvoto', content)
-        self.assertIn('El Cireneo', content)
-        self.assertIn('El Ojo del Tribunal', content)
-        self.assertIn('El Abanderado', content)
-
     def test_files_exist(self):
         expected_files = [
             'include/bestiary.h',
