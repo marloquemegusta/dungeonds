@@ -168,11 +168,8 @@ static bool smonja_step(Enemy *a, int slot) {
     }
 
     int d2 = 0;
-    Enemy *t = allies_nearest_foe(s_en, MAX_GAMEPLAY_ENEMIES, ax, ay, SMONJA_SIGHT * SMONJA_SIGHT, &d2);
-    if (t) {                                                            // not past the leash: she stays within reach of the hero
-        const int lx = TO_INT(t->x) - s_hx, ly = TO_INT(t->y) - s_hy;
-        if (lx * lx + GROUND_DY2(ly) > SMONJA_LEASH * SMONJA_LEASH) t = NULL;
-    }
+    // The nearest enemy INSIDE the leash (she stays within reach of the hero): one that is nearer but outside it does not hide the rest.
+    Enemy *t = allies_nearest_foe_leashed(s_en, MAX_GAMEPLAY_ENEMIES, ax, ay, SMONJA_SIGHT * SMONJA_SIGHT, s_hx, s_hy, SMONJA_LEASH * SMONJA_LEASH, &d2);
     if (t && s_l3_rest[slot] == 0) {                                       // she starts the rush
         s_l3_prey[slot] = (uint8_t)(t - s_en);
         s_l3_warn[slot] = ARPG_SMONJA_WARN_FRAMES;                         // trembles first

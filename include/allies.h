@@ -58,6 +58,7 @@ int allies_move(fixed *x, fixed *y, fixed vx, fixed vy);                 // swee
 void allies_animate(Enemy *a, int moved);
 int allies_walk_to(Enemy *a, int tx, int ty, fixed speed);              // toward a world point, facing it; 1 if it moved
 void allies_face(Enemy *a, int tx, int ty);
+Enemy *allies_nearest_foe_leashed(Enemy *en, int max, int cx, int cy, int max_d2, int hx, int hy, int leash_d2, int *out_d2);   // same, only among the enemies within leash_d2 of (hx, hy)
 Enemy *allies_nearest_foe(Enemy *en, int max, int cx, int cy, int max_d2, int *out_d2);   // nearest living enemy (never an ally)
 int allies_shield_step(Enemy *a, Enemy *en, int max, int hx, int hy, fixed speed);       // stands on the line Ojo/Charger -> hero; 1 = it did
 Enemy *allies_enemy(int slot);                                           // g_enemies[slot] of the last update

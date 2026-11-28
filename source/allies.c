@@ -323,6 +323,24 @@ Enemy *allies_nearest_foe(Enemy *en, int max, int cx, int cy, int max_d2, int *o
     return t;
 }
 
+// The same, but only among the enemies within leash_d2 (ground metric) of the point (hx, hy): the nearest INSIDE the leash.
+Enemy *allies_nearest_foe_leashed(Enemy *en, int max, int cx, int cy, int max_d2, int hx, int hy, int leash_d2, int *out_d2) {
+    Enemy *t = NULL;
+    int best = max_d2;
+    for (int j = 0; j < max; j++) {
+        if (g_enemy_ally[j]) continue;
+        Enemy *c = &en[j];
+        if (!foe_ok(c)) continue;
+        const int lx = TO_INT(c->x) - hx, ly = TO_INT(c->y) - hy;
+        if (lx * lx + GROUND_DY2(ly) > leash_d2) continue;
+        const int dx = TO_INT(c->x) - cx, dy = TO_INT(c->y) - cy;
+        const int d2 = dx * dx + GROUND_DY2(dy);
+        if (d2 < best) { best = d2; t = c; }
+    }
+    if (t && out_d2) *out_d2 = best;
+    return t;
+}
+
 #define ALLY_SIGHT 150          // ground px: an enemy this close to the ally (and to the hero) is worth fighting
 #define ALLY_LEASH 190          // ground px from the hero past which an ally does not run after an enemy
 #define ALLY_FOLLOW_FAR 52      // ground px: farther than this from the hero, a fighter without prey walks to him
