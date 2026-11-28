@@ -232,7 +232,7 @@ static void rt_cmd_update(void) {
             if (a < 0 ? (it->school != ARPG_SCHOOL_LEVANTAR) : (it->mech != a)) continue;
             res = b;
         }
-        if (res > 0) { ArpgInvItem t = g_arpg.inv.bag[0]; g_arpg.inv.bag[0] = g_arpg.inv.bag[res]; g_arpg.inv.bag[res] = t; }
+        if (res > 0) { ArpgInvItem t = g_arpg.inv.bag[0]; g_arpg.inv.bag[0] = g_arpg.inv.bag[res]; g_arpg.inv.bag[res] = t; res = 0; }   // res: where the piece now is (always slot 0)
     } else if (c == 7) {
         s_walk_force = a;
         res = 0;

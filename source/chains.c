@@ -68,8 +68,8 @@ typedef struct { int8_t h, dx, dy; } Neck;
 static const Neck k_neck_exvoto[8]     = { {16, 0, 1}, {16, -2, 1}, {17, -2, 0}, {17, -2, -1}, {17, 0, -1}, {17, 2, -1}, {17, 2, 0}, {16, 2, 1} };
 static const Neck k_neck_monaguillo[8] = { {20, 0, 1}, {20, -2, 1}, {19, -2, 0}, {20, -2, -1}, {20, 0, -1}, {20, 1, -1}, {20, 2, 0}, {20, 2, 1} };
 static const Neck k_neck_bebe[8]       = { {5, -1, 2}, {5, -3, 1}, {5, -4, 0}, {7, -3, 0}, {7, 0, -1}, {7, 3, 0}, {6, 4, 0}, {5, 2, 1} };
-static const Neck k_neck_parroco[8]    = { {18, 0, 1}, {18, -2, 1}, {18, -3, 0}, {18, -2, -1}, {18, 0, -1}, {18, 2, -1}, {18, 3, 0}, {18, 2, 1} };
-static const Neck k_neck_smonja[8]     = { {24, 0, 1}, {24, -3, 1}, {24, -3, 0}, {24, -3, -1}, {24, 0, -1}, {24, 3, -1}, {24, 3, 0}, {24, 3, 1} };
+static const Neck k_neck_parroco[8]    = { {21, 0, 1}, {20, -2, 1}, {19, -3, 0}, {20, 0, -1}, {20, 0, -1}, {20, 2, -1}, {20, 3, 0}, {21, 2, 1} };
+static const Neck k_neck_smonja[8]     = { {24, 0, 1}, {25, -12, 1}, {28, -15, 0}, {30, -9, -1}, {31, 0, -1}, {29, 9, -1}, {28, 15, 0}, {24, 12, 1} };
 
 // The Monaguillo in spider form (Super Monja's aura): ~24 px tall, the collar low on the front of the body.
 static const Neck k_neck_arana[8]      = { {10, 0, 1}, {10, -2, 1}, {9, -3, 0}, {10, -2, -1}, {9, 0, -1}, {10, 2, -1}, {9, 3, 0}, {10, 2, 1} };

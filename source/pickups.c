@@ -35,7 +35,7 @@ static char s_loot_toast[48];
 static int s_loot_toast_t = 0;
 static int s_relic_tip_pending = 0;   // aviso "engarzala" a continuacion del "+ nombre"
 
-#if SANDBOX
+#if SANDBOX || LEVANTAR_TEST
 // Scenario hook (never in the shipping ROM): non-zero forces the next enemy death to drop a heart.
 uint8_t g_pickup_force_drop = 0;
 uint8_t g_remate_force_heal = 0;    // non-zero: the next remates always restore life and mana
@@ -230,7 +230,7 @@ void pickups_remate_drops_scaled(fixed x, fixed y, int pct) {
     int hp_roll = (int)((s_rng >> 8) % 100u);
     s_rng = s_rng * 1664525u + 1013904223u;
     int mana_roll = (int)((s_rng >> 8) % 100u);
-#if SANDBOX
+#if SANDBOX || LEVANTAR_TEST
     if (g_remate_force_heal) { hp_roll = 0; mana_roll = 0; }   // scenario hook: both rolls succeed
 #endif
     PlayerState *player = &g_player_state;
