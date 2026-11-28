@@ -50,7 +50,7 @@ enum {
     ARPG_LINE_WAIT,               // Glifo: acorta apertura+espera (%)
     ARPG_LINE_COST,               // Glifo: coste de mana (%)
     ARPG_LINE_LEV_SEQUITO,        // Levantar: séquito (aliados a la vez)
-    ARPG_LINE_LEV_RADIO,          // Levantar: radio al levantar
+    ARPG_LINE_LEV_RADIO,          // Levantar: RETIRADA (id reservado, sin uso: no renumerar; las partidas viejas la descartan al cargar)
     ARPG_LINE_LEV_DURACION,       // Levantar: duración (%)
     ARPG_LINE_LEV_POTENCIA,       // Levantar: potencia (puntos %)
     ARPG_LINE_COUNT

@@ -1,6 +1,6 @@
 {
  "name": "levantar2_inventario",
- "description": "Inventory: every new Levantar piece (lines Sequito, Radio, Duracion, Potencia; auras Procesion, Reventado, Cadena penitente, Velatorio, Desacato; Sacrificio of Ejecucion) is in the bag; the cursor walks the 16 slots showing each piece sheet; dragging a bag piece over an occupied socket shows the comparison; a Levantar piece is melted with Y, Y (confirmation first) and gives wax.",
+ "description": "Inventory: every new Levantar piece (lines Sequito, Duracion, Potencia; auras Procesion, Reventado, Cadena penitente, Velatorio, Desacato; Sacrificio of Ejecucion) is in the bag; the cursor walks the 16 slots showing each piece sheet; dragging a bag piece over an occupied socket shows the comparison; a Levantar piece is melted with Y, Y (confirmation first) and gives wax.",
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds-levantar-prueba-perf.elf",
   "symbols": {
@@ -2046,11 +2046,6 @@
    {
     "at": "bolsa",
     "field": "bl12",
-    "min_value": 1
-   },
-   {
-    "at": "bolsa",
-    "field": "bl13",
     "min_value": 1
    },
    {

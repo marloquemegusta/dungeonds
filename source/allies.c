@@ -144,20 +144,6 @@ static int ally_count(const Enemy *en, int max) {
     return n;
 }
 
-// The nearest reeling eligible Exvoto inside r2 (squared px) of the touch, measured to the middle of the body: -1 if none. d2 out.
-static int wobbling_near(Enemy *en, int max, int tx, int ty, int r2, int *d2_out) {
-    int best = -1, best_d2 = r2 + 1;
-    for (int i = 0; i < max; i++) {
-        const Enemy *e = &en[i];
-        if (g_enemy_ally[i] || !e->active || e->hp <= 0 || e->state != ENEMY_STATE_WOBBLE || !eligible_corpse(e->type) || is_tomas(e)) continue;
-        const int dx = tx - TO_INT(e->x), dy = ty - (TO_INT(e->y) - 8);
-        const int d2 = dx * dx + dy * dy;
-        if (d2 < best_d2) { best_d2 = d2; best = i; }
-    }
-    *d2_out = best_d2;
-    return best;
-}
-
 // Raises one: wi >= 0 = the reeling Exvoto at that slot, else the puddle ci (with the data exvoto_corpse_pick gave). relieve: the touched one
 // melts the oldest when the séquito is full; the ones the Radio line adds never do. Returns what allies_cast returns.
 static int cast_one(PlayerState *player, Enemy *en, int max, int wi, int ci, int type, int orig_hp, int cid, int dir, fixed x, fixed y, int relieve) {
@@ -241,38 +227,13 @@ int allies_cast(PlayerState *player, Enemy *en, int max, int tx, int ty) {
         type = en[wi].type;
         orig_hp = en[wi].max_hp;
     } else {                                                // else a puddle left by a fallen ally: the perpetual slave
-        ci = exvoto_corpse_pick(tx, ty, LEV_TOUCH_TOL, 1, &type, &orig_hp, &cid, &dir, &x, &y);
+        ci = exvoto_corpse_pick(tx, ty, LEV_TOUCH_TOL, &type, &orig_hp, &cid, &dir, &x, &y);
         if (ci < 0) return 0;                               // nothing under the stylus: nothing happens, nothing is spent
         if (!eligible_corpse(type)) return 0;               // a Párroco / Súper Monja puddle without Desacato: lo de siempre
     }
     const int r = cast_one(player, en, max, wi, ci, type, orig_hp, cid, dir, x, y, 1);
     if (r != 1) return r;
 
-    // Radio line: the touched one went first (and is the only one that relieves the oldest); now the reeling Exvotos and the puddles inside
-    // the circle, nearest first, 15 mana each, until the mana or the séquito runs out. Squared distances: no root, no division.
-    const int rad = lev_radio_px();
-    if (rad > 0) {
-        const int r2 = rad * rad;
-        for (;;) {
-            if (player->mana < LEV_MANA_COST || ally_count(en, max) >= lev_sequito()) break;
-            int dw;
-            const int w2 = wobbling_near(en, max, tx, ty, r2, &dw);
-            int ci2 = exvoto_corpse_pick(tx, ty, rad, lev_tier3_eligible(ENEMY_TYPE_PARROCO), &type, &orig_hp, &cid, &dir, &x, &y);
-            int dp = r2 + 1;
-            if (ci2 >= 0) {
-                const int dx = tx - TO_INT(x), dy = ty - (TO_INT(y) - 8);
-                dp = dx * dx + dy * dy;
-                if (dp > r2 || !eligible_corpse(type)) ci2 = -1;   // (a puddle of the escalón 3 without Desacato is not raised)
-            }
-            if (w2 >= 0 && (ci2 < 0 || dw <= dp)) {
-                if (cast_one(player, en, max, w2, -1, en[w2].type, en[w2].max_hp, 0, 0, 0, 0, 0) != 1) break;
-            } else if (ci2 >= 0) {
-                if (cast_one(player, en, max, -1, ci2, type, orig_hp, cid, dir, x, y, 0) != 1) break;
-            } else {
-                break;
-            }
-        }
-    }
     return 1;
 }
 

@@ -127,6 +127,20 @@ static void item_line(ArpgInvItem *it, uint8_t kind, int16_t val) {
     it->nlines++;
 }
 
+// ARPG_LINE_LEV_RADIO is a retired id (kept so saves keep loading): a piece that carries it loses that line; a plain relic left without lines is dropped.
+static int strip_retired_lines(ArpgInvItem *it) {
+    int j = 0;
+    for (int l = 0; l < it->nlines && l < 2; l++) {
+        if (it->line_kind[l] == ARPG_LINE_LEV_RADIO) continue;
+        it->line_kind[j] = it->line_kind[l];
+        it->line_val[j] = it->line_val[l];
+        j++;
+    }
+    if (j == it->nlines) return 0;
+    it->nlines = (uint8_t)j;
+    return j == 0 && it->mech == ARPG_MECH_NONE && it->kind == ARPG_ITEM_RELIC;
+}
+
 static int rarity_ok(uint8_t r) { return r < ARPG_RAR_COUNT; }
 
 // El hechizo activo (g_arpg.spell) vuelve a Rayo si su tomo ya no está puesto.
@@ -148,6 +162,7 @@ void arpg_inv_init(ArpgInventory *inv) {
                   it->nlines > 2 || (it->mech >= MECH_COUNT && it->mech != ARPG_MECH_NONE);
         for (int l = 0; !bad && l < it->nlines; l++)
             if (it->line_kind[l] >= ARPG_LINE_COUNT) bad = 1;
+        if (!bad && strip_retired_lines(it)) bad = 1;
         if (bad) item_clear(it);
     }
     item_make(&inv->spell[0], ARPG_ITEM_RAYO, ARPG_SCHOOL_RAYO, ARPG_RAR_COMMON, ARPG_MECH_NONE);
@@ -283,9 +298,6 @@ static void add_sample_bag(void) {
     item_line(&it, ARPG_LINE_LEV_SEQUITO, 1);
     add_item(inv, &it);
     item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
-    item_line(&it, ARPG_LINE_LEV_RADIO, 32);
-    add_item(inv, &it);
-    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
     item_line(&it, ARPG_LINE_LEV_DURACION, 25);
     add_item(inv, &it);
     item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
@@ -302,7 +314,6 @@ static void add_sample_bag(void) {
     add_item(inv, &it);
     item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_EPIC, ARPG_MECH_REVENTADO);
     it.mech_val = 120;
-    item_line(&it, ARPG_LINE_LEV_RADIO, 24);
     item_line(&it, ARPG_LINE_LEV_POTENCIA, 10);
     add_item(inv, &it);
     item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_LEGENDARY, ARPG_MECH_PROCESION);
@@ -313,7 +324,6 @@ static void add_sample_bag(void) {
     item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_LEGENDARY, ARPG_MECH_DESACATO);
     it.name_id = 6;
     item_line(&it, ARPG_LINE_LEV_POTENCIA, 15);
-    item_line(&it, ARPG_LINE_LEV_RADIO, 20);
     add_item(inv, &it);
 }
 
@@ -585,6 +595,7 @@ void arpg_inv_sanitize(void) {
                   it->rarity >= ARPG_RAR_COUNT || it->nlines > 2 || (it->mech >= MECH_COUNT && it->mech != ARPG_MECH_NONE);
         for (int l = 0; !bad && l < it->nlines; l++)
             if (it->line_kind[l] >= ARPG_LINE_COUNT) bad = 1;
+        if (!bad && strip_retired_lines(it)) bad = 1;
         if (bad) item_clear(it);
     }
     // Un engarce o un hueco de hechizo solo admite lo suyo.
@@ -963,7 +974,7 @@ int arpg_inv_line_is_pct(int kind) {
 // Sufijo de una línea: [0] tras el valor con signo, [1] tras el "antes->después".
 static int line_suffix(int kind) {
     if (arpg_inv_line_is_pct(kind)) return 0;
-    return kind == ARPG_LINE_LEV_SEQUITO ? 1 : (kind == ARPG_LINE_LEV_RADIO ? 2 : 3);
+    return kind == ARPG_LINE_LEV_SEQUITO ? 1 : 3;
 }
 static const char *const s_suffix_val[4] = { " %", "", " px", " pts" };
 static const char *const s_suffix_delta[4] = { "%", "", " px", " pts" };
@@ -1116,7 +1127,6 @@ int arpg_inv_sheet(int school, ArpgSheetRow *rows, int max) {
         put_arrow(rows, &n, max, "Séquito", LEV_SEQUITO_BASE, lev_sequito(), "");
         put_secs(rows, &n, max, "Duración", tenths_of_frames(LEV_DURACION_BASE_FRAMES), tenths_of_frames(lev_duracion_frames()));
         put_arrow(rows, &n, max, "Potencia", LEV_POTENCIA_BASE_PCT, lev_potencia_pct(), "%");
-        put_arrow(rows, &n, max, "Radio", LEV_RADIO_BASE_PX, lev_radio_px(), "px");
         break;
     case ARPG_SCHOOL_PECHO: {
         int period = (BAL(mana_regen_frames, ARPG_MANA_REGEN_FRAMES) * 100) / (100 + g_mods.mana_regen_pct);
@@ -1174,7 +1184,7 @@ static int roll_range(uint32_t *rng, int lo, int hi) {
     return lo + (int)(roll_u32(rng) % (uint32_t)(hi - lo + 1));
 }
 
-// Rango base de cada línea (ARPG_LINE_*), antes de escalar por nivel y rareza. Las de Levantar (últimas cuatro) no escalan con el nivel
+// Rango base de cada línea (ARPG_LINE_*), antes de escalar por nivel y rareza. Las de Levantar (últimas cuatro; la de Radio está retirada) no escalan con el nivel
 // y su máximo es el tope del diseño (DESIGN.md 18).
 static const uint8_t s_line_range[ARPG_LINE_COUNT][2] = {
     {6, 12}, {6, 12}, {8, 16}, {6, 14}, {10, 20}, {3, 6}, {8, 16}, {10, 22}, {4, 10}, {6, 12}, {4, 9}, {4, 9},
@@ -1202,14 +1212,14 @@ static int roll_line_for_school(int school, int level, int rarity, int exclude_k
     static const uint8_t ejec_lines[]  = { ARPG_LINE_DAMAGE, ARPG_LINE_RANGE, ARPG_LINE_BURN, ARPG_LINE_REMATE_HEAL };
     static const uint8_t pecho_lines[] = { ARPG_LINE_LIFE, ARPG_LINE_MANA, ARPG_LINE_MANA_REGEN, ARPG_LINE_SPEED };
     static const uint8_t glifo_lines[] = { ARPG_LINE_DAMAGE, ARPG_LINE_RADIUS, ARPG_LINE_WAIT, ARPG_LINE_COST };
-    static const uint8_t lev_lines[]   = { ARPG_LINE_LEV_SEQUITO, ARPG_LINE_LEV_RADIO, ARPG_LINE_LEV_DURACION, ARPG_LINE_LEV_POTENCIA };
+    static const uint8_t lev_lines[]   = { ARPG_LINE_LEV_SEQUITO, ARPG_LINE_LEV_DURACION, ARPG_LINE_LEV_POTENCIA };
 
     const uint8_t *pool = rayo_lines;
     int count = 4;
     if (school == ARPG_SCHOOL_EJECUCION) pool = ejec_lines;
     else if (school == ARPG_SCHOOL_PECHO) pool = pecho_lines;
     else if (school == ARPG_SCHOOL_GLIFO) pool = glifo_lines;
-    else if (school == ARPG_SCHOOL_LEVANTAR) pool = lev_lines;
+    else if (school == ARPG_SCHOOL_LEVANTAR) { pool = lev_lines; count = 3; }
 
     uint8_t kind = pool[roll_u32(rng) % (uint32_t)count];
     if (kind == exclude_kind) kind = pool[(roll_u32(rng) % (uint32_t)(count - 1) + 1) % (uint32_t)count];
@@ -1348,10 +1358,6 @@ int lev_sequito(void) {
     return v > LEV_MAX ? LEV_MAX : v;
 }
 int lev_duracion_frames(void) { return LEV_DURACION_BASE_FRAMES * (100 + lev_line(ARPG_LINE_LEV_DURACION)) / 100; }
-int lev_radio_px(void) {
-    int v = LEV_RADIO_BASE_PX + lev_line(ARPG_LINE_LEV_RADIO);
-    return v > 64 ? 64 : v;
-}
 #if MINIROM
 #include "minirom.h"
 // Mini ROM ("mecanicas" of the JSON): a relic of that mechanic goes to the first free socket of its school (the known
