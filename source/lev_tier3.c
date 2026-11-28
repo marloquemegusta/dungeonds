@@ -34,6 +34,7 @@ static uint8_t s_l3_prey[MAX_GAMEPLAY_ENEMIES];         // Super Monja: slot of 
 static uint8_t s_l3_warn[MAX_GAMEPLAY_ENEMIES];         // Super Monja: frames of trembling left before the rush (0 = not warning)
 static int8_t s_l3_shk[MAX_GAMEPLAY_ENEMIES];           // Super Monja: px of shake applied to her x this frame (undone on the next)
 static int16_t s_vx[MAX_GAMEPLAY_ENEMIES], s_vy[MAX_GAMEPLAY_ENEMIES];   // Super Monja: heading of the rush (8.8 px/frame)
+static int16_t s_l3_stride[MAX_GAMEPLAY_ENEMIES];       // Super Monja: ground px (8.8) walked towards her next scuttle frame
 
 static int has_desacato(void) { return arpg_inv_has_mechanic(ARPG_MECH_DESACATO); }
 
@@ -55,7 +56,7 @@ void lev_tier3_clear_slot(int slot) {
     if ((unsigned)slot >= MAX_GAMEPLAY_ENEMIES) return;
     if (s_l3_shk[slot] && s_en) s_en[slot].x -= TO_FIXED(s_l3_shk[slot]);
     s_l3_fast[slot] = 0; s_l3_rest[slot] = 0; s_l3_rush[slot] = 0; s_l3_prey[slot] = 0; s_l3_warn[slot] = 0; s_l3_shk[slot] = 0;
-    s_vx[slot] = 0; s_vy[slot] = 0;
+    s_vx[slot] = 0; s_vy[slot] = 0; s_l3_stride[slot] = 0;
 }
 
 void lev_tier3_reset(void) {
@@ -63,14 +64,14 @@ void lev_tier3_reset(void) {
     s_hx = s_hy = 0;
     for (int i = 0; i < MAX_GAMEPLAY_ENEMIES; i++) {
         s_l3_fast[i] = 0; s_l3_rest[i] = 0; s_l3_rush[i] = 0; s_l3_prey[i] = 0; s_l3_warn[i] = 0; s_l3_shk[i] = 0;
-        s_vx[i] = 0; s_vy[i] = 0;
+        s_vx[i] = 0; s_vy[i] = 0; s_l3_stride[i] = 0;
     }
 }
 
 void lev_tier3_cancel(int slot) {
     if ((unsigned)slot >= MAX_GAMEPLAY_ENEMIES) return;
     if (s_l3_shk[slot] && s_en) s_en[slot].x -= TO_FIXED(s_l3_shk[slot]);
-    s_l3_shk[slot] = 0; s_l3_warn[slot] = 0; s_l3_rush[slot] = 0;
+    s_l3_shk[slot] = 0; s_l3_warn[slot] = 0; s_l3_rush[slot] = 0; s_l3_stride[slot] = 0;
 }
 
 void lev_tier3_begin(Enemy *en, int max, int hx, int hy) {
@@ -81,7 +82,7 @@ void lev_tier3_begin(Enemy *en, int max, int hx, int hy) {
     uint8_t mon[MAX_GAMEPLAY_ENEMIES];
     int nm = 0;
     for (int i = 0; i < max; i++) {
-        if (!g_enemy_ally[i]) { s_l3_fast[i] = 0; s_l3_rush[i] = 0; s_l3_rest[i] = 0; s_l3_warn[i] = 0; s_l3_shk[i] = 0; continue; }
+        if (!g_enemy_ally[i]) { s_l3_fast[i] = 0; s_l3_rush[i] = 0; s_l3_rest[i] = 0; s_l3_warn[i] = 0; s_l3_shk[i] = 0; s_l3_stride[i] = 0; continue; }
         const Enemy *m = &en[i];
         if (m->type == ENEMY_TYPE_MONJA && m->active && m->hp > 0 && m->state != ENEMY_STATE_EMERGE) mon[nm++] = (uint8_t)i;
     }
@@ -147,7 +148,6 @@ static int smonja_damage(void) {
 
 // Her scuttle, as the enemy one: the frames 0-5 of the sheet, one per 3 ground px walked (the charge, 3 px/frame, is a frame per tick);
 // still, frame 0. Frames 6-7 are only the warning.
-static int16_t s_l3_stride[MAX_GAMEPLAY_ENEMIES];
 static void smonja_animate(Enemy *a, int slot, int moved, fixed speed) {
     a->anim_timer = 0;
     if (!moved) { a->frame = 0; s_l3_stride[slot] = 0; return; }

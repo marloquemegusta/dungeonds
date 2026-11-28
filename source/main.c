@@ -3502,9 +3502,11 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         weapons_shake_offset(&lev_sx, &lev_sy);
         const int lev_x = s_last_touch_x + s_cam_x + lev_sx, lev_y = s_last_touch_y + s_cam_y + lev_sy;   // what is on screen (the camera of the last frame)
         if (arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) {
-            const int ally_slot = allies_slot_at(g_enemies, MAX_ENEMIES, lev_x, lev_y);
-            if (ally_slot >= 0 && lev_auras_touch_ally(ally_slot)) cast = 3;   // a touch on one's own ally the aura consumes: Levantar's stroke, no blink
-            if (cast == 0) cast = allies_cast(&g_player_state, g_enemies, MAX_ENEMIES, lev_x, lev_y);
+            cast = allies_cast(&g_player_state, g_enemies, MAX_ENEMIES, lev_x, lev_y);   // chaining goes first: a reeling one or a puddle under the stylus
+            if (cast == 0) {
+                const int ally_slot = allies_slot_at(g_enemies, MAX_ENEMIES, lev_x, lev_y);   // only then: a touch inside the body of one's own ally the aura consumes
+                if (ally_slot >= 0 && lev_auras_touch_ally(ally_slot)) cast = 3;   // Levantar's stroke, no blink
+            }
         }
         if (cast == 1) levgesto_start(aim_dir_from_screen(lev_x - player_screen_x(s_player.x, s_player.y),
                                                           lev_y - (player_screen_y(s_player.x, s_player.y) - AIM_CHEST_H)));   // the chain took: the hero gestures towards the one touched (a new one restarts it)
