@@ -8,7 +8,7 @@
 #include "arpg.h"
 
 #if ARPG_MONJA_CURA_TEST
-// Monja curandera (DESIGN-ARPG.md, 2026-11-24): 3 Bebes in front and one Monja de cera behind them, all of one pack.
+// Monja curandera (DESIGN.md, 2026-11-24): 3 Bebes in front and one Monja de cera behind them, all of one pack.
 #define EXT_COUNT 4
 #else
 #define EXT_COUNT 7

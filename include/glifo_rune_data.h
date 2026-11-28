@@ -1,5 +1,5 @@
 // GENERADO por tools/glifo_rune/bake_glifo_rune.py: no editar a mano.
-// Runa A «Sello litúrgico» del Glifo (DESIGN.md 7.7) a radio de suelo 40 (elipse 80x40), relativa al centro.
+// Runa A «Sello litúrgico» del Glifo (DESIGN.md 6) a radio de suelo 40 (elipse 80x40), relativa al centro.
 // Capas: base (siempre) + transformación Redil (misma geometría en remolino) + capa aditiva Zarza (emisores).
 #ifndef GLIFO_RUNE_DATA_H
 #define GLIFO_RUNE_DATA_H

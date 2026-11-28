@@ -24,7 +24,7 @@ static void arpg_unlock_for_tests(void) {
 #endif
 }
 
-// Curve x2 (DESIGN-ARPG.md 7, campaign): level 1 asks 60 and every level the double of the previous one, 60 * 2^(L-1) for
+// Curve x2 (DESIGN.md 7, campaign): level 1 asks 60 and every level the double of the previous one, 60 * 2^(L-1) for
 // levels 1..20 (the last is 31457280, still inside int32). Level 20 and up use the last value.
 #define ARPG_XP_TABLE_LEN 20
 static const int s_arpg_xp_needed[ARPG_XP_TABLE_LEN] = {
@@ -96,7 +96,7 @@ int arpg_enemy_xp(int enemy_type, int floor) {
     default:                    return 0;
     }
     const int lvl = floor < 1 ? 1 : floor;
-    (void)lvl;                      // flat per enemy: no scaling by room level (DESIGN-ARPG.md 10)
+    (void)lvl;                      // flat per enemy: no scaling by room level (DESIGN.md 10)
     return base;
 }
 
@@ -105,7 +105,7 @@ void arpg_world_rest(void) {
     g_arpg.boss_dead = 0;
 }
 
-/* ---- Save file (DESIGN.md 7.1: guardado en la tarjeta) ---- */
+/* ---- Save file (DESIGN.md 1: guardado en la tarjeta) ---- */
 
 #define ARPG_SAVE_MAGIC   0x41525047u
 #if ARPG_ALL_UNLOCKED

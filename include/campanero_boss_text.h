@@ -1,4 +1,4 @@
-/* Presentation of El Campanero de Ánimas (DESIGN.md 6.13.7, DESIGN-ARPG.md 9). He has no voice: the "phrase" is what the
+/* Presentation of El Campanero de Ánimas (DESIGN.md 17.4.7, DESIGN.md 9). He has no voice: the "phrase" is what the
  * bell says; the sounds are bell tolls (tools/sfx/make_campanero_boss_sfx.py). Drop these into his BossDef. */
 #ifndef CAMPANERO_BOSS_TEXT_H
 #define CAMPANERO_BOSS_TEXT_H

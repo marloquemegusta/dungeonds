@@ -1,7 +1,7 @@
 """Ambientes por sala del poster ARPG v2: composicion disenada (en vez de plantas al azar) y luz en dos capas.
 Lee el bloque `ambiente` de cada sala en poster_arpg.json (lo escribe gen_ambientes_arpg.py).
 Todo lo de la luz es aproximable en la DS con un tinte de paleta por sala mas halos de sprite; lo que no, se anota en
-DESIGN-ARPG.md «Identidad visual por sala»."""
+DESIGN.md «Identidad visual por sala»."""
 import numpy as np
 
 BLOCK_H, FLOOR_W = 384, 208

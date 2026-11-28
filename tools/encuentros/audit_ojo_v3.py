@@ -1,4 +1,4 @@
-"""Auditoría de cobertura del Ojo en el catálogo v3 (DESIGN.md 6.13.9, regla 1 y «quedarse atrás esperando»).
+"""Auditoría de cobertura del Ojo en el catálogo v3 (DESIGN-ROGUELIKE.md 6.13.9, regla 1 y «quedarse atrás esperando»).
 
 Para cada sala y población marca como EXPUESTA toda celda de suelo que algún Ojo alcanza (distancia <= alcance, sin que una
 columna o estatua le corte la línea, y sin que el héroe esté agachado a <= 30 px tras un banco o saco). Lo que queda son

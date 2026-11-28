@@ -63,8 +63,8 @@ Las tareas de dungeonds antiguas pueden no compilar con el toolchain actual; se 
 
 - Contaminación: el modelo puede conocer los repos o ver commits futuros; usar `git archive` del padre.
 - Modelos de otros proveedores (DeepSeek, Qwen, GLM, MiniMax…) solo si se pueden lanzar con `delegate.py`; hoy no hay alias.
-- El emulador no certifica FPS (regla 6 de AGENTS). Los ítems `perf-hw` se puntúan en emulador para filtrar y en DS para confirmar los finalistas.
-- Escenarios con nombre engañoso (regla 5): auditar la geometría de cada escenario usado como oráculo.
+- El emulador no certifica FPS (`AGENTS.md` §2, paso 7). Los ítems `perf-hw` se puntúan en emulador para filtrar y en DS para confirmar los finalistas.
+- Escenarios con nombre engañoso (`AGENTS.md` §5, «Escenarios»): auditar la geometría de cada escenario usado como oráculo.
 - Juez LLM nunca como único oráculo si existe uno automático.
 - Muestras pequeñas: con k=3 y pocos ítems por clase, diferencias de menos de 20 puntos no son señal.
 - WSL en frío tarda ~28 s: calentar antes de medir tiempos.

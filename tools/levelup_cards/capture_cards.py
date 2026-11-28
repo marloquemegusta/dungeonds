@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Level-up card art taken from the game itself (DESIGN.md 6.12.8, "Pantalla de elección").
+"""Level-up card art taken from the game itself (DESIGN-ROGUELIKE.md 6.12.8, "Pantalla de elección").
 
 For each of the 17 upgrades a short staged scene runs on the cathedral-sandbox ROM (hero + the effect + only the
 enemies it needs; AI frozen, god mode), 16 bottom-screen frames are captured, cropped, enlarged to 76x76, quantised to
@@ -44,7 +44,7 @@ EX, MO = A.EXVOTO, A.MONAGUILLO
 RELIC = A.RELIC
 DON = dict(FERVOR=0, PRISA=1, ALCANCE=2, BRASA=3, RESCOLDO=4, PASO=5, VIDA=6)
 
-# Design variant chosen per element in the A/B/C review (DESIGN.md 6.12.12); it overrides --variant for these cards so the
+# Design variant chosen per element in the A/B/C review (DESIGN-ROGUELIKE.md 6.12.12); it overrides --variant for these cards so the
 # art on the card is the chosen look. --no-chosen disables it (then --variant applies to every card).
 CHOSEN = {"brasa": 0, "rescoldo": 0, "llama_votiva": 1, "flagelado": 0, "martirio": 0, "auto_de_fe": 0,
           "llaga_abierta": 1, "viatico": 0}

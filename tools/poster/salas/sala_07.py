@@ -27,7 +27,7 @@ NB = 3
 ADD = _claustro()
 
 
-# Nave 2 presenta al Ojo y al Cireneo (DESIGN-ARPG.md §10, §12). Columnas: visibles en x=18..52 y x=138..172, base en y=127 e y=287.
+# Nave 2 presenta al Ojo y al Cireneo (DESIGN.md §10, §12). Columnas: visibles en x=18..52 y x=138..172, base en y=127 e y=287.
 # Solo hay una puerta (izquierda, y 206..244 del bloque 0): la entrada. El cofre esta al fondo del bloque 2 (x 82..117, y 66..89).
 GRUPOS = [
     {"nombre": "Puesto", "formacion": "puesto", "k": 0,       # un Ojo al fondo barre el claustro: hay que cruzar bajo su mirada a por los bebes

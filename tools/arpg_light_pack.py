@@ -9,7 +9,7 @@ Pasos: paleta del kit -> kit.npz (bake_cathedral_kit.py con tinte de suelo/muros
 (chars_full: los re-iluminados, los de aproximacion por tinte y el resto enlazado al dia) -> generate_player_sprites_c.py
 -> bins CHR1 de la luz -> remates RMT1 con tinte -> pack.
 
-Formato (little endian) en el docstring de pack_format() y en DESIGN-ARPG.md §11.
+Formato (little endian) en el docstring de pack_format() y en DESIGN.md §11.
 """
 import argparse, json, os, re, shutil, struct, subprocess, sys
 from pathlib import Path

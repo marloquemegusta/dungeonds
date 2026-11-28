@@ -36,7 +36,7 @@ def _sala():
 ADD = _sala()
 
 
-# Encuentros colocados a mano (DESIGN-ARPG.md 12). Banda libre entre bancos: y 72..235 de cada bloque.
+# Encuentros colocados a mano (DESIGN.md 12). Banda libre entre bancos: y 72..235 de cada bloque.
 GRUPOS = [
     {"nombre": "Rebano", "formacion": "enjambre", "k": 0,   # 6 bebes dan la cara entre los bancos; la monja reza al norte, tras ellos (mata primero a la que cura)
      "miembros": [("bebe", 62, 170, "gatea"), ("bebe", 88, 190, "gatea"), ("bebe", 118, 168, "gatea"),
@@ -55,7 +55,7 @@ GRUPOS = [
 ]
 
 
-# Encuentros colocados a mano (DESIGN-ARPG.md 12). Banda libre entre bancos: y 72..235 de cada bloque.
+# Encuentros colocados a mano (DESIGN.md 12). Banda libre entre bancos: y 72..235 de cada bloque.
 GRUPOS = [
     {"nombre": "Rebano", "formacion": "enjambre", "k": 0,   # bebes entre los bancos y en el pasillo, la monja reza ante el banco del NO; mata primero a la que cura
      "miembros": [("bebe", 64, 160, "gatea"), ("bebe", 96, 190, "gatea"), ("bebe", 134, 168, "gatea"),

@@ -54,7 +54,7 @@ Orden de los hechos, de más antiguo a más reciente.
 - **Valdenoche.** El pueblo de abajo. De allí salieron casi todos los condenados y casi todos los cruzados.
 - **La Catedral que no termina.** Una nave que sube sin fin hacia un altar que se aleja. Dentro está la guerra: bancos en barricada, sacos, alambre, cruzados muertos.
 - **La Sacristía de los Faroles.** Sede del Tribunal, junto a la entrada. Allí se juzgaba y se encendían los faroles.
-- **Biomas posteriores [ABIERTO]:** `DESIGN-ARCHIVE.md` §6.4 deja candidatos (tierra de nadie, osarios, la brecha); el orden vigente de actos está en `DESIGN.md` §6.13.4.
+- **Biomas posteriores [ABIERTO]:** `DESIGN-ARCHIVE.md` §6.4 deja candidatos (tierra de nadie, osarios, la brecha); el orden vigente de actos está en `DESIGN-ROGUELIKE.md` §6.13.4.
 
 ## 7. Instituciones
 
@@ -138,11 +138,11 @@ Se cierra aquí antes de usarlo en un vídeo; mientras tanto, los vídeos pueden
 
 | Tema | Estado | Depende de |
 | :--- | :--- | :--- |
-| Qué es el Altar y qué pasa al llegar | Abierto | Final del juego y jefe (`DESIGN.md` §6.13: El Paso en la estación XIV; al ganar se baja a las criptas) |
+| Qué es el Altar y qué pasa al llegar | Abierto | Final del juego y jefe (`DESIGN-ROGUELIKE.md` §6.13: El Paso en la estación XIV; al ganar se baja a las criptas) |
 | Qué busca Elías al subir | Abierto | Lo anterior |
 | Por qué se alargó la nave | Abierto | — |
 | Qué fue la «sequía del cielo» | Abierto | — |
-| Destino de Anselmo y de Gaspar | Abierto; candidatos a minijefe o jefe | `DESIGN.md` §6.9, 0.6 |
+| Destino de Anselmo y de Gaspar | Abierto; candidatos a minijefe o jefe | `DESIGN-ROGUELIKE.md` §6.9, 0.6 |
 | Si se puede salir hoy de la Catedral | Abierto | — |
 | Tecnología máxima (artillería, gas) | Abierto | Enemigos futuros |
-| Enemigos nuevos (monaguillo, campanero) | Monaguillo: sin ficha propia; es el Exvoto monaguillo que invoca el Abanderado (`DESIGN.md`, Abanderado y §6.9 bestiario). Campanero: ficha cerrada en §8 (Simón Requena, 2026-11-24) | Sesión de diseño de enemigos |
+| Enemigos nuevos (monaguillo, campanero) | Monaguillo: sin ficha propia; es el Exvoto monaguillo que invoca el Abanderado (`DESIGN.md`, Abanderado y §17.3 bestiario). Campanero: ficha cerrada en §8 (Simón Requena, 2026-11-24) | Sesión de diseño de enemigos |

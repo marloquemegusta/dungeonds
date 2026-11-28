@@ -6,7 +6,7 @@
 #include "game.h"
 #include "gameplay.h"
 
-// Prototype of the act I as encounters and corridors (DESIGN.md 6.13.6), build variant "encuentros"
+// Prototype of the act I as encounters and corridors (DESIGN-ROGUELIKE.md 6.13.6), build variant "encuentros"
 // (ENCOUNTERS_PROTO=1). The design data lives in tools/encuentros/acto1.json and is compiled into
 // source/encounters_act1_tables.h by tools/encuentros/gen_act1_tables.py. Nothing here exists in the
 // normal build.
@@ -29,9 +29,9 @@
 
 enum { ENC_E_EXVOTO = 0, ENC_E_CIRENEO, ENC_E_OJO, ENC_E_ABANDERADO, ENC_E_MONAGUILLO,
        ENC_E_BEBE, ENC_E_PARROCO, ENC_E_MONJA,   // BEBE, PARROCO, MONJA: Exvoto tiers (v3)
-       ENC_E_CAMPANERO };                         // boss of the ARPG (DESIGN-ARPG.md 9)
+       ENC_E_CAMPANERO };                         // boss of the ARPG (DESIGN.md 9)
 enum { ENC_S_PRAY = 0, ENC_S_DORMANT, ENC_S_AWAKE, ENC_S_GUARD,    // GUARD: wakes with the room but stays at its post (6.13.9)
-       // Rest behaviours (DESIGN-ARPG.md 12): the enemy is asleep (untouched by the AI) and moves around its post until the
+       // Rest behaviours (DESIGN.md 12): the enemy is asleep (untouched by the AI) and moves around its post until the
        // group wakes (hero inside ENC_WAKE_PX of any member, or a hit on one).
        ENC_S_CRAWL,     // Bebe: short crawling turns with pauses
        ENC_S_SWAY,      // Monaguillo: slow back and forth along a short stretch (ENC_REST_SWAY_PX each side)

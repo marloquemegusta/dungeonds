@@ -1,7 +1,7 @@
 #ifndef CAMP_FLOOR_LIGHT_H
 #define CAMP_FLOOR_LIGHT_H
 
-// Bonfire flicker of the baked camp floor (DESIGN.md 7.5). The floor/wall light is baked in bands by
+// Bonfire flicker of the baked camp floor (DESIGN.md 4). The floor/wall light is baked in bands by
 // tools/camp/bake_camp_arena.py; the warm bands are one contiguous block of palette entries, and this
 // rewrites that block (both engines) with one of CAMP_LIGHT_FLICKER_STEPS pre-baked brightness variants.
 // No float: the step sequence is a small table indexed by the frame counter.

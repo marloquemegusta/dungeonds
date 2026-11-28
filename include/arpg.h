@@ -12,7 +12,7 @@
 // Mana: spent by spells, regenerated slowly.
 #define ARPG_MANA_BASE 60           // [TUNABLE-PLACEHOLDER] mana at level 1
 #define ARPG_MANA_PER_LEVEL 10       // [TUNABLE-PLACEHOLDER] mana gained per level
-#define ARPG_MANA_REGEN_FRAMES 30   // [TUNABLE-PLACEHOLDER] 1 mana every N frames (slow on purpose: mana comes from executions, DESIGN-ARPG.md)
+#define ARPG_MANA_REGEN_FRAMES 30   // [TUNABLE-PLACEHOLDER] 1 mana every N frames (slow on purpose: mana comes from executions, DESIGN.md)
 
 // Damage the hero takes per hit, by enemy type.
 #define ARPG_DMG_EXVOTO 16          // [TUNABLE-PLACEHOLDER]
@@ -30,13 +30,13 @@
 #define ARPG_DMG_CIRENEO 36         // [TUNABLE-PLACEHOLDER] ENEMY_TYPE_CHARGER
 #define ARPG_DMG_OJO 15             // [TUNABLE-PLACEHOLDER] ENEMY_TYPE_SHOOTER (was 30: killed a level 1 hero in 4 hits in the Nave 2)
 #define ARPG_DMG_ABANDERADO 25      // [TUNABLE-PLACEHOLDER]
-#define ARPG_DMG_CAMPANERO 25       // [TUNABLE-PLACEHOLDER] contact damage of the Campanero (DESIGN-ARPG.md 9)
+#define ARPG_DMG_CAMPANERO 25       // [TUNABLE-PLACEHOLDER] contact damage of the Campanero (DESIGN.md 9)
 #define ARPG_DMG_CAMPANERO_TOQUE 30 // [TUNABLE-PLACEHOLDER] the major toll's ring on the hero
 #define ARPG_DMG_DEFAULT 20         // [TUNABLE-PLACEHOLDER] any other source
 
 // Exvoto tiers (v3, walkthroughs/arpg-predemo Â§10).
 #define ARPG_BEBE_SPEED_BONUS_PCT 23    // [TUNABLE-PLACEHOLDER] % faster than the Exvoto (130 -> ~160 in 8.8)
-#define ARPG_PARROCO_PUNCH_MULT 5       // [TUNABLE-PLACEHOLDER] punch damage x this against the Parroco only (immune to the Ray; DESIGN-ARPG.md)
+#define ARPG_PARROCO_PUNCH_MULT 5       // [TUNABLE-PLACEHOLDER] punch damage x this against the Parroco only (immune to the Ray; DESIGN.md)
 #define ARPG_PARROCO_HP_X 4             // [TUNABLE-PLACEHOLDER] life multiplier over the Exvoto base
 #define ARPG_MONJA_HP_X 2               // [TUNABLE-PLACEHOLDER] life multiplier over the Exvoto base
 // Super Monja (ENEMY_TYPE_MONJA): stays behind her group praying; while she prays the Exvoto family around her
@@ -45,7 +45,7 @@
 #define ARPG_MONJA_HEAL_PCT 5           // [TUNABLE-PLACEHOLDER] % of the target's max life restored per second
 #define ARPG_MONJA_HEAL_PERIOD 60       // [TUNABLE-PLACEHOLDER] frames between heals (60 = once a second at 60 FPS)
 #define ARPG_MONJA_HASTE_PCT 50         // [TUNABLE-PLACEHOLDER] % faster walking for allies in the radius (attacks unchanged); also the possessed spiders
-// Possession (DESIGN-ARPG s5, "Aura de posesiÃ³n"): the Exvoto and the Monaguillo inside a living SÃºper Monja's radius turn
+// Possession (DESIGN s5, "Aura de posesiÃ³n"): the Exvoto and the Monaguillo inside a living SÃºper Monja's radius turn
 // into spiders (transition, then the scuttling walk, hasted) and get up again (transition played backwards) when they leave.
 #define ARPG_SMONJA_POSSESS_RADIUS 96   // [TUNABLE-PLACEHOLDER] ground px (dy counts double): they are possessed inside this circle
 #define ARPG_SMONJA_POSSESS_HYST 16     // [TUNABLE-PLACEHOLDER] ground px: they are released only beyond RADIUS + this (no flicker at the edge)
@@ -62,7 +62,7 @@
 #define ARPG_EXVOTO_FOLLOW_START 48     // [TUNABLE-PLACEHOLDER] ground px from the pack centre beyond which she starts following
 #define ARPG_EXVOTO_FOLLOW_STOP 24      // [TUNABLE-PLACEHOLDER] ground px from the pack centre at which she stops
 #define ARPG_MONJA_PRAYS 0              // 1 = the old prayer (heal + haste + placement); 0 = Super Monja: circles, kites and charges (ARPG_SMONJA_*)
-// Super Monja (DESIGN-ARPG s5): circles at mid distance, kites at punching range, charges now and then.
+// Super Monja (DESIGN s5): circles at mid distance, kites at punching range, charges now and then.
 #define ARPG_SMONJA_RING_NEAR 80        // [TUNABLE-PLACEHOLDER] ground px: closer than this (but outside KITE) she backs off
 #define ARPG_SMONJA_RING_FAR 120        // [TUNABLE-PLACEHOLDER] ground px: farther than this she closes in; between, she orbits
 #define ARPG_SMONJA_KITE_DIST 40        // [TUNABLE-PLACEHOLDER] ground px: punching range, she backs off at once (until RING_NEAR)
@@ -109,8 +109,8 @@
 #define ARPG_REMATE_MANA 25         // [TUNABLE-PLACEHOLDER] mana per mana orb
 #define ARPG_PICKUP_MAGNET 36       // [TUNABLE-PLACEHOLDER] ground px: orbs this close fly to the hero
 
-// Experience (DESIGN-ARPG.md Â§1): what a death is worth, granted directly on the kill.
-#define ARPG_XP_BEBE 1              // [TUNABLE-PLACEHOLDER] xp per threat (DESIGN-ARPG.md 7),
+// Experience (DESIGN.md Â§1): what a death is worth, granted directly on the kill.
+#define ARPG_XP_BEBE 1              // [TUNABLE-PLACEHOLDER] xp per threat (DESIGN.md 7),
 #define ARPG_XP_MONAGUILLO 2
 #define ARPG_XP_EXVOTO 3            // the wax nun
 #define ARPG_XP_PARROCO 8
@@ -120,7 +120,7 @@
 #define ARPG_XP_BOSS 250            // Abanderado of the Cripta (room level 5)
 #define ARPG_XP_SPECIAL 60          // extra xp when a special encounter (Capilla del parroco, Misa, monjarana) has fallen whole
 
-// Glifo (DESIGN.md 7.5-7.7): hechizo de suelo lanzado al punto del lapiz. Ciclo: apertura (la grieta se abre, sin efecto),
+// Glifo (DESIGN.md 4-6): hechizo de suelo lanzado al punto del lapiz. Ciclo: apertura (la grieta se abre, sin efecto),
 // espera (actuan las auras) y detonacion (un golpe a todo el que este dentro), luego cierre. Auras componibles
 // (bits de GlifoAura en include/glifo.h): Redil arrastra al centro y Zarza quema.
 #define ARPG_GLIFO_COST 30          // [TUNABLE-PLACEHOLDER] mana per throw
@@ -137,7 +137,7 @@
 #define ARPG_GLIFO_ZARZA_DET 2      // [TUNABLE-PLACEHOLDER] Quemado layers on detonation
 #define ARPG_GLIFO_MAX 3            // [TUNABLE-PLACEHOLDER] glifos (flying or lying) at once
 
-// Resurreccion (DESIGN.md 7.3): an Exvoto that dies inside a Glifo rises as an ally for a while.
+// Resurreccion (DESIGN-ARCHIVE.md 7.3): an Exvoto that dies inside a Glifo rises as an ally for a while.
 #define ARPG_ALLY_MAX_1 2           // [TUNABLE-PLACEHOLDER] live allies (tree node 10)
 #define ARPG_ALLY_MAX_2 4           // [TUNABLE-PLACEHOLDER] live allies with node 11
 #define ARPG_ALLY_FRAMES_1 300      // [TUNABLE-PLACEHOLDER] ally lifetime
@@ -149,7 +149,7 @@
 #define ARPG_ALLY_BLAST_DAMAGE 120  // [TUNABLE-PLACEHOLDER] fire damage of the blast when an ally dies (node 12)
 #define ARPG_ALLY_BLAST_RADIUS 40   // [TUNABLE-PLACEHOLDER] ground px of that blast
 
-// Enemies have the same numbers in every room (DESIGN-ARPG.md: difficulty comes from count, composition and tier).
+// Enemies have the same numbers in every room (DESIGN.md: difficulty comes from count, composition and tier).
 // Bosses and minibosses scale by their number n (0 = Cripta).
 #define ARPG_BOSS_HP_PCT(n) ((n) == 0 ? 100 : (n) == 1 ? 160 : 220 + 40 * ((n) - 2))   // [TUNABLE-PLACEHOLDER] % of life by boss number
 

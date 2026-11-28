@@ -24,13 +24,13 @@ CLIPS = [('walk', 'corazon_walk', 2), ('disparo', 'corazon_disparo', 0),
          ('pray', 'corazon_pray', 1)]
 # Clips cuya fuente de Mixamo vive fuera de animations/corazon/ (ruta relativa a la raiz del worktree).
 CLIP_SRC = {'pray': 'assets/models/animations/pray/pray_standing.fbx'}
-# Rezar (DESIGN.md 7.7, Glifo): el clip de Mixamo «pray standing» es un bucle con las manos ya juntas, sin el gesto de
+# Rezar (DESIGN.md 6, Glifo): el clip de Mixamo «pray standing» es un bucle con las manos ya juntas, sin el gesto de
 # juntarlas. Se construye un clip de 8 fotogramas que lleva al heroe de su pose de reposo (primer fotograma del andar) a la
 # pose del rezo: la rotacion en mundo de cada hueso se interpola (slerp) con una rampa suave que cierra las manos en el
 # fotograma PRAY_CLOSE_FRAME (0..7) y despues sigue el rezo de la fuente. (fotograma de la fuente, avance 0..1) por fotograma
 PRAY_CLOSE_FRAME = 5
 PRAY_PLAN = [(1, 0.0), (1, 0.104), (1, 0.352), (1, 0.648), (1, 0.896), (1, 1.0), (8, 1.0), (16, 1.0), (16, 1.0)]   # el 9.o fotograma duplica el ultimo: el lab muestrea i/8 de la duracion, asi cada muestra cae en su clave
-# Recorte al tramo util del combo (DESIGN.md 7.2; walkthroughs/arpg-predemo/diseno_juego_final.md 10): fotogramas
+# Recorte al tramo util del combo (DESIGN.md 2; walkthroughs/arpg-predemo/diseno_juego_final.md 10): fotogramas
 # de la fuente a 30 fps, en coordenadas de clave del clip de Mixamo (F0 = clave 1). El clip exportado empieza en el
 # primer fotograma del tramo, asi que el lab muestrea solo el golpe y no la pose de reposo de los extremos.
 TRIM = {'punch_a': (1, 20),   # F0-F19
@@ -39,7 +39,7 @@ TRIM = {'punch_a': (1, 20),   # F0-F19
 # Retoque del andar agachado (procedural, tras el retarget): se baja la pelvis `drop` unidades del esqueleto (el modelo
 # mide ~82 u de alto), los pies se quedan donde estaban (IK analitica de pierna con el polo hacia delante, rodillas
 # hacia delante) y la espalda/cabeza se enderezan o inclinan: la inclinacion de Spine*, Neck y Head se multiplica por
-# `spine`/`head` (1 = la del clip, 0 = erguido). Nivel elegido por el usuario (DESIGN.md 6.9, ronda A/B/C del torso): A2,
+# `spine`/`head` (1 = la del clip, 0 = erguido). Nivel elegido por el usuario (DESIGN-ROGUELIKE.md 6.9, ronda A/B/C del torso): A2,
 # bajada 15, torso mas inclinado que el clip (spine 1,4), con la cabeza compensada para que siga mirando al frente.
 # Altura media del sprite 20,8 px frente a 32,3 de pie (64 %). Descartados: a1 (spine 1,0), a3 (spine 1,8), el clip sin retocar (85 %).
 CROUCH_LEVELS = {'a2': dict(drop=15.0, spine=1.4, head=-0.6)}

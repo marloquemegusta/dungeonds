@@ -1,4 +1,4 @@
-"""Catálogo de salas v2 del acto I (DESIGN.md 6.13.6, decisiones 2026-11-17).
+"""Catálogo de salas v2 del acto I (DESIGN-ROGUELIKE.md 6.13.6, decisiones 2026-11-17).
 
 Genera tools/encuentros/acto1_v2.json (datos para la ROM, mismo formato que acto1.json) y
 walkthroughs/encuentros-acto1/catalogo-salas.html (esquemas para revisar en el móvil; no son capturas de la ROM).

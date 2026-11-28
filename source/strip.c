@@ -20,7 +20,7 @@
 #define STRIP_WALL_TILES 6
 #define STRIP_WALL_CELLS (STRIP_WALL_TILES * 2)
 #if ENCOUNTERS_PROTO
-// Variant "encuentros": the floor is one screen wide (DESIGN.md 6.13.6); everything outside it is wall.
+// Variant "encuentros": the floor is one screen wide (DESIGN-ROGUELIKE.md 6.13.6); everything outside it is wall.
 #define STRIP_WALL_L_CELLS (ENC_FLOOR_X / COLLISION_SCALE)
 #define STRIP_WALL_R_FROM ((ENC_FLOOR_X + ENC_FLOOR_W) / COLLISION_SCALE)
 #else

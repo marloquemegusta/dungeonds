@@ -9,7 +9,7 @@ typedef enum {
     SND_ENEMY_HIT,
     SND_ENEMY_DEATH,
     SND_PLAYER_HURT,
-    SND_ABANDERADO_INTRO,    /* boss voices (DESIGN.md 6.13.7): played centred, one at a time */
+    SND_ABANDERADO_INTRO,    /* boss voices (DESIGN.md 17.4.7): played centred, one at a time */
     SND_ABANDERADO_DEFEAT,
     SND_PUNCH_WHOOSH,
     SND_PUNCH_HIT,

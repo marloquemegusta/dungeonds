@@ -26,7 +26,7 @@ ADD = [
 ]
 
 
-# Nave 3 junta dos amenazas (DESIGN-ARPG.md §10, §12). La puerta izquierda (y 206..244 del bloque 0) es la entrada; cepos y alambre
+# Nave 3 junta dos amenazas (DESIGN.md §10, §12). La puerta izquierda (y 206..244 del bloque 0) es la entrada; cepos y alambre
 # son el contexto del Cireneo (se aturde al chocar). El cofre esta al fondo del bloque 1 (x 90..125, y 66..89).
 GRUPOS = [
     {"nombre": "Carga doble", "formacion": "embestida", "k": 0,   # dos Cireneos con linea recta libre hacia los cepos del sur: esquivar para que choquen

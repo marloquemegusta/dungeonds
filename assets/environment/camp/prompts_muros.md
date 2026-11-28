@@ -2,7 +2,7 @@
 
 Objetivo: tres piezas del MISMO estilo que se ensamblan en Blender con la misma escala y el mismo grosor:
 laterales y trasera = panel liso repetido; entrada = panel con portón; unión = contrafuerte de esquina.
-Decisión de diseño: `DESIGN.md` §7.5 («Entrada de la catedral en un muro de módulos»).
+Decisión de diseño: `DESIGN.md` §4 («Entrada de la catedral en un muro de módulos»).
 
 ## Bloque de estilo (se pega al final de los tres prompts, sin cambiar nada)
 

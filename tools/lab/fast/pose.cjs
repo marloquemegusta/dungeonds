@@ -122,7 +122,7 @@ const LIGHT_PRESETS = {
   dungeon: { key: 4.5, fill: 0.85, rim: 0, world: 0.35, keyColor: '#ffe2b5', fillColor: '#b3c4e1', rimColor: '#cce7ff' },
   neutral: { key: 3.2, fill: 0.65, rim: 0.4, world: 0.25, keyColor: '#fff0d9', fillColor: '#cbd8ff', rimColor: '#dce8ff' },
   warm: { key: 4.5, fill: 0.25, rim: 0.35, world: 0.14, keyColor: '#ffc276', fillColor: '#875c3b', rimColor: '#ffdda8' },
-  // Camp at night (DESIGN.md 7.5): muted amber key low over the horizon (the bonfire), weak cold blue fill, no rim, dark cold ambient.
+  // Camp at night (DESIGN.md 4): muted amber key low over the horizon (the bonfire), weak cold blue fill, no rim, dark cold ambient.
   // Meant for lightAzimuth (the key then comes from the bonfire); fast lab only.
   'camp-fire': { key: 3.4, fill: 0.40, rim: 0, world: 0.75, keyColor: '#d9a066', fillColor: '#5d78a8', rimColor: '#000000', worldColor: '#3a4a6e', elevation: 22, shadowElevation: 38 },
 };

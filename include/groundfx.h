@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "game.h"
 
-// Ground-plane effects (DESIGN.md 4.9). PERSPECTIVE RULE: ground distance is sqrt(dx^2 + 4*dy^2)
+// Ground-plane effects (DESIGN.md 16.2). PERSPECTIVE RULE: ground distance is sqrt(dx^2 + 4*dy^2)
 // (GROUND_DY2 in collision.h), so a circle of ground radius R is an ELLIPSE of half-width R and
 // half-height R/2 on screen. Every shape here takes ground coordinates (world px of the feet) and
 // a ground radius, and derives the 2:1 ellipse itself, so callers cannot draw a screen-space circle.
