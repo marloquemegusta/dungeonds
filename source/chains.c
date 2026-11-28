@@ -94,11 +94,11 @@ static void scene_pick(Enemy *en, int count) {
 
 // Collar: the chain hooks on the front of the neck. Measured on the 40 px frames of assets/sprites/characters/<type>/frames/<dir>
 // (centre of the scarf / collar band, averaged over the walk frames): {height above the feet (the ground anchor row), screen dx
-// from the feet column, screen dy} per direction (DIR_SOUTH, SW, W, NW, N, NE, E, SE). The Bebe crawls: its neck is 4..7 px up.
+// from the feet column, screen dy} per direction (DIR_SOUTH, SW, W, NW, N, NE, E, SE). The Bebe crawls: its neck is 5..7 px up, just behind the head, so its dx is 3..4 px toward the head on W / E.
 typedef struct { int8_t h, dx, dy; } Neck;
 static const Neck k_neck_exvoto[8]     = { {16, 0, 1}, {16, -2, 1}, {17, -2, 0}, {17, -2, -1}, {17, 0, -1}, {17, 2, -1}, {17, 2, 0}, {16, 2, 1} };
 static const Neck k_neck_monaguillo[8] = { {20, 0, 1}, {20, -2, 1}, {19, -2, 0}, {20, -2, -1}, {20, 0, -1}, {20, 1, -1}, {20, 2, 0}, {20, 2, 1} };
-static const Neck k_neck_bebe[8]       = { {5, -1, 1}, {6, -1, 1}, {5, -1, 0}, {6, -1, 0}, {7, 0, -1}, {7, 1, 0}, {5, 1, 0}, {5, 0, 1} };
+static const Neck k_neck_bebe[8]       = { {5, -1, 2}, {5, -3, 1}, {5, -4, 0}, {7, -3, 0}, {7, 0, -1}, {7, 3, 0}, {6, 4, 0}, {5, 2, 1} };
 static const Neck k_neck_parroco[8]    = { {18, 0, 1}, {18, -2, 1}, {18, -3, 0}, {18, -2, -1}, {18, 0, -1}, {18, 2, -1}, {18, 3, 0}, {18, 2, 1} };
 static const Neck k_neck_smonja[8]     = { {24, 0, 1}, {24, -3, 1}, {24, -3, 0}, {24, -3, -1}, {24, 0, -1}, {24, 3, -1}, {24, 3, 0}, {24, 3, 1} };
 
