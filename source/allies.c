@@ -78,6 +78,7 @@ void allies_on_enemy_death(const Enemy *dead, Enemy *enemies, int max_enemies) {
             exvoto_corpse_spawn(dead->type, s_orig_hp[slot] > 0 ? s_orig_hp[slot] : dead->max_hp, dead->char_id, dead->dir,
                                 dead->frame, dead->x, dead->y, LEV_CORPSE_FRAMES);
         lev_auras_on_ally_end(slot, TO_INT(dead->x), TO_INT(dead->y), s_end_reason);
+        if (s_orig_hp[slot] > 0) enemies[slot].max_hp = s_orig_hp[slot];   // the slot goes back to the original's life: the next raise scales from it, not from the scaled one
         return;
     }
 }
