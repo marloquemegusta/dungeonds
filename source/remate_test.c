@@ -278,8 +278,12 @@ static void rt_state_update(Enemy *en, int max_enemies, int hero_x, int hero_y) 
     g_lev_state.latest_dmg = best >= 0 ? (arpg_enemy_damage(en[best].type) * lev_potencia_pct()) / 100 : 0;
     g_lev_state.latest_frames = best >= 0 ? best_t : 0;
     g_lev_state.crossers_hp = (en[9].active ? en[9].hp : 0) + (en[10].active ? en[10].hp : 0);
-    g_lev_state.parroco_ally = (en[7].active && g_enemy_ally[7]) ? 1 : 0;
-    g_lev_state.smonja_ally = (en[8].active && g_enemy_ally[8]) ? 1 : 0;
+    g_lev_state.parroco_ally = 0; g_lev_state.smonja_ally = 0;      // a live raised Parroco / Super Monja (by type, wherever it landed)
+    for (int i = 0; i < max_enemies && i < MAX_GAMEPLAY_ENEMIES; i++) {
+        if (!g_enemy_ally[i] || !en[i].active || en[i].hp <= 0) continue;
+        if (en[i].type == ENEMY_TYPE_PARROCO) g_lev_state.parroco_ally = 1;
+        else if (en[i].type == ENEMY_TYPE_MONJA) g_lev_state.smonja_ally = 1;
+    }
     const int c = 6;      // the Charger is slot 6 (as the scenarios read it)
     if (en[c].active && (en[c].state == ENEMY_STATE_TELEGRAPH || en[c].state == ENEMY_STATE_CHARGE)) {
         // the aim is a unit vector in ground metric (y doubled): the candidate whose direction is closest to it (smallest cross, dot > 0)

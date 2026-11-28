@@ -1856,6 +1856,16 @@
     "equals": 18
    },
    {
+    "at": "a_pre",
+    "field": "e7_ty",
+    "equals": 7
+   },
+   {
+    "at": "a_pre",
+    "field": "mana",
+    "equals": 200
+   },
+   {
     "at": "a_hold",
     "field": "rooted",
     "equals": 1
@@ -1866,9 +1876,29 @@
     "equals": 0
    },
    {
+    "at": "a_up",
+    "field": "allies",
+    "equals": 0
+   },
+   {
+    "at": "a_up",
+    "field": "mana",
+    "equals": 200
+   },
+   {
     "at": "eq",
     "field": "em21",
     "equals": 1
+   },
+   {
+    "at": "b_pre",
+    "field": "e7_ty",
+    "equals": 7
+   },
+   {
+    "at": "b_pre",
+    "field": "e8_ty",
+    "equals": 8
    },
    {
     "at": "b_up1",
