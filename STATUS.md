@@ -8,8 +8,8 @@ Primero el estado necesario para retomar el trabajo sin depender del chat; despu
 **Qué es hoy el juego** (detalle en `DESIGN.md`, «Estado vigente»): la ROM por defecto es el Acto I por encuentros: 15 stages en 3 actos (4 encuentros + 1 jefe), salas hechas a mano de 2 pantallas con barrera que se abre al limpiarlas, 14 pasillos con relicario normal (1 Don por pasillo), El Abanderado como jefe (stages 5, 10 y 15) con relicario dorado en su sala al vencerlo (1 Reliquia) y Altar en el pasillo final («Fin de la demo»). Sin marea, sin horda continua, sin gemas ni experiencia. El héroe carga el rayo y, al volver a pulsar, la carga empieza al instante (no hay recuperación tras disparar).
 
 **En qué punto está:**
-- Método de diseño sala a sala (`DESIGN.md` §6.13.10): hecha la primera vuelta del Ojo táctico y la guarnición; siguen la procesión ligera, el balcón y la primera sala media.
-- Stats del rayo (`feat/stats-rayo`, 2026-11-19, a probar en la DS): carga base 0,8 s, alcance base 110, Prisa −6 frames por rango hasta carga 8 (`DESIGN.md` §6.12.10); retirada la recuperación muerta del código.
+- Método de diseño sala a sala (`DESIGN-ROGUELIKE.md` §6.13.10): hecha la primera vuelta del Ojo táctico y la guarnición; siguen la procesión ligera, el balcón y la primera sala media.
+- Stats del rayo (`feat/stats-rayo`, 2026-11-19, a probar en la DS): carga base 0,8 s, alcance base 110, Prisa −6 frames por rango hasta carga 8 (`DESIGN-ROGUELIKE.md` §6.12.10); retirada la recuperación muerta del código.
 - Sin programar: atrio, flanqueo coordinado de los Exvotos, invocador, catálogo v3, Campanero, El Paso y los actos II y III.
 - Sin medición `perf` en la DS del último ciclo (intro, coberturas, Ojo táctico).
 - Remate (`L`): la embestida previa y la cámara pegada al héroe se probaron a mano con buena pinta (`feat/remate-tuning`, 2026-11-18); falta un testeo más a fondo del balance de alcance, tambaleo, feedback y recarga, sin pasada de escenarios ni medición `perf` en la DS.
@@ -38,8 +38,8 @@ Primero el estado necesario para retomar el trabajo sin depender del chat; despu
 
 ### Siguientes pasos
 1. **Probar los stats del rayo en la DS** (`feat/stats-rayo`) y ajustar carga base, alcance y Prisa.
-2. **Seguir el método sala a sala** (`DESIGN.md` §6.13.10): partida de referencia, después la procesión ligera, el balcón y la primera sala media.
-3. **Contenido que falta para una partida completa:** actos II y III, Campanero y El Paso, escenario que cambia tras cada jefe (`DESIGN.md` §6.13).
+2. **Seguir el método sala a sala** (`DESIGN-ROGUELIKE.md` §6.13.10): partida de referencia, después la procesión ligera, el balcón y la primera sala media.
+3. **Contenido que falta para una partida completa:** actos II y III, Campanero y El Paso, escenario que cambia tras cada jefe (`DESIGN-ROGUELIKE.md` §6.13).
 4. **Retirar ganchos de prueba** cuando la variante de encuentros sea el único juego.
 
 Deuda del motor sin prioridad: timestep y lo anotado en `TECHNICAL.md` §4.5.

@@ -35,7 +35,7 @@ void hwshadow_invalidate(const uint8_t *mask);
 // Every entry whose mask lies in [lo, hi): the room pool empties or a mask buffer is overwritten.
 void hwshadow_invalidate_range(const void *lo, const void *hi);
 
-// Rastrillo of the encounter rooms (DESIGN.md 6.13.6): the gate is drawn with four regular 64x64
+// Rastrillo of the encounter rooms (DESIGN-ROGUELIKE.md 6.13.6): the gate is drawn with four regular 64x64
 // OBJs from the first 128 pool tiles (reserved at init, the shadow pool never uses them). x, y is the
 // screen position of the pair's top-left corner (both halves, 208x56); lift_px (0..55) slides the
 // art up inside its box so the gate rises and is cut by its top edge instead of floating.

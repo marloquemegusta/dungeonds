@@ -173,7 +173,7 @@ Origen: `walkthroughs/audit-motor-2d3d/`. Resueltos en el prototipo A (composito
 Decisión 2026-11-10 (`DESIGN.md` §3): los píxeles de personaje y enemigos que quedan detrás de una superficie se omiten con la profundidad horneada. Se eliminaron el parpadeo por frames alternos, la transparencia condicionada de enemigos, el dibujo de la sombra del jugador sobre el muro y la línea negra que reconstruía el borde de colisión (`draw_hidden_wall_base`). No se muestran guías de colisión en la pared.
 
 ### 4.7. Franja vertical y horda (histórico)
-- La ROM por defecto ya no tiene horda continua ni franja infinita (`DESIGN.md` §6.13.6); el criterio de 48 enemigos activos no se persigue. Requisitos, mediciones de la v0.3 mínima y deuda del kit: `STATUS-ARCHIVE.md`, «Movido desde TECHNICAL.md el 2026-11-19». Deuda vigente de aquello: las lápidas planas conservan su `depth.png` en unidades del render fuente y hay que regenerarlo antes de darles oclusión.
+- La ROM por defecto ya no tiene horda continua ni franja infinita (`DESIGN-ROGUELIKE.md` §6.13.6); el criterio de 48 enemigos activos no se persigue. Requisitos, mediciones de la v0.3 mínima y deuda del kit: `STATUS-ARCHIVE.md`, «Movido desde TECHNICAL.md el 2026-11-19». Deuda vigente de aquello: las lápidas planas conservan su `depth.png` en unidades del render fuente y hay que regenerarlo antes de darles oclusión.
 
 ## 5. ARPG (código solo en la rama `arpg`)
 

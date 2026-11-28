@@ -1,4 +1,4 @@
-"""Genera source/encounters_act1_tables.h desde tools/encuentros/acto1_v2.json (DESIGN.md 6.13.6).
+"""Genera source/encounters_act1_tables.h desde tools/encuentros/acto1_v2.json (DESIGN-ROGUELIKE.md 6.13.6).
 
 Uso: python tools/encuentros/gen_act1_tables.py
 Los datos de diseno viven en el JSON; el C solo lleva la tabla compilada.

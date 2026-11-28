@@ -172,7 +172,7 @@ void player_state_init(PlayerState *player) {
     if (player->max_mana < 10) player->max_mana = 10;
     player->mana = player->max_mana;
     s_mana_regen_timer = 0;
-    player->current_weapon = WEAPON_SNIPER;  // the sacred ray is the hero's only weapon (DESIGN.md 6.9.1c)
+    player->current_weapon = WEAPON_SNIPER;  // the sacred ray is the hero's only weapon (DESIGN-ROGUELIKE.md 6.9.1c)
     player->is_dead = 0;
     player->invuln_timer = 0;
 }
@@ -369,7 +369,7 @@ void enemy_hit_quiet(Enemy *e, int damage) {
 }
 
 // ---------------------------------------------------------------------------
-// Quemado (DESIGN.md 6.12.2, 6.12.10)
+// Quemado (DESIGN-ROGUELIKE.md 6.12.2, 6.12.10)
 // ---------------------------------------------------------------------------
 
 void burn_apply(Enemy *e, int layers) {

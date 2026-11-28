@@ -188,7 +188,7 @@ ITCM_CODE int bullet_line_is_free(int x0, int y0, int x1, int y1) {
     return 1;
 }
 
-// Low cover (value 2, DESIGN.md 6.9 "Agacharse tras coberturas bajas"): is there a cell of value 2 within
+// Low cover (value 2, DESIGN-ROGUELIKE.md 6.9 "Agacharse tras coberturas bajas"): is there a cell of value 2 within
 // `reach` px of the ground point (wx, wy)? The footprint is the same 2:1 ellipse as position_is_free, so
 // reach = 4 means "hugging" it. Only the few cells around the hero are sampled.
 ITCM_CODE int low_cover_near(int wx, int wy, int reach) {
@@ -257,7 +257,7 @@ int low_cover_find_spot(int from_x, int from_y, int reach, int *out_x, int *out_
     return 1;
 }
 
-// Low cover the hero is pushing toward (DESIGN.md 6.13.6): the same `reach` ellipse as low_cover_near, sampled on the
+// Low cover the hero is pushing toward (DESIGN-ROGUELIKE.md 6.13.6): the same `reach` ellipse as low_cover_near, sampled on the
 // edge of that ellipse on each axis the input (ix, iy, screen space, -1..1) points along. Cover on the side he pushes
 // toward answers; cover he only walks past (parallel to him) does not, so he stays standing.
 ITCM_CODE int low_cover_toward(int wx, int wy, int reach, int ix, int iy) {

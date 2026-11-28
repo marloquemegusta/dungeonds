@@ -716,7 +716,7 @@ def encounter_phase_map():
 
 def catedral_phase_map():
     """(piece -> list of (phase_col, phase_row)) that the kit bakes. Since 2026-11-17 the kit serves
-    only the encounter rooms, the corridors and the lapidas (DESIGN.md 6.13.6): the phases are derived
+    only the encounter rooms, the corridors and the lapidas (DESIGN-ROGUELIKE.md 6.13.6): the phases are derived
     from what the rooms place, so the kit fits the 1024 tiles. banco_entero is not listed: it is only
     the source of banco_grupo4 / banco_grupo4_roto, which are the benches the rooms place."""
     phases = encounter_phase_map()

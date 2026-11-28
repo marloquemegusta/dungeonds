@@ -233,7 +233,7 @@ class CompositorV2InvariantsTest(unittest.TestCase):
     """DESIGN-ARCHIVE.md 6.9.1b, compositor v2: checked on the Python spec over 40 blocks.
 
     Since 2026-11-17 the kit bakes only the pieces and phases the encounter rooms use
-    (DESIGN.md 6.13.6), so the old catedral-composer content invariants (two columns per
+    (DESIGN-ROGUELIKE.md 6.13.6), so the old catedral-composer content invariants (two columns per
     screen, bench aisles, lapidas) no longer hold for it and were removed. C/Python parity
     of the plan, window and occlusion is still checked by CompositorV2ParityTest above."""
 

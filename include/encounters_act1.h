@@ -6,7 +6,7 @@
 #include "game.h"
 #include "gameplay.h"
 
-// Prototype of the act I as encounters and corridors (DESIGN.md 6.13.6), build variant "encuentros"
+// Prototype of the act I as encounters and corridors (DESIGN-ROGUELIKE.md 6.13.6), build variant "encuentros"
 // (ENCOUNTERS_PROTO=1). The design data lives in tools/encuentros/acto1.json and is compiled into
 // source/encounters_act1_tables.h by tools/encuentros/gen_act1_tables.py. Nothing here exists in the
 // normal build.

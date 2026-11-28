@@ -39,7 +39,7 @@ enum {
     CHAR_EXVOTO_STAND_UP = 6,   // kneeling -> standing, ends where the walk starts
     CHAR_ABANDERADO = 7,
     CHAR_MONAGUILLO = 8,
-    // Hero crouched (cobertura baja, DESIGN.md 6.9): the player swaps char_id between CHAR_HERO and this slot.
+    // Hero crouched (cobertura baja, DESIGN-ROGUELIKE.md 6.9): the player swaps char_id between CHAR_HERO and this slot.
     CHAR_HERO_CROUCH_WALK = 9,  // crouched walking, 8 frames, 40x40 cell; the still pose is one fixed frame of it
     // Exvoto tiers (v3, walkthroughs/arpg-predemo §10): the Bebé, the Párroco running and the Súper Monja have their own
     // sheets (room pool, groups CG_EXVOTO / CG_PARROCO / CG_SMONJA); the praying/rising poses of the Párroco borrow

@@ -43,7 +43,7 @@ typedef struct {
 #define EXVOTO_RISE_FRAMES 72          // [TUNABLE-PLACEHOLDER] frames of the stand_up clip (8 frames x 9 ticks, characters.json)
 #define EXVOTO_PRAY_SEARCH_PX 24       // [TUNABLE-PLACEHOLDER] a praying Exvoto this close to a devout piece has claimed it
 
-// Charger (DESIGN.md 6.9.1): APPROACH (CHASE) -> TELEGRAPH -> CHARGE -> RECOVER -> CHASE.
+// Charger (DESIGN-ROGUELIKE.md 6.9.1): APPROACH (CHASE) -> TELEGRAPH -> CHARGE -> RECOVER -> CHASE.
 #define CHARGER_ENGAGE_DIST 160     // [TUNABLE-PLACEHOLDER] ground px: with a clear view this close it telegraphs
 #if ENCOUNTERS_PROTO
 #define CHARGER_CHARGE_FRAMES 45    // [TUNABLE-PLACEHOLDER] v2 (variant "encuentros"): ~175 px at 1000
@@ -133,7 +133,7 @@ extern ENEMY_TUNING_CONST EnemyTuning g_enemy_tuning[NUM_ENEMY_TYPES];
 #ifndef STRESS_TEST
 #define STRESS_TEST 0               // 1 = measurement build: big horde, 1 HP enemies, god mode (variants stress / stress-perf)
 #endif
-// Demo ROM (DESIGN.md 6.9.1c): the sacred ray (WEAPON_SNIPER) is the only weapon.
+// Demo ROM (DESIGN-ROGUELIKE.md 6.9.1c): the sacred ray (WEAPON_SNIPER) is the only weapon.
 #if STRESS_TEST
 #define MAX_GAMEPLAY_ENEMIES 64
 #else
@@ -163,7 +163,7 @@ typedef enum {
     ENEMY_STATE_SUSPENDED,    // Viatico: killed (counted dead) but held inert ~0.3 s while the thread leaves its body
     ENEMY_STATE_WOBBLE,       // Exvoto: reeling after a hit that did not kill (glows, still, no dodge); L finishes it (remate.h)
     ENEMY_STATE_REMATE,       // Exvoto: held inert while the hero's finisher animation plays (remate.h)
-    ENEMY_STATE_GUARD         // Exvoto / Cireneo of the garrison (DESIGN.md 6.13.9): awake but holding its post, facing the hero, until released
+    ENEMY_STATE_GUARD         // Exvoto / Cireneo of the garrison (DESIGN-ROGUELIKE.md 6.13.9): awake but holding its post, facing the hero, until released
 } EnemyState;
 
 struct Enemy {
@@ -199,7 +199,7 @@ struct Enemy {
     int beam_my;
     int beam_ux;        // Ojo: true-ground unit vector of the damage line, 8.8
     int beam_uy;
-    // Quemado (DESIGN.md 6.12.2): layers stack up to the cap, the timer renews on every application.
+    // Quemado (DESIGN-ROGUELIKE.md 6.12.2): layers stack up to the cap, the timer renews on every application.
     uint8_t burn_layers;    // 0..cap (5 + Rescoldo)
     uint8_t burn_tick;      // frames since the last fire tick
     uint8_t burn_ember;     // frames until the next ember of the visual (weapons.c)
@@ -209,7 +209,7 @@ struct Enemy {
     uint8_t suspend_req;    // Viatico: the next lethal hit suspends the death instead of finishing it
 };
 
-// Garrison and Ojo leash (DESIGN.md 6.13.9). The post ("home", world px) lives in fields the type does not use, so sizeof(Enemy) stays
+// Garrison and Ojo leash (DESIGN-ROGUELIKE.md 6.13.9). The post ("home", world px) lives in fields the type does not use, so sizeof(Enemy) stays
 // (scenarios read g_enemies by offset): the Ojo in charge_hit / strafe_dir, the Exvoto and the Cireneo in aim_px / aim_py (zeroed on release).
 #define ENEMY_HOME_SET 1       // the enemy has a post (encounter spawns: every Ojo and every guard)
 #define ENEMY_TIER2 4          // Ojo / Cireneo of tier 2 (x2 life, x1.5 damage; arpg.h). Lives in home_flags so sizeof(Enemy) stays
@@ -230,7 +230,7 @@ static inline int *enemy_home_y(struct Enemy *e) { return e->type == ENEMY_TYPE_
 #define OJO_SEARCH_ROWS 5              // [TUNABLE-PLACEHOLDER] rows above and below the post's row (the leash and OJO_LEASH_DOWN_PX trim them)
 #define OJO_LEASH_DOWN_PX 80           // [TUNABLE-PLACEHOLDER] screen px: it never goes lower than its post row plus this
 
-// Quemado: layers, tick and slow (DESIGN.md 6.12.10). burn_update runs once a frame from weapons_update.
+// Quemado: layers, tick and slow (DESIGN-ROGUELIKE.md 6.12.10). burn_update runs once a frame from weapons_update.
 #define BURN_BASE_CAP 5          // [TUNABLE-PLACEHOLDER] layers
 #define BURN_BASE_FRAMES 120     // [TUNABLE-PLACEHOLDER] duration, renewed on every application
 #define BURN_TICK_FRAMES 15      // [TUNABLE-PLACEHOLDER] frames between fire ticks

@@ -21,7 +21,7 @@ class CathedralKitContractTest(unittest.TestCase):
         self.assertLess(worst_occ, 32768)
 
     def test_generated_kit_stamps_are_exactly_the_baker_pieces(self):
-        # The kit now serves only the encounter rooms (DESIGN.md 6.13.6): it bakes the pieces and
+        # The kit now serves only the encounter rooms (DESIGN-ROGUELIKE.md 6.13.6): it bakes the pieces and
         # phases the plants, the corridor and the rastrillo ask for, not every PIECE_IDS entry.
         # banco_entero is only the source of banco_grupo4 / banco_grupo4_roto.
         import bake_cathedral_kit as baker

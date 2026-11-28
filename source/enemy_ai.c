@@ -218,7 +218,7 @@ static int s_chase_bias_x, s_chase_bias_y;    // v2: lateral offset of the walki
 #endif
 static void chase_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, fixed speed,
                        int wx, int wy, int px, int py, int ground_dist_sq) {
-    speed = burn_slow(e, haste_speed(e, speed));   // Quemado frena (DESIGN.md 6.12.2); Super Monja acelera
+    speed = burn_slow(e, haste_speed(e, speed));   // Quemado frena (DESIGN-ROGUELIKE.md 6.12.2); Super Monja acelera
     int target_x = px, target_y = py;
     int direct = (e->has_los & VIEW_DIRECT) && ground_dist_sq <= CHASE_DIRECT_RANGE * CHASE_DIRECT_RANGE;
     if (!direct) {
@@ -324,7 +324,7 @@ static void exvoto_wake_chain(Enemy *enemies, int num_enemies, int idx) {
 // Exvoto: PRAY -> (RISE) -> CHASE <-> ATTACK; * -> DEAD.
 // Monaguillo: EMERGE (~0.5 s, invulnerable, still) -> CHASE <-> ATTACK; * -> DEAD.
 #if ENCOUNTERS_PROTO
-// ---- v2: the Exvoto dodges the hero's ray and does not walk straight (DESIGN.md 6.13.6) ----------------------
+// ---- v2: the Exvoto dodges the hero's ray and does not walk straight (DESIGN-ROGUELIKE.md 6.13.6) ----------------------
 // While the hero charges the ray the aiming line is a straight line from his muzzle. An awake Exvoto within
 // EXVOTO_DODGE_HALF px of it (ground), ahead of the hero and farther than EXVOTO_DODGE_MIN_DIST from him, reacts after
 // EXVOTO_DODGE_REACT frames and steps sideways for EXVOTO_DODGE_STEP frames, to its own side of the line (sign of the
@@ -709,7 +709,7 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
     }
 }
 
-// Charger (DESIGN.md 6.9.1): lunge and dodge. FSM CHASE (slow approach) -> TELEGRAPH (still, blinks,
+// Charger (DESIGN-ROGUELIKE.md 6.9.1): lunge and dodge. FSM CHASE (slow approach) -> TELEGRAPH (still, blinks,
 // locks the direction) -> CHARGE (straight line) -> RECOVER (still, vulnerable) -> CHASE.
 // A wall or column in the way of the charge, or a ray hit during TELEGRAPH / CHARGE, leaves it STUNNED.
 // noinline: the charger body stays out of the ITCM so enemy_ai_update fits in its 32 KB.
@@ -891,7 +891,7 @@ static void ojo_look_anim(Enemy *e) {
     }
 }
 
-// A crouched hero is covered when the line from the shooter to him crosses low cover (DESIGN.md 6.9). One rule for the damage
+// A crouched hero is covered when the line from the shooter to him crosses low cover (DESIGN-ROGUELIKE.md 6.9). One rule for the damage
 // (ojo_beam_hurts) and for the Ojo's decision to hold its fire (ojo_hero_covered), so it never spends a beam on a bench.
 static int ojo_cover_shields(int ox, int oy, int px, int py) {
     return g_hero_crouched && line_crosses_low_cover(ox, oy, px, py);
@@ -913,7 +913,7 @@ static void ojo_beam_hurts(const Enemy *e, fixed player_x, fixed player_y) {
     int cross = (rx * e->beam_uy - ry2 * e->beam_ux) >> 8;
     if (cross < 0) cross = -cross;
     if (along >= 0 && along <= e->beam_len && cross <= OJO_HIT_HALF_WIDTH) {
-        // Low cover (DESIGN.md 6.9): a crouched hero is safe when the line from the Ojo's feet to him crosses a bench or
+        // Low cover (DESIGN-ROGUELIKE.md 6.9): a crouched hero is safe when the line from the Ojo's feet to him crosses a bench or
         // sacks before reaching him. The crack is still drawn over the cover; only the hit is cancelled.
         if (ojo_cover_shields(e->beam_mx, e->beam_my, TO_INT(player_x), TO_INT(player_y))) return;
         player_take_damage(&g_player_state, arpg_enemy_damage_of(e));
@@ -987,7 +987,7 @@ static void hero_velocity_update(int px, int py) {
     s_hero_prev_x = px; s_hero_prev_y = py; s_hero_prev_ok = 1;
 }
 
-// The Ojo keeps the hero in view (DESIGN.md 6.13.9). While it is not aiming (CHASE with no sight), every OJO_PURSUE_TICKS frames it picks
+// The Ojo keeps the hero in view (DESIGN-ROGUELIKE.md 6.13.9). While it is not aiming (CHASE with no sight), every OJO_PURSUE_TICKS frames it picks
 // the nearest walkable point from which it sees the hero where he is now AND where he will be in OJO_PURSUE_LOOKAHEAD frames at his
 // current velocity (if none sees both: the nearest that sees him now), and walks there at full speed. The point is kept until reached or
 // until it loses sight of the hero. The search is a grid around the Ojo scanned ring by ring, inside a leash around its post that grows
@@ -1242,7 +1242,7 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
     }
 }
 
-// Garrison (DESIGN.md 6.13.9): an Exvoto or Cireneo that wakes with the room but holds its post, watching the hero, until the hero
+// Garrison (DESIGN-ROGUELIKE.md 6.13.9): an Exvoto or Cireneo that wakes with the room but holds its post, watching the hero, until the hero
 // comes within GUARD_RELEASE_DIST of the post, it is hurt, or the Ojos it guards (posts within GUARD_OJO_BOND_DIST) are all dead.
 static void guard_release(Enemy *e) {
     e->home_flags &= ENEMY_TIER2;                              // the post goes, the tier stays

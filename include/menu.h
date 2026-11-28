@@ -9,7 +9,7 @@ typedef enum {
     MENU_PAUSE,
     MENU_BESTIARY,
     MENU_CONTROLS,
-    MENU_LEVELUP,       /* DESIGN.md 6.12.8: pick 1 of 3 cards, no cancel */
+    MENU_LEVELUP,       /* DESIGN-ROGUELIKE.md 6.12.8: pick 1 of 3 cards, no cancel */
     MENU_INVENTORY      /* DESIGN.md 7.4: reliquias y tomos (arcón del campamento o pausa) */
 } MenuState;
 

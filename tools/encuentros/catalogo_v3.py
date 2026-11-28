@@ -20,7 +20,7 @@ import catalogo_v2 as v2  # noqa: E402  (reutiliza el ajuste de piezas a fases l
 
 PIECE = {"banco_grupo4": (72, 84), "columna_entera": (24, 24), "santo": (28, 28)}
 # El Ojo no tiene alcance (decidido 2026-11-18): solo lo corta la línea de visión. En la ROM OJO_SIGHT_RANGE = 1000 (suelo).
-HERO_RANGE = 160      # rayo base del héroe (DESIGN.md 6.12.10)
+HERO_RANGE = 160      # rayo base del héroe (DESIGN-ROGUELIKE.md 6.12.10)
 ENTRY = (104, 348)    # el héroe al cerrarse la barrera de atrás (36 px dentro de la sala)
 STATE = {"exvoto": "flank", "ojo": "post", "cireneo": "guard"}
 

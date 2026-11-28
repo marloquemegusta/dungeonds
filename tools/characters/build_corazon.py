@@ -39,7 +39,7 @@ TRIM = {'punch_a': (1, 20),   # F0-F19
 # Retoque del andar agachado (procedural, tras el retarget): se baja la pelvis `drop` unidades del esqueleto (el modelo
 # mide ~82 u de alto), los pies se quedan donde estaban (IK analitica de pierna con el polo hacia delante, rodillas
 # hacia delante) y la espalda/cabeza se enderezan o inclinan: la inclinacion de Spine*, Neck y Head se multiplica por
-# `spine`/`head` (1 = la del clip, 0 = erguido). Nivel elegido por el usuario (DESIGN.md 6.9, ronda A/B/C del torso): A2,
+# `spine`/`head` (1 = la del clip, 0 = erguido). Nivel elegido por el usuario (DESIGN-ROGUELIKE.md 6.9, ronda A/B/C del torso): A2,
 # bajada 15, torso mas inclinado que el clip (spine 1,4), con la cabeza compensada para que siga mirando al frente.
 # Altura media del sprite 20,8 px frente a 32,3 de pie (64 %). Descartados: a1 (spine 1,0), a3 (spine 1,8), el clip sin retocar (85 %).
 CROUCH_LEVELS = {'a2': dict(drop=15.0, spine=1.4, head=-0.6)}

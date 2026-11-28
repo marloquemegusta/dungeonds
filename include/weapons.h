@@ -8,7 +8,7 @@
 typedef struct Enemy Enemy;
 typedef struct PlayerState PlayerState;
 
-// DESIGN.md 6.5: one character = one weapon (El Corazon Abierto, sacred ray).
+// DESIGN-ROGUELIKE.md 6.5: one character = one weapon (El Corazon Abierto, sacred ray).
 typedef enum {
     WEAPON_SNIPER = 0,
     NUM_WEAPON_TYPES
@@ -38,7 +38,7 @@ extern const WeaponTuning g_weapon_tuning[NUM_WEAPON_TYPES];
 extern int g_fx_style;
 char weapons_fx_style_letter(void);
 
-// Sniper charge auras (DESIGN.md 4.9, 6.12.6, 6.12.8): a bitmask (1 << AURA_STYLE_*) that stacks. The relic ->
+// Sniper charge auras (DESIGN.md 4.9, DESIGN-ROGUELIKE.md 6.12.6, DESIGN-ROGUELIKE.md 6.12.8): a bitmask (1 << AURA_STYLE_*) that stacks. The relic ->
 // look mapping lives in relic_aura_mask() (weapons.c): E thorn ring (Aura de Cilicio), H ash (Sed de Ceniza),
 // G glow (Viatico), L flames (Corazon Flagelado, only while its instant charge is pending: g_aura_force_mask).
 // The sandbox forces one look through g_aura_debug_mask (flag bits 3-4).

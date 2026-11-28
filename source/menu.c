@@ -43,7 +43,7 @@ static int s_pick = 0;
 static int s_title_has_save = 0;        /* read once when the title opens (the card is slow to ask) */
 static int s_pause_in_camp = 0;        /* pause opened from the camp scene: no "back to the camp" button */
 
-/* Level-up screen (DESIGN.md 6.12.8): header, 3 cards side by side (76x76 animated art + name), effect strip. */
+/* Level-up screen (DESIGN-ROGUELIKE.md 6.12.8): header, 3 cards side by side (76x76 animated art + name), effect strip. */
 #define LV_CARD_W     80
 #define LV_CARD_H     108
 #define LV_CARD_GAP   5

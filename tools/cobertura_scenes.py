@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generates scenarios/cobertura_baja_agachado.json: the hero crouches behind a bench group and an Ojo fires its beam
-across it (DESIGN.md 6.9, "Agacharse tras coberturas bajas"). Runs on dungeonds-cathedral-sandbox.nds
+across it (DESIGN-ROGUELIKE.md 6.9, "Agacharse tras coberturas bajas"). Runs on dungeonds-cathedral-sandbox.nds
 (build-project.ps1 -Variant cathedral-sandbox): the stable seed 0xC0DE1234 puts a banco_grupo4 at world (280, 832)
 (tests/test_strip_layout_parity.py plan: block 2, x_tile 35, y_tile 8).
 
@@ -60,7 +60,7 @@ steps = [
     {"poke": stage(HY1 + 8, []) + pokes(seq=1), "frames": 1},
     {"wait_until": {"field": "ack", "equals": 1, "timeout_frames": 30}},
     {"frames": 3},                      # the strip bands under the teleport finish drawing
-    # The bench is east of him (x 288): he crouches only while the cross pushes RIGHT, toward it (DESIGN.md 6.13.6).
+    # The bench is east of him (x 288): he crouches only while the cross pushes RIGHT, toward it (DESIGN-ROGUELIKE.md 6.13.6).
     {"button_down": "RIGHT", **seq("s1_agacha", 24, state_capture="quieto")},
     # 2. pushes UP too (diagonal toward the bench): walks north along the face, crouched and slow
     {"button_down": "UP", **seq("s2_andar", 30, state_capture="andando")},

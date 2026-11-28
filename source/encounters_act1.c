@@ -427,7 +427,7 @@ static void room_art_prepare_current(void);
 void enc_init(uint32_t seed) {
     s_seed = seed ? seed : 1u;
     const RoomDef *room = room_def();
-    // Lives of the zone (DESIGN.md 6.13.6): two beams for an Exvoto, three for the Ojo and the Cireneo.
+    // Lives of the zone (DESIGN-ROGUELIKE.md 6.13.6): two beams for an Exvoto, three for the Ojo and the Cireneo.
     g_enemy_tuning[ENEMY_TYPE_EXVOTO].max_hp = ENC_HP_EXVOTO;
     g_enemy_tuning[ENEMY_TYPE_MONAGUILLO].max_hp = ENC_HP_MONAGUILLO;
     g_enemy_tuning[ENEMY_TYPE_CHARGER].max_hp = ENC_HP_CIRENEO;
@@ -673,7 +673,7 @@ int enc_block_rects(int32_t block, EncRect *out, int max) {
 }
 
 int enc_collision_value(uint8_t rect_kind) {
-    // 0 free, 1 bodies, 2 low cover, 3 bodies and bullets: sacos are low cover (the hero crouches behind them, DESIGN.md 6.9),
+    // 0 free, 1 bodies, 2 low cover, 3 bodies and bullets: sacos are low cover (the hero crouches behind them, DESIGN-ROGUELIKE.md 6.9),
     // the alambre stops bodies, the barrier stops bullets too
     return rect_kind == ENC_R_BARRERA ? 3 : rect_kind == ENC_R_SACOS ? 2 : 1;
 }
@@ -1097,7 +1097,7 @@ static void place_enemy(Enemy *e, const EncEnemyDef *d, int x, int y, int ordina
     // v2: every enemy of an encounter is there from the start and waits still (asleep, untouchable) until the hero
     // crosses the bottom edge; then all wake at once (wake_owner). Only the boss escort reinforcements walk in awake.
     e->state = awake_now ? ENEMY_INITIAL_STATE(type) : ENEMY_STATE_DORMANT;
-    // Post of the Ojo (its leash) and of the garrison (DESIGN.md 6.13.9). Set after strafe_dir: the Ojo keeps its post there.
+    // Post of the Ojo (its leash) and of the garrison (DESIGN-ROGUELIKE.md 6.13.9). Set after strafe_dir: the Ojo keeps its post there.
     if (type == ENEMY_TYPE_SHOOTER || d->state == ENC_S_GUARD) {
         e->home_flags = ENEMY_HOME_SET | (d->state == ENC_S_GUARD ? ENEMY_HOME_GUARD : 0);
         *enemy_home_x(e) = x;
@@ -1135,7 +1135,7 @@ typedef struct {
 static const RoomKind s_room_kinds[RK_COUNT] = {
     [RK_BEBE]         = { ENC_E_BEBE, 0 },        // swarm, dies in one hit, a bit faster
     [RK_EXVOTO]       = { ENC_E_EXVOTO, 0 },      // the base Exvoto
-    [RK_EXVOTO_GUARD] = { ENC_E_EXVOTO, 1 },      // Exvoto of the garrison (DESIGN.md 6.13.9)
+    [RK_EXVOTO_GUARD] = { ENC_E_EXVOTO, 1 },      // Exvoto of the garrison (DESIGN-ROGUELIKE.md 6.13.9)
     [RK_EXVOTO_PRAY]  = { ENC_E_EXVOTO, 2 },      // Monja de cera praying at the back: heals those around her until the hero is on her
     [RK_MONAGUILLO]   = { ENC_E_MONAGUILLO, 0 },  // Exvoto branch "chico", tier 2 (walks in, no puddle)
     [RK_PARROCO]      = { ENC_E_PARROCO, 0 },     // Exvoto branch "chico", tier 3: tank, shoves the hero
@@ -1969,7 +1969,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
 int enc_relic_target(int *x, int *y) { (void)x; (void)y; return 0; }
 void enc_relic_hit(int damage) { (void)damage; }
 
-// DESIGN.md 6.13.6: every enemy of an encounter that has not woken takes no damage (the ray goes through it), so the
+// DESIGN-ROGUELIKE.md 6.13.6: every enemy of an encounter that has not woken takes no damage (the ray goes through it), so the
 // corridor cannot hurt the next room before the hero steps in, whatever state the sleeper is in.
 int enc_untouchable(const Enemy *e) {
     int k = e->pack;

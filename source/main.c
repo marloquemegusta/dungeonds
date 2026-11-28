@@ -281,7 +281,7 @@ static void init_char_sprite_data(void) {
 #define SHOT_LAST_FRAME (PLAYER_NUM_FRAMES - 1)
 
 // ---------------------------------------------------------------------------
-// Crouching behind low cover (DESIGN.md 6.13.6, "Agacharse tras coberturas bajas"): no button. Hugging a bench or
+// Crouching behind low cover (DESIGN-ROGUELIKE.md 6.13.6, "Agacharse tras coberturas bajas"): no button. Hugging a bench or
 // sacks (grid value 2) and pushing the cross toward them crouches the hero (CHAR_HERO_CROUCH_WALK), who then walks
 // slower. Walking along them, or standing still, keeps him up. Touching stands him up on the same frame so the shot
 // is never delayed.
@@ -296,7 +296,7 @@ static int s_crouched = 0;               // crouched pose in use
 static int s_crouch_timer = 0;           // consecutive frames that want a different state than s_crouched
 int g_hero_crouched = 0;                 // read by enemy_ai.c: a crouched hero is covered from shots across low cover
 
-// Bench test ROM (variant "cobertura-prueba", DESIGN.md 6.13.6): no enemies, god mode, and the hero starts just below
+// Bench test ROM (variant "cobertura-prueba", DESIGN-ROGUELIKE.md 6.13.6): no enemies, god mode, and the hero starts just below
 // the bench nearest the strip start. The rest of the game (strip, bench collision, crouch rules) is the real one.
 #ifndef COBERTURA_PRUEBA
 #define COBERTURA_PRUEBA 0
@@ -464,7 +464,7 @@ static inline void blit_runs_span(uint16_t *drow, const uint16_t *srow,
     }
 }
 
-// Sprite tint (DESIGN.md 6.12.12): darkens and pushes the opaque pixels of a frame towards dried blood. Level 0..3 =
+// Sprite tint (DESIGN-ROGUELIKE.md 6.12.12): darkens and pushes the opaque pixels of a frame towards dried blood. Level 0..3 =
 // lightest, light, medium, strong (burning enemies: 1, 2, 3 and 4+ layers; the strongest is the cap). Table lookups per
 // channel, only the opaque runs are touched, the rest of the buffer is never read by the blit. Only tinted actors
 // pay this; the untinted blit path is unchanged.
@@ -498,7 +498,7 @@ static const uint16_t *sprite_tint(const uint16_t *src, const uint16_t *runs, in
     return s_tint_buf;
 }
 
-// Llaga Abierta B (DESIGN.md 6.12.12): the hero looks ascended, not hurt: a faint pale-gold brightening of the opaque pixels.
+// Llaga Abierta B (DESIGN-ROGUELIKE.md 6.12.12): the hero looks ascended, not hurt: a faint pale-gold brightening of the opaque pixels.
 // Level 1..4 = hearts missing: faint to clearly ascended. Same buffer and cost as the tint; only the hero with the relic pays it.
 static const uint16_t *sprite_glow(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh, int level) {
     if (pitch * bh > 64 * 64) return src;
@@ -520,7 +520,7 @@ static const uint16_t *sprite_glow(const uint16_t *src, const uint16_t *runs, in
     return s_tint_buf;
 }
 
-// Viatico (DESIGN.md 6.12.12): the suspended victim loses its colour while the thread leaves its body. strong = second half.
+// Viatico (DESIGN-ROGUELIKE.md 6.12.12): the suspended victim loses its colour while the thread leaves its body. strong = second half.
 static const uint16_t *sprite_fade(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh, int strong) {
     if (pitch * bh > 64 * 64) return src;
     for (int y = 0; y < bh; y++) {
@@ -1147,7 +1147,7 @@ static void draw_jam_debris(uint16_t *buffer, int cx, int cy, int age, int aim_x
     }
 }
 
-// Single sober ember pulse behind the Cireneo cross when locking the charge direction (DESIGN.md 6.9.1).
+// Single sober ember pulse behind the Cireneo cross when locking the charge direction (DESIGN-ROGUELIKE.md 6.9.1).
 static void draw_telegraph_pulse(uint16_t *buffer, int cx, int cy, int state_timer, int cam_x, int cam_y) {
     if (state_timer < 10 || state_timer > 24) return;
     static const int8_t dirs[8][2] = {
@@ -2048,7 +2048,7 @@ static void hud_square(uint16_t *buffer, int x, int y, int size, uint16_t fill, 
     }
 }
 
-// Level / xp HUD (DESIGN.md 6.12.8), three looks selected by g_design_variant.
+// Level / xp HUD (DESIGN-ROGUELIKE.md 6.12.8), three looks selected by g_design_variant.
 #if !ENCOUNTERS_PROTO
 static void hud_rect(uint16_t *buffer, int x, int y, int w, int h, uint16_t c) {
     for (int row = 0; row < h; row++) {
@@ -2295,7 +2295,7 @@ static void draw_run_hud(uint16_t *buffer) {
         hud_text(buffer, 6, SCREEN_H - 16, line, ink);
 #endif
 
-        // Level and xp, top left (DESIGN.md 6.12.8). A: "NV n" + bar. B: a candle. C: rosary beads + roman numeral.
+        // Level and xp, top left (DESIGN-ROGUELIKE.md 6.12.8). A: "NV n" + bar. B: a candle. C: rosary beads + roman numeral.
 #if ENCOUNTERS_PROTO
         {   // The zone is 12 rooms: the label is the name of the room the hero is in.
             if (!boss_hud_active() && !boss_frozen()) {      // while the boss mode runs, its life bar takes this corner
@@ -2816,7 +2816,7 @@ static void enemies_update(void) {
 #if ENCOUNTERS_PROTO
 static void arpg_tips_tick(void);
 #endif
-// Strip mode (DESIGN.md 6.0): the horde from above replaces the v0.2 packs and modifiers.
+// Strip mode (DESIGN-ROGUELIKE.md 6.0): the horde from above replaces the v0.2 packs and modifiers.
 // Runs in the enemies slot of the frame so PERF_PROFILE charges it to `en`.
 static void strip_enemies_update(void) {
 #if CATHEDRAL_PLAYGROUND && CATHEDRAL_AI == 0
@@ -2832,7 +2832,7 @@ static void strip_enemies_update(void) {
     nav_update(NAV_BUDGET_PER_FRAME);
     CP_END(CP_EN_NAV);
 #if ENCOUNTERS_PROTO
-    // Encounters and corridors replace the horde, the tide, the gems and the hearts (DESIGN.md 6.13.6).
+    // Encounters and corridors replace the horde, the tide, the gems and the hearts (DESIGN-ROGUELIKE.md 6.13.6).
     enemy_ai_set_view(s_cam_x, s_cam_y - SCREEN_H, s_cam_y + SCREEN_H);
     CP_BEGIN(CP_EN_AI);
     enemy_ai_update(g_enemies, MAX_ENEMIES, s_player.x, s_player.y);
@@ -2915,7 +2915,7 @@ static void player_init(void) {
     g_hero_crouched = 0;
 
     mods_reset();
-    upgrades_reset((uint32_t)cpuGetTiming() ^ s_frame_index ^ 0x55504752u);   // DESIGN.md 6.12: after mods_reset
+    upgrades_reset((uint32_t)cpuGetTiming() ^ s_frame_index ^ 0x55504752u);   // DESIGN-ROGUELIKE.md 6.12: after mods_reset
     player_state_init(&g_player_state);
     weapons_init();
 
@@ -2977,7 +2977,7 @@ static int cam_enemy_in_combat(const Enemy *e) {
     }
 }
 
-// Group camera (DESIGN.md 6.3): aim between the hero and the proximity-weighted centroid of the
+// Group camera (DESIGN-ROGUELIKE.md 6.3): aim between the hero and the proximity-weighted centroid of the
 // awake enemies. Returns 1 while it drives the anchor, 0 when there is no combat.
 static int update_camera_group(void) {
     int hx = player_screen_x(s_player.x, s_player.y);
@@ -3070,7 +3070,7 @@ static void update_camera(void) {
     if (y < min_y) y = min_y;
     if (y > max_y) y = max_y;
 #if ENCOUNTERS_PROTO
-    x = ENC_CAM_X;                    // one screen wide: the view never scrolls sideways (DESIGN.md 6.13.6)
+    x = ENC_CAM_X;                    // one screen wide: the view never scrolls sideways (DESIGN-ROGUELIKE.md 6.13.6)
     y -= g_enc_debug.cam_up;          // debug (the plant guide): look further up
     if (!camp_active()) {              // the room ends at its south edge (barrier): the view never shows floor beyond it
         const int max_south = enc_room_floor_bottom() - SCREEN_H;
@@ -3278,7 +3278,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     }
     upgrades_debug_update();
 #if !ENCOUNTERS_PROTO
-    // DEBUG (playtest v0.4): X queues one level-up at once (DESIGN.md 6.12.10). Not in the encounters run:
+    // DEBUG (playtest v0.4): X queues one level-up at once (DESIGN-ROGUELIKE.md 6.12.10). Not in the encounters run:
     // there an offer only comes from a broken relicario or a beaten boss, never from a key with no cause.
     if ((keys_down & KEY_X) && !g_player_state.is_dead) upgrades_queue_levelup();
 #endif
@@ -3317,7 +3317,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         s_crouched = 0;                // the stylus (or the recovery of a shot) always keeps him standing
         s_crouch_timer = 0;
     } else {
-        // Crouch only while the cross pushes toward the cover (DESIGN.md 6.13.6): hugging it and walking along it stands.
+        // Crouch only while the cross pushes toward the cover (DESIGN-ROGUELIKE.md 6.13.6): hugging it and walking along it stands.
         const int push_x = ((keys & KEY_RIGHT) ? 1 : 0) - ((keys & KEY_LEFT) ? 1 : 0);
         const int push_y = ((keys & KEY_DOWN) ? 1 : 0) - ((keys & KEY_UP) ? 1 : 0);
         const int want = (push_x != 0 || push_y != 0) &&
@@ -3334,7 +3334,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     const int cur_char = CHAR_HERO;
     fixed current_speed = g_characters[cur_char].speed * g_mods.speed_pct / 100;
     if (s_crouched) current_speed = current_speed * CROUCH_SPEED_PCT / 100;
-    // Paso de Procesion (DESIGN.md 6.12.10): while charging the hero walks at 35 % of that speed.
+    // Paso de Procesion (DESIGN-ROGUELIKE.md 6.12.10): while charging the hero walks at 35 % of that speed.
     const int procession = s_rooted && upgrades_has_relic(RELIC_PROCESION);
     if (procession) current_speed = current_speed * 35 / 100;
     // Pegando andando el heroe avanza al PUNCH_WALK_SPEED_PCT %; la cadencia del andar se alarga en la misma
@@ -4263,7 +4263,7 @@ int main(void) {
                 s_menu_ignore_held_touch = touch_down;
                 touch_track(0, 0, 0);
             } else if (act == MENU_ACT_LEVELUP_PICK) {
-                // DESIGN.md 6.12.8: apply the card, resume; the next pending level opens on a following frame.
+                // DESIGN-ROGUELIKE.md 6.12.8: apply the card, resume; the next pending level opens on a following frame.
                 upgrades_choose(menu_levelup_pick());
                 menu_close();
                 s_keys_down_latch = 0;

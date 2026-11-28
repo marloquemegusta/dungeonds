@@ -19,9 +19,9 @@ const WeaponTuning g_weapon_tuning[NUM_WEAPON_TYPES] = {
         .name = "SNIPER",
         .damage_per_hit = ARPG_RAY_DAMAGE,   /* ARPG: 100 (was 150, arpg.h) */
         .pellets = 1,
-        .fire_cooldown = 0,         /* no recovery: a new press charges at once (DESIGN.md 6.10, 6.12.10) */
+        .fire_cooldown = 0,         /* no recovery: a new press charges at once (DESIGN.md 6.10, DESIGN-ROGUELIKE.md 6.12.10) */
         .projectile_speed = 0,
-        .projectile_range = 110,    /* base ray length in ground px (DESIGN.md 6.12.10); Alcance adds g_mods.sniper_range */
+        .projectile_range = 110,    /* base ray length in ground px (DESIGN-ROGUELIKE.md 6.12.10); Alcance adds g_mods.sniper_range */
         .spread_angle = 0,
         .aim_min_frames = 48,       /* 0.8 s before the shot is armed; Prisa -10 per rank down to 8 */
         .knockback = 0,
@@ -38,7 +38,7 @@ char weapons_fx_style_letter(void) {
     return (char)('A' + (g_fx_style % FX_STYLE_COUNT));
 }
 
-// Charge auras are the look of the relics (DESIGN.md 6.12.8): a bitmask of AURA_STYLE_* bits, rebuilt every
+// Charge auras are the look of the relics (DESIGN-ROGUELIKE.md 6.12.8): a bitmask of AURA_STYLE_* bits, rebuilt every
 // frame from the relics in weapons_update. The sandbox can force extra bits through g_aura_debug_mask.
 int g_aura_debug_mask = 0;
 static int s_aura_mask = 0;
@@ -47,7 +47,7 @@ volatile uint8_t g_laser_look = LASER_LOOK_TEST ? 1 : 3;   // the game ships Glo
 static const uint8_t s_lk_life[4] = { 6, 36, 21, 18 };      // frames the shot lives, per look (index 0 = the old trail)
 static inline int lk_look(void) { int l = g_laser_look; return (l >= 1 && l <= 3) ? l : 0; }
 
-// The one place that maps relics to their look (DESIGN.md 6.12.6, column "Como se ve"). Auras: Cilicio = E (thorn
+// The one place that maps relics to their look (DESIGN-ROGUELIKE.md 6.12.6, column "Como se ve"). Auras: Cilicio = E (thorn
 // ring), Sed de Ceniza = H (ash), Viatico = G (glow). Corazon Flagelado = L (flames) only while its instant charge
 // is pending: part C raises that bit through g_aura_force_mask. Llama Votiva (flaming aim line, render_aim_line)
 // and Lanza de Longinos (no look of its own: the beam just pierces everyone) have no aura. Auto de Fe: spark burst in fire_sniper.
@@ -161,7 +161,7 @@ static const uint16_t s_fx_rgb[FX_NUM_COLORS] = {
     RGB15(22, 20, 18), RGB15(18, 16, 14)               // FX_SH_SMOKE_L, FX_SH_SMOKE_M
 };
 
-// Part C relics (DESIGN.md 6.12.6, 6.12.10). The hero position is given once a frame by main.
+// Part C relics (DESIGN-ROGUELIKE.md 6.12.6, 6.12.10). The hero position is given once a frame by main.
 #define CILICIO_PERIOD 10                 // [TUNABLE-PLACEHOLDER] frames between layers of the Cilicio ring
 #define FLAGELADO_RADIUS 48               // [TUNABLE-PLACEHOLDER] ground px
 #define FLAGELADO_DAMAGE 100              // [TUNABLE-PLACEHOLDER] fire damage
@@ -231,7 +231,7 @@ static AuraMote s_drops[THORN_DROPS];
 static AuraMote s_embers[ASH_EMBERS];
 static AshVolute s_volutes[ASH_VOLUTES];
 
-// Quemado visual (DESIGN.md 6.12.8, variant A): a pool of its own, separate from the impact sparks. Burning
+// Quemado visual (DESIGN-ROGUELIKE.md 6.12.8, variant A): a pool of its own, separate from the impact sparks. Burning
 // enemies throw rising embers (faster with more layers) and, at the layer cap, a flame tongue over the head.
 // Martirio Contagioso adds a short ground ring and a burst of embers per explosion. All muted FX_SH_* colours.
 #define MAX_BURN_EMBERS 128
@@ -242,7 +242,7 @@ static AshVolute s_volutes[ASH_VOLUTES];
 #define MAX_BURN_MARKS 12
 #define BURN_RING_FRAMES 10
 #define MARTIRIO_QUEUE 16
-#define MARTIRIO_PER_FRAME 4              // [TUNABLE-PLACEHOLDER] explosions resolved per frame (DESIGN.md 6.12.10)
+#define MARTIRIO_PER_FRAME 4              // [TUNABLE-PLACEHOLDER] explosions resolved per frame (DESIGN-ROGUELIKE.md 6.12.10)
 #define MARTIRIO_RADIUS 32                // [TUNABLE-PLACEHOLDER] ground px
 #define MARTIRIO_DAMAGE 60                // [TUNABLE-PLACEHOLDER] fire damage
 #define MARTIRIO_LAYERS 2                 // [TUNABLE-PLACEHOLDER]
@@ -259,7 +259,7 @@ enum { RING_PLAIN = 0, RING_MARTIRIO, RING_FLAGELADO };
 enum { FL_COLUMN = 0, FL_BURST, FL_KINDS };
 static const uint8_t s_flare_life[FL_KINDS] = { 10, 14 };
 typedef struct { uint8_t active, kind, age, aux; int x, y, depth; int16_t dx, dy; } Flare;   // FL_BURST: dx, dy = beam direction on screen, 8.8
-// Auto de Fe B / C (DESIGN.md 6.12.12): the burn of an enemy hit by Auto de Fe is consumed, not erased. The enemy's own
+// Auto de Fe B / C (DESIGN-ROGUELIKE.md 6.12.12): the burn of an enemy hit by Auto de Fe is consumed, not erased. The enemy's own
 // fire surges over the body and evaporates upward while the sprite tint fades back (B from burn A, C from burn B).
 #define MAX_CONSUME 4
 #define CONSUME_FRAMES 28
@@ -268,7 +268,7 @@ static Consume s_consume[MAX_CONSUME];
 static int s_burn_force = -1;             // evidence hook: -1 follows the design variant, 0 / 1 force burn style A / B (g_abc_debug 64 / 128)
 static int s_viatico_force = 0;           // evidence hook: the next beam kill steals a heart for sure (g_abc_debug 16)
 static inline int burn_style(void) { return s_burn_force >= 0 ? s_burn_force : (g_design_variant == 1); }   // 0 = A embers and tongues, 1 = B ring of flames
-// Viatico siphon (DESIGN.md 6.12.6): from the victim to the hero's chest along a curve; A thread, C wisp (B was dropped).
+// Viatico siphon (DESIGN-ROGUELIKE.md 6.12.6): from the victim to the hero's chest along a curve; A thread, C wisp (B was dropped).
 #define MAX_SIPHONS 3
 #define SIPHON_FRAMES 24
 typedef struct { uint8_t active, age; int x, y; } Siphon;          // victim torso, world px (height applied)
@@ -406,7 +406,7 @@ void weapons_shift_y(int dy_px) {
         s_mq[(s_mq_head + i) & (MARTIRIO_QUEUE - 1)].y += dy_px;
 }
 
-// Drops a charge in progress (level-up screen, DESIGN.md 6.12.8) without firing.
+// Drops a charge in progress (level-up screen, DESIGN-ROGUELIKE.md 6.12.8) without firing.
 void weapons_cancel_aim(void) {
     if (s_aim_state == AIM_AIMING || s_aim_state == AIM_READY) sfx_stop_charge();
     s_aim_state = AIM_IDLE;
@@ -616,7 +616,7 @@ static void shot_origin(const WeaponInput *in, fixed *x, fixed *y) {
     }
 }
 
-// Sniper ray length: base plus the Alcance Don (DESIGN.md 6.12.5).
+// Sniper ray length: base plus the Alcance Don (DESIGN-ROGUELIKE.md 6.12.5).
 static int sniper_range(void) {
     return g_weapon_tuning[WEAPON_SNIPER].projectile_range + g_mods.sniper_range;
 }
@@ -638,7 +638,7 @@ static int ray_length(const WeaponInput *in, fixed dir_x, fixed dir_y, int range
 static int sniper_touches(const Enemy *e, int i, uint32_t hit_mask, fixed cur_x, fixed cur_y, const WeaponInput *in) {
     if (!e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || (hit_mask & (1u << i)) || g_enemy_ally[i]) return 0;
 #if ENCOUNTERS_PROTO
-    if (enc_untouchable(e)) return 0;      // asleep: the ray goes through (DESIGN.md 6.13.6)
+    if (enc_untouchable(e)) return 0;      // asleep: the ray goes through (DESIGN-ROGUELIKE.md 6.13.6)
 #endif
     int edx = TO_INT(cur_x - e->x);
     int edy = TO_INT(cur_y - e->y);
@@ -649,7 +649,7 @@ static int sniper_touches(const Enemy *e, int i, uint32_t hit_mask, fixed cur_x,
         : body_hit_test(edx, edy, in->muzzle_h);
 }
 
-// Ray (DESIGN.md 6.12.2): pierces the enemies it kills and stops at the first one that survives the hit
+// Ray (DESIGN-ROGUELIKE.md 6.12.2): pierces the enemies it kills and stops at the first one that survives the hit
 // (Lanza de Longinos: pierces them all) and at the first wall. Beam damage goes through upgrades.c.
 static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed dir_x, fixed dir_y,
                         Enemy *enemies, int max_enemies) {
@@ -663,7 +663,7 @@ static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed
     int kills = 0;                      // Sed de Ceniza
     const int pierce_all = upgrades_has_relic(RELIC_LANZA);
 #if ENCOUNTERS_PROTO
-    // DESIGN.md 6.13.6: the ray goes on with the damage it has left after a kill; a survivor stops it.
+    // DESIGN-ROGUELIKE.md 6.13.6: the ray goes on with the damage it has left after a kill; a survivor stops it.
     int beam_left = upgrades_beam_damage(BAL(ray_damage, tuning->damage_per_hit));
     int relic_done = 0;
 #endif
@@ -931,7 +931,7 @@ static void aura_floor_point(int a, int r, int *x, int *y) {
     *y = s_aura_y + ((s_ell_sin[a] * r) >> 9);
 }
 
-// Aura de Cilicio ring (DESIGN.md 6.12.10): 12 ground px at charge 0, 40 at READY. Gameplay and look share it.
+// Aura de Cilicio ring (DESIGN-ROGUELIKE.md 6.12.10): 12 ground px at charge 0, 40 at READY. Gameplay and look share it.
 static int cilicio_radius(int prog) {
     return 12 + ((28 * prog) >> 8);
 }
@@ -1118,7 +1118,7 @@ int weapons_input(PlayerState *player, const WeaponInput *in, Enemy *enemies, in
             s_aim_state = AIM_AIMING;
             s_aim_timer = 0;
             s_aim_prog = 0;
-            // Charge time: base + Prisa, then the one-shot change of Sed de Ceniza (DESIGN.md 6.12.6).
+            // Charge time: base + Prisa, then the one-shot change of Sed de Ceniza (DESIGN-ROGUELIKE.md 6.12.6).
             int frames = g_weapon_tuning[WEAPON_SNIPER].aim_min_frames + g_mods.sniper_aim;
             if (frames < 6) frames = 6;
             int pct = s_next_charge_pct + (upgrades_has_relic(RELIC_PROCESION) ? 50 : 0);   // Procesion: +50 % time
@@ -1182,7 +1182,7 @@ int weapons_input(PlayerState *player, const WeaponInput *in, Enemy *enemies, in
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// Quemado: embers, Llama Votiva, Martirio Contagioso (DESIGN.md 6.12.6, 6.12.8)
+// Quemado: embers, Llama Votiva, Martirio Contagioso (DESIGN-ROGUELIKE.md 6.12.6, 6.12.8)
 // ---------------------------------------------------------------------------
 
 // Body ellipse of an enemy (hitvolume.h): torso height, head height and half width, by sprite size.
@@ -1492,9 +1492,9 @@ static void siphon_new(int x, int y) {
     }
 }
 
-// Viatico (DESIGN.md 6.12.10): a beam kill steals 1 heart with ~8 % chance (~16 % if the victim stood within
+// Viatico (DESIGN-ROGUELIKE.md 6.12.10): a beam kill steals 1 heart with ~8 % chance (~16 % if the victim stood within
 // VIATICO_RADIUS of the hero), never above the maximum. Called from fire_sniper only, so fire deaths do not count.
-// Returns 1 when it procs: the caller then suspends the victim's death (DESIGN.md 6.12.12).
+// Returns 1 when it procs: the caller then suspends the victim's death (DESIGN-ROGUELIKE.md 6.12.12).
 static int viatico_roll(const Enemy *e) {
     if (!upgrades_has_relic(RELIC_VIATICO) || g_player_state.is_dead || g_player_state.hp >= g_player_state.max_hp) return 0;
     int dx = TO_INT(e->x) - s_hero_x, dy = TO_INT(e->y) - s_hero_y;
@@ -1518,7 +1518,7 @@ void weapons_player_hit(void) {
     if (upgrades_has_relic(RELIC_FLAGELADO) && !g_player_state.is_dead) s_hit_pending = 1;
 }
 
-// Llaga Abierta (DESIGN.md 6.12.12): hearts below 5. B (A renders like B) = blood dripping from the chest wound (a few drops
+// Llaga Abierta (DESIGN-ROGUELIKE.md 6.12.12): hearts below 5. B (A renders like B) = blood dripping from the chest wound (a few drops
 // at 4 hearts, heavy at 1, drops that fall to the floor leave a short fading trail) and an ascended look: a faint
 // pale-gold brightening of the hero (main.c) and pale motes drifting up. C = red vignette (weapons_render_overlay).
 static void llaga_update(void) {
@@ -1698,7 +1698,7 @@ static void aim_band(const FxTarget *t, int px, int py, int w, int centre, int i
     }
 }
 
-// Llama Votiva B / C (DESIGN.md 6.12.11): sparks that swirl round the aim line in an irregular, procedural way,
+// Llama Votiva B / C (DESIGN-ROGUELIKE.md 6.12.11): sparks that swirl round the aim line in an irregular, procedural way,
 // like sunspots drifting and turning (not a helix). Every spark is a pure function of (index, frame): a hash
 // gives its start, speed, spin and radius; a slow turbulence term (the table sine of position and time) bends
 // its angle and radius so neighbours do not move in step. variant 0 (B): sparse single sparks, jittered
@@ -1764,7 +1764,7 @@ static void render_aim_line(const FxTarget *t, int cam_x, int cam_y) {
     int ready = s_aim_state == AIM_READY;
     int w = (6 * (256 - s_aim_prog)) >> 8;          // lateral half-width in px (6 at 0 %, 0 when armed)
     const int votive = upgrades_has_relic(RELIC_LLAMA_VOTIVA);
-    if (votive) votive_sparks(t, cam_x, cam_y, 0);        // B chosen (DESIGN.md 6.12.12); A and C render like B
+    if (votive) votive_sparks(t, cam_x, cam_y, 0);        // B chosen (DESIGN-ROGUELIKE.md 6.12.12); A and C render like B
     if (lk_look()) { lk_aim(t, cam_x, cam_y); return; }
     if (ready) {
         for (int d = 1; d <= s_aim_len; d++) {
@@ -2578,7 +2578,7 @@ static void flares_draw(const FxTarget *t, int cam_x, int cam_y, int behind) {
     }
 }
 
-// Auto de Fe B / C (DESIGN.md 6.12.12): the enemy's own burn is consumed. Depth as in burn_marks_draw: behind = 1 is the floor
+// Auto de Fe B / C (DESIGN-ROGUELIKE.md 6.12.12): the enemy's own burn is consumed. Depth as in burn_marks_draw: behind = 1 is the floor
 // pass (the far side of the body, covered by the sprite), behind = 0 the near side over the sprite.
 // B (from burn A): columns of flame engulf the body from the feet (frames 0..9), then lift off the feet and climb away shrinking.
 // C (from burn B): the ring of flames at the feet rises up the body as a sheet of flame, narrowing, and dissolves at the head.
@@ -2623,7 +2623,7 @@ static void consume_draw(const FxTarget *t, int cam_x, int cam_y, int behind) {
     }
 }
 
-// Viatico siphon (DESIGN.md 6.12.11): a point of the quadratic curve victim -> bend -> chest, u = 0..256.
+// Viatico siphon (DESIGN-ROGUELIKE.md 6.12.11): a point of the quadratic curve victim -> bend -> chest, u = 0..256.
 // The bend is lifted 22 px and pushed sideways by `lean`, so the path arcs instead of running straight.
 static void siphon_point(const Siphon *q, int u, int lean, int cam_x, int cam_y, int *x, int *y) {
     const int x0 = q->x, y0 = q->y, x2 = s_hero_x, y2 = s_hero_y - VIATICO_CHEST;
@@ -2634,7 +2634,7 @@ static void siphon_point(const Siphon *q, int u, int lean, int cam_x, int cam_y,
 }
 
 static void siphons_draw(const FxTarget *t, int cam_x, int cam_y) {
-    const int v = g_design_variant == 2 ? 2 : 0;       // B was dropped (DESIGN.md 6.12.12): it renders like A
+    const int v = g_design_variant == 2 ? 2 : 0;       // B was dropped (DESIGN-ROGUELIKE.md 6.12.12): it renders like A
     for (int i = 0; i < MAX_SIPHONS; i++) {
         const Siphon *q = &s_siphons[i];
         if (!q->active) continue;
