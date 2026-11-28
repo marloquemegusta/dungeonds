@@ -3,14 +3,9 @@
 
 // Chains of the raised allies (DESIGN-ARPG.md 13): iron chain with physics between Elias' hand and the neck of every ally.
 // Red-hot chain: 1 px line with a glow wave, embers and a glowing collar.
-// LEVANTAR_SCENE=1 (variants cadena-*): the abc_cadenas scenarios, where the first live Exvoto / Monaguillo of g_enemies is the stand-in ally.
 #include "game.h"
 #include "gameplay.h"
 #include "allies.h"
-
-#ifndef LEVANTAR_SCENE
-#define LEVANTAR_SCENE 0
-#endif
 
 // Frees every chain (new run / room).
 void chains_reset(void);
