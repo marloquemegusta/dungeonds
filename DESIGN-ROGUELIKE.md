@@ -51,7 +51,7 @@ La partida es la de §6.13. Quiere la dificultad de Isaac (morir mucho hasta dom
 - **Cofres de élite:** descartados; el relicario ocupa ese lugar.
 
 ### 6.9 Hoja de ruta por versiones
-Cada versión se construye en su sesión y su rama y se cierra con el cierre de `AGENTS.md`. Las que traen comportamiento nuevo empiezan con una sesión de diseño que lo deja escrito aquí (regla 9).
+Cada versión se construye en su sesión y su rama y se cierra con el cierre de `AGENTS.md`. Las que traen comportamiento nuevo empiezan con una sesión de diseño que lo deja escrito aquí (`AGENTS.md` §2, paso 1).
 
 | Versión | Contenido | Estado |
 | :--- | :--- | :--- |
@@ -60,7 +60,7 @@ Cada versión se construye en su sesión y su rama y se cierra con el cierre de 
 | **0.4 progresión** | Dones y Reliquias (§6.12). | Hecha; la fuente de mejoras son los relicarios (§6.13.6) |
 | **0.6 estructura** | La Subida de §6.13: tres actos con jefe. | **En curso:** Acto I por encuentros, modo jefe y remate integrados; faltan actos II y III y dos jefes |
 
-Escala de vida y daño en centésimas, 100 = 1,0 (sin `float`, `AGENTS.md` regla 2); las mejoras multiplican en porcentaje. Las vidas vigentes del acto I están en §6.11.1 y en `include/encounters_act1_hp.h`.
+Escala de vida y daño en centésimas, 100 = 1,0 (sin `float`, `AGENTS.md` §5); las mejoras multiplican en porcentaje. Las vidas vigentes del acto I están en §6.11.1 y en `include/encounters_act1_hp.h`.
 
 #### 6.11.1 Datos de juego en las fichas
 El Códice no es solo lore: cada ficha de **enemigo** enseña también cómo se comporta y cómo se le gana. Lo lleva todo enemigo nuevo como parte de su ficha.

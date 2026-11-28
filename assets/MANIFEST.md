@@ -25,7 +25,7 @@ Todo asset que use el juego está en este catálogo y versionado. Lo que no est�
 6. **Retirada.** Lo que sale del juego se borra y se apunta en este catálogo (qué era y su UUID). No hay carpeta de archivo: lo borrado se recupera del historial de git o de la copia completa del repo que se guarda antes de cada reescritura del historial.
 7. **Limpieza del inbox.** Al cerrar la sesión que adoptó algo, y después del `git push`, se borran sus zips de `inbox/processed/`. Lo que quede suelto en `inbox/` se lista al usuario, que decide qué se borra.
 
-**Al cerrar una sesión que toca assets:** este catálogo está al día, `git lfs ls-files` incluye los originales nuevos, `git push` sube también los datos de LFS y no quedan originales en uso solo en la carpeta principal (regla de rescate de `AGENTS.md`, «Protocolo de Sesiones»).
+**Al cerrar una sesión que toca assets:** este catálogo está al día, `git lfs ls-files` incluye los originales nuevos, `git push` sube también los datos de LFS y no quedan originales en uso solo en la carpeta principal (regla de rescate de `AGENTS.md` §4).
 
 ## 1. Mapa general
 
@@ -47,7 +47,7 @@ Todo asset que use el juego está en este catálogo y versionado. Lo que no est�
 | Reliquias y tomos en el suelo (ARPG) | los iconos de 24 px de `include/inv_item_art.h` | `tools/bake_inv_floor_art.py` (contraste, halo y sombra proyectada) | `include/inv_item_floor_art.h` | git |
 | Rayos de luz | pintados a mano, `assets/sprites/godrays/` | `source/godrays_gfx.c` (notas en `tools/godrays/README.md`) | `source/godrays_gfx.c` | git |
 | Cartas de mejora | escenas reales de la ROM (`cathedral-sandbox`) | `tools/levelup_cards/capture_cards.py` (píxeles comprimidos con `tools/lz10.py`) | `nitrofiles/levelup/*.bin` (LZ10) | derivado (capturas intermedias en `assets/sprites/levelup/`, ignoradas) |
-| Clips de la intro | partida real en DeSmuME (`main`: 6 del roguelike; `proto/arpg`: `pelear`, `lapiz`, `campamento` de la ROM ARPG) | `tools/gen_intro_clips.py` (distinto en cada rama) | `nitrofiles/intro/*.bin` | derivado |
+| Clips de la intro | partida real en DeSmuME (`roguelike`: 6 del roguelike; `arpg`: `pelear`, `lapiz`, `campamento` de la ROM ARPG) | `tools/gen_intro_clips.py` (distinto en cada rama) | `nitrofiles/intro/*.bin` | derivado |
 | Remates (ejecuciones) | clips Mixamo del inbox (patada y muerte) + modelos de los personajes | `tools/characters/ds_remate_ojo.py` (escena + GLB horneados) → `tools/lab/fast/export_scene_fast.cjs` (lab rápido) → `tools/generate_remate_sprites.py` | `nitrofiles/remate/<tipo>_d<dir>.bin` + `source/remate_sprites.c` | derivado (los FBX del inbox son dato de pose; los GLB del lab no se versionan) |
 | Efectos de sonido | ElevenLabs → `assets/sfx/raw/` | recorte a mano → `assets/sfx/baked/` → `tools/bake_sfx.py` | arrays en C (`source/sfx.c`) | git |
 | SFX del Glifo | `SND_GLIFO_CRACK` = `assets/sfx/baked/glifo_grieta.wav` y `SND_GLIFO_DETONATE` = `glifo_detonacion.wav` (ElevenLabs; fuentes en `assets/sfx/raw/*.mp3`) | recorte a mano → `tools/bake_sfx.py` | `source/sfx.c` | git |
@@ -56,7 +56,7 @@ Todo asset que use el juego está en este catálogo y versionado. Lo que no est�
 | Música | `assets/music/*.wav` | conversión a `nitrofiles/bgm.raw` | `nitrofiles/bgm.raw` | git |
 | Icono de la ROM | `assets/icon.png` | toolchain | banner de la ROM | git |
 | Vídeos de redes | skill `codice-lore-video` | `render_guiones.py` | no van en la ROM | LFS (`assets/videos/*.mp4`) |
-| Kit del tema visual de los vídeos (piedra roja, marco dorado, atlas de glifos) | `include/inv_art.h` de `proto/arpg` | `tools/video_theme/build_kit.py` → `tools/video_theme/kit/` | no va en la ROM | git normal |
+| Kit del tema visual de los vídeos (piedra roja, marco dorado, atlas de glifos) | `include/inv_art.h` de `arpg` | `tools/video_theme/build_kit.py` → `tools/video_theme/kit/` | no va en la ROM | git normal |
 | Sonidos y citas grabadas de los vídeos | ElevenLabs (efectos y tomas elegidas por el usuario) | a mano; ver la skill | no van en la ROM | git normal (`assets/videos/sfx/`, `assets/videos/voces/`) |
 
 ## 2. Personajes: de qué sale cada sprite

@@ -355,7 +355,7 @@ Como en *Diablo*: cada sala tiene **grupos fijos colocados a mano** (mismo sitio
 - **Perspectiva del suelo:** todo lo que está *en el suelo* (marcador de apuntado, anillos de aviso, charcos, ondas de choque, el aro del Cilicio) es una elipse 2:1 en pantalla (semieje horizontal R, vertical R/2) y se pinta **en el suelo, bajo sombras y personajes** y respetando los muros. Lo que tiene volumen (fuego, escombros, humo, destellos) se dibuja encima.
 - **Oclusión por el personaje:** lo que nace en la mitad trasera de la elipse 2:1 se pinta antes del sprite y lo tapa el cuerpo; lo delantero, después.
 - **Sin transparencias:** los bordes suaves se hacen con tramado.
-- **Presupuesto:** ninguna variante puede bajar de 60 FPS en la DS (`AGENTS.md` regla 6). Se descarta la que no lo cumpla.
+- **Presupuesto:** ninguna variante puede bajar de 60 FPS en la DS (`AGENTS.md` §2, paso 7). Se descarta la que no lo cumpla.
 
 ---
 
@@ -371,7 +371,7 @@ No trae mecánicas nuevas. Compositor, tramos y presupuesto de tiles: `TECHNICAL
 - **Muros, perspectiva y luz:** todo se ve con la cámara del juego (ortográfica, 30°, mirando a lo largo de la nave); nada de alzados frontales pintados. Muros con el módulo 3D `gothic_arch` repetido; muros y columnas suben hasta un techo que no se dibuja. Las vidrieras y rosetones no se dibujan: se ven por su luz, que entra horizontal desde la cara interior del muro. Las piezas proyectan sombra horneada en sus tiles (las lápidas, planas, no). Piezas, suelo y personajes se renderizan con el preset «Neutra» (`tools/props/props_render_settings.json`), sin contorno; personajes con el pre-render «C2» (supersampling ×4, tono neutro, curva S suave, bordes al 30 % y enfoque suave; `walkthroughs/legibilidad-lab/`).
 - **Escala única:** el héroe mide 2 m y ocupa 31 px de alto, así que el mapa se dibuja a ~17,9 px/m y los enemigos de 1,5 a 3 m miden 23–46 px (el Abanderado, ~3 m, unos 54 px en celda de 60×60). Una baldosa de 32×16 px = 1,8 m.
 - **Método:** el suelo es un juego de tiles diseñado, no un render troceado. Las piezas siguen el flujo de los personajes: imagen de IA, 2D→3D (Tripo), render con la misma cámara y luz, estampa alineada a 8 px con su huella de colisión y profundidad de oclusión (`walkthroughs/v032-escenario/BIBLIA.md`).
-- **Cierre:** el escenario se ve bien en la ROM real y 60 FPS en la DS (regla 6).
+- **Cierre:** el escenario se ve bien en la ROM real y 60 FPS en la DS (`AGENTS.md` §2, paso 7).
 
 ### 17.2 Reparto de la demo (antes §6.10)
 Aspecto y papel de cada personaje. Las mecánicas base y las cifras de cada enemigo están en `DESIGN-ROGUELIKE.md` §6.11.1, §6.13.6 y §6.13.9; aquí no se repiten.

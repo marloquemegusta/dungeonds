@@ -18,14 +18,14 @@ Estado para retomar el ARPG (rama `arpg`) y sus entregas recientes (más nueva p
 
 - **Siguiente paso:** medir en la DS las salas con luz y encuentros (FPS, carga, montón) y que el usuario pruebe el juego completo. La luz de velas por paleta queda como concepto aprobado y la luz dinámica descartada (`DESIGN.md` §11).
 
-**Fallos conocidos propios de la rama** (los comunes, en `STATUS.md`):
-- `test_cathedral_kit` falla en `proto/arpg` (23 piezas en el baker frente a 19 en el enum del header; sin diagnosticar, no lo toca el campamento).
+**Fallos conocidos propios de la rama** (los del roguelike, en `STATUS-ROGUELIKE.md`):
+- `test_cathedral_kit` falla en `arpg` (23 piezas en el baker frente a 19 en el enum del header; sin diagnosticar, no lo toca el campamento).
 
 ### Trabajo en ramas sin mergear
 - **Luz por modos** (`feat/lighting-modes`): **no se mergea**. Es la referencia técnica para los ambientes de luz por sala de `DESIGN.md` §11 (pre-renderizar los props con varias iluminaciones y elegir una según la sala), que siguen **pendientes**. El cambio con SELECT entre día, tarde y noche era solo una demo.
 - **Luz de velas** (`claude/luz-velas-caf7f2`): **pendiente**. Concepto aprobado, falta elegir 2-3 salas.
 - **Luz dinámica** (`claude/luz-dinamica-b793e3`): **abandonada**.
-- **Restos de `feat/arpg-remate-cura`, `feat/arpg-bot` y `proto/test-ejecuciones`**: **descartados**. La mecánica principal ya está en `proto/arpg`; quedan guardados en su rama solo como referencia.
+- **Restos de `feat/arpg-remate-cura`, `feat/arpg-bot` y `proto/test-ejecuciones`**: **descartados**. La mecánica principal ya está en `arpg`; quedan guardados en su rama solo como referencia.
 
 ## Entregas recientes (más nueva primero)
 
