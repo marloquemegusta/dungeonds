@@ -171,7 +171,7 @@ volatile LevState g_lev_state = { 0, -1, 0, 0, 0, -2, 0, 0, 0, -2, 0, 0, 0, {0},
 // Mailbox the scenarios poke (symbol g_lev_cmd): they equip and arrange pieces by state, whatever order the bag has.
 //  cmd 1 arg = mech: equips the first bag relic with that mechanic into a free socket of its own school.
 //  cmd 2 arg = line kind: equips the first Levantar bag relic whose lines include it.
-//  cmd 3: sends back to the bag every relic in the Levantar and Ejecucion sockets.
+//  cmd 3: empties the Levantar and Ejecucion sockets, discarding the relics (the bag of ARPG_ALL_UNLOCKED has no room to take them back).
 //  cmd 5 arg = n: sets to n the value of every equipped Sequito line (to push the total past the cap of 8).
 //  cmd 6 arg = mech (-1 = any Levantar relic): moves that bag piece to slot 0 (and bag slot 0 to its place).
 //  cmd 7 arg = 0/1: the crossers walk even without Cadena de penitente equipped (room demo).
@@ -209,9 +209,10 @@ static void rt_cmd_update(void) {
             if (rt_equip_bag(b)) res = b;
         }
     } else if (c == 3) {
-        for (int k = 0; k < ARPG_INV_SOCKETS; k++) {
-            arpg_inv_unequip_socket(ARPG_SCHOOL_LEVANTAR, k);
-            arpg_inv_unequip_socket(ARPG_SCHOOL_EJECUCION, k);
+        for (int k = 0; k < ARPG_INV_SOCKETS; k++) {             // discarded, not returned: the bag of ARPG_ALL_UNLOCKED is full (16 of 16)
+            ArpgInvItem *lv = &g_arpg.inv.socket[ARPG_SCHOOL_LEVANTAR][k], *ej = &g_arpg.inv.socket[ARPG_SCHOOL_EJECUCION][k];
+            memset(lv, 0, sizeof(*lv)); lv->mech = ARPG_MECH_NONE;   // (ARPG_ITEM_EMPTY is 0)
+            memset(ej, 0, sizeof(*ej)); ej->mech = ARPG_MECH_NONE;
         }
         arpg_inv_recalc();
         res = 0;
