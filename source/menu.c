@@ -11,6 +11,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#if defined(__has_include) && __has_include("build_tag.h")
+#include "build_tag.h"
+#endif
+#ifndef BUILD_TAG
+#define BUILD_TAG "dev"
+#endif
+
 /* Palette matching FX_SH_* in source/weapons.c */
 #define MENU_COL_ACT_FILL   (RGB15(8, 2, 2) | BIT(15))
 #define MENU_COL_ACT_BDR    (RGB15(27, 20, 11) | BIT(15))
@@ -580,6 +587,8 @@ void menu_render_bottom(uint16_t *buf) {
         const uint16_t bg = RGB15(1, 1, 2) | BIT(15);
         dirty_rect(0, 0, SCREEN_W, SCREEN_H);
         for (int i = 0; i < SCREEN_W * SCREEN_H; i++) buf[i] = bg;
+        /* Etiqueta de version (rama@commit) discreta, esquina inferior izquierda; solo en el titulo. */
+        draw_text(buf, 3, SCREEN_H - bestiary_font_line_height() - 1, BUILD_TAG, MENU_COL_INA_BDR);
     }
     if (s_state == MENU_BESTIARY) {
         draw_box(buf, 38, 36, 180, 72, MENU_COL_INA_FILL, MENU_COL_INA_BDR);
