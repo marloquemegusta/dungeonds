@@ -18,7 +18,6 @@
 #define U 32
 #define LTOT_PX 80                 // chain length, ground px
 #define HAND_H 20                  // px above the hero feet
-#define ANKLE_H 17                 // px above the ally feet: the throat (collar), at the scarf of the Exvoto
 #define LEAN_MAX 54                // shear of the pulled ally: 8.8 px of lean per row of height (~12 degrees)
 #define SLACK16 (8 * 16)           // once pulled, the ally keeps walking until the chain has this much slack (1/16 px), then its role
 #define HAND_OUT 6                 // px the hand sticks out of the hero toward the ally
@@ -55,15 +54,25 @@ typedef struct {
     int lean_amt;                  // 0..256 how bent forward it is
     int lean_dir;                  // +1 / -1: the hero is to its right / left on screen
     int lean;                      // signed lean in 8.8 px per row, 0 when upright
+    int ch;                        // px above the ally feet of its collar (neck table, by type and facing)
+    int cdy;                       // px of screen shift of the collar (front of the neck), see k_neck
     int heat[MAX_N];               // frames of floor glow left under each node
 } Chain;
 
 static Chain s_ch[LEV_MAX];
 
+#if LEVANTAR_SCENE == 3
+int g_collar_dir;
+#endif
 #if LEVANTAR_SCENE
 // Scenario build (abc_cadenas): there are no raised allies, so the first live Exvoto / Monaguillo is the stand-in.
 static void scene_pick(Enemy *en, int count) {
     int n = count < MAX_GAMEPLAY_ENEMIES ? count : MAX_GAMEPLAY_ENEMIES;
+#if LEVANTAR_SCENE == 3      // collar sheet: every slot is an ally of the scenario type facing g_collar_dir (poked by the scenario)
+    for (int i = 0; i < n; i++)
+        if (en[i].active && en[i].hp > 0) { g_enemy_ally[i] = 1; g_ally_timer[i] = 0xFFFF; en[i].dir = g_collar_dir & 7; en[i].char_id = enemy_type_char_id(en[i].type); }
+    return;
+#endif
 #if LEVANTAR_SCENE == 2      // look round: slots 2.. are the raised allies, slots 0 and 1 stay hostile (frozen) for the side by side
     for (int i = 2; i < n; i++)
         if (en[i].active && en[i].hp > 0 && (en[i].type == ENEMY_TYPE_EXVOTO || en[i].type == ENEMY_TYPE_MONAGUILLO)) {
@@ -83,9 +92,27 @@ static void scene_pick(Enemy *en, int count) {
 }
 #endif
 
-// Collar: the chain hooks on the front of the neck. Screen px from the neck centre toward where the ally faces
-// (DIR_SOUTH, SW, W, NW, N, NE, E, SE); the ground y of the offset is what the table says, the height is the throat.
-static const int8_t k_front[8][2] = { {0, 2}, {-2, 1}, {-3, 0}, {-2, -1}, {0, -2}, {2, -1}, {3, 0}, {2, 1} };
+// Collar: the chain hooks on the front of the neck. Measured on the 40 px frames of assets/sprites/characters/<type>/frames/<dir>
+// (centre of the scarf / collar band, averaged over the walk frames): {height above the feet (the ground anchor row), screen dx
+// from the feet column, screen dy} per direction (DIR_SOUTH, SW, W, NW, N, NE, E, SE). The Bebe crawls: its neck is 4..7 px up.
+typedef struct { int8_t h, dx, dy; } Neck;
+static const Neck k_neck_exvoto[8]     = { {16, 0, 1}, {16, -2, 1}, {17, -2, 0}, {17, -2, -1}, {17, 0, -1}, {17, 2, -1}, {17, 2, 0}, {16, 2, 1} };
+static const Neck k_neck_monaguillo[8] = { {20, 0, 1}, {20, -2, 1}, {19, -2, 0}, {20, -2, -1}, {20, 0, -1}, {20, 1, -1}, {20, 2, 0}, {20, 2, 1} };
+static const Neck k_neck_bebe[8]       = { {5, -1, 1}, {6, -1, 1}, {5, -1, 0}, {6, -1, 0}, {7, 0, -1}, {7, 1, 0}, {5, 1, 0}, {5, 0, 1} };
+static const Neck k_neck_parroco[8]    = { {18, 0, 1}, {18, -2, 1}, {18, -3, 0}, {18, -2, -1}, {18, 0, -1}, {18, 2, -1}, {18, 3, 0}, {18, 2, 1} };
+static const Neck k_neck_smonja[8]     = { {24, 0, 1}, {24, -3, 1}, {24, -3, 0}, {24, -3, -1}, {24, 0, -1}, {24, 3, -1}, {24, 3, 0}, {24, 3, 1} };
+
+static const Neck *neck_of(const Enemy *e) {
+    const Neck *t;
+    switch (e->type) {
+        case ENEMY_TYPE_MONAGUILLO: t = k_neck_monaguillo; break;
+        case ENEMY_TYPE_BEBE: t = k_neck_bebe; break;
+        case ENEMY_TYPE_PARROCO: t = k_neck_parroco; break;
+        case ENEMY_TYPE_MONJA: t = k_neck_smonja; break;
+        default: t = k_neck_exvoto; break;
+    }
+    return &t[e->dir & 7];
+}
 
 static void anchors(Chain *c, const Enemy *lev, fixed hx, fixed hy, int *hX, int *hY, int *kX, int *kY) {
     const int hxu = hx >> 3, hyu = (hy >> 3) * 2, kxu = lev->x >> 3, kyu = (lev->y >> 3) * 2;
@@ -95,9 +122,11 @@ static void anchors(Chain *c, const Enemy *lev, fixed hx, fixed hy, int *hX, int
     const int d = sqrt32(dx * dx + dy * dy);
     *hX = hxu; *hY = hyu;
     if (d > 0) { *hX += div32(dx * HAND_OUT * U, d); *hY += div32(dy * HAND_OUT * U, d); }
-    c->cx = (lev->x >> 3) + ((c->lean * ANKLE_H) >> 8) * U;      // the neck leans with the body
+    const Neck *n = neck_of(lev);
+    c->ch = n->h; c->cdy = n->dy;
+    c->cx = (lev->x >> 3) + ((c->lean * n->h) >> 8) * U + n->dx * U;     // the neck leans with the body
     c->cy = lev->y >> 3;
-    *kX = c->cx + k_front[lev->dir & 7][0] * U; *kY = kyu + k_front[lev->dir & 7][1] * 2 * U;
+    *kX = c->cx; *kY = kyu + n->dy * 2 * U;
 }
 
 // Lays the chain on the floor between the two ends, in a zigzag whose length is the chain length (a heap).
@@ -176,7 +205,7 @@ static void chain_update(Chain *c, Enemy *lev, fixed hero_x, fixed hero_y) {
         int ax = kX - hX, ay = kY - hY;
         if (ax > 12000) ax = 12000; else if (ax < -12000) ax = -12000;
         if (ay > 12000) ay = 12000; else if (ay < -12000) ay = -12000;
-        const int dzu = (HAND_H - ANKLE_H) * U;
+        const int dzu = (HAND_H - c->ch) * U;
         const int reach = sqrt32(LTOT_PX * U * LTOT_PX * U - dzu * dzu);     // U
         const int E = sqrt32(ax * ax + ay * ay) / 2 - reach / 2;             // 1/16 px
         const int taut = E > 0 && D > 0;
@@ -228,7 +257,7 @@ static void chain_update(Chain *c, Enemy *lev, fixed hero_x, fixed hero_y) {
         }
     }
     c->X[0] = hX; c->Y[0] = hY; c->Z[0] = HAND_H * U;
-    c->X[N_NODES - 1] = kX; c->Y[N_NODES - 1] = kY; c->Z[N_NODES - 1] = ANKLE_H * U;
+    c->X[N_NODES - 1] = kX; c->Y[N_NODES - 1] = kY; c->Z[N_NODES - 1] = c->ch * U;
 
     const int L = LTOT_PX * U, seg = L / (N_NODES - 1), segmin = seg * 5 / 8;
     for (int it = 0; it < ITERS; it++) {
@@ -282,6 +311,9 @@ void chains_update(Enemy *en, int count, fixed hero_x, fixed hero_y) {
     }
     for (int k = 0; k < LEV_MAX; k++)
         if (s_ch[k].slot > 0) chain_update(&s_ch[k], &en[s_ch[k].slot - 1], hero_x, hero_y);
+#if LEVANTAR_SCENE == 3
+    for (int i = 0; i < n; i++) if (g_enemy_ally[i]) en[i].dir = g_collar_dir & 7;     // the sheet keeps the facing it asks for
+#endif
     s_tick++;
     if (s_tick % 24 == 0) {                                      // an ember comes off a link (few: cost)
         const Chain *c = &s_ch[rnd() % LEV_MAX];
@@ -405,7 +437,7 @@ void chains_begin(int cam_x, int cam_y) {
             add_prim(PR_SEG, (gy[k] + gy[k + 1]) >> 1, sx[k], sy[k], sx[k + 1], sy[k + 1], k);
         }
         {   // the collar round the neck of the ally
-            const int cx = (c->cx >> 5) - cam_x, cy = ((c->cy - ANKLE_H * U) >> 5) - cam_y, cd = c->cy >> 5;
+            const int cx = (c->cx >> 5) - cam_x, cy = ((c->cy + (c->cdy - c->ch) * U) >> 5) - cam_y, cd = c->cy >> 5;
             add_prim(PR_COLLAR_B, cd - 1, cx, cy, 0, 0, 0);
             add_prim(PR_COLLAR_F, cd + 1, cx, cy, 0, 0, 0);
         }
