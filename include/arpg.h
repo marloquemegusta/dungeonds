@@ -149,7 +149,7 @@
 #define ARPG_GLIFO_ZARZA_DET 2      // [TUNABLE-PLACEHOLDER] Quemado layers on detonation
 #define ARPG_GLIFO_MAX 3            // [TUNABLE-PLACEHOLDER] glifos (flying or lying) at once
 
-// Levantar (DESIGN.md 18): the numbers of the raised ally are in allies.h (LEV_*). Aura Exvoto reventado (placeholder, not built yet):
+// Levantar (DESIGN.md 18): the numbers of the raised ally are in allies.h (LEV_*). Aura Exvoto reventado (lev_auras.c; numbers still tunable):
 #define ARPG_ALLY_BLAST_DAMAGE 120  // [TUNABLE-PLACEHOLDER] fire damage of the blast when an ally dies (node 12)
 #define ARPG_ALLY_BLAST_RADIUS 40   // [TUNABLE-PLACEHOLDER] ground px of that blast
 

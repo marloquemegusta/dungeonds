@@ -22,6 +22,9 @@ const uint16_t *levgesto_pixels(void);
 const uint16_t *levgesto_runs(void);
 const uint8_t *levgesto_bounds(void);
 int levgesto_reserve(void);          // reserva el buffer (una sola vez); 1 si esta listo
+#include "lab_tuning.h"
+#if LEVANTAR_TEST
 extern volatile int g_levgesto_starts;   // cuantos gestos han empezado (lo leen los escenarios)
+#endif
 
 #endif

@@ -57,7 +57,7 @@ enum {
 };
 
 // Mecánicas (= ids de nodos antiguos, más las de Ejecución). Solo Rayo y Ejecución están definidos:
-// Glifo y Levantar quedan sin mecánicas (sus pestañas muestran "Sin definir").
+// Glifo y Levantar tienen las mecanicas de sus reliquias (DESIGN.md 18).
 #define ARPG_MECH_NONE      0xFF
 #define ARPG_MECH_GLIFO     0            // nodo 0: sólo con el tomo de Glifo equipado (sin contenido)
 #define ARPG_MECH_PRISA     1
@@ -69,8 +69,8 @@ enum {
 #define ARPG_MECH_ZARZA     7            // Glifo: aura Zarza Ardiente (antes Miasma, sin contenido)
 #define ARPG_MECH_CILICIO   8
 #define ARPG_MECH_MARTIRIO  9
-#define ARPG_MECH_LEVANTAR  10           // Levantar: sin contenido
-#define ARPG_MECH_PROCESION 11           // Levantar: sin contenido
+#define ARPG_MECH_LEVANTAR  10           // Levantar: id sin uso (no se genera ni se lee; el tomo es el interruptor)
+#define ARPG_MECH_PROCESION 11           // Levantar: legendaria Procesion (mas sequito)
 #define ARPG_MECH_REVENTADO 12           // Levantar: Exvoto reventado (antes Ofrenda; mismo id)
 #define ARPG_MECH_VIATICO   13           // Ejecución: robo de vida al ejecutar (RELIC_VIATICO)
 #define ARPG_MECH_FLAGELADO 14           // Ejecución: Corazón Flagelado (RELIC_FLAGELADO)
@@ -81,7 +81,7 @@ enum {
 #define ARPG_MECH_CADENA_PENITENTE 19    // Levantar
 #define ARPG_MECH_VELATORIO 20           // Levantar
 #define ARPG_MECH_DESACATO  21           // Levantar
-#define ARPG_MECH_SACRIFICIO 22          // Levantar
+#define ARPG_MECH_SACRIFICIO 22          // Ejecucion: Sacrificio (L sobre un levantado propio)
 #define ARPG_MECH_COUNT     23
 
 // Bit 7 de ArpgInvItem.level: premio fijo o de penitencia; no se pierde al morir. El nivel es level & MASK.

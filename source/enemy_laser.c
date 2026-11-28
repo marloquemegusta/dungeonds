@@ -106,7 +106,8 @@ typedef struct {
 // Geometry of a line on the ground: the Ojo feet, the locked point, the screen length to the locked point (len0) and the
 // screen length of the line itself (len): in TRACK it ends at the first wall before the hero, from LOCK on it runs to the
 // first wall or column, which is the reach of the damage. The line of every Ojo slot is kept (LOCK to scar).
-typedef struct { int ok, wx, wy, ax, ay, len0, len, glen; } OjoGeo;
+// cut: Levantar's cut of this shot (a Monaguillo in the way), 0 = none; the measured len stays whole for the next shot.
+typedef struct { int ok, wx, wy, ax, ay, len0, len, glen, cut; } OjoGeo;
 
 static OjoStrip s_strip[OJO_MAX_STRIPS];
 static int s_strip_n;
@@ -154,7 +155,7 @@ static int line_geo(OjoGeo *G, int wx, int wy, int ax, int ay, int ext) {
     int len = cut >= glen && !ext ? len0 : div32(len0 * cut, glen);
     if (len > OJO_BEAM_MAX_LEN) len = OJO_BEAM_MAX_LEN;
     if (len < 1) return 0;
-    G->wx = wx; G->wy = wy; G->ax = ax; G->ay = ay; G->len0 = len0; G->len = len; G->glen = glen;
+    G->wx = wx; G->wy = wy; G->ax = ax; G->ay = ay; G->len0 = len0; G->len = len; G->glen = glen; G->cut = 0;
     G->ok = 1;
     return 1;
 }
@@ -163,7 +164,7 @@ static int strip_prepare_line(OjoStrip *S, const OjoGeo *G, int ph, int a, int t
     const int ox = G->wx - cam_x, oy = G->wy - cam_y;
     const int ux = div32((G->ax - G->wx) * 256, G->len0);
     const int uy = div32((G->ay - G->wy) * 256, G->len0);
-    const int len = G->len;
+    const int len = G->cut > 0 && G->cut < G->len ? G->cut : G->len;
     const int ex = ox + ((ux * len) >> 8), ey = oy + ((uy * len) >> 8);
     if ((ox < -8 && ex < -8) || (ox >= SCREEN_W + 8 && ex >= SCREEN_W + 8) ||
         (oy < -8 && ey < -8) || (oy >= SCREEN_H + 24 && ey >= SCREEN_H + 24)) return 0;
@@ -317,10 +318,11 @@ void enemy_lasers_begin(const Enemy *enemies, int count, int cam_x, int cam_y) {
                 OjoGeo *K = &s_geo[i];
                 if (!K->ok || K->wx != wx || K->wy != wy || K->ax != e->aim_px || K->ay != e->aim_py)
                     line_geo(K, wx, wy, e->aim_px, e->aim_py, 1);
+                if (K->ok && e->state == ENEMY_STATE_LOCK) K->cut = 0;   // a new shot of the same line comes out whole
                 if (K->ok && e->state == ENEMY_STATE_SENTENCE && e->beam_len > 0 && e->beam_len < K->glen) {
                     int cl = div32(K->len0 * e->beam_len, K->glen);   // Levantar: a Monaguillo cut the sentence short (ojo_beam_hurts)
                     if (cl < 1) cl = 1;
-                    if (cl < K->len) K->len = cl;
+                    if (cl < K->len && (K->cut == 0 || cl < K->cut)) K->cut = cl;
                 }
                 if (K->ok) G = K;
             } else if (line_geo(&tmp, wx, wy, e->aim_px, e->aim_py, 1)) G = &tmp;

@@ -132,7 +132,7 @@ static int rarity_ok(uint8_t r) { return r < ARPG_RAR_COUNT; }
 // El hechizo activo (g_arpg.spell) vuelve a Rayo si su tomo ya no está puesto.
 static void fix_active_spell(void) {
     int sp = (int)g_arpg.spell;
-    if (sp != ARPG_SPELL_RAYO && !arpg_inv_has_spell(sp)) g_arpg.spell = ARPG_SPELL_RAYO;
+    if (sp == ARPG_SPELL_LEVANTAR || (sp != ARPG_SPELL_RAYO && !arpg_inv_has_spell(sp))) g_arpg.spell = ARPG_SPELL_RAYO;   // Levantar no se elige en el radial
 }
 
 void arpg_inv_init(ArpgInventory *inv) {
@@ -144,7 +144,7 @@ void arpg_inv_init(ArpgInventory *inv) {
     for (int i = 0; i < ARPG_INV_STASH; i++) {      // el alijo solo guarda reliquias validas
         ArpgInvItem *it = &g_arpg.stash[i];
         if (it->kind == ARPG_ITEM_EMPTY) continue;
-        int bad = it->kind != ARPG_ITEM_RELIC || it->school >= ARPG_INV_SCHOOLS || it->rarity >= ARPG_RAR_COUNT ||
+        int bad = (it->kind != ARPG_ITEM_RELIC && it->kind != ARPG_ITEM_TOME) || it->school >= ARPG_INV_SCHOOLS || it->rarity >= ARPG_RAR_COUNT ||
                   it->nlines > 2 || (it->mech >= MECH_COUNT && it->mech != ARPG_MECH_NONE);
         for (int l = 0; !bad && l < it->nlines; l++)
             if (it->line_kind[l] >= ARPG_LINE_COUNT) bad = 1;
@@ -624,8 +624,10 @@ void arpg_inv_migrate_glifo(void) {
 void arpg_inv_migrate_levantar(void) {
     ArpgInvItem it;
     if (inv_has_item(ARPG_ITEM_TOME, ARPG_SCHOOL_LEVANTAR, ARPG_MECH_NONE)) return;
+    for (int i = 0; i < ARPG_INV_STASH; i++)       // ya esta en el arcon
+        if (g_arpg.stash[i].kind == ARPG_ITEM_TOME && g_arpg.stash[i].school == ARPG_SCHOOL_LEVANTAR) return;
     item_make(&it, ARPG_ITEM_TOME, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
-    add_item(&g_arpg.inv, &it);
+    if (add_item(&g_arpg.inv, &it) < 0) arpg_inv_stash_add(&it);   // bolsa llena: el tomo va al arcon, no se pierde
 }
 
 int arpg_inv_unequip_tome(int school) {
