@@ -100,6 +100,7 @@
             "defines": ["ARPG_LAB=1", "SOUND_TEST=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1", "ROOM_POOL_BYTES=1760000"]
         }
     },
+    "bootCheck": {"scenario": "scenarios/boot_check.json"},
     "hostTests": [
         "python.exe tests/test_arena_data.py",
         "python.exe tests/test_arena_export.py",

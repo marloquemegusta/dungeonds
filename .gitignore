@@ -89,3 +89,4 @@ walkthroughs/remate-ojo/assets/lab_out/
 # Derivados de los remates (se regeneran con su script)
 scratch_lab/
 walkthroughs/*/assets/lab_out/
+include/build_tag.h
