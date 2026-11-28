@@ -1205,9 +1205,26 @@ static const uint16_t *sprite_wax_dead(const uint16_t *src, const uint16_t *runs
     return s_tint_buf;
 }
 
+// What draw_enemy needs of an enemy's Levantar state, gathered in one call outside ITCM (one veneer, not four).
+typedef struct { int hidden, lean, dark; unsigned char dead_wax, is_ally; } LkEnemyView;
+__attribute__((noinline)) static void lk_enemy_view(const Enemy *e, int bh, LkEnemyView *v) {
+    const int slot = (int)(e - g_enemies);
+    v->dead_wax = slot < MAX_ENEMIES && g_enemy_ally[slot];
+    v->dark = lev_tier3_dark(slot);
+    v->hidden = allies_hidden_rows(slot, bh);
+    v->is_ally = (unsigned char)allies_is_ally(e, g_enemies);
+    v->lean = chains_lean(slot);
+}
+
+// End of the actors' pass: chains and auras in one call outside ITCM.
+__attribute__((noinline)) static void lk_render_end(uint16_t *buffer, int cam_x, int cam_y) {
+    chains_end(buffer);
+    lev_auras_draw(buffer, cam_x, cam_y);
+}
+
 // Paints a body (or its outline ring) with the lean of a chained ally: rows of 3 sheared, head ahead, feet in place.
 // bh: rows of the picture; lean_h: rows of the body (the shear is measured on it); rowoff: picture row minus body row.
-static void lk_draw_sheared(uint16_t *buffer, const uint16_t *frame, const uint16_t *runs, int pitch, int bw, int bh,
+__attribute__((noinline)) static void lk_draw_sheared(uint16_t *buffer, const uint16_t *frame, const uint16_t *runs, int pitch, int bw, int bh,
                             int left, int top, int lean, int lean_h, int rowoff, int cam_x, int cam_y) {
     if (lean) {
         for (int r0 = 0; r0 < bh; r0 += 3) {
@@ -1293,6 +1310,8 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
         ? &g_charger_charge_runs[g_charger_charge_run_offsets[e->dir][is_telegraph ? 0 : cf]]
         : character_runs_ptr(e->char_id, e->dir, e->frame);
 
+    LkEnemyView lv;
+    lk_enemy_view(e, bh, &lv);
     if (e->type == ENEMY_TYPE_PARROCO && e->gesture > 0 && sprite_pitch(bw) * bh <= 64 * 64) {   // the Ray broke on it: wax-white flash
         frame = sprite_wax_flash(frame, runs, sprite_pitch(bw), bw, bh);
     } else if (e->state == ENEMY_STATE_SUSPENDED) {               // Viatico: drained, it loses colour
@@ -1301,8 +1320,8 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
         int ph = (e->state_timer >> 1) & 7;
         frame = sprite_wax_glow(frame, runs, sprite_pitch(bw), bw, bh, ph < 4 ? ph + 1 : 8 - ph);
     }
-    else if ((int)(e - g_enemies) < MAX_ENEMIES && g_enemy_ally[(int)(e - g_enemies)]) {   // Levantar A: dead wax
-        frame = sprite_wax_dead(frame, runs, sprite_pitch(bw), bw, bh, lev_tier3_dark((int)(e - g_enemies)));
+    else if (lv.dead_wax) {   // Levantar A: dead wax
+        frame = sprite_wax_dead(frame, runs, sprite_pitch(bw), bw, bh, lv.dark);
     }
     else if (e->burn_layers) {                           // burning: darkened, dried-blood red; 1 layer lightest, 4+ the strongest
         const int L = e->burn_layers;
@@ -1313,13 +1332,12 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
     }
     int draw_bh = bh;
     int draw_y_off = 0;
-    const int self_slot = (int)(e - g_enemies);
     {   // Levantar: an ally comes up out of its puddle when raised and sinks into the floor in its last seconds
-        const int hidden = allies_hidden_rows(self_slot, bh);
+        const int hidden = lv.hidden;
         if (hidden >= bh) return;
         if (hidden > 0) { draw_bh = bh - hidden; draw_y_off = hidden; }
     }
-    if (e->type == ENEMY_TYPE_MONAGUILLO && e->state == ENEMY_STATE_EMERGE && !allies_is_ally(e, g_enemies)) {
+    if (e->type == ENEMY_TYPE_MONAGUILLO && e->state == ENEMY_STATE_EMERGE && !lv.is_ally) {
         int emerged = (bh * (MONAGUILLO_EMERGE_FRAMES - e->state_timer)) / MONAGUILLO_EMERGE_FRAMES;
         if (emerged <= 0) return;
         if (emerged < bh) {
@@ -1327,7 +1345,7 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
             draw_y_off = bh - emerged;
         }
     }
-    const int lean = chains_lean(self_slot);
+    const int lean = lv.lean;
     const int body_left = px - sw / 2 + min_x;
     const int body_top = py - s_char_ground_anchor[e->char_id][e->dir] + min_y + draw_y_off;
     lk_draw_sheared(buffer, frame, runs, sprite_pitch(bw), bw, draw_bh, body_left, body_top, lean, draw_bh, 0, cam_x, cam_y);
@@ -1914,8 +1932,7 @@ ITCM_CODE static void render_screen(uint16_t *buffer, DirtySpan *spans, int cam_
         }
     }
     enemy_lasers_end(buffer);
-    chains_end(buffer);
-    lev_auras_draw(buffer, cam_x, cam_y);
+    lk_render_end(buffer, cam_x, cam_y);
     PP_ADD(PP_BLIT, pp_blit);
     weapons_render_light(buffer, cam_x, cam_y);     // beams light the sprites drawn above
     PP_T0(pp_proj);
