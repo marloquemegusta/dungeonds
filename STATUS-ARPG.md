@@ -1,28 +1,28 @@
 # STATUS-ARPG.md - Estado del prototipo ARPG
 
-Estado para retomar la protodemo ARPG (código en la rama `proto/arpg`) y sus entregas recientes (más nueva primero). Este archivo es idéntico en `main` y `proto/arpg`; los enlaces a walkthroughs solo resuelven en `arpg`. Diseño en `DESIGN-ARPG.md`; detalle técnico en `TECHNICAL.md` §5. El estado del juego de `roguelike` (Acto I por encuentros) está en `STATUS.md`.
+Estado para retomar la protodemo ARPG (código en la rama `proto/arpg`) y sus entregas recientes (más nueva primero). Este archivo es idéntico en `main` y `proto/arpg`; los enlaces a walkthroughs solo resuelven en `arpg`. Diseño en `DESIGN.md`; detalle técnico en `TECHNICAL.md` §5. El estado del juego de `roguelike` (Acto I por encuentros) está en `STATUS.md`.
 
 ## Estado actual (2026-11-24)
 
-- **Hecho e integrado:** bucle campamento ↔ catedral, XP directa al matar y subida de nivel al dormir, inventario táctil estilo *Diablo II / Sacred* con giros 3D desde NitroFS, reliquias de la protodemo (2 auras de Rayo, 1 de Ejecución reservando la 2.ª para Levantar, 2 de Pecho y 3 Legendarias) conectadas con su `mech_val` y unidades explícitas al combate real, escalado Nivel vs. Rareza con bloqueo `Req. Nv. X` al equipar y drops de nivel fijo por ala/escalón, y dirección de arte documentada para los 3 escalones del Exvoto como etapas de corrupción biológica (`DESIGN-ARPG.md` §5).
+- **Hecho e integrado:** bucle campamento ↔ catedral, XP directa al matar y subida de nivel al dormir, inventario táctil estilo *Diablo II / Sacred* con giros 3D desde NitroFS, reliquias de la protodemo (2 auras de Rayo, 1 de Ejecución reservando la 2.ª para Levantar, 2 de Pecho y 3 Legendarias) conectadas con su `mech_val` y unidades explícitas al combate real, escalado Nivel vs. Rareza con bloqueo `Req. Nv. X` al equipar y drops de nivel fijo por ala/escalón, y dirección de arte documentada para los 3 escalones del Exvoto como etapas de corrupción biológica (`DESIGN.md` §5).
 - **Pendiente para cerrar la protodemo:**
   1. **Glifo:** hecho y probado en la DS (`glifo-diseno/`, `glifo-pulido/`). Falta el log `perf` con 3 glifos y salas llenas; enemigos apilados en el Redil aceptados.
   2. **Zona 1:** jugable de principio a fin (16 salas, llave y reja, premios, viaje entre altares, fin de la demo; `arpg-zona1-jugable/`). Falta la partida completa del usuario con feedback y el `perf` en la DS. Fuera de la demo: dificultades, atajos y santuarios.
   3. **Campamento nocturno:** hecho (ver entrega). Queda decidir en qué se gasta la cera (hoy solo se acumula) y medir `perf` en la DS.
   4. **Interfaz:** nombre definitivo del juego (el título dice EXVOTION, provisional).
-  5. **Sonidos definitivos:** sustituidos los que chirriaban (entrega «Sonidos definitivos»). Queda por hacer un sonido de premio propio para recoger una reliquia: hoy comparte el sonido del orbe (`pickup_orb`). Decisión por escribir en `DESIGN-ARPG.md`.
-  6. **Campanero (zona 2):** equilibrar el encuentro y rediseñar su sala (`DESIGN-ARPG.md` §9).
+  5. **Sonidos definitivos:** sustituidos los que chirriaban (entrega «Sonidos definitivos»). Queda por hacer un sonido de premio propio para recoger una reliquia: hoy comparte el sonido del orbe (`pickup_orb`). Decisión por escribir en `DESIGN.md`.
+  6. **Campanero (zona 2):** equilibrar el encuentro y rediseñar su sala (`DESIGN.md` §9).
   7. **Validación en DS:** medición `perf` en hardware (campamento nocturno y salas con ~24 enemigos) y prueba de guardado en tarjeta real (`dungeonds_arpg.sav`).
 
 - **Campaña de la demo (en pulido):** la campaña B está aprobada y en `arpg`; se sigue puliendo con arreglos concretos, cada uno en su sesión y rama desde `arpg`. Sus cambios no reabren la campaña: se suman a ella.
 
-- **Siguiente paso:** medir en la DS las salas con luz y encuentros (FPS, carga, montón) y que el usuario pruebe el juego completo. La luz de velas por paleta queda como concepto aprobado y la luz dinámica descartada (`DESIGN-ARPG.md` §11).
+- **Siguiente paso:** medir en la DS las salas con luz y encuentros (FPS, carga, montón) y que el usuario pruebe el juego completo. La luz de velas por paleta queda como concepto aprobado y la luz dinámica descartada (`DESIGN.md` §11).
 
 **Fallos conocidos propios de la rama** (los comunes, en `STATUS.md`):
 - `test_cathedral_kit` falla en `proto/arpg` (23 piezas en el baker frente a 19 en el enum del header; sin diagnosticar, no lo toca el campamento).
 
 ### Trabajo en ramas sin mergear
-- **Luz por modos** (`feat/lighting-modes`): **no se mergea**. Es la referencia técnica para los ambientes de luz por sala de `DESIGN-ARPG.md` §11 (pre-renderizar los props con varias iluminaciones y elegir una según la sala), que siguen **pendientes**. El cambio con SELECT entre día, tarde y noche era solo una demo.
+- **Luz por modos** (`feat/lighting-modes`): **no se mergea**. Es la referencia técnica para los ambientes de luz por sala de `DESIGN.md` §11 (pre-renderizar los props con varias iluminaciones y elegir una según la sala), que siguen **pendientes**. El cambio con SELECT entre día, tarde y noche era solo una demo.
 - **Luz de velas** (`claude/luz-velas-caf7f2`): **pendiente**. Concepto aprobado, falta elegir 2-3 salas.
 - **Luz dinámica** (`claude/luz-dinamica-b793e3`): **abandonada**.
 - **Restos de `feat/arpg-remate-cura`, `feat/arpg-bot` y `proto/test-ejecuciones`**: **descartados**. La mecánica principal ya está en `proto/arpg`; quedan guardados en su rama solo como referencia.

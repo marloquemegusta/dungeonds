@@ -1,7 +1,7 @@
 #ifndef ARPG_INV_H
 #define ARPG_INV_H
 
-// Reliquias y tomos (DESIGN.md 7.4, opción B). Sustituye al árbol de habilidades:
+// Reliquias y tomos (DESIGN.md 3, opción B). Sustituye al árbol de habilidades:
 // la bolsa son reliquias (engarces por escuela) y tomos (activan un hechizo). Todo estático.
 
 #include <stdint.h>
@@ -126,7 +126,7 @@ int  arpg_inv_stash_store(int bag_index);      // bolsa -> primer hueco libre de
 int  arpg_inv_stash_take(int stash_index);     // alijo -> primer hueco libre de la bolsa
 int  arpg_inv_stash_move(int bag_index, int stash_index);   // intercambia (o mueve si el destino est� vac�o)
 
-// Engarces que se abren por nivel (DESIGN-ARPG.md 10): el 1.o desde el principio, el 2.o a nivel ARPG_SOCKET2_LEVEL, el 3.o en la parte 2
+// Engarces que se abren por nivel (DESIGN.md 10): el 1.o desde el principio, el 2.o a nivel ARPG_SOCKET2_LEVEL, el 3.o en la parte 2
 // de la catedral (nivel provisional). Un engarce cerrado se dibuja con candado y no admite reliquias. arpg-todo los tiene abiertos.
 #define ARPG_SOCKET2_LEVEL 5
 #define ARPG_SOCKET3_LEVEL 99

@@ -19,7 +19,7 @@ const WeaponTuning g_weapon_tuning[NUM_WEAPON_TYPES] = {
         .name = "SNIPER",
         .damage_per_hit = ARPG_RAY_DAMAGE,   /* ARPG: 100 (was 150, arpg.h) */
         .pellets = 1,
-        .fire_cooldown = 0,         /* no recovery: a new press charges at once (DESIGN.md 6.10, DESIGN-ROGUELIKE.md 6.12.10) */
+        .fire_cooldown = 0,         /* no recovery: a new press charges at once (DESIGN.md 17.2, DESIGN-ROGUELIKE.md 6.12.10) */
         .projectile_speed = 0,
         .projectile_range = 110,    /* base ray length in ground px (DESIGN-ROGUELIKE.md 6.12.10); Alcance adds g_mods.sniper_range */
         .spread_angle = 0,
@@ -85,7 +85,7 @@ typedef struct {
     fixed x, y;           // 8.8 screen-space world position (height already applied)
     fixed vx, vy;
     int life, max_life;
-    int sniper;           // sniper impact: fire palette, gold, orange, ash (DESIGN.md 6.10)
+    int sniper;           // sniper impact: fire palette, gold, orange, ash (DESIGN.md 17.2)
 } WeaponSpark;
 
 typedef struct {
@@ -128,14 +128,14 @@ typedef struct {
 
 static FxPart s_fx[MAX_FX_PARTS];
 
-// Palette of the effects (DESIGN.md 4.9, 6.10): enum and RGB15 table, same order. Declared before the aura
+// Palette of the effects (DESIGN.md 16.2, 6.10): enum and RGB15 table, same order. Declared before the aura
 // looks, which use the colours.
 enum {
     FX_CORE = 0, FX_HOT, FX_COOL,                  // muzzle flash
     FX_SPARK_A, FX_SPARK_B, FX_SPARK_C,            // impact sparks, hot to cold
     FX_GOLD, FX_BLOOD, FX_RED, FX_ASH,             // legacy fire palette
     FX_BLACK,                                      // thorn spikes (aura E)
-    // Sacred Heart desaturated/prerendered palette (DESIGN.md 6.10)
+    // Sacred Heart desaturated/prerendered palette (DESIGN.md 17.2)
     FX_SH_IVORY, FX_SH_GOLD, FX_SH_AMBER,          // warm ivory core, antique gold, amber glow
     FX_SH_EMBER, FX_SH_CRIMSON, FX_SH_DEEP,        // terracotta ember, sacred crimson, deep blood
     FX_SH_ASH_A, FX_SH_ASH_B, FX_SH_ASH_C,         // warm umber ash, light to dark
@@ -178,7 +178,7 @@ static int s_llaga_missing = 0;           // hearts below 5 while Llaga Abierta 
 
 static inline int lc(int c) { return c; }   // the beam keeps its colours: Llaga Abierta no longer touches the laser
 
-// Sniper charge aura (DESIGN.md 4.9, 6.10). Look L (default, F2): flame tongues, 6..8 short wavy flames
+// Sniper charge aura (DESIGN.md 16.2, 6.10). Look L (default, F2): flame tongues, 6..8 short wavy flames
 // from the feet ellipse, yellow at the base, orange and red at the tip, with dithered edges. A flame is a
 // polyline with a 3 px step; each step takes a zig-zag heading plus one LCG jitter, so it looks angular.
 // The flames rebuild every 2-3 frames (every 2 at READY) so they crackle; the anchors turn slowly round the
@@ -437,7 +437,7 @@ void weapons_shake_offset(int *dx, int *dy) {
 }
 
 // ---------------------------------------------------------------------------
-// Effects: procedural strokes, no sprites (DESIGN.md 4.7)
+// Effects: procedural strokes, no sprites (DESIGN.md 16.1)
 // ---------------------------------------------------------------------------
 
 // 2:1 ellipse as a 32-step table (unit circle x256). Screen point of radius r at step k:
@@ -513,7 +513,7 @@ static void spawn_flash(const WeaponInput *in, fixed dir_x, fixed dir_y) {
     s_flash.dir_y = dir_y;
 }
 
-// Sniper shot (fire palette, DESIGN.md 6.10): a cross at the muzzle and, when the shot ends at a wall,
+// Sniper shot (fire palette, DESIGN.md 17.2): a cross at the muzzle and, when the shot ends at a wall,
 // another one there. Hits: sniper_hit_fx.
 static void sniper_shot_fx(const WeaponInput *in, fixed end_x, fixed end_y, int end_blocked) {
     if (g_laser_look) return;   // laser looks draw their own muzzle and impact
@@ -695,7 +695,7 @@ static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed
                 hit_mask |= 1u << i;
 #if ENCOUNTERS_PROTO
                 if (e->type == ENEMY_TYPE_PARROCO) {
-                    // Parroco (DESIGN-ARPG s5): immune to the Ray. The Lanza goes through it without a mark; any other
+                    // Parroco (DESIGN s5): immune to the Ray. The Lanza goes through it without a mark; any other
                     // ray breaks on it: no damage, a 0 number, a short fan of sparks and a wax-white flash of its body.
                     if (pierce_all) continue;
                     int padv = (TO_INT(e->x - cur_x) * dir_x + TO_INT(e->y - cur_y) * dir_y) >> 8;
@@ -1756,7 +1756,7 @@ static void votive_sparks(const FxTarget *t, int cam_x, int cam_y, int clumpy) {
     }
 }
 
-// Sniper fuego (DESIGN.md 6.10): desaturated sacred-fire collimated band (deep crimson/terracotta glow
+// Sniper fuego (DESIGN.md 17.2): desaturated sacred-fire collimated band (deep crimson/terracotta glow
 // narrowing to a warm ivory/gold filament when armed), with rising ember motes.
 static void lk_aim(const FxTarget *t, int cam_x, int cam_y);   // laser looks, below
 static void render_aim_line(const FxTarget *t, int cam_x, int cam_y) {
@@ -1840,7 +1840,7 @@ static void draw_line_dither(const FxTarget *t, int x0, int y0, int x1, int y1, 
     }
 }
 
-// Sniper trail (DESIGN.md 6.10, fuego): warm ivory core, antique gold inner glow, dithered terracotta/crimson
+// Sniper trail (DESIGN.md 17.2, fuego): warm ivory core, antique gold inner glow, dithered terracotta/crimson
 // outer halo so the edges feather instead of reading as flat stripes; cooling embers along the line.
 static void render_trail(const FxTarget *t, int cam_x, int cam_y) {
     int x0 = s_trail.x0 - cam_x, y0 = s_trail.y0 - cam_y;
@@ -2485,7 +2485,7 @@ static void ash_draw(const FxTarget *t, int cam_x, int cam_y, int prog) {
 
 // Variant draws of the burning enemies (one wall test per enemy). B: a ring of small flames round the feet,
 // taller with more layers. C: charred flecks on the silhouette edge (layers * 2 + 3 of them, up to 10) and,
-// from burn_fx_update, ash smoke over the head. Depth (DESIGN.md 4.9): behind = 1 is the floor pass, which draws the
+// from burn_fx_update, ash smoke over the head. Depth (DESIGN.md 16.2): behind = 1 is the floor pass, which draws the
 // part on the far side of the body (the sprite covers it); behind = 0 draws the near side over the sprite, hidden
 // only by a wall or by a character standing in front.
 static void burn_marks_draw(const FxTarget *t, int cam_x, int cam_y, int behind) {

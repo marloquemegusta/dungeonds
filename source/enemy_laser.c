@@ -4,7 +4,7 @@
 #include "arena.h"
 #include <nds.h>
 
-// Desaturated bone-phosphor palette of the sentence written on the floor (DESIGN.md 6.10 "Efectos desaturados"), five levels
+// Desaturated bone-phosphor palette of the sentence written on the floor (DESIGN.md 17.2 "Efectos desaturados"), five levels
 // from dim (0) to peak (4); contrast by value, tint green by a few points. s_dark: the pupils and the dithered halo.
 static const uint16_t s_ramp[5] = { RGB15(4, 8, 6) | BIT(15), RGB15(8, 14, 10) | BIT(15), RGB15(13, 20, 14) | BIT(15),
                                     RGB15(19, 25, 19) | BIT(15), RGB15(25, 29, 23) | BIT(15) };
@@ -44,7 +44,7 @@ static inline void plot_occ_px(uint16_t *buffer, int sx, int sy, int cam_x, int 
 }
 
 // ---------------------------------------------------------------------------
-// The sentence written on the floor (DESIGN.md 6.10), look "fosforo del farol". The Ojo no longer shoots a beam: from its
+// The sentence written on the floor (DESIGN.md 17.2), look "fosforo del farol". The Ojo no longer shoots a beam: from its
 // feet it engraves a crack along the ground, with almond eyes along it, and the whole line blows up at once.
 //   TRACK     the lantern flashes (a ring that opens); the tip of the crack advances to the hero (~14 frames) and the line
 //             follows him: 1 px core, as far as the hero.

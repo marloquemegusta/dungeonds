@@ -145,4 +145,4 @@ Se cierra aquí antes de usarlo en un vídeo; mientras tanto, los vídeos pueden
 | Destino de Anselmo y de Gaspar | Abierto; candidatos a minijefe o jefe | `DESIGN-ROGUELIKE.md` §6.9, 0.6 |
 | Si se puede salir hoy de la Catedral | Abierto | — |
 | Tecnología máxima (artillería, gas) | Abierto | Enemigos futuros |
-| Enemigos nuevos (monaguillo, campanero) | Monaguillo: sin ficha propia; es el Exvoto monaguillo que invoca el Abanderado (`DESIGN.md`, Abanderado y §6.11 bestiario). Campanero: ficha cerrada en §8 (Simón Requena, 2026-11-24) | Sesión de diseño de enemigos |
+| Enemigos nuevos (monaguillo, campanero) | Monaguillo: sin ficha propia; es el Exvoto monaguillo que invoca el Abanderado (`DESIGN.md`, Abanderado y §17.3 bestiario). Campanero: ficha cerrada en §8 (Simón Requena, 2026-11-24) | Sesión de diseño de enemigos |

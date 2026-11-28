@@ -182,7 +182,7 @@ static void update_animation(Enemy *e, int moved) {
 
 // Super Monja haste: while one prays, the Exvoto family inside her radius walks ARPG_MONJA_HASTE_PCT % faster.
 // Rebuilt every frame in enemy_ai_update (haste_refresh); attacks and cooldowns are not touched. No visual yet
-// (pending a design decision, DESIGN-ARPG).
+// (pending a design decision, DESIGN).
 // Also the speed of the Exvotos possessed by a Súper Monja (possession_update).
 static uint8_t s_haste[MAX_GAMEPLAY_ENEMIES];
 static const Enemy *s_haste_base;
@@ -261,7 +261,7 @@ static void refresh_view(Enemy *e, int idx, int wx, int wy, int px, int py, int 
     if (clear) e->has_los |= VIEW_ENGAGE;
 }
 
-// ---- Exvoto & Monaguillo praying / emerging / melee (DESIGN.md 6.10) -------------------------------------
+// ---- Exvoto & Monaguillo praying / emerging / melee (DESIGN.md 17.2) -------------------------------------
 // The pose of a praying Exvoto is a character slot of its own (player_sprite.h): the enemy swaps char_id.
 
 // Pose slot and first frame of a praying Exvoto: on its feet or on its knees.
@@ -320,7 +320,7 @@ static void exvoto_wake_chain(Enemy *enemies, int num_enemies, int idx) {
     }
 }
 
-// Exvoto & Monaguillo (DESIGN.md 6.10): relentless melee pressure, no telegraph.
+// Exvoto & Monaguillo (DESIGN.md 17.2): relentless melee pressure, no telegraph.
 // Exvoto: PRAY -> (RISE) -> CHASE <-> ATTACK; * -> DEAD.
 // Monaguillo: EMERGE (~0.5 s, invulnerable, still) -> CHASE <-> ATTACK; * -> DEAD.
 #if ENCOUNTERS_PROTO
@@ -403,7 +403,7 @@ static void exvoto_weave(const Enemy *e, int idx, int dx, int dy) {
 }
 #endif
 
-// Bodyguard (DESIGN-ARPG s5, Monaguillo and Parroco): while the hero charges the Ray, the guard runs to the point of the
+// Bodyguard (DESIGN s5, Monaguillo and Parroco): while the hero charges the Ray, the guard runs to the point of the
 // line hero -> nearest ally (the Súper Monja first, else the ally nearest the hero; never the Bebé or another guard) that is ARPG_GUARD_DIST ground px from the hero, and waits there
 // facing him. Returns 1 when it spent the frame on that (no walk, no bite); 0 when there is nothing to guard.
 static int bodyguard_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, int px, int py, fixed speed, int retreat) {
@@ -851,7 +851,7 @@ __attribute__((noinline)) static void update_charger(Enemy *e, Enemy *enemies, i
 }
 
 // ---------------------------------------------------------------------------
-// Ojo del Tribunal (DESIGN.md 6.10, "sentencia escrita en el suelo"), ENEMY_TYPE_SHOOTER. FSM
+// Ojo del Tribunal (DESIGN.md 17.2, "sentencia escrita en el suelo"), ENEMY_TYPE_SHOOTER. FSM
 // CHASE (search) -> TRACK (40 frames: a crack on the ground grows from its feet to the hero and follows him)
 // -> LOCK (20 frames: the crack freezes and extends to the first wall or column; a light runs along it opening
 // each eye, the countdown) -> SENTENCE (the whole line bursts at once into spectral flames; the head opens its
@@ -1294,7 +1294,7 @@ static int monja_heals_ally(const Enemy *m, const Enemy *o) {
     if (o == m) return 0;                                     // she never heals herself
     if (o->type != ENEMY_TYPE_BEBE && o->type != ENEMY_TYPE_EXVOTO && o->type != ENEMY_TYPE_PARROCO &&
         o->type != ENEMY_TYPE_MONAGUILLO && o->type != ENEMY_TYPE_MONJA &&
-        o->type != ENEMY_TYPE_CAMPANERO) return 0;   // the Exvoto family and the Campanero (DESIGN-ARPG.md 9)
+        o->type != ENEMY_TYPE_CAMPANERO) return 0;   // the Exvoto family and the Campanero (DESIGN.md 9)
     int dx = TO_INT(o->x - m->x);
     int dy = TO_INT(o->y - m->y);
     return dx * dx + GROUND_DY2(dy) <= ARPG_MONJA_PRAY_RADIUS * ARPG_MONJA_PRAY_RADIUS;
@@ -1430,7 +1430,7 @@ static void monja_rest(Enemy *e) {
 }
 
 #if !ARPG_MONJA_PRAYS
-// Super Monja (DESIGN-ARPG s5): circles the hero at mid distance with the scuttle, kites when he gets to punching
+// Super Monja (DESIGN s5): circles the hero at mid distance with the scuttle, kites when he gets to punching
 // range, and every few seconds warns (still, trembling), charges in a straight line and stops (vulnerable).
 // Mode in beam_my (0 scuttle, 1 warn, 2 charge, 3 recover, 4 bounce), mode clock in state_timer, charge direction in
 // aim_dir_x/y. Moving backwards facing the hero (bounce, kite) plays the walk in reverse so she does not skate.
@@ -1676,7 +1676,7 @@ static void update_monja(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 #endif  // ENCOUNTERS_PROTO
 
 // ---------------------------------------------------------------------------
-// El Abanderado (jefe, version minima) & cream puddles (DESIGN.md 6.10)
+// El Abanderado (jefe, version minima) & cream puddles (DESIGN.md 17.2)
 // ---------------------------------------------------------------------------
 #define MAX_PUDDLES 8
 #define PUDDLE_DURATION 36    // ~0.6 s total: opens, monaguillos emerge (30 f), dries out
@@ -1886,7 +1886,7 @@ static void update_abanderado(Enemy *e, Enemy *enemies, int num_enemies, int idx
     update_animation(e, moved);
 }
 
-// ---- Possession by the Súper Monja's aura (DESIGN-ARPG s5, "Aura de posesión") ---------------------------------
+// ---- Possession by the Súper Monja's aura (DESIGN s5, "Aura de posesión") ---------------------------------
 // The Exvoto (Monja de cera) and the Monaguillo awake inside the radius of a living Súper Monja turn into spiders: the
 // transition clip (still, ~0.4 s), then the scuttling walk with haste (s_haste). Outside the radius (+ hysteresis) or
 // without a Súper Monja they get up with the transition played backwards. They keep their own AI (the Exvoto walks and
@@ -1998,7 +1998,7 @@ static int possession_step(Enemy *e) {
     return 1;
 }
 // ---------------------------------------------------------------------------
-// El Campanero de Animas (jefe ARPG, DESIGN-ARPG.md 9). One instance. Its clocks live in fields no other type uses here:
+// El Campanero de Animas (jefe ARPG, DESIGN.md 9). One instance. Its clocks live in fields no other type uses here:
 //   beam_len = minor-toll clock, state_timer = major-toll clock (start to start), beam_mx = telegraph left,
 //   gesture = second toll pending (phase II), beam_my = window left (cannot move or toll).
 // The rings themselves (growth, shadows, glyph silencing, sounds) belong to campanero_fx.c.

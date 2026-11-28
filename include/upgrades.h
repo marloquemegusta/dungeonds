@@ -53,10 +53,10 @@ int upgrades_offer_is_relic(void);
 const UpgradeOffer *upgrades_offer(int i);  // i = 0..2
 void upgrades_choose(int i);
 
-// Skill tree (DESIGN.md 7.3): grant a Reliquia if not owned; raise a Don to `rank` (capped at UPG_MAX_RANK).
+// Skill tree (DESIGN-ARCHIVE.md 7.3): grant a Reliquia if not owned; raise a Don to `rank` (capped at UPG_MAX_RANK).
 void upgrades_grant_relic(int id);
 void upgrades_set_don_rank(int id, int rank);
-// Inventario (DESIGN.md 7.4): una reliquia desequipada deja de actuar. Solo revierte el bit.
+// Inventario (DESIGN.md 3): una reliquia desequipada deja de actuar. Solo revierte el bit.
 void upgrades_revoke_relic(int id);
 
 // Card text for an offer. The title carries the rank the Don would reach ("Fervor II").

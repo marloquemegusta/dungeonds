@@ -224,7 +224,7 @@ static void heal_fx_spawn(fixed x, fixed y, uint16_t col) {
 }
 
 // The finisher restores life and mana at once (no orbs): same chances and relic bonus as the old drops.
-// Silent: the finisher's own sound covers the whole action (DESIGN-ARPG.md); the spark and the +N show the heal.
+// Silent: the finisher's own sound covers the whole action (DESIGN.md); the spark and the +N show the heal.
 void pickups_remate_drops(fixed x, fixed y) {
     s_rng = s_rng * 1664525u + 1013904223u;
     int hp_roll = (int)((s_rng >> 8) % 100u);

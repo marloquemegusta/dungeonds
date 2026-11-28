@@ -79,7 +79,7 @@ El Códice no es solo lore: cada ficha de **enemigo** enseña también cómo se 
 - **Texto fijo, no generado en ejecución:** los datos de cada ficha se escriben a mano en `source/bestiary.c`; si cambia una IA o una vida, se revisa la ficha en la misma entrega.
 
 #### 6.11.3 Números de daño (decidido 2026-11-23, traído del ARPG)
-Cifras flotantes sobre el enemigo golpeado, las mismas del ARPG (`DESIGN-ARPG.md`, «Números flotantes en combate»): bitmap de 3×5 px con contorno oscuro de 1 px, sin críticos, en paleta apagada (§6.10).
+Cifras flotantes sobre el enemigo golpeado, las mismas del ARPG (`DESIGN.md`, «Números flotantes en combate»): bitmap de 3×5 px con contorno oscuro de 1 px, sin críticos, en paleta apagada (§6.10).
 - **Daño del rayo y del fuego al enemigo:** marfil cálido, salto parabólico con desvío lateral aleatorio (~0,55 s).
 - **Quemado y daño periódico:** violeta-ceniza, subida vertical lenta (~0,50 s).
 - **Curación de un enemigo** (`+N`, verde salvia): solo cuando exista un enemigo que cure (Monja).
@@ -381,7 +381,7 @@ Objetivo: que meter un jefe nuevo sea rellenar una ficha (nombre, retrato, vida,
 6. **Victoria:** el jefe muere; desaparecen su escolta e invocaciones; secuencia de victoria; pantalla de reliquia (marco dorado, §6.13.5); vuelve la música normal y se abren las dos barreras.
 7. **Morir** durante el jefe reinicia la partida, como en cualquier otro sitio.
 
-*Fases: `DESIGN.md` §6.13.7. Remates: `DESIGN.md` §6.13.8.*
+*Fases: `DESIGN.md` §17.4.7. Remates: `DESIGN.md` §17.4.8.*
 
 **Presentación del jefe.**
 - **Intro:** el juego se congela y la cámara se acerca ×2 al jefe dentro de la sala, en la pantalla de arriba, con un foco que oscurece los bordes. Abajo, la escena a oscuras con su nombre, su título (del Códice) y su frase, que el jefe dice con su voz. Se salta con `START`.

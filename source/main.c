@@ -540,7 +540,7 @@ static const uint16_t *sprite_fade(const uint16_t *src, const uint16_t *runs, in
     return s_tint_buf;
 }
 
-// Remate (DESIGN.md 6.13.8): an Exvoto reeling after a hit pulses a warm, muted tint (ivory-gold, never pure white).
+// Remate (DESIGN.md 17.4.8): an Exvoto reeling after a hit pulses a warm, muted tint (ivory-gold, never pure white).
 // level 0..4 = faint to strong; the pulse is a triangle wave of the wobble timer (see draw_enemy).
 static const uint16_t *sprite_wax_glow(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh, int level) {
     if (pitch * bh > 64 * 64) return src;
@@ -564,7 +564,7 @@ static const uint16_t *sprite_wax_glow(const uint16_t *src, const uint16_t *runs
     return s_tint_buf;
 }
 
-// Parroco flash when the Ray breaks on him (DESIGN-ARPG s5): the body goes wax-white (cream, 3/4 of the way to
+// Parroco flash when the Ray breaks on him (DESIGN s5): the body goes wax-white (cream, 3/4 of the way to
 // (30, 28, 24)), still keeping a hint of its own shading. Same buffer and limits as sprite_wax_glow.
 static const uint16_t *sprite_wax_flash(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh) {
     if (pitch * bh > 64 * 64) return src;
@@ -1332,7 +1332,7 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
         draw_hit_spark(buffer, px, py - ((e->type == ENEMY_TYPE_CAMPANERO ? 60 : sh) * 3) / 5, cam_x, cam_y, e->hit_timer);
 }
 
-// A dying Exvoto (DESIGN.md 6.10): the sprite it died with sinks into the floor, feet first. The lowest
+// A dying Exvoto (DESIGN.md 17.2): the sprite it died with sinks into the floor, feet first. The lowest
 // rows are cut as it goes down and the rest moves down with them, so it ends flush with the puddle.
 static void draw_melt(uint16_t *buffer, const ExvotoMelt *m, int cam_x, int cam_y) {
     if (!chars_ready(m->char_id)) return;
@@ -1818,7 +1818,7 @@ ITCM_CODE static void render_screen(uint16_t *buffer, DirtySpan *spans, int cam_
         if (!shadow_select(&items[i], &sel)) continue;
 #if HW_SHADOWS
         if (hw_shadows) {
-            // A shadow whose actor is behind a wall is hidden whole (DESIGN.md 3): test the foot point.
+            // A shadow whose actor is behind a wall is hidden whole (DESIGN.md 15): test the foot point.
             if (!occlusion_blocks_pixel(items[i].cx, items[i].cy, items[i].depth))
                 hwshadow_add(sub_screen, sel.mask, sel.bounds, sel.left - cam_x, sel.top - cam_y);
             continue;
@@ -2312,7 +2312,7 @@ static void draw_run_hud(uint16_t *buffer) {
 #endif
 #endif
 
-        // ARPG 3D vessels (DESIGN.md 7.2): Chalice (life) bottom-left, Reliquary (mana) bottom-right, numbers above.
+        // ARPG 3D vessels (DESIGN.md 2): Chalice (life) bottom-left, Reliquary (mana) bottom-right, numbers above.
         {
             const uint16_t num_ink = RGB15(27, 24, 18) | BIT(15);
             const int cal_x = 4, cal_y = SCREEN_H - HUD_CALIZ_H;
@@ -2838,7 +2838,7 @@ static void strip_enemies_update(void) {
     enemy_ai_update(g_enemies, MAX_ENEMIES, s_player.x, s_player.y);
     CP_END(CP_EN_AI);
     CP_BEGIN(CP_EN_ENC);
-    // Resurreccion (allies.c) desenganchada: Levantar queda fuera de la protodemo (DESIGN-ARPG.md §5).
+    // Resurreccion (allies.c) desenganchada: Levantar queda fuera de la protodemo (DESIGN.md §5).
     enc_update(g_enemies, MAX_ENEMIES, TO_INT(s_player.x), TO_INT(s_player.y));
     CP_END(CP_EN_ENC);
 #if ARPG_BOXEO
@@ -2876,7 +2876,7 @@ static void strip_enemies_update(void) {
 }
 
 #if ENCOUNTERS_PROTO
-// Avisos de primera vez (DESIGN-ARPG 7): rotulo corto en la pantalla tactil, una sola vez por partida.
+// Avisos de primera vez (DESIGN 7): rotulo corto en la pantalla tactil, una sola vez por partida.
 static void arpg_tips_tick(void) {
     if (!(g_arpg.tips & ARPG_TIP_REMATE) && remate_target_in_reach(g_enemies, MAX_ENEMIES, s_player.x, s_player.y)) {
         arpg_tip_take(ARPG_TIP_REMATE);
@@ -3091,7 +3091,7 @@ static void camera_init(void) {
     update_camera();
 }
 
-// ARPG combo de punetazos (DESIGN.md 7.2, punch.h): L corto. Durante el golpe o en su ventana de encadenado
+// ARPG combo de punetazos (DESIGN.md 2, punch.h): L corto. Durante el golpe o en su ventana de encadenado
 // saca el siguiente; si no, empieza por el directo. Andando no hay soft-lock: el golpe va en la direccion de
 // movimiento (y solo alcanza el cono frontal), para no girarse hacia un enemigo que queda detras.
 static void arpg_punch(Enemy *enemies, int max_enemies) {
@@ -3131,7 +3131,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         s_player.char_id = CHAR_HERO;
         return;
     }
-    // Remate (DESIGN.md 6.13.8): the finisher owns the hero (invulnerable, no move, no shot) until it ends.
+    // Remate (DESIGN.md 17.4.8): the finisher owns the hero (invulnerable, no move, no shot) until it ends.
     {
         int dir = s_player.dir;
         remate_update(g_enemies, MAX_ENEMIES, &s_player.x, &s_player.y, &dir);
@@ -3463,7 +3463,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     int result;
 #if ENCOUNTERS_PROTO
     if (g_arpg.spell == 1 && arpg_inv_has_spell(ARPG_SPELL_GLIFO)) {
-        // Glifo (DESIGN.md 7.5): the stylus marks the target and the release casts it; the hero never stands still for it.
+        // Glifo (DESIGN.md 4): the stylus marks the target and the release casts it; the hero never stands still for it.
         glifo_input(&g_player_state, touch_down, pressed, in.touch_x, in.touch_y, s_player.x, s_player.y, s_player.dir);
         result = 0;
     } else
@@ -3538,7 +3538,7 @@ static void arena_restart(void) {
     mods_reset();                    // a new run: modifiers are lost (DESIGN.md 5)
     upgrades_reset((uint32_t)cpuGetTiming() ^ s_frame_index ^ 0x55504752u);   // xp, level, Dones and relics too
 #if ENCOUNTERS_PROTO
-    arpg_inv_apply();               // inventory stat lines and mechanics of the equipped relics (DESIGN.md 7.4)
+    arpg_inv_apply();               // inventory stat lines and mechanics of the equipped relics (DESIGN.md 3)
 #endif
     player_state_init(&g_player_state);
     g_player_state.god_mode = god;
@@ -3851,7 +3851,7 @@ static void run_to_camp_retreat(void) {
     run_to_camp();
 }
 
-// End of the demo (DESIGN-ARPG.md 7): the full-screen card after the Cripta boss falls for the first time, then the camp.
+// End of the demo (DESIGN.md 7): the full-screen card after the Cripta boss falls for the first time, then the camp.
 __attribute__((unused)) static void end_demo_card_then_camp(void) {   // unused in a mini ROM
 #if HW_SHADOWS
     hwshadow_regs_off();

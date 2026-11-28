@@ -5,7 +5,7 @@ The camp reuses the cathedral floor tile geometry (the 16x16 damero of rombos) a
 slice, but recoloured as ruined courtyard: pale paving stones over packed earth, moss and grass towards
 the edges, cracks, loose stones and a ruined masonry wall.
 
-Lighting is computed here, not on the console (DESIGN.md 7.5):
+Lighting is computed here, not on the console (DESIGN.md 4):
   * Every pixel gets a scalar light L = moon ambient (vignette) + bonfire (falloff over the 2:1 ground
     plane, elliptical iso-contours).
   * L is quantised to N_BANDS bands with a 4x4 ordered dither on the band borders (no ugly steps).

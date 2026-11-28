@@ -331,7 +331,7 @@ static void remate_begin_cell(fixed *hero_x, fixed *hero_y) {
     remate_prepare_frame(0);
 }
 
-// Sonidos por ejecucion, cada uno en el fotograma de la animacion donde ocurre la accion (DESIGN-ARPG.md, "Sonido de remate
+// Sonidos por ejecucion, cada uno en el fotograma de la animacion donde ocurre la accion (DESIGN.md, "Sonido de remate
 // por ejecucion"). Lista por REMATE_KIND_* de (fotograma, evento); cada entrada suena una sola vez (mascara s_cue_done).
 typedef struct { int8_t frame; uint8_t snd; } RemateCue;
 #define REMATE_MAX_CUES 3

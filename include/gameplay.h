@@ -16,13 +16,13 @@ typedef enum {
     ENEMY_TYPE_NONE = 0,
     ENEMY_TYPE_CHARGER,
     ENEMY_TYPE_SHOOTER,
-    ENEMY_TYPE_EXVOTO,      // wax nun: slow melee mass (DESIGN.md 6.10); replaces the skeleton. Prays, wakes, then the old skeleton AI
+    ENEMY_TYPE_EXVOTO,      // wax nun: slow melee mass (DESIGN.md 17.2); replaces the skeleton. Prays, wakes, then the old skeleton AI
     ENEMY_TYPE_ABANDERADO,  // Boss (minimal v1): patrols, points banner, summons cream puddles + monaguillos
     ENEMY_TYPE_MONAGUILLO,  // Exvoto variant summoned by Abanderado: 1-hit, slow prayer-walk, emerges from puddle
     ENEMY_TYPE_BEBE,        // Exvoto tier: swarm, dies in one hit, a bit faster than the base (v3 tiers)
     ENEMY_TYPE_PARROCO,     // Exvoto tier: melee tank, x4 life, hits harder and shoves the hero (v3 tiers)
     ENEMY_TYPE_MONJA,       // Exvoto tier: support, stays behind praying and heals nearby Exvotos (v3 tiers)
-    ENEMY_TYPE_CAMPANERO,   // Boss (ARPG, DESIGN-ARPG.md 9): the Campanero de Animas, bell rings on the floor
+    ENEMY_TYPE_CAMPANERO,   // Boss (ARPG, DESIGN.md 9): the Campanero de Animas, bell rings on the floor
     NUM_ENEMY_TYPES
 } EnemyType;
 
@@ -35,7 +35,7 @@ typedef struct {
     fixed charge_speed;     // [TUNABLE-PLACEHOLDER] charger: 8.8 fixed speed of the charge
 } EnemyTuning;
 
-// Exvoto (DESIGN.md 6.10, "Exvoto en el juego, versión mínima"): PRAY (still, loop of the pose) -> wake ->
+// Exvoto (DESIGN.md 17.2, "Exvoto en el juego, versión mínima"): PRAY (still, loop of the pose) -> wake ->
 // RISE (kneeling ones only, stand_up clip, still) -> CHASE <-> ATTACK like the old skeleton.
 #define EXVOTO_WAKE_RADIUS 96          // [TUNABLE-PLACEHOLDER] ground px: the hero this close wakes a praying Exvoto
 #define EXVOTO_CHAIN_WAKE_RADIUS 48    // [TUNABLE-PLACEHOLDER] ground px: a waking Exvoto wakes the praying ones this close
@@ -63,7 +63,7 @@ typedef struct {
 #define CHARGER_STUN_HIT_FRAMES 60  // [TUNABLE-PLACEHOLDER] stunned by a ray hit during telegraph or charge
 #define CHARGER_HIT_RADIUS 14       // [TUNABLE-PLACEHOLDER] ground px: the charge hurts the player this close
 
-// Ojo del Tribunal (DESIGN.md 6.10, "Mirada colimada"), ENEMY_TYPE_SHOOTER:
+// Ojo del Tribunal (DESIGN.md 17.2, "Mirada colimada"), ENEMY_TYPE_SHOOTER:
 // CHASE (search) -> TRACK (green band follows the hero) -> LOCK (line frozen) -> SENTENCE (beam from the mouth)
 // -> COOLDOWN -> CHASE (POSITION: waiting for a free aiming slot).
 #define OJO_SIGHT_RANGE 1000       // [TUNABLE-PLACEHOLDER] ground px (dy counts double): "no range, line of sight only": the farthest point of a room is ~800, so any distance inside one is in range; sq 1.05M fits int32 with the margin
@@ -82,7 +82,7 @@ typedef struct {
 #define OJO_TARGET_HEIGHT 14       // [TUNABLE-PLACEHOLDER] px above the hero's feet the gaze and beam aim at (chest)
 #define OJO_BEAM_MAX_LEN 1100      // [TUNABLE-PLACEHOLDER] ground px (hit test, wall march) >= OJO_SIGHT_RANGE + OJO_RANGE_MARGIN so the beam reaches the hero from anywhere; also the bound of the beam and band draw loops
 
-// El Abanderado (jefe, version minima, DESIGN.md 6.10):
+// El Abanderado (jefe, version minima, DESIGN.md 17.2):
 #define ABANDERADO_SIGHT_RANGE 160       // [TUNABLE-PLACEHOLDER] ground px: ~1 screen
 #define ABANDERADO_SIGHT_MARGIN 24       // [TUNABLE-PLACEHOLDER] hysteresis while pointing
 #define ABANDERADO_LOSE_SIGHT_FRAMES 120 // [TUNABLE-PLACEHOLDER] 2 s out of sight before returning to patrol
@@ -313,14 +313,14 @@ void enemy_suspend_update(Enemy *enemies, int max_enemies);
 typedef void (*EnemyDeathHook)(const Enemy *e, fixed hit_vx, fixed hit_vy);
 void enemy_set_death_hook(EnemyDeathHook hook);
 
-// Cream puddles summoned by El Abanderado (DESIGN.md 6.10).
+// Cream puddles summoned by El Abanderado (DESIGN.md 17.2).
 void enemy_puddles_init(void);
 void enemy_puddles_shift_y(int dy_px);
 void enemy_puddles_update(void);
 void enemy_puddles_render(uint16_t *buffer, int cam_x, int cam_y);
 
 // ---------------------------------------------------------------------------
-// 3. Player Stats (DESIGN.md 4.2: a handful of hits)
+// 3. Player Stats (DESIGN-ARCHIVE.md 4.2: a handful of hits)
 // ---------------------------------------------------------------------------
 
 #define PLAYER_MAX_HP 5              // hits the player can take

@@ -5,7 +5,7 @@ Poblacion: portada de encounters_act1.c (grupos por bloque con hash(seed de sala
 Las posiciones son deterministas (no hay azar que fijar). No se portan: lapidas (dependen de candidatos del strip)
 ni el empujon alrededor de props de position_is_free.
 
-COLOCACION A MANO (DESIGN-ARPG.md §12). Si salas/sala_NN.py define GRUPOS, la sala se pinta con esos grupos y no con la
+COLOCACION A MANO (DESIGN.md §12). Si salas/sala_NN.py define GRUPOS, la sala se pinta con esos grupos y no con la
 rejilla 4x3 de la ROM; los props no se apartan de nadie (solo se avisa por consola si un enemigo pisa un prop o columna):
     GRUPOS = [{"nombre": "Rebano", "formacion": "enjambre", "k": 0,
                "miembros": [("bebe", x, y, "gatea"), ("monja", x, y, "reza"), ...],

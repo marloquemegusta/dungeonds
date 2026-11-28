@@ -32,7 +32,7 @@ enum {
     CHAR_HERO = 0,
     CHAR_CHARGER = 1,
     CHAR_OJO = 2,               // El Ojo del Tribunal (ENEMY_TYPE_SHOOTER); the old necron assets are kept on disk but unused
-    CHAR_EXVOTO = 3,            // wax nun walking (the horde mass; replaces the skeleton, DESIGN.md 6.10)
+    CHAR_EXVOTO = 3,            // wax nun walking (the horde mass; replaces the skeleton, DESIGN.md 17.2)
     // Exvoto clips: one slot each, the enemy swaps char_id with its pose (same 40x40 cell as the walk).
     CHAR_EXVOTO_PRAY_STAND = 4, // praying on her feet (loop)
     CHAR_EXVOTO_PRAY_KNEEL = 5, // praying on her knees (loop)

@@ -1,4 +1,4 @@
-"""Catálogo de salas v3 del acto I (DESIGN.md 6.13.8, encuentros tácticos, 2026-11-17).
+"""Catálogo de salas v3 del acto I (DESIGN.md 17.4.8, encuentros tácticos, 2026-11-17).
 
 Rehace el catálogo v2 con los papeles nuevos: el Ojo clava desde su puesto en la mitad de arriba con más alcance que el
 rayo base, los Exvotos bajan a flanquear y son el recurso del remate, el Cireneo guarda al Ojo y la entrada queda despejada.
@@ -241,7 +241,7 @@ def count(enemies):
 
 def main():
     data = json.load(open(os.path.join(ROOT, "tools/encuentros/acto1_v2.json"), encoding="utf-8"))
-    data["_doc"] = ("Acto I v3 (DESIGN.md 6.13.8, 2026-11-17), PROPUESTA: la ROM sigue leyendo acto1_v2.json hasta implementar la IA "
+    data["_doc"] = ("Acto I v3 (DESIGN.md 17.4.8, 2026-11-17), PROPUESTA: la ROM sigue leyendo acto1_v2.json hasta implementar la IA "
                     "nueva. Coordenadas como en v2. Estados: post (Ojo en su puesto), guard (Cireneo que guarda al Ojo mas cercano), "
                     "flank (Exvoto que flanquea). 'fija' = encuentro fijo (el atrio abre el acto). Generado por catalogo_v3.py.")
     data["ojo_sight"] = "sin alcance: solo linea de vision (OJO_SIGHT_RANGE 1000 en la ROM)"

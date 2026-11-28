@@ -1,7 +1,7 @@
 #ifndef INVENTORY_H
 #define INVENTORY_H
 
-// Pantalla de inventario (DESIGN.md 7.4, mockup B). La escuela activa (nombre, icono, engarces
+// Pantalla de inventario (DESIGN.md 3, mockup B). La escuela activa (nombre, icono, engarces
 // grandes y vista previa del cambio) va en la pantalla superior; la bolsa y la ficha, en la inferior.
 
 #include <stdint.h>
@@ -19,7 +19,7 @@ const uint16_t *inv_item_floor_icon24(const ArpgInvItem *it);
 const uint8_t *inv_item_floor_aura30(const ArpgInvItem *it);
 const uint8_t *inv_item_floor_shadow(const ArpgInvItem *it);
 // Modo de la pantalla: pausa de la catedral (todo), arcón del campamento (engarces, sin Crisol) o mesa del
-// campamento (solo Crisol de desguace, sin engarces). DESIGN-ARPG §4.
+// campamento (solo Crisol de desguace, sin engarces). DESIGN §4.
 enum { INV_MODE_ALL = 0, INV_MODE_ARCON, INV_MODE_CRISOL };
 void inventory_open(void);
 void inventory_open_mode(int mode);

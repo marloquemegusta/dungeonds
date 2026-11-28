@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-// Actor shadows drawn by the 2D engines instead of the CPU (DESIGN.md 3, "Sombras de personajes
+// Actor shadows drawn by the 2D engines instead of the CPU (DESIGN.md 15, "Sombras de personajes
 // por hardware"). Each shadow mask becomes OBJ-window sprites; the window region darkens the
 // floor layer only (brightness decrease), so the actor bitmap (BG2) is never darkened.
 // GODRAYS_PROTO keeps the software path: it uses the same OBJ banks.

@@ -1,6 +1,6 @@
 {
  "name": "super_monja_glifo",
- "description": "Glifo vs Super Monja (DESIGN-ARPG s5): se lanza un glifo y, una vez aterrizado, la Super Monja y un Exvoto rezando (control) quedan justo dentro de la elipse. Ella sale a arrancada fuera antes de la detonacion y no recibe dano; el Exvoto no esquiva: el Redil (activo en el lab) lo arrastra al centro y si recibe el golpe. Heroe en god mode.",
+ "description": "Glifo vs Super Monja (DESIGN s5): se lanza un glifo y, una vez aterrizado, la Super Monja y un Exvoto rezando (control) quedan justo dentro de la elipse. Ella sale a arrancada fuera antes de la detonacion y no recibe dano; el Exvoto no esquiva: el Redil (activo en el lab) lo arrastra al centro y si recibe el golpe. Heroe en god mode.",
  "suite": false,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds-arpg-lab.elf",

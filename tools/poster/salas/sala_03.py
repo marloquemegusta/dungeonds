@@ -36,7 +36,7 @@ def _sala():
 ADD = _sala()
 
 
-# Encuentros colocados a mano (DESIGN-ARPG.md 12). Banda libre entre bancos: y 72..235 de cada bloque.
+# Encuentros colocados a mano (DESIGN.md 12). Banda libre entre bancos: y 72..235 de cada bloque.
 GRUPOS = [
     {"nombre": "Guardia", "formacion": "puesto", "k": 0,   # de todo un poco: Ojo al norte, Cireneo en el flanco, monjas rezando; no hay respiro
      "miembros": [("ojo", 104, 86, "quieto"), ("monja", 58, 92, "reza"), ("monja", 150, 90, "reza"),
@@ -59,7 +59,7 @@ GRUPOS = [
 ]
 
 
-# Encuentros colocados a mano (DESIGN-ARPG.md 12). Banda libre entre bancos: y 72..235 de cada bloque.
+# Encuentros colocados a mano (DESIGN.md 12). Banda libre entre bancos: y 72..235 de cada bloque.
 GRUPOS = [
     {"nombre": "Guardia", "formacion": "puesto", "k": 0,   # Ojo al norte, Cireneo en el flanco; monjas rezando en el hueco de la fila NE y ante el banco NO; sin respiro
      "miembros": [("ojo", 104, 88, "quieto"), ("monja", 160, 64, "reza"), ("monja", 46, 79, "reza"),

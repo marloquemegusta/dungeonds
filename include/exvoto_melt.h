@@ -6,7 +6,7 @@
 #include "groundfx.h"
 #include "gameplay.h"
 
-// Death of an Exvoto (DESIGN.md 6.10, "se derrite"): no 3D animation. The sprite sinks into the floor for
+// Death of an Exvoto (DESIGN.md 17.2, "se derrite"): no 3D animation. The sprite sinks into the floor for
 // EXVOTO_MELT_SINK_FRAMES while a wax puddle (2:1 ellipse, light with a dark rim, desaturated) spreads under
 // it; the puddle then lasts EXVOTO_MELT_POOL_FRAMES in all, fades out (dithered, then shrinking) and does
 // nothing. The pool is small and fixed: the cost per frame is bounded by EXVOTO_MELT_MAX discs per screen.

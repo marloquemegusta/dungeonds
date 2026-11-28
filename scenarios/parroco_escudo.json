@@ -1,6 +1,6 @@
 {
  "name": "parroco_escudo",
- "description": "Parroco guardaespaldas e inmune al Rayo (DESIGN-ARPG s5): al cargar el Rayo corre a ponerse en la linea heroe-Exvoto (el Exvoto esta 120 px justo encima del heroe, el Parroco empieza 60 px a su derecha); el Rayo se para en el sin danarlo ni danar al de detras; sin empuje al heroe; los punetazos si le bajan vida. Despues el Monaguillo hace la misma interposicion y el Rayo si lo mata. Heroe en god mode.",
+ "description": "Parroco guardaespaldas e inmune al Rayo (DESIGN s5): al cargar el Rayo corre a ponerse en la linea heroe-Exvoto (el Exvoto esta 120 px justo encima del heroe, el Parroco empieza 60 px a su derecha); el Rayo se para en el sin danarlo ni danar al de detras; sin empuje al heroe; los punetazos si le bajan vida. Despues el Monaguillo hace la misma interposicion y el Rayo si lo mata. Heroe en god mode.",
  "suite": false,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds-arpg-lab.elf",

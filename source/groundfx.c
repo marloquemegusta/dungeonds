@@ -1,6 +1,6 @@
 #include "groundfx.h"
 
-// Ground-plane effects (DESIGN.md 4.9). Integer only: no float, no libm, no division in pixel loops.
+// Ground-plane effects (DESIGN.md 16.2). Integer only: no float, no libm, no division in pixel loops.
 // Ground coordinates are world px; the screen point is (wx - cam_x, wy - cam_y). A ground circle of
 // radius R is the ellipse x^2 + 4*y^2 = R^2 (half-width R, half-height R/2), see groundfx.h.
 

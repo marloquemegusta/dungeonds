@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "gameplay.h"
 
-// Ojo del Tribunal drawing: the sentence written on the floor (DESIGN.md 6.10). The FSM lives in enemy_ai.c (Enemy state,
+// Ojo del Tribunal drawing: the sentence written on the floor (DESIGN.md 17.2). The FSM lives in enemy_ai.c (Enemy state,
 // state_timer, aim_px/aim_py); the only memory here is the line of the last sentence of each Ojo, kept for its scar.
 // Crack on the ground from the Ojo to the hero (TRACK, LOCK), its detonation (SENTENCE) and its scar (COOLDOWN), under the actor sprites.
 //

@@ -1,6 +1,6 @@
 #ifndef CAMP_HERO_H
 #define CAMP_HERO_H
-// The hero walking in the camp, lit by the bonfire from 8 azimuths (DESIGN.md 7.5). The 8 variants live in
+// The hero walking in the camp, lit by the bonfire from 8 azimuths (DESIGN.md 4). The 8 variants live in
 // NitroFS (nitrofiles/camp/hero_a<N>.bin, baked by tools/camp/bake_camp_hero.py); only the current frame is read
 // into a small buffer. The dungeon never uses this.
 #include <stdint.h>

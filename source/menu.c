@@ -85,7 +85,7 @@ static int get_buttons(MenuState state, const MenuButton **out_btns) {
     case MENU_PAUSE: {
         static const char *const pause_labels_camp[3] = { "Continuar", "Códice", "Controles" };
 #if ENCOUNTERS_PROTO
-        /* Inventario (DESIGN.md 7.4): the dungeon pause opens the bag; in the camp it is the chest. */
+        /* Inventario (DESIGN.md 3): the dungeon pause opens the bag; in the camp it is the chest. */
         static const char *const pause_labels_dungeon[5] = { "Continuar", "Inventario", "Volver al campamento", "Códice", "Controles" };
 #else
         static const char *const pause_labels_dungeon[4] = { "Continuar", "Reiniciar", "Códice", "Controles" };

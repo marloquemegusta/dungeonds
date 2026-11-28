@@ -37,7 +37,7 @@ COLGADOS = [("exvoto", 84, 24), ("exvoto", 132, 24)]   # exvotos colgados del mu
 
 
 
-# Nave 2 presenta al Ojo y al Cireneo, cada uno con bebes (DESIGN-ARPG.md §12). Franja libre entre filas de catres: y 70..228 de cada bloque;
+# Nave 2 presenta al Ojo y al Cireneo, cada uno con bebes (DESIGN.md §12). Franja libre entre filas de catres: y 70..228 de cada bloque;
 # pasillo central x 64..143. Entrada (k0, y > 274) vacia. Una sola emboscada: el bebe tras el biombo del final de k1.
 GRUPOS = [
     {"nombre": "Guardia de la monja", "formacion": "muralla", "k": 0,   # 2 monjas curando junto al catre izq., 2 monaguillos delante: el Rayo no pasa; rodear por la derecha

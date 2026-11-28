@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """ARPG balance harness. Writes scenarios for the autopilot of the variant arpg-bot, runs them in parallel on the real ROM
-through the skill's scenario runner, and prints the results against the balance targets of DESIGN-ARPG.md ("Objetivos de
+through the skill's scenario runner, and prints the results against the balance targets of DESIGN.md ("Objetivos de
 balance"), with PASS/FAIL per target. Each batch appends one line to walkthroughs/arpg-bot/balance_log.md.
 
   python tools/arpg_balance.py                          # default batch (see DEFAULT_CONFIG), jobs 3
@@ -110,7 +110,7 @@ DEFAULT_CONFIG = {
     ],
 }
 
-# Targets: DESIGN-ARPG.md, "Objetivos de balance". (low, high) in the unit of each row.
+# Targets: DESIGN.md, "Objetivos de balance". (low, high) in the unit of each row.
 T_ZONE = (60, 75)          # minutes: whole zone 1, first time, normal profile (user, 2026-11-24: includes re-crossing cleared rooms)
 T_BAJADAS = (3, 4)         # bajadas of that campaign
 T_BAJADA_MIN = (10, 20)    # minutes of one bajada
@@ -389,7 +389,7 @@ def append_log(cfg, rows, results, wall):
     with open(LOG, "a", encoding="utf-8") as f:
         if new:
             f.write("# Registro de lotes de balance (tools/arpg_balance.py)\n\nUna linea por lote: fecha, etiqueta, cambios sobre los valores por defecto, "
-                    "perfil del bot, pasadas y resultados contra los objetivos de DESIGN-ARPG.md.\n\n")
+                    "perfil del bot, pasadas y resultados contra los objetivos de DESIGN.md.\n\n")
         f.write("- %s | %s | cambios: %s%s | pasadas: %s | %.0f s de reloj | %s\n" % (now, cfg.get("label", ""), ov, (" | bot: " + kn) if kn else "", runs, wall, res))
 
 

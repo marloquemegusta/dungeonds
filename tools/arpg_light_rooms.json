@@ -1,5 +1,5 @@
 {
- "_doc": "Luz principal prerenderizada por sala (DESIGN-ARPG.md 11). desde_deg: direccion en pantalla desde la que llega la luz (0 = fondo/arriba, 90 = derecha, 180 = camara/abajo, 270 = izquierda); elevacion_deg: altura de la luz sobre el suelo (sombreado); sombra_elevacion_deg: la usada para proyectar la sombra dura al suelo (mas alta que la del sombreado cuando la real saldria del lienzo). key/fill/rim/world: intensidades del lab. floor_tint x floor_gain: tinte de suelo, muros y remates (no se vuelven a renderizar).",
+ "_doc": "Luz principal prerenderizada por sala (DESIGN.md 11). desde_deg: direccion en pantalla desde la que llega la luz (0 = fondo/arriba, 90 = derecha, 180 = camara/abajo, 270 = izquierda); elevacion_deg: altura de la luz sobre el suelo (sombreado); sombra_elevacion_deg: la usada para proyectar la sombra dura al suelo (mas alta que la del sombreado cuando la real saldria del lienzo). key/fill/rim/world: intensidades del lab. floor_tint x floor_gain: tinte de suelo, muros y remates (no se vuelven a renderizar).",
  "luces": [
   {
    "id": "nave_100",

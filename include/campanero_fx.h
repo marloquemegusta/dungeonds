@@ -1,6 +1,6 @@
 #ifndef CAMPANERO_FX_H
 #define CAMPANERO_FX_H
-// Campanero de Animas: floor rings of the bell (DESIGN-ARPG.md section 9).
+// Campanero de Animas: floor rings of the bell (DESIGN.md section 9).
 #include <stdint.h>
 #define CFX_TANIDO 0   // minor toll: no damage, ignores tall pieces, silences every glyph it crosses
 #define CFX_TOQUE  1   // major toll: hurts the hero, stopped by tall pieces (columns, statues)

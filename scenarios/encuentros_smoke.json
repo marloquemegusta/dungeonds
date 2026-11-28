@@ -1,6 +1,6 @@
 {
   "name": "encuentros_smoke",
-  "description": "Variante `encuentros` (DESIGN.md 6.13.6). Invulnerable con autoseleccion. El heroe sube (UP) desde el porticho hasta cruzar el borde de abajo del encuentro 1: el encuentro despierta (woken 0 -> 1). Captura en el borde del encuentro 1 y dentro. L+R+X (depuracion del juego) mata a todo el encuentro, la barrera se abre (cleared 1) y el heroe sube al pasillo 1: captura del relicario. Planta y tier del encuentro 1 salen de g_enc_stats.",
+  "description": "Variante `encuentros` (DESIGN-ROGUELIKE.md 6.13.6). Invulnerable con autoseleccion. El heroe sube (UP) desde el porticho hasta cruzar el borde de abajo del encuentro 1: el encuentro despierta (woken 0 -> 1). Captura en el borde del encuentro 1 y dentro. L+R+X (depuracion del juego) mata a todo el encuentro, la barrera se abre (cleared 1) y el heroe sube al pasillo 1: captura del relicario. Planta y tier del encuentro 1 salen de g_enc_stats.",
   "suite": false,
   "state": {
     "elf": "../.ds-game-dev/build/out/dungeonds-encuentros.elf",
