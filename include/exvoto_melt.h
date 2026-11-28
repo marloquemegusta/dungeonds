@@ -37,7 +37,8 @@ void exvoto_melt_update(void);
 // `life_frames` for the stylus to raise it again, then fades. Corpses share the pool with the melting Exvotos.
 void exvoto_corpse_spawn(int type, int orig_hp, int char_id, int dir, int frame, fixed x, fixed y, int life_frames);
 // Corpse under the touch point (world px, 12 px of tolerance around the body): its slot, or -1. Fills the fields it needs.
-int exvoto_corpse_pick(int wx, int wy, int tol, int *type, int *orig_hp, int *char_id, int *dir, fixed *x, fixed *y);
+// tier3_ok = 0: the puddles of a Parroco / Super Monja are ignored (no Desacato), so they never hide a farther one that can be raised.
+int exvoto_corpse_pick(int wx, int wy, int tol, int tier3_ok, int *type, int *orig_hp, int *char_id, int *dir, fixed *x, fixed *y);
 // The stylus took it: the body is gone, its puddle fades.
 void exvoto_corpse_take(int slot);
 // World moved down by dy_px (strip rebase).

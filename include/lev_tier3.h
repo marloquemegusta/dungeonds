@@ -13,6 +13,9 @@ int lev_sacrificio_pick(int x, int y, int range);       // ally slot to sacrific
 void lev_sacrificio_do(int slot);                       // sacrifices that ally (it ends with LEV_END_SACRIFICE)
 void lev_tier3_begin(Enemy *enemies, int max_enemies, int hero_x, int hero_y);   // once per frame, before the allies step: the Super Monja's aura
 bool lev_tier3_dark(int slot);                          // draw this ally in the darker wax of the aura (the Monja de cera has no spider art)
+void lev_tier3_reset(void);                             // new run / room: clears the per-slot state
+void lev_tier3_clear_slot(int slot);                    // an ally of this slot ended or was raised: no rush, shake, prey or haste inherited
+void lev_tier3_cancel(int slot);                        // the Super Monja's warning / rush of this slot is dropped (the chain is taut)
 void lev_tier3_shift_y(int dy);                         // the world scrolled dy px vertically
 
 #endif

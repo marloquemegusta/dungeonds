@@ -70,11 +70,12 @@ void exvoto_corpse_spawn(int type, int orig_hp, int char_id, int dir, int frame,
     m->type = (uint8_t)type;
 }
 
-int exvoto_corpse_pick(int wx, int wy, int tol, int *type, int *orig_hp, int *char_id, int *dir, fixed *x, fixed *y) {
+int exvoto_corpse_pick(int wx, int wy, int tol, int tier3_ok, int *type, int *orig_hp, int *char_id, int *dir, fixed *x, fixed *y) {
     int best = -1, best_d = 0x7fffffff;
     for (int i = 0; i < EXVOTO_MELT_MAX; i++) {
         const ExvotoMelt *m = &s_melt[i];
         if (m->age < EXVOTO_MELT_SINK_FRAMES || !m->corpse) continue;   // only once the body is gone (age < 0 = free slot)
+        if (!tier3_ok && (m->type == ENEMY_TYPE_PARROCO || m->type == ENEMY_TYPE_MONJA)) continue;   // escalón 3 puddles are not candidates without Desacato
         const int dx = wx - TO_INT(m->x);
         const int dy = wy - (TO_INT(m->y) - 8);       // the touch is read around the middle of the lump, 8 px above the feet
         if (dx > tol || dx < -tol || dy > tol + 4 || dy < -tol - 4) continue;

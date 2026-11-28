@@ -1,5 +1,7 @@
 #include "lev_auras.h"
 #include <nds.h>
+#include <stdint.h>
+#include <string.h>
 #include "allies.h"
 #include "arpg.h"
 #include "arpg_inv.h"
@@ -86,12 +88,15 @@ static void burst_add(int x, int y) {
 // ---------------------------------------------------------------------------
 // Exvoto reventado
 // ---------------------------------------------------------------------------
-#define ALLY_BLAST_QUEUE 4
+#define ALLY_BLAST_QUEUE LEV_MAX            // every ally can end in the same frame
 static int s_blast_x[ALLY_BLAST_QUEUE], s_blast_y[ALLY_BLAST_QUEUE];
 static int s_blast_count;
 
 static void ally_blast(int bx, int by, Enemy *enemies, int max_enemies) {
     const int r2 = ARPG_ALLY_BLAST_RADIUS * ARPG_ALLY_BLAST_RADIUS;
+    int dmg = arpg_inv_mechanic_value(ARPG_MECH_REVENTADO);              // the figure of the piece, read once per blast
+    if (dmg <= 0) dmg = ARPG_ALLY_BLAST_DAMAGE;
+    dmg = upgrades_fire_damage(dmg);
     burst_add(bx, by);
     for (int i = 0; i < max_enemies; i++) {
         if (i < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[i]) continue;   // allies never hurt allies
@@ -100,7 +105,7 @@ static void ally_blast(int bx, int by, Enemy *enemies, int max_enemies) {
         int dx = TO_INT(e->x) - bx, dy = TO_INT(e->y) - by;
         if (dx * dx + GROUND_DY2(dy) > r2) continue;
         burn_apply(e, 2);
-        enemy_hit(e, upgrades_fire_damage(ARPG_ALLY_BLAST_DAMAGE), 0, 0);
+        enemy_hit(e, dmg, 0, 0);
     }
 }
 
@@ -119,8 +124,8 @@ static int near_segment(int ax, int ay, int bx, int by, int ex, int ey) {
     if (len2 < 16) return 0;
     const int dot = px * sx + py * sy;
     if (dot < 0 || dot > len2) return 0;
-    const int cr = px * sy - py * sx;
-    return cr * cr <= CHAIN_HIT_HALF * CHAIN_HIT_HALF * len2;
+    const int64_t cr = (int64_t)px * sy - (int64_t)py * sx;                 // cr^2 overflows int32 on long diagonal chains
+    return cr * cr <= (int64_t)(CHAIN_HIT_HALF * CHAIN_HIT_HALF) * len2;
 }
 
 static void chains_hurt(void) {
@@ -160,7 +165,7 @@ int lev_taunt_target(int enemy_idx, int *x, int *y) {
     int t = (int)s_tg[enemy_idx] - 1;
     if (t >= 0) {                                                     // cached: still up?
         const Enemy *a = &g_enemies[t];
-        if (!g_enemy_ally[t] || !a->active || a->hp <= 0 || !allies_chain_ready(t)) { t = -1; s_tg[enemy_idx] = 0; }
+        if (!g_enemy_ally[t] || !a->active || a->hp <= 0 || !allies_chain_ready(t) || a->state == ENEMY_STATE_REMATE) { t = -1; s_tg[enemy_idx] = 0; }
     }
     if ((uint16_t)(s_tick - s_tg_at[enemy_idx]) >= TAUNT_PERIOD) {             // first call after a pause: recalculated at once
         s_tg_at[enemy_idx] = (uint16_t)s_tick;
@@ -170,6 +175,8 @@ int lev_taunt_target(int enemy_idx, int *x, int *y) {
         t = -1;
         for (int k = 0; k < s_n_al; k++) {
             const int s = s_al[k];
+            const Enemy *sa = &g_enemies[s];
+            if (!g_enemy_ally[s] || !sa->active || sa->hp <= 0 || !allies_chain_ready(s) || sa->state == ENEMY_STATE_REMATE) continue;
             if (!s_has_vel && !lev_tier3_is_taunter(s)) continue;
             const int dx = TO_INT(g_enemies[s].x) - ex, dy = TO_INT(g_enemies[s].y) - ey;
             const int d2 = dx * dx + GROUND_DY2(dy);
@@ -196,7 +203,7 @@ void lev_auras_update(void) {
     for (int i = 0; i < MAX_GAMEPLAY_ENEMIES && s_n_al < LEV_MAX; i++) {
         if (!g_enemy_ally[i]) continue;
         const Enemy *a = &g_enemies[i];
-        if (a->active && a->hp > 0 && allies_chain_ready(i)) s_al[s_n_al++] = (uint8_t)i;
+        if (a->active && a->hp > 0 && allies_chain_ready(i) && a->state != ENEMY_STATE_REMATE) s_al[s_n_al++] = (uint8_t)i;
     }
     if (s_n_al == 0) { for (int i = 0; i < MAX_GAMEPLAY_ENEMIES; i++) s_tg[i] = 0; }
     if (s_has_cad && s_n_al > 0) {
@@ -206,6 +213,21 @@ void lev_auras_update(void) {
     int blasts = s_blast_count;
     s_blast_count = 0;
     for (int b = 0; b < blasts; b++) ally_blast(s_blast_x[b], s_blast_y[b], g_enemies, MAX_GAMEPLAY_ENEMIES);
+}
+
+void lev_auras_reset(void) {
+    memset(s_spark, 0, sizeof(s_spark));
+    memset(s_burst, 0, sizeof(s_burst));
+    memset(s_cd, 0, sizeof(s_cd));
+    memset(s_tg, 0, sizeof(s_tg));
+    memset(s_tg_at, 0, sizeof(s_tg_at));
+    memset(s_al, 0, sizeof(s_al));
+    memset(s_blast_x, 0, sizeof(s_blast_x));
+    memset(s_blast_y, 0, sizeof(s_blast_y));
+    s_blast_count = 0;
+    s_n_al = 0;
+    s_has_cad = s_has_vel = 0;
+    s_cad_dmg = 0;
 }
 
 void lev_auras_shift_y(int dy) {
