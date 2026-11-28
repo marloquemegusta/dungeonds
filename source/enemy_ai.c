@@ -676,8 +676,11 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 
             // Bite when in melee range and nothing solid is in between.
             int melee_range = tuning->preferred_dist_max;
-            if (ground_dist_sq <= melee_range * melee_range &&
-                los_has_line_of_sight(wx, wy, px, py, 0) && line_is_walkable(wx, wy, px, py)) {
+            // Levantar: a raised ally closer than the hero and within reach is bitten instead of him.
+            Enemy *victim = allies_melee_victim(e, melee_range, ground_dist_sq);
+            if (victim ||
+                (ground_dist_sq <= melee_range * melee_range &&
+                los_has_line_of_sight(wx, wy, px, py, 0) && line_is_walkable(wx, wy, px, py))) {
                 if (e->type != ENEMY_TYPE_PARROCO) {
                     if (e->gesture == 0) e->gesture = ARPG_BITE_WARN_FRAMES + 1;
                     if (--e->gesture > 0) {              // warning: stops and trembles before the bite; a hit cancels it
@@ -687,10 +690,15 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                         break;
                     }
                 }
-                player_take_damage(&g_player_state, arpg_enemy_damage_of(e));
+                if (victim) {
+                    enemy_hit_quiet(victim, arpg_enemy_damage_of(e));
+                    e->dir = dir_from_vector(victim->x - e->x, victim->y - e->y);
+                } else {
+                    player_take_damage(&g_player_state, arpg_enemy_damage_of(e));
+                    e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
+                }
                 e->state = ENEMY_STATE_ATTACK;
                 e->state_timer = tuning->attack_cooldown;
-                e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
                 update_animation(e, 0);
                 break;
             }
@@ -912,7 +920,9 @@ static void ojo_beam_hurts(const Enemy *e, fixed player_x, fixed player_y) {
     int along = (rx * e->beam_ux + ry2 * e->beam_uy) >> 8;
     int cross = (rx * e->beam_uy - ry2 * e->beam_ux) >> 8;
     if (cross < 0) cross = -cross;
-    if (along >= 0 && along <= e->beam_len && cross <= OJO_HIT_HALF_WIDTH) {
+    // Levantar: the raised allies on the line are hurt too; a Monaguillo between the Ojo and the hero shields him.
+    const int shield = allies_beam(e->beam_mx, e->beam_my, e->beam_ux, e->beam_uy, e->beam_len, OJO_HIT_HALF_WIDTH, arpg_enemy_damage_of(e));
+    if (along >= 0 && along <= e->beam_len && cross <= OJO_HIT_HALF_WIDTH && along < shield) {
         // Low cover (DESIGN.md 6.9): a crouched hero is safe when the line from the Ojo's feet to him crosses a bench or
         // sacks before reaching him. The crack is still drawn over the cover; only the hit is cancelled.
         if (ojo_cover_shields(e->beam_mx, e->beam_my, TO_INT(player_x), TO_INT(player_y))) return;

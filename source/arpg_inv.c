@@ -1,5 +1,6 @@
 #include "arpg_inv.h"
 #include "arpg.h"
+#include "lab_tuning.h"
 #include "arpg_progress.h"
 #include "gameplay.h"
 #include "modifiers.h"
@@ -152,6 +153,9 @@ static int add_item(ArpgInventory *inv, const ArpgInvItem *item) {
 // Capilla del párroco (encounters_act1.c).
 void arpg_inv_new_game(void) {
     arpg_inv_init(&g_arpg.inv);
+#if LEVANTAR_PERF
+    item_make(&g_arpg.inv.spell[1], ARPG_ITEM_TOME, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
+#endif
 }
 
 void arpg_inv_make_tome(ArpgInvItem *it, int school) {
@@ -647,7 +651,7 @@ int arpg_inv_equipped_spell(int slot) {
     const ArpgInvItem *it = &g_arpg.inv.spell[slot];
     if (it->kind == ARPG_ITEM_RAYO) return ARPG_SPELL_RAYO;
     if (it->kind == ARPG_ITEM_TOME && it->school == ARPG_SCHOOL_GLIFO) return ARPG_SPELL_GLIFO;
-    // Levantar queda fuera de la protodemo: aunque un guardado antiguo lo tenga puesto, no sale en el radial.
+    if (it->kind == ARPG_ITEM_TOME && it->school == ARPG_SCHOOL_LEVANTAR) return ARPG_SPELL_LEVANTAR;
     return -1;
 }
 

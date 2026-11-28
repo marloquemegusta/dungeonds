@@ -368,6 +368,14 @@ void enemy_hit_quiet(Enemy *e, int damage) {
     enemy_damage(e, damage, 0, 0, 1);
 }
 
+void enemy_expire(Enemy *e) {
+    if (!e || !e->active || e->hp <= 0) return;
+    e->hp = 0;
+    if (s_enemy_death_hook) s_enemy_death_hook(e, 0, 0);
+    e->active = 0;
+    e->state = ENEMY_STATE_DEAD;
+}
+
 // ---------------------------------------------------------------------------
 // Quemado (DESIGN.md 6.12.2, 6.12.10)
 // ---------------------------------------------------------------------------

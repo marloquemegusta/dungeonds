@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bakes the placeholder lab renders into 12x12 sprites (8x8 for aliado_marca) and writes the C data.
+"""Bakes the placeholder lab renders into 12x12 sprites and writes the C data.
 
   python tools/placeholders/bake_placeholders.py
 
@@ -29,7 +29,6 @@ SPRITES = {
     "orbe_vida": 12,
     "orbe_mana": 12,
     "maldicion": 12,
-    "aliado_marca": 8,
 }
 
 

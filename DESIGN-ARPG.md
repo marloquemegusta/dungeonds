@@ -29,7 +29,8 @@ Las cifras son `[TUNABLE-PLACEHOLDER]`. Lo retirado del primer prototipo (campam
   - **Rayo** (de partida): el rayo cargado, con coste de maná (15) y daño 100.
   - **Glifo** (§6): segundo hechizo; se tiene con su **tomo** puesto en el inventario (§3) y se elige en el menú radial (§2).
   - **Ejecución** va fija en `L` (combo de puñetazos y remate); no es un hechizo, pero tiene sus propios engarces.
-  - **Levantar** (nigromancia de cera) queda fuera de la protodemo: su tomo existe en el inventario como «Sin definir» y la Resurrección del primer prototipo está desenganchada.
+  - **Levantar** (nigromancia de cera, §13): milagro de reacción; con su tomo puesto en cualquier hueco funciona siempre con el lápiz y **no sale en el radial** (elegirlo pedía L, que remata al tambaleante).
+  - **Nombre (decidido 2026-11-27):** Rayo, Glifo y Levantar son **milagros**, no hechizos ni magia. Los textos de la ROM y de los MDs se pasan a «milagro» en una tarea aparte.
   - Lo que modifica cada hechizo son las reliquias engarzadas (§5), no un árbol.
 
 ## 3. Inventario (decidido 2026-11-20; rediseño táctil B decidido 2026-11-21)
@@ -309,3 +310,27 @@ Como en *Diablo*: cada sala tiene **grupos fijos colocados a mano** (mismo sitio
 - **Progresión (presentar, luego combinar):** Nave 1 enseña cada pieza sola (bebé, después monja, después monaguillo); Nave 2 presenta al Ojo y al Cireneo, cada uno con bebés; Nave 3 junta dos amenazas en un grupo; Nave 4 combina, mete emboscadas y deja menos respiro. La primera aparición de cada tipo es legible: pocos, en campo abierto.
 - **El Bebé dura toda la demo:** no se retira; cambia de papel, de amenaza al principio a ruido que distrae mientras dispara el Ojo o embiste el Cireneo.
 - **Diseño sala a sala:** cada sala lleva su lista de grupos con formación y posiciones a mano sobre la geometría real (columnas, estatuas, props y puertas); se revisa con capturas de la ROM.
+
+## 13. Levantar (decidido 2026-11-27; en construcción en `feat/levantar-cadenas`)
+Cifras de base decididas (20 % de Potencia, séquito 3, ~20 s, 15 de maná); se retocan jugando. Misma estructura que las demás escuelas: un milagro base, líneas que suben sus estadísticas y auras que se aplican encima sin cambiar qué es.
+- **Base:** con el tomo puesto en cualquier hueco (sea cual sea el milagro activo; Levantar no se elige en el radial), el lápiz toca a un Exvoto **tambaleante** (a punto de remate) y, en vez de rematarlo, le pone el collar: queda **encadenado a Elías** y pelea a su lado. Cada tambaleo es una elección: `L` remata (maná y vida), el lápiz encadena (un esclavo, cuesta maná). El toque sobre un tambaleante o un charco de levantado es de Levantar; en el resto de sitios el lápiz hace lo de siempre. El remate destroza el cuerpo y no deja cadáver. Fantasía de **ejército**: de base hasta **3 a la vez**; se puede llegar a muchos. Cuesta **15 de maná** (rematar da +25 el 75 % de las veces: remate → levantar se sostiene solo, como Glifo + Ejecución; el tope del séquito lo frena). Dura **~20 s** o hasta que le quiten la vida; en los últimos 2 s **se funde entero en su charco**, con la misma animación que la muerte de un Exvoto.
+- **Potencia del levantado (estadística de la escuela):** cada levantado tiene un **porcentaje de las cifras del enemigo original**: vida, daño, curación de la Monja, etc. Empieza al **20 %** y lo suben las piezas. Ejemplo: un Exvoto de 100 de vida se levanta con 20; la Monja cura el 20 % de lo que curaba. (Los placeholders heredados del aliado del prototipo, 200 de vida y 40 por golpe, se retiran.)
+- **Aviso y respuesta (decidido 2026-11-28):** la primera vez que aparece un tambaleante con el tomo puesto, el aviso dice «L: rematar · Lápiz: encadenar». Tocar un tambaleante sin maná suficiente hace parpadear el cáliz de maná y suena un «no» corto; no se levanta ni se dispara nada.
+- **Los levantados no atacan a tambaleantes:** la decisión de rematar o encadenar es siempre del jugador.
+- **Tomo (de momento, 2026-11-28):** el tomo de Levantar está en la bolsa al empezar, también en partidas ya empezadas, como el Glifo. Dónde aparece de verdad en el juego, por decidir.
+- **Esclavo perpetuo:** al morir o fundirse, el levantado deja un charco de cera unos segundos; tocarlo con el lápiz lo vuelve a levantar, sin límite.
+- **Solo Exvotos** (nigromancia de cera): el Ojo y el Cireneo no se levantan. De base, escalones 1 y 2.
+- **Cada levantado hace lo mismo que hacía de enemigo, a favor de Elías:**
+  - *Bebé:* muerde al enemigo más cercano; carne de cañón.
+  - *Monaguillo:* guardaespaldas de Elías; se interpone en la línea del láser del Ojo y en la de la embestida del Charger que va a por él y pega cuerpo a cuerpo.
+  - *Monja:* camina rezando detrás de Elías y cura a Elías y a los levantados; no ataca.
+  - *Párroco* (escalón 3): escudo; ningún milagro enemigo le atraviesa, se pone delante de los disparos y los enemigos le pegan a él.
+  - *Súper Monja* (escalón 3): embiste a los enemigos y su aura posee a las Monjas y Monaguillos levantados (forma araña, más rápidos).
+  - Con la cadena floja, cada uno sigue su papel; la cadena solo manda mientras está tensa.
+- **Cadenas:** cada levantado va atado a Elías por el cuello, con un collar de hierro en la parte delantera. La cadena tiene física (cuelga, queda por el suelo con holgura y se tensa al alejarse). El **collar va en el cuello de cada tipo y postura** (altura y adelanto propios por dirección: el del Bebé, que va tumbado, bajo y adelantado). **Tensa, obliga al levantado a andar detrás de Elías**, más rápido que su paso e inclinado hacia delante, como tirado del cuello; al aflojarse se endereza y vuelve a su papel. Todas salen de Elías como un manojo de correas. Se ocultan tras cuerpos, columnas y muros como todo lo demás. **Aspecto (decidido 2026-11-28): cadena de fuego**, línea fina de 1 px al rojo con una onda de brillo que la recorre y brasas que caen; el collar va al rojo. Ronda en `walkthroughs/levantar-cadenas/`.
+- **Aspecto del levantado (decidido 2026-11-28):** el levantado se vuelve de **cera muerta**, gris verdosa, fría y sucia (recoloreado del sprite). Se distingue de los vivos (marfil y rosa) a tamaño real; sin marca sobre la cabeza.
+- **Líneas:** `Séquito` (+N levantados como máximo, en número absoluto), `Radio` (+%: de base encadena solo al tambaleante tocado; con radio, a todos los tambaleantes y charcos dentro del círculo), `Duración` (+% sobre 20 s) y `Potencia` (+ puntos de porcentaje sobre el 20 % base de las cifras del original).
+- **Auras (Rara / Épica):** *Cadena de penitente* (las cadenas tensas cortan a los enemigos que cruzan) y *Exvoto reventado* (al fundirse o morir revientan en cera hirviendo con daño y quemado; tocarlo otra vez con el lápiz lo revienta a voluntad). Reservada: *Velatorio* (los enemigos cercanos van a por los levantados).
+- **Legendarias:** *Procesión* (duplica el séquito) y una **única que permite levantar el escalón 3** (Párroco y Súper Monja); nombre por decidir.
+- **Enlace con Ejecución (2.ª aura de Ejecución):** *Sacrificio*, rematar con `L` a un levantado propio lo despedaza y devuelve vida y maná.
+- **Tope de la DS:** un número máximo de levantados a la vez (estimado ~8) que se mide en la consola; ninguna pieza lo supera.

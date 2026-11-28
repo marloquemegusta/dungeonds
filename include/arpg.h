@@ -137,15 +137,7 @@
 #define ARPG_GLIFO_ZARZA_DET 2      // [TUNABLE-PLACEHOLDER] Quemado layers on detonation
 #define ARPG_GLIFO_MAX 3            // [TUNABLE-PLACEHOLDER] glifos (flying or lying) at once
 
-// Resurreccion (DESIGN.md 7.3): an Exvoto that dies inside a Glifo rises as an ally for a while.
-#define ARPG_ALLY_MAX_1 2           // [TUNABLE-PLACEHOLDER] live allies (tree node 10)
-#define ARPG_ALLY_MAX_2 4           // [TUNABLE-PLACEHOLDER] live allies with node 11
-#define ARPG_ALLY_FRAMES_1 300      // [TUNABLE-PLACEHOLDER] ally lifetime
-#define ARPG_ALLY_FRAMES_2 480      // [TUNABLE-PLACEHOLDER] ally lifetime with node 11
-#define ARPG_ALLY_HP 200            // [TUNABLE-PLACEHOLDER] ally life
-#define ARPG_ALLY_DAMAGE 40         // [TUNABLE-PLACEHOLDER] damage per ally blow
-#define ARPG_ALLY_ATTACK_FRAMES 45  // [TUNABLE-PLACEHOLDER] frames between ally blows
-#define ARPG_ALLY_RANGE 20          // [TUNABLE-PLACEHOLDER] ground px: melee reach
+// Levantar (DESIGN-ARPG.md 13): the numbers of the raised ally are in allies.h (LEV_*). Aura Exvoto reventado (placeholder, not built yet):
 #define ARPG_ALLY_BLAST_DAMAGE 120  // [TUNABLE-PLACEHOLDER] fire damage of the blast when an ally dies (node 12)
 #define ARPG_ALLY_BLAST_RADIUS 40   // [TUNABLE-PLACEHOLDER] ground px of that blast
 

@@ -1,5 +1,6 @@
 #include "arpg_progress.h"
 #include "arpg.h"
+#include "lab_tuning.h"
 #include "arpg_quest.h"
 #include "arpg_log.h"
 #include <fat.h>
@@ -108,7 +109,9 @@ void arpg_world_rest(void) {
 /* ---- Save file (DESIGN.md 7.1: guardado en la tarjeta) ---- */
 
 #define ARPG_SAVE_MAGIC   0x41525047u
-#if ARPG_ALL_UNLOCKED
+#if LEVANTAR_PERF
+#define ARPG_SAVE_NAME    "dungeonds_arpg_levperf.sav"   // own save: a normal save would load without the tome
+#elif ARPG_ALL_UNLOCKED
 #define ARPG_SAVE_NAME    "dungeonds_arpg_todo.sav"   // the test build never overwrites the player's save
 #else
 #define ARPG_SAVE_NAME    "dungeonds_arpg.sav"

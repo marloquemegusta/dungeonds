@@ -532,7 +532,7 @@ const uint8_t *inv_item_floor_shadow(const ArpgInvItem *it) { return (const uint
 
 static int school_defined(int school) {
     return school == ARPG_SCHOOL_RAYO || school == ARPG_SCHOOL_EJECUCION || school == ARPG_SCHOOL_PECHO ||
-           school == ARPG_SCHOOL_GLIFO;   // Levantar queda fuera de la protodemo
+           school == ARPG_SCHOOL_GLIFO || school == ARPG_SCHOOL_LEVANTAR;
 }
 
 // 1 si hay un tomo de esa escuela puesto en un hueco de hechizo (Glifo, Levantar).
@@ -670,7 +670,7 @@ static void act_equip_to(int bag_idx, int target_socket) {
     if (!it) return;
     if (it->kind == ARPG_ITEM_TOME) {
         int school = it->school;
-        if (!school_defined(school)) { show_msg("Sin definir"); return; }   // Levantar: fuera de la protodemo
+        if (!school_defined(school)) { show_msg("Sin definir"); return; }
         if (arpg_inv_equip_tome(bag_idx)) {
             arpg_inv_recalc();
             arpg_progress_save();
@@ -1729,6 +1729,7 @@ void inventory_render_top(uint16_t *buf) {
         text_at(buf, TOP_RX, ycur, "Plegaria grabada", INV_GOLD);
         ycur += 11;
         ycur += text_wrapped(buf, TOP_RX, ycur, TOP_RW, 10,
+                             sel_it->school == ARPG_SCHOOL_LEVANTAR ? "Levanta a los exvotos rematados, encadenados a ti." :
                              "Engárzala para invocarla con el lápiz.", INV_TXT);
         ycur += 2;
         hline(buf, TOP_RX, ycur, TOP_RW, INV_EDGE);

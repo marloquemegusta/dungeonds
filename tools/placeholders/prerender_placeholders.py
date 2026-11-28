@@ -22,7 +22,7 @@ MODELS = ROOT / "assets" / "models" / "placeholders"
 SRC = ROOT / "assets" / "sprites" / "placeholders" / "source"
 LAB = ROOT / "tools" / "lab" / "export_map_package_headless.cjs"
 PROPS_SETTINGS = ROOT / "tools" / "props" / "props_render_settings.json"
-NAMES = ["runa_xp", "orbe_vida", "orbe_mana", "maldicion", "aliado_marca"]
+NAMES = ["runa_xp", "orbe_vida", "orbe_mana", "maldicion"]
 
 
 def render_settings():

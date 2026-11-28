@@ -1,0 +1,210 @@
+{
+ "name": "levantar_perf",
+ "suite": false,
+ "description": "levantar-perf ROM (normal game + PERF_PROFILE + tome of Levantar equipped): title, play, open the radial, pick Levantar, state spell==2. The tips panel (Saltar) is dismissed first.",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-levantar-perf.elf",
+  "symbols": {
+   "pl": "s_player",
+   "gps": "g_player_state",
+   "arpg": "g_arpg",
+   "dbg": "g_enc_debug"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "hp": {
+    "symbol": "gps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "god": {
+    "symbol": "gps",
+    "offset": 20,
+    "type": "s32"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "spell": {
+    "symbol": "arpg",
+    "offset": 18,
+    "type": "u16"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dbg_restart": {
+    "symbol": "dbg",
+    "offset": 12,
+    "type": "u8"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   }
+  }
+ },
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "start",
+    "field": "spell",
+    "equals": 0
+   },
+   {
+    "at": "picked",
+    "field": "spell",
+    "equals": 2
+   }
+  ]
+ },
+ "steps": [
+  {
+   "frames": 60
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 40
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 170
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 60
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 90
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 78336
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 60
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 29696
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 1
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "frames": 120
+  },
+  {
+   "button_up": "A",
+   "frames": 1
+  },
+  {
+   "frames": 30,
+   "state_capture": "start"
+  },
+  {
+   "poke": [
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    }
+   ],
+   "frames": 1
+  },
+  {
+   "button_down": "L",
+   "frames": 14,
+   "capture": "p1_radial",
+   "state_capture": "radial"
+  },
+  {
+   "tap": {
+    "x": 178,
+    "y": 152
+   },
+   "frames": 4
+  },
+  {
+   "release": true,
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 20,
+   "capture": "p2_picked",
+   "state_capture": "picked"
+  }
+ ]
+}

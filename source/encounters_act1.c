@@ -48,6 +48,8 @@ volatile EncDebug g_enc_debug = { .auto_pick = 2, .seed = 1,
                                   .bot_reaction = 15, .bot_aim_err = 6, .bot_ojo_delay = 20 };   // human-like bot, cards at random, seed 1
 #elif ENC_START_BOSS || ENC_START_CAMPANERO
 volatile EncDebug g_enc_debug = { .start_boss = 1 };   // console test build: every act (and every retry) starts at the boss
+#elif LEVANTAR_TEST
+volatile EncDebug g_enc_debug = { .god = 1, .restart = 1, .start_room = 1 };   // Levantar test build: boots straight into the test room, invulnerable
 #else
 volatile EncDebug g_enc_debug;
 #endif
@@ -1242,7 +1244,7 @@ static void room_art_prepare_current(void) {
             for (int i = 0; i < bd->n_escort[ph]; i++)
                 mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
     }
-    if (arpg_inv_has_mechanic(ARPG_MECH_LEVANTAR)) mask |= 1u << CG_EXVOTO;
+    if (arpg_inv_has_mechanic(ARPG_MECH_LEVANTAR) || arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) mask |= 1u << CG_EXVOTO;   // the tome raises Exvotos
 #if ARPG_OJO_TEST
     mask |= 1u << CG_OJO;            // arpg-ojo: the only enemy is the Ojo (ojo_test.c)
 #endif

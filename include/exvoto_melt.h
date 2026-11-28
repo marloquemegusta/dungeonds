@@ -10,7 +10,7 @@
 // EXVOTO_MELT_SINK_FRAMES while a wax puddle (2:1 ellipse, light with a dark rim, desaturated) spreads under
 // it; the puddle then lasts EXVOTO_MELT_POOL_FRAMES in all, fades out (dithered, then shrinking) and does
 // nothing. The pool is small and fixed: the cost per frame is bounded by EXVOTO_MELT_MAX discs per screen.
-#define EXVOTO_MELT_MAX 8              // [TUNABLE-PLACEHOLDER] melting Exvotos at once (the oldest is replaced)
+#define EXVOTO_MELT_MAX 12             // [TUNABLE-PLACEHOLDER] melting Exvotos and Levantar corpses at once (the oldest is replaced)
 #define EXVOTO_MELT_SINK_FRAMES 20     // [TUNABLE-PLACEHOLDER] frames the sprite takes to sink away
 #define EXVOTO_MELT_POOL_FRAMES 90     // [TUNABLE-PLACEHOLDER] frames the puddle lasts, fade included
 #define EXVOTO_MELT_FADE_START 55      // [TUNABLE-PLACEHOLDER] age at which the puddle starts to fade (dither, then shrink)
@@ -22,6 +22,10 @@ typedef struct {
     int age;               // frames since the death; < 0 = free slot
     int char_id, dir, frame;   // the sprite it was drawn with when it died
     uint32_t seed;         // deterministic shape/texture variation per puddle
+    int16_t life;          // corpse (Levantar): frames left on the floor
+    int16_t orig_hp;       // corpse: max life of the enemy it was (the raised one takes a percentage of it)
+    uint8_t corpse;        // 1 = a body lying half sunk in its puddle (DESIGN-ARPG.md 13), waiting for the stylus
+    uint8_t type;          // corpse: EnemyType it was
 } ExvotoMelt;
 
 void exvoto_melt_reset(void);
@@ -29,6 +33,13 @@ void exvoto_melt_reset(void);
 void exvoto_melt_spawn(const Enemy *e);
 // One simulated frame.
 void exvoto_melt_update(void);
+// Levantar corpse (DESIGN-ARPG.md 13): the body stays half sunk in its puddle for `frames`, blinking for the last `blink`.
+// `life_frames` / `blink_frames` come from allies.h. Corpses share the pool with the melting Exvotos.
+void exvoto_corpse_spawn(int type, int orig_hp, int char_id, int dir, int frame, fixed x, fixed y, int life_frames);
+// Corpse under the touch point (world px, 12 px of tolerance around the body): its slot, or -1. Fills the fields it needs.
+int exvoto_corpse_pick(int wx, int wy, int tol, int *type, int *orig_hp, int *char_id, int *dir, fixed *x, fixed *y);
+// The stylus took it: the body is gone, its puddle fades.
+void exvoto_corpse_take(int slot);
 // World moved down by dy_px (strip rebase).
 void exvoto_melt_shift_y(int dy_px);
 // Slot i if it is still sinking (age < EXVOTO_MELT_SINK_FRAMES), else NULL: what the sprite pass draws.
