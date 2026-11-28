@@ -1244,7 +1244,7 @@ static void room_art_prepare_current(void) {
             for (int i = 0; i < bd->n_escort[ph]; i++)
                 mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
     }
-    if (arpg_inv_has_mechanic(ARPG_MECH_LEVANTAR) || arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) mask |= 1u << CG_EXVOTO;   // the tome raises Exvotos
+    if (arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) mask |= 1u << CG_EXVOTO;   // the tome raises Exvotos
 #if ARPG_OJO_TEST
     mask |= 1u << CG_OJO;            // arpg-ojo: the only enemy is the Ojo (ojo_test.c)
 #endif
