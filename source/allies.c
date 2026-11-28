@@ -251,11 +251,13 @@ int allies_move(fixed *x, fixed *y, fixed vx, fixed vy) {
     return moved;
 }
 
-void allies_animate(Enemy *a, int moved) {
+// Walk animation at `rate` (8.8, 256 = the sheet's own pace): the timer counts in 1/256 ticks so a faster mover plays its steps faster.
+void allies_animate_rate(Enemy *a, int moved, int rate) {
     int anim_period = g_characters[a->char_id].anim_period;
     if (anim_period <= 0) anim_period = 4;
     if (moved) {
-        if (++a->anim_timer >= anim_period) {
+        a->anim_timer += rate;
+        if (a->anim_timer >= anim_period * 256) {
             a->anim_timer = 0;
             a->frame = (a->frame + 1) % PLAYER_NUM_FRAMES;
         }
@@ -263,6 +265,16 @@ void allies_animate(Enemy *a, int moved) {
         a->anim_timer = 0;
         a->frame = 0;
     }
+}
+
+void allies_animate(Enemy *a, int moved) { allies_animate_rate(a, moved, 256); }
+
+// Same, for an ally walking at `speed` (8.8): the pace follows what it advances (haste, run to the line), never slower than the sheet's own.
+void allies_animate_speed(Enemy *a, int moved, fixed speed) {
+    const int tun = (int)g_enemy_tuning[a->type].speed;
+    int rate = tun > 0 ? div32((int)speed * 256, tun) : 256;
+    if (rate < 256) rate = 256; else if (rate > 768) rate = 768;
+    allies_animate_rate(a, moved, rate);
 }
 
 // Walks `a` toward the world point (tx, ty) at `speed` (8.8). Returns 1 if it moved.
@@ -372,7 +384,7 @@ int allies_shield_step(Enemy *a, Enemy *en, int max, int hx, int hy, fixed speed
     const int px = hx + div32(dx * ALLY_SHIELD_PX, L), py = hy + div32(dy2 * ALLY_SHIELD_PX, L) / 2;
     const int ex = px - TO_INT(a->x), ey = py - TO_INT(a->y);
     if (ex * ex + GROUND_DY2(ey) <= 9) { allies_face(a, TO_INT(ojo->x), TO_INT(ojo->y)); allies_animate(a, 0); return 1; }
-    allies_animate(a, allies_walk_to(a, px, py, speed * 2));          // it runs to the line
+    allies_animate_speed(a, allies_walk_to(a, px, py, speed * 2), speed * 2);          // it runs to the line
     return 1;
 }
 
@@ -391,7 +403,7 @@ static void fighter_step(Enemy *a, int i, Enemy *en, int max, int hx, int hy) {
     if (t) {
         const int range = tn->preferred_dist_max + 4;
         if (d2 > range * range) {
-            allies_animate(a, allies_walk_to(a, TO_INT(t->x), TO_INT(t->y), speed));
+            allies_animate_speed(a, allies_walk_to(a, TO_INT(t->x), TO_INT(t->y), speed), speed);
         } else {
             allies_face(a, TO_INT(t->x), TO_INT(t->y));
             allies_animate(a, 0);
@@ -403,7 +415,7 @@ static void fighter_step(Enemy *a, int i, Enemy *en, int max, int hx, int hy) {
         return;
     }
     const int dx = hx - TO_INT(a->x), dy = hy - TO_INT(a->y);
-    if (dx * dx + GROUND_DY2(dy) > ALLY_FOLLOW_FAR * ALLY_FOLLOW_FAR) allies_animate(a, allies_walk_to(a, hx, hy, speed));
+    if (dx * dx + GROUND_DY2(dy) > ALLY_FOLLOW_FAR * ALLY_FOLLOW_FAR) allies_animate_speed(a, allies_walk_to(a, hx, hy, speed), speed);
     else { allies_face(a, hx, hy); allies_animate(a, 0); }
     (void)i;
 }
@@ -418,7 +430,7 @@ static void monja_step(Enemy *a, int i, Enemy *en, int max, fixed hero_x, fixed 
         // far: she walks after him praying, the walk playing forward
         const int moved = allies_walk_to(a, hx, hy, speed);
         allies_face(a, hx, hy);                                      // she never turns her back on him
-        allies_animate(a, moved);
+        allies_animate_speed(a, moved, speed);
     } else if (d2 < ARPG_MONJA_KEEP_FLEE * ARPG_MONJA_KEEP_FLEE) {
         // too close: she steps back (the walk plays in reverse), staying behind
         const int ax = TO_INT(a->x) * 2 - hx, ay = TO_INT(a->y) * 2 - hy;
@@ -427,7 +439,8 @@ static void monja_step(Enemy *a, int i, Enemy *en, int max, fixed hero_x, fixed 
         if (moved) {
             int fp = g_characters[a->char_id].anim_period;
             if (fp <= 0) fp = 4;
-            if (++a->anim_timer >= fp) {                     // the walk plays backward: a counter steps the frame every fp ticks
+            a->anim_timer += 256;
+            if (a->anim_timer >= fp * 256) {                 // the walk plays backward: a counter steps the frame every fp ticks
                 a->anim_timer = 0;
                 a->frame = a->frame > 0 ? a->frame - 1 : PLAYER_NUM_FRAMES - 1;
             }
@@ -499,9 +512,9 @@ void allies_update(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y) 
         a->stun_timer = 0;
         a->gesture = 0;
 
-        // Taut chain commands: the role does not move it (it keeps biting / healing in place); slack, the role walks it.
-        const int taut = chains_is_taut(i);
-        if (taut && a->type == ENEMY_TYPE_MONJA) { lev_tier3_cancel(i); continue; }   // Super Monja: the rush waits / is cancelled
+        // The chain pulling commands: the role does not move it (it keeps biting / healing in place); slack, the role walks it.
+        const int taut = chains_is_pulling(i);
+        if (taut && a->type == ENEMY_TYPE_MONJA) { lev_tier3_cancel(i); continue; }   // Super Monja: the warning / rush is cancelled, the chain walks her
         const fixed ox = a->x, oy = a->y;
         const int ofr = a->frame, oat = a->anim_timer, och = a->char_id;
         if (!lev_tier3_step(i)) {
@@ -510,7 +523,7 @@ void allies_update(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y) 
         }
         if (taut) {                                           // undo the role's displacement (the chain walks it and plays the walk)
             a->x = ox; a->y = oy;
-            if (a->char_id == och) { a->frame = ofr; a->anim_timer = oat; }
+            if (a->char_id == och && och != CHAR_MONAGUILLO_ARANA_TRANS) { a->frame = ofr; a->anim_timer = oat; }   // (the spider clip finishes: it is not the chain's)
         }
     }
 }

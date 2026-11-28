@@ -145,6 +145,18 @@ static int smonja_damage(void) {
     return d < 1 ? 1 : d;
 }
 
+// Her scuttle, as the enemy one: the frames 0-5 of the sheet, one per 3 ground px walked (the charge, 3 px/frame, is a frame per tick);
+// still, frame 0. Frames 6-7 are only the warning.
+static int16_t s_l3_stride[MAX_GAMEPLAY_ENEMIES];
+static void smonja_animate(Enemy *a, int slot, int moved, fixed speed) {
+    a->anim_timer = 0;
+    if (!moved) { a->frame = 0; s_l3_stride[slot] = 0; return; }
+    int acc = s_l3_stride[slot] + (int)speed;
+    while (acc >= 768) { acc -= 768; a->frame = (a->frame + 1) % 6; }
+    if (a->frame > 5) a->frame = 0;
+    s_l3_stride[slot] = (int16_t)acc;
+}
+
 static bool smonja_step(Enemy *a, int slot) {
     const int ax = TO_INT(a->x), ay = TO_INT(a->y);
     if (s_l3_rest[slot] > 0) s_l3_rest[slot]--;
@@ -188,7 +200,7 @@ static bool smonja_step(Enemy *a, int slot) {
                 if (!moved || --s_l3_rush[slot] == 0) done = 1;
             }
         }
-        allies_animate(a, moved);
+        smonja_animate(a, slot, moved, ARPG_SMONJA_CHARGE_SPEED);
         if (done) { s_l3_rush[slot] = 0; s_l3_rest[slot] = SMONJA_REST_FRAMES; }
         return true;
     }
@@ -205,7 +217,7 @@ static bool smonja_step(Enemy *a, int slot) {
     }
     const fixed speed = g_enemy_tuning[ENEMY_TYPE_MONJA].speed;        // resting or nothing to charge: she keeps near the hero
     const int dx = s_hx - ax, dy = s_hy - ay;
-    if (dx * dx + GROUND_DY2(dy) > SMONJA_FOLLOW_FAR * SMONJA_FOLLOW_FAR) allies_animate(a, allies_walk_to(a, s_hx, s_hy, speed));
+    if (dx * dx + GROUND_DY2(dy) > SMONJA_FOLLOW_FAR * SMONJA_FOLLOW_FAR) smonja_animate(a, slot, allies_walk_to(a, s_hx, s_hy, speed), speed);
     else { if (t) allies_face(a, TO_INT(t->x), TO_INT(t->y)); else allies_face(a, s_hx, s_hy); allies_animate(a, 0); }
     return true;
 }

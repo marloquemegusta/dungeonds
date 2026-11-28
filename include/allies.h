@@ -54,6 +54,8 @@ int allies_beam(int mx, int my, int ux, int uy, int len, int half_width, int dam
 // ---- For lev_tier3.c (the tier-3 allies reuse the motion of allies.c) and remate.c ----
 int allies_move(fixed *x, fixed *y, fixed vx, fixed vy);                 // sweeps with collision; 1 if it moved
 void allies_animate(Enemy *a, int moved);
+void allies_animate_rate(Enemy *a, int moved, int rate);   // rate 8.8, 256 = the sheet's pace
+void allies_animate_speed(Enemy *a, int moved, fixed speed);   // pace follows the ally's walking speed (8.8)
 int allies_walk_to(Enemy *a, int tx, int ty, fixed speed);              // toward a world point, facing it; 1 if it moved
 void allies_face(Enemy *a, int tx, int ty);
 Enemy *allies_nearest_foe_leashed(Enemy *en, int max, int cx, int cy, int max_d2, int hx, int hy, int leash_d2, int *out_d2);   // same, only among the enemies within leash_d2 of (hx, hy)

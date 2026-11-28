@@ -156,9 +156,9 @@ static Chain *chain_of(int slot) {
     return 0;
 }
 
-int chains_is_taut(int slot) {
+int chains_is_pulling(int slot) {                              // the chain walks it: taut, or the slack tail of the pull
     const Chain *c = chain_of(slot);
-    return c && c->taut;
+    return c && (c->taut || c->walk);
 }
 
 int chains_lean(int slot) {
@@ -197,15 +197,23 @@ static void chain_update(Chain *c, Enemy *lev, fixed hero_x, fixed hero_y) {
         }
         if (moved) {
             lev->dir = enemy_dir_from_vector(dxf, dyf);
-            int tun = (int)g_enemy_tuning[lev->type].speed;
-            int rate = tun > 0 ? div32(v16 * 16 * 256, tun) : 256;     // walk animation rate, 256 = normal
-            if (rate < 256) rate = 256; else if (rate > 512) rate = 512;
-            int period = g_characters[lev->char_id].anim_period;
-            if (period <= 0) period = 4;
-            c->acc += rate;
-            while (c->acc >= period * 256) { c->acc -= period * 256; lev->frame = (lev->frame + 1) % PLAYER_NUM_FRAMES; }
+            if (lev->char_id == CHAR_MONAGUILLO_ARANA_TRANS) {         // lying down / getting up: the transition (lev_tier3.c) plays its own clip
+                c->acc = 0;
+            } else if (lev->type == ENEMY_TYPE_MONJA) {                // Super Monja: the scuttle frames 0-5, one per 3 px walked (6-7 are her stops)
+                c->acc += v16 * 16;
+                while (c->acc >= 768) { c->acc -= 768; lev->frame = (lev->frame + 1) % 6; }
+                if (lev->frame > 5) lev->frame = 0;
+            } else {
+                int tun = (int)g_enemy_tuning[lev->type].speed;
+                int rate = tun > 0 ? div32(v16 * 16 * 256, tun) : 256;     // walk animation rate, 256 = normal
+                if (rate < 256) rate = 256; else if (rate > 512) rate = 512;
+                int period = g_characters[lev->char_id].anim_period;
+                if (period <= 0) period = 4;
+                c->acc += rate;
+                while (c->acc >= period * 256) { c->acc -= period * 256; lev->frame = (lev->frame + 1) % PLAYER_NUM_FRAMES; }
+            }
         } else {
-            if (c->prev_walk) lev->frame = 0;                     // it stops: its role (allies.c) takes over from here
+            if (c->prev_walk && lev->char_id != CHAR_MONAGUILLO_ARANA_TRANS) lev->frame = 0;                     // it stops: its role (allies.c) takes over from here
             c->acc = 0;
         }
         c->prev_walk = c->walk;
