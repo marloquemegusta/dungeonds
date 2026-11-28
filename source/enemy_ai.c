@@ -217,13 +217,17 @@ static int aim_vector(int ox, int oy, int tx, int ty, int *dx, int *dy) {
 // otherwise down the distance field (it walks around walls); with no field value, straight.
 // Shared by the skeleton and the charger's approach.
 #if ENCOUNTERS_PROTO
-static int s_chase_bias_x, s_chase_bias_y;    // v2: lateral offset of the walking target (world px), set by the Exvoto and cleared here
+static int s_chase_bias_x, s_chase_bias_y;
+static int s_chase_taunt;                     // set by a caller whose target is an ally (Velatorio / Desacato): walk straight at it, not down the hero's field    // v2: lateral offset of the walking target (world px), set by the Exvoto and cleared here
 #endif
 static void chase_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, fixed speed,
                        int wx, int wy, int px, int py, int ground_dist_sq) {
     speed = burn_slow(e, haste_speed(e, speed));   // Quemado frena (DESIGN-ROGUELIKE.md 6.12.2); Super Monja acelera
     int target_x = px, target_y = py;
     int direct = (e->has_los & VIEW_DIRECT) && ground_dist_sq <= CHASE_DIRECT_RANGE * CHASE_DIRECT_RANGE;
+#if ENCOUNTERS_PROTO
+    if (s_chase_taunt) { direct = 1; s_chase_taunt = 0; }   // nav_next_step leads to the hero, not to the ally
+#endif
     if (!direct) {
         int step_x, step_y;
         if (nav_next_step(wx, wy, &step_x, &step_y)) {
@@ -563,12 +567,14 @@ static int monja_pack_view(const Enemy *m, const Enemy *enemies, int num_enemies
 
 // Velatorio / Desacato (lev_auras.c): an awake enemy near a raised ally goes for it instead of the hero. Returns the ally slot (and
 // puts its position in x, y) or -1. Kept out of line: the callers sit next to the ITCM.
+// kind 3: the Super Monja while she circles / charges.
 // kind 0: melee types (not the bodyguards, which defend the hero); 1: the Ojo while it looks; 2: the Charger while it walks.
 __attribute__((noinline)) static int taunt_retarget(const Enemy *e, int idx, int kind, fixed *x, fixed *y) {
     const int st = e->state;
     if (kind == 0 && !((st == ENEMY_STATE_CHASE || st == ENEMY_STATE_ATTACK) && e->type != ENEMY_TYPE_PARROCO && e->type != ENEMY_TYPE_MONAGUILLO)) return -1;
     if (kind == 1 && st != ENEMY_STATE_CHASE && st != ENEMY_STATE_POSITION && st != ENEMY_STATE_TRACK && st != ENEMY_STATE_LOCK) return -1;
     if (kind == 2 && st != ENEMY_STATE_CHASE) return -1;
+    if (kind == 3 && st != ENEMY_STATE_POSITION) return -1;   // the Super Monja scuttling about
     int tx, ty;
     const int s = lev_taunt_target(idx, &tx, &ty);
     if (s >= 0) { *x = TO_FIXED(tx); *y = TO_FIXED(ty); }
@@ -879,6 +885,9 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                 exvoto_weave(e, idx, dx, dy);
             }
 #endif
+#if ENCOUNTERS_PROTO
+            s_chase_taunt = tslot >= 0;
+#endif
             chase_step(e, enemies, num_enemies, idx, tuning->speed, wx, wy, px, py, ground_dist_sq);
             break;
         }
@@ -893,7 +902,7 @@ __attribute__((noinline)) static void update_charger(Enemy *e, Enemy *enemies, i
                            fixed hero_x, fixed hero_y) {
     const EnemyTuning *tuning = &g_enemy_tuning[ENEMY_TYPE_CHARGER];
     fixed player_x = hero_x, player_y = hero_y;                 // the target: the hero, or the ally that draws it (Velatorio / Desacato)
-    taunt_retarget(e, idx, 2, &player_x, &player_y);
+    const int tslot = taunt_retarget(e, idx, 2, &player_x, &player_y);
 
     if (g_player_state.is_dead) {
         update_animation(e, 0);
@@ -1028,6 +1037,9 @@ __attribute__((noinline)) static void update_charger(Enemy *e, Enemy *enemies, i
                 e->anim_timer = 0;
                 break;
             }
+#if ENCOUNTERS_PROTO
+            s_chase_taunt = tslot >= 0;
+#endif
             chase_step(e, enemies, num_enemies, idx, tuning->speed, wx, wy, px, py, ground_dist_sq);
             break;
         }
@@ -1420,6 +1432,9 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                 e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
                 update_animation(e, 0);
             } else {
+#if ENCOUNTERS_PROTO
+                s_chase_taunt = tslot >= 0;
+#endif
                 chase_step(e, enemies, num_enemies, idx, tuning->speed, wx, wy, px, py, ground_dist_sq);
                 // Search: sweep head/facing slowly left and right while walking; no light, no mark.
                 static const int8_t s_search_sweep[4] = { 0, 1, 0, -1 };
@@ -1666,7 +1681,7 @@ static int smonja_glifo_dodge(Enemy *e, int wx, int wy, fixed player_x, fixed pl
     return 1;
 }
 static void smonja_update(Enemy *e, Enemy *enemies, int num_enemies, int idx, int wx, int wy, int px, int py,
-                          int ground_dist_sq, fixed player_x, fixed player_y) {
+                          int ground_dist_sq, fixed player_x, fixed player_y, int tslot) {
     switch (e->beam_my) {
         case SM_WARN: {
             e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
@@ -1709,7 +1724,8 @@ static void smonja_update(Enemy *e, Enemy *enemies, int num_enemies, int idx, in
             int hit = ground_dist_sq <= ARPG_SMONJA_HIT_RADIUS * ARPG_SMONJA_HIT_RADIUS;
             if (hit && !e->charge_hit) {
                 e->charge_hit = 1;                            // the headbutt: one hit per charge, and she stops dead
-                player_take_damage(&g_player_state, ARPG_SMONJA_CHARGE_DAMAGE);
+                if (tslot >= 0) enemy_hit_quiet(&enemies[tslot], ARPG_SMONJA_CHARGE_DAMAGE);   // she was after an ally
+                else player_take_damage(&g_player_state, ARPG_SMONJA_CHARGE_DAMAGE);
             }
             if (hit || !moved || --e->state_timer <= 0) {
                 e->beam_my = SM_RECOVER;
@@ -1758,6 +1774,19 @@ static void smonja_update(Enemy *e, Enemy *enemies, int num_enemies, int idx, in
              : ground_dist_sq > ARPG_SMONJA_RING_FAR * ARPG_SMONJA_RING_FAR ? 1 : 0;
     monja_walk(e, enemies, num_enemies, idx, wx, wy, px, py, walk, 0);
 }
+// Velatorio / Desacato: a raised ally draws the Super Monja; she faces it, charges it and the headbutt lands on it. Out of line (next to the ITCM).
+__attribute__((noinline)) static void smonja_update_taunt(Enemy *e, Enemy *enemies, int num_enemies, int idx, int wx, int wy,
+                                                          int px, int py, int ground_dist_sq, fixed player_x, fixed player_y) {
+    fixed tx = player_x, ty = player_y;
+    const int ts = taunt_retarget(e, idx, 3, &tx, &ty);
+    if (ts >= 0) {
+        player_x = tx; player_y = ty;
+        px = TO_INT(tx); py = TO_INT(ty);
+        const int dx = px - wx, dy = py - wy;
+        ground_dist_sq = dx * dx + GROUND_DY2(dy);
+    }
+    smonja_update(e, enemies, num_enemies, idx, wx, wy, px, py, ground_dist_sq, player_x, player_y, ts);
+}
 #endif
 
 static void update_monja(Enemy *e, Enemy *enemies, int num_enemies, int idx,
@@ -1795,7 +1824,7 @@ static void update_monja(Enemy *e, Enemy *enemies, int num_enemies, int idx,
     if (e->state == ENEMY_STATE_PRAY || e->state == ENEMY_STATE_DORMANT) monja_rest(e);
     if (e->state == ENEMY_STATE_POSITION && smonja_glifo_dodge(e, wx, wy, player_x, player_y)) return;
     if (e->state == ENEMY_STATE_POSITION) {
-        smonja_update(e, enemies, num_enemies, idx, wx, wy, px, py, ground_dist_sq, player_x, player_y);
+        smonja_update_taunt(e, enemies, num_enemies, idx, wx, wy, px, py, ground_dist_sq, player_x, player_y);
         return;
     }
 #else

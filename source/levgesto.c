@@ -1,4 +1,5 @@
 #include "levgesto.h"
+#include "lab_tuning.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -9,7 +10,9 @@
 static uint8_t *s_buf;               // reservado una sola vez (levgesto_reserve)
 static int s_loaded_dir = -1;
 static int s_active, s_dir, s_frame, s_t, s_hp_prev;
-volatile int g_levgesto_starts;
+#if LEVANTAR_TEST
+volatile int g_levgesto_starts;   // only the Levantar test builds read it (remate_test.c)
+#endif
 
 // Cabecera LVNT: magic, n_frames, pix_bytes, runs_bytes; luego n x {x,y,w,h}, n x u32 (offset de pixeles en u16), n x u32 (de tramos).
 static uint32_t rd32(const uint8_t *p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
@@ -45,7 +48,9 @@ void levgesto_start(int dir) {
     s_frame = 0;
     s_t = 0;
     s_active = 1;
+#if LEVANTAR_TEST
     g_levgesto_starts++;
+#endif
 }
 
 void levgesto_cancel(void) { s_active = 0; }

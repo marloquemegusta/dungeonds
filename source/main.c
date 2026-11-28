@@ -2993,10 +2993,26 @@ static void strip_enemies_update(void) {
 
 #if ENCOUNTERS_PROTO
 // Avisos de primera vez (DESIGN 7): rotulo corto en la pantalla tactil, una sola vez por partida.
+// A reeling enemy at the reach of L that Levantar could chain (same eligibility as allies.c: Exvoto, Bebe, Monaguillo; Parroco / Monja
+// with Desacato; never don Tomas). Same reach as the finisher (remate.c).
+static __attribute__((noinline)) int tip_chainable_in_reach(void) {
+    const int range = REMATE_RANGE * (100 + g_mods.remate_range_bonus) / 100;
+    const int hx = TO_INT(s_player.x), hy = TO_INT(s_player.y);
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+        const Enemy *e = &g_enemies[i];
+        if (g_enemy_ally[i] || !e->active || e->hp <= 0 || e->state != ENEMY_STATE_WOBBLE) continue;
+        if (e->type != ENEMY_TYPE_EXVOTO && e->type != ENEMY_TYPE_BEBE && e->type != ENEMY_TYPE_MONAGUILLO &&
+            !lev_tier3_eligible(e->type)) continue;
+        if (enc_is_tomas(e)) continue;
+        const int dx = TO_INT(e->x) - hx, dy = TO_INT(e->y) - hy;
+        if (dx * dx + GROUND_DY2(dy) <= range * range) return 1;
+    }
+    return 0;
+}
+
 static void arpg_tips_tick(void) {
     if (s_mana_flash > 0) s_mana_flash--;
-    if (!(g_arpg.tips & ARPG_TIP_LEVANTAR) && arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) &&
-        remate_target_in_reach(g_enemies, MAX_ENEMIES, s_player.x, s_player.y)) {
+    if (!(g_arpg.tips & ARPG_TIP_LEVANTAR) && arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) && tip_chainable_in_reach()) {
         // The first reeling Exvoto with the tome of Levantar on: the warning names both choices (DESIGN.md 18)
         arpg_tip_take(ARPG_TIP_LEVANTAR);
         arpg_tip_take(ARPG_TIP_REMATE);
@@ -3089,6 +3105,7 @@ static void player_muzzle(fixed *mx, fixed *my, int *mh) {
 // remate-held ones do not.
 static int cam_enemy_in_combat(const Enemy *e) {
     if (!e->active || e->hp <= 0) return 0;
+    if (allies_is_ally(e, g_enemies)) return 0;   // one's own chained ones are not a threat: the camera ignores them
     switch (e->state) {
         case ENEMY_STATE_DEAD:
         case ENEMY_STATE_DORMANT:
@@ -3382,6 +3399,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         if (l_tap) {
             if (!(keys & KEY_R)) {
                 if (remate_start(g_enemies, MAX_ENEMIES, s_player.x, s_player.y, s_player.dir)) {
+                    levgesto_cancel();
                     s_rooted = 0;
                     s_shot_active = 0;
                     s_hero_clip_frame = -1;
@@ -3472,6 +3490,32 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     int current_period = g_characters[s_crouched ? CHAR_HERO_CROUCH_WALK : cur_char].anim_period;
     if (punch_active() && PUNCH_WALK_PCT_V > 0)
         current_period = (current_period * 100 + PUNCH_WALK_PCT_V / 2) / PUNCH_WALK_PCT_V;
+
+#if ENCOUNTERS_PROTO
+    // Levantar (DESIGN.md 18): with the tome on, a stroke that starts on a reeling Exvoto or a puddle is Levantar's, whatever
+    // the active spell: it raises (or fails for lack of mana) and never fires, marks or roots. Anywhere else the stylus does its usual.
+    // The decision is taken only on the press, and before the hero moves: a stroke that starts on bare floor never raises what the
+    // stylus later crosses, and a Levantar touch does not root him even for one frame.
+    if (pressed) {
+        int cast = 0;
+        int lev_sx, lev_sy;
+        weapons_shake_offset(&lev_sx, &lev_sy);
+        const int lev_x = s_last_touch_x + s_cam_x + lev_sx, lev_y = s_last_touch_y + s_cam_y + lev_sy;   // what is on screen (the camera of the last frame)
+        if (arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) {
+            const int ally_slot = allies_slot_at(g_enemies, MAX_ENEMIES, lev_x, lev_y);
+            if (ally_slot >= 0 && lev_auras_touch_ally(ally_slot)) cast = 3;   // a touch on one's own ally the aura consumes: Levantar's stroke, no blink
+            if (cast == 0) cast = allies_cast(&g_player_state, g_enemies, MAX_ENEMIES, lev_x, lev_y);
+        }
+        if (cast == 1) levgesto_start(aim_dir_from_screen(lev_x - player_screen_x(s_player.x, s_player.y),
+                                                          lev_y - (player_screen_y(s_player.x, s_player.y) - AIM_CHEST_H)));   // the chain took: the hero gestures towards the one touched (a new one restarts it)
+        else levgesto_cancel();                         // any other press is another action
+        s_lev_stroke = cast != 0;                       // 3 (no room / sprites) is still Levantar's stroke: no shot, no blink
+        if (cast == 2) {   // a target but no mana: the reliquary blinks and a short "no" sounds
+            s_mana_flash = MANA_FLASH_FRAMES;
+            sfx_play(SND_CFX_GLASS_A, -1);
+        }
+    }
+#endif
 
     // A press held through the post-shot cooldown starts the charge as soon as the weapon is
     // ready (weapons_input buffers it), so root the hero on that same frame too.
@@ -3590,24 +3634,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     player_muzzle(&in.muzzle_x, &in.muzzle_y, &in.muzzle_h);
 
 #if ENCOUNTERS_PROTO
-    // Levantar (DESIGN.md 18): with the tome on, a stroke that starts on a reeling Exvoto or a puddle is Levantar's, whatever
-    // the active spell: it raises (or fails for lack of mana) and never fires, marks or roots. Anywhere else the stylus does its usual.
-    // The decision is taken only on the press: a stroke that starts on bare floor never raises what the stylus later crosses.
-    if (pressed) {
-        int cast = 0;
-        if (arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) {
-            const int ally_slot = allies_slot_at(g_enemies, MAX_ENEMIES, in.touch_x, in.touch_y);
-            if (ally_slot >= 0 && lev_auras_touch_ally(ally_slot)) cast = 3;   // a touch on one's own ally the aura consumes: Levantar's stroke, no blink
-        }
-        if (cast == 0) cast = arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) ? allies_cast(&g_player_state, g_enemies, MAX_ENEMIES, in.touch_x, in.touch_y) : 0;
-        if (cast == 1) levgesto_start(s_player.dir);    // the chain took: the hero gestures towards the one touched (a new one restarts it)
-        else levgesto_cancel();                         // any other press is another action
-        s_lev_stroke = cast != 0;                       // 3 (no room / sprites) is still Levantar's stroke: no shot, no blink
-        if (cast == 2) {   // a target but no mana: the reliquary blinks and a short "no" sounds
-            s_mana_flash = MANA_FLASH_FRAMES;
-            sfx_play(SND_CFX_GLASS_A, -1);
-        }
-    } else if (!touch_down) s_lev_stroke = 0;
+    if (!touch_down) s_lev_stroke = 0;   // (the press itself was decided before the hero moved)
 #endif
     int result;
 #if ENCOUNTERS_PROTO
@@ -3948,6 +3975,9 @@ static void enter_camp_scene(void) {
     punch_reset();
     radial_close();
     memset(g_enemies, 0, sizeof(g_enemies));
+    allies_reset();
+    chains_reset();
+    levgesto_cancel();
     memset(s_death_chunks, 0, sizeof(s_death_chunks));
     exvoto_melt_reset();
     s_rooted = 0;

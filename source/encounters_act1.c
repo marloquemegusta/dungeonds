@@ -1264,7 +1264,6 @@ static void room_art_prepare_current(void) {
                 mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
     }
     if (r->type == RT_PARROQUIA) mask |= 1u << CG_TOMAS;      // don Tomás: guard walk, smash and kneeling (miniboss of the room)
-    if (arpg_inv_has_mechanic(ARPG_MECH_LEVANTAR)) mask |= 1u << CG_EXVOTO;
     if (arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) mask |= 1u << CG_EXVOTO;   // the tome raises Exvotos
 #if ARPG_OJO_TEST
     mask |= 1u << CG_OJO;            // arpg-ojo: the only enemy is the Ojo (ojo_test.c)
@@ -1532,7 +1531,9 @@ enum { TOMAS_NONE = 0, TOMAS_TALKING, TOMAS_DONE };
 static uint8_t s_tomas_intro_st, s_tomas_lucid_st, s_tomas_plea_st;
 static uint8_t s_tomas_seen;       // the Parroco has been placed in this room: when he is gone he fell
 
-int enc_is_tomas(const Enemy *e) { return e->type == ENEMY_TYPE_PARROCO && room_def()->type == RT_PARROQUIA; }
+extern Enemy g_enemies[];   // main.c
+// An allied Parroco (Levantar) is not don Tomas, whatever the room.
+int enc_is_tomas(const Enemy *e) { return e->type == ENEMY_TYPE_PARROCO && room_def()->type == RT_PARROQUIA && !allies_is_ally(e, g_enemies); }
 
 int enc_tomas_guarding(const Enemy *e) {
     return enc_is_tomas(e) && e->kneel == 0 && e->state != ENEMY_STATE_TOMAS_ABIERTO && e->state != ENEMY_STATE_KNEEL;
