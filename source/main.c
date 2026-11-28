@@ -1185,7 +1185,8 @@ static void draw_telegraph_pulse(uint16_t *buffer, int cx, int cy, int state_tim
 
 // ---- Levantar: how a raised ally is told apart from a live enemy (DESIGN-ARPG.md 13, option A: dead wax) ----
 // A · dead wax: the body goes to cold, dirty wax, an ash green-grey darker than the living one (shading kept through the luma).
-static const uint16_t *sprite_wax_dead(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh) {
+// dark: under the aura of a raised Super Monja the Monja de cera (no spider art) goes darker still (lev_tier3.c).
+static const uint16_t *sprite_wax_dead(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh, int dark) {
     if (pitch * bh > 64 * 64) return src;
     for (int y = 0; y < bh; y++) {
         const uint16_t *rr = runs + runs[y], *rend = runs + runs[y + 1];
@@ -1194,6 +1195,7 @@ static const uint16_t *sprite_wax_dead(const uint16_t *src, const uint16_t *runs
             for (int x = a; x < a + n; x++) {
                 uint32_t c = src[y * pitch + x];
                 int l = ((int)(c & 31) + 2 * (int)((c >> 5) & 31) + (int)((c >> 10) & 31)) >> 2;
+                if (dark) l = (l * 11) >> 4;
                 s_tint_buf[y * pitch + x] = (uint16_t)(((l * 17) >> 5) | (((l * 21) >> 5) << 5) | (((l * 17) >> 5) << 10) | BIT(15));
             }
         }
@@ -1298,7 +1300,7 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
         frame = sprite_wax_glow(frame, runs, sprite_pitch(bw), bw, bh, ph < 4 ? ph + 1 : 8 - ph);
     }
     else if ((int)(e - g_enemies) < MAX_ENEMIES && g_enemy_ally[(int)(e - g_enemies)]) {   // Levantar A: dead wax
-        frame = sprite_wax_dead(frame, runs, sprite_pitch(bw), bw, bh);
+        frame = sprite_wax_dead(frame, runs, sprite_pitch(bw), bw, bh, lev_tier3_dark((int)(e - g_enemies)));
     }
     else if (e->burn_layers) {                           // burning: darkened, dried-blood red; 1 layer lightest, 4+ the strongest
         const int L = e->burn_layers;
@@ -1378,7 +1380,7 @@ static void draw_melt(uint16_t *buffer, const ExvotoMelt *m, int cam_x, int cam_
     int sw = g_characters[m->char_id].sprite_w;
     const uint16_t *mframe = character_frame_ptr(m->char_id, m->dir, m->frame);
     const uint16_t *mruns = character_runs_ptr(m->char_id, m->dir, m->frame);
-    if (m->corpse) mframe = sprite_wax_dead(mframe, mruns, sprite_pitch(bw), bw, bh);   // a raised ally melts as the dead wax it was
+    if (m->corpse) mframe = sprite_wax_dead(mframe, mruns, sprite_pitch(bw), bw, bh, 0);   // a raised ally melts as the dead wax it was
     blit_stride(buffer, mframe, mruns,
                 sprite_pitch(bw), bw, visible,
                 px - sw / 2 + b[0], py - s_char_ground_anchor[m->char_id][m->dir] + b[1] + hidden,

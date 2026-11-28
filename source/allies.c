@@ -74,7 +74,7 @@ void allies_on_enemy_death(const Enemy *dead, Enemy *enemies, int max_enemies) {
         g_enemy_ally[slot] = 0;
         g_ally_timer[slot] = 0;
         s_rise[slot] = 0;
-        if (eligible_corpse(dead->type))
+        if (s_end_reason != LEV_END_SACRIFICE && eligible_corpse(dead->type))     // a sacrificed ally leaves no puddle
             exvoto_corpse_spawn(dead->type, s_orig_hp[slot] > 0 ? s_orig_hp[slot] : dead->max_hp, dead->char_id, dead->dir,
                                 dead->frame, dead->x, dead->y, LEV_CORPSE_FRAMES);
         lev_auras_on_ally_end(slot, TO_INT(dead->x), TO_INT(dead->y), s_end_reason);
@@ -133,6 +133,7 @@ int allies_cast(PlayerState *player, Enemy *en, int max, int tx, int ty) {
     } else {                                                // else a puddle left by a fallen ally: the perpetual slave
         ci = exvoto_corpse_pick(tx, ty, LEV_TOUCH_TOL, &type, &orig_hp, &cid, &dir, &x, &y);
         if (ci < 0) return 0;                               // nothing under the stylus: nothing happens, nothing is spent
+        if (!eligible_corpse(type)) return 0;               // a Párroco / Súper Monja puddle without Desacato: lo de siempre
     }
     if (player->mana < LEV_MANA_COST) return 2;
     const int char_id = ally_char(type);
@@ -193,7 +194,7 @@ int allies_cast(PlayerState *player, Enemy *en, int max, int tx, int ty) {
 // Movement and roles
 // ---------------------------------------------------------------------------
 
-static int ally_move(fixed *x, fixed *y, fixed vx, fixed vy) {
+int allies_move(fixed *x, fixed *y, fixed vx, fixed vy) {
     int moved = 0;
     fixed nx = *x, ny = *y;
     if (vx && sweep_position(&nx, &ny, vx, 0)) moved = 1;
@@ -203,7 +204,7 @@ static int ally_move(fixed *x, fixed *y, fixed vx, fixed vy) {
     return moved;
 }
 
-static void ally_animate(Enemy *a, int moved) {
+void allies_animate(Enemy *a, int moved) {
     int anim_period = g_characters[a->char_id].anim_period;
     if (anim_period <= 0) anim_period = 4;
     if (moved) {
@@ -218,19 +219,19 @@ static void ally_animate(Enemy *a, int moved) {
 }
 
 // Walks `a` toward the world point (tx, ty) at `speed` (8.8). Returns 1 if it moved.
-static int walk_to(Enemy *a, int tx, int ty, fixed speed) {
+int allies_walk_to(Enemy *a, int tx, int ty, fixed speed) {
     const int dx = tx - TO_INT(a->x), dy = ty - TO_INT(a->y);
     const int d2 = dx * dx + GROUND_DY2(dy);
     if (d2 < 1) return 0;
     const int dist = (int)sqrt32(d2);
     const fixed vx = (fixed)div32(dx * (int32_t)speed, (int32_t)dist);
     const fixed vy = (fixed)div32(dy * (int32_t)speed, (int32_t)dist);
-    const int moved = ally_move(&a->x, &a->y, vx, vy);
+    const int moved = allies_move(&a->x, &a->y, vx, vy);
     a->dir = enemy_dir_from_vector(TO_FIXED(dx), TO_FIXED(dy));
     return moved;
 }
 
-static void face(Enemy *a, int tx, int ty) {
+void allies_face(Enemy *a, int tx, int ty) {
     a->dir = enemy_dir_from_vector(TO_FIXED(tx - TO_INT(a->x)), TO_FIXED(ty - TO_INT(a->y)));
 }
 
@@ -248,7 +249,7 @@ static int foe_ok(const Enemy *c) {
 }
 
 // Nearest living enemy (not an ally) within max_d2 (ground metric) of the point (cx, cy).
-static Enemy *nearest_foe(Enemy *en, int max, int cx, int cy, int max_d2, int *out_d2) {
+Enemy *allies_nearest_foe(Enemy *en, int max, int cx, int cy, int max_d2, int *out_d2) {
     Enemy *t = NULL;
     int best = max_d2;
     for (int j = 0; j < max; j++) {
@@ -269,6 +270,11 @@ static Enemy *nearest_foe(Enemy *en, int max, int cx, int cy, int max_d2, int *o
 #define ALLY_SHIELD_PX 24       // ground px in front of the hero, on the line toward the Ojo, where the Monaguillo stands
 #define ALLY_SHIELD_RANGE 420   // ground px: Ojos this near the hero are watched
 
+static inline fixed with_haste(int slot, fixed speed) {   // the Súper Monja's aura (lev_tier3.c)
+    const int p = lev_tier3_speed_pct(slot);
+    return p == 100 ? speed : (fixed)((speed * p) / 100);
+}
+
 static int bite_damage(int type) {
     int d = (arpg_enemy_damage(type) * lev_potencia_pct()) / 100;
     return d < 1 ? 1 : d;
@@ -277,7 +283,7 @@ static int bite_damage(int type) {
 // Monaguillo bodyguard (DESIGN-ARPG.md 13): an Ojo that aims at the hero (TRACK / LOCK / SENTENCE) or a Charger that warns or
 // charges at him (TELEGRAPH / CHARGE) -> it stands on the line between them: the beam is cut there (allies_beam) and the
 // charge hits it instead of the hero (update_charger, allies_melee_victim).
-static int shield_step(Enemy *a, Enemy *en, int max, int hx, int hy, fixed speed) {
+int allies_shield_step(Enemy *a, Enemy *en, int max, int hx, int hy, fixed speed) {
     const Enemy *ojo = NULL;
     int best = ALLY_SHIELD_RANGE * ALLY_SHIELD_RANGE;
     for (int j = 0; j < max; j++) {
@@ -298,19 +304,19 @@ static int shield_step(Enemy *a, Enemy *en, int max, int hx, int hy, fixed speed
     if (L < 1) return 0;
     const int px = hx + div32(dx * ALLY_SHIELD_PX, L), py = hy + div32(dy2 * ALLY_SHIELD_PX, L) / 2;
     const int ex = px - TO_INT(a->x), ey = py - TO_INT(a->y);
-    if (ex * ex + GROUND_DY2(ey) <= 9) { face(a, TO_INT(ojo->x), TO_INT(ojo->y)); ally_animate(a, 0); return 1; }
-    ally_animate(a, walk_to(a, px, py, speed * 2));          // it runs to the line
+    if (ex * ex + GROUND_DY2(ey) <= 9) { allies_face(a, TO_INT(ojo->x), TO_INT(ojo->y)); allies_animate(a, 0); return 1; }
+    allies_animate(a, allies_walk_to(a, px, py, speed * 2));          // it runs to the line
     return 1;
 }
 
 static void fighter_step(Enemy *a, int i, Enemy *en, int max, int hx, int hy) {
     const EnemyTuning *tn = &g_enemy_tuning[a->type];
-    const fixed speed = tn->speed;
+    const fixed speed = with_haste(i, tn->speed);
     if (a->state_timer > 0) a->state_timer--;                // bite cooldown
-    if (a->type == ENEMY_TYPE_MONAGUILLO && shield_step(a, en, max, hx, hy, speed)) return;
+    if (a->type == ENEMY_TYPE_MONAGUILLO && allies_shield_step(a, en, max, hx, hy, speed)) return;
 
     int d2 = 0;
-    Enemy *t = nearest_foe(en, max, TO_INT(a->x), TO_INT(a->y), ALLY_SIGHT * ALLY_SIGHT, &d2);
+    Enemy *t = allies_nearest_foe(en, max, TO_INT(a->x), TO_INT(a->y), ALLY_SIGHT * ALLY_SIGHT, &d2);
     if (t) {                                                  // not past the leash: it stays within reach of the hero
         const int lx = TO_INT(t->x) - hx, ly = TO_INT(t->y) - hy;
         if (lx * lx + GROUND_DY2(ly) > ALLY_LEASH * ALLY_LEASH) t = NULL;
@@ -318,10 +324,10 @@ static void fighter_step(Enemy *a, int i, Enemy *en, int max, int hx, int hy) {
     if (t) {
         const int range = tn->preferred_dist_max + 4;
         if (d2 > range * range) {
-            ally_animate(a, walk_to(a, TO_INT(t->x), TO_INT(t->y), speed));
+            allies_animate(a, allies_walk_to(a, TO_INT(t->x), TO_INT(t->y), speed));
         } else {
-            face(a, TO_INT(t->x), TO_INT(t->y));
-            ally_animate(a, 0);
+            allies_face(a, TO_INT(t->x), TO_INT(t->y));
+            allies_animate(a, 0);
             if (a->state_timer == 0) {
                 a->state_timer = tn->attack_cooldown;
                 enemy_hit_quiet(t, bite_damage(a->type));
@@ -330,8 +336,8 @@ static void fighter_step(Enemy *a, int i, Enemy *en, int max, int hx, int hy) {
         return;
     }
     const int dx = hx - TO_INT(a->x), dy = hy - TO_INT(a->y);
-    if (dx * dx + GROUND_DY2(dy) > ALLY_FOLLOW_FAR * ALLY_FOLLOW_FAR) ally_animate(a, walk_to(a, hx, hy, speed));
-    else { face(a, hx, hy); ally_animate(a, 0); }
+    if (dx * dx + GROUND_DY2(dy) > ALLY_FOLLOW_FAR * ALLY_FOLLOW_FAR) allies_animate(a, allies_walk_to(a, hx, hy, speed));
+    else { allies_face(a, hx, hy); allies_animate(a, 0); }
     (void)i;
 }
 
@@ -340,17 +346,17 @@ static void monja_step(Enemy *a, int i, Enemy *en, int max, fixed hero_x, fixed 
     const int hx = TO_INT(hero_x), hy = TO_INT(hero_y);
     const int dx = hx - TO_INT(a->x), dy = hy - TO_INT(a->y);
     const int d2 = dx * dx + GROUND_DY2(dy);
-    const fixed speed = (g_enemy_tuning[ENEMY_TYPE_EXVOTO].speed * ARPG_EXVOTO_FOLLOW_PCT) / 100;
+    const fixed speed = with_haste(i, (g_enemy_tuning[ENEMY_TYPE_EXVOTO].speed * ARPG_EXVOTO_FOLLOW_PCT) / 100);
     if (d2 > ARPG_MONJA_KEEP_FAR * ARPG_MONJA_KEEP_FAR) {
         // far: she walks after him praying, the walk playing forward
-        const int moved = walk_to(a, hx, hy, speed);
-        face(a, hx, hy);                                      // she never turns her back on him
-        ally_animate(a, moved);
+        const int moved = allies_walk_to(a, hx, hy, speed);
+        allies_face(a, hx, hy);                                      // she never turns her back on him
+        allies_animate(a, moved);
     } else if (d2 < ARPG_MONJA_KEEP_FLEE * ARPG_MONJA_KEEP_FLEE) {
         // too close: she steps back (the walk plays in reverse), staying behind
         const int ax = TO_INT(a->x) * 2 - hx, ay = TO_INT(a->y) * 2 - hy;
-        const int moved = walk_to(a, ax, ay, speed);
-        face(a, hx, hy);
+        const int moved = allies_walk_to(a, ax, ay, speed);
+        allies_face(a, hx, hy);
         if (moved) {
             int fp = g_characters[a->char_id].anim_period;
             if (fp <= 0) fp = 4;
@@ -358,10 +364,10 @@ static void monja_step(Enemy *a, int i, Enemy *en, int max, fixed hero_x, fixed 
                 a->anim_timer = 0;
                 a->frame = a->frame > 0 ? a->frame - 1 : PLAYER_NUM_FRAMES - 1;
             }
-        } else ally_animate(a, 0);
+        } else allies_animate(a, 0);
     } else {
-        face(a, hx, hy);
-        ally_animate(a, 0);                                   // praying still
+        allies_face(a, hx, hy);
+        allies_animate(a, 0);                                   // praying still
     }
 
     if (s_heal_t[i] > 0) { s_heal_t[i]--; return; }
@@ -400,11 +406,14 @@ void allies_update(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y) 
 
 
     const int hx = TO_INT(hero_x), hy = TO_INT(hero_y);
+    lev_tier3_begin(enemies, max_enemies, hx, hy);
     s_n_allies = 0;
     for (int i = 0; i < max_enemies; i++) {
         if (!g_enemy_ally[i]) continue;
         Enemy *a = &enemies[i];
         if (!a->active || a->hp <= 0) { g_enemy_ally[i] = 0; g_ally_timer[i] = 0; s_rise[i] = 0; continue; }
+
+        if (a->state == ENEMY_STATE_REMATE) { s_n_allies++; continue; }      // Sacrificio: the finisher cell holds it (remate.c)
 
         if (g_ally_timer[i] != 0xFFFF) {
             if (g_ally_timer[i] > 0) g_ally_timer[i]--;
@@ -479,7 +488,7 @@ int allies_beam(int mx, int my, int ux, int uy, int len, int half_width, int dam
         if (cross < 0) cross = -cross;
         if (along < 0 || along > len || cross > half_width) continue;
         along_of[j] = along;
-        if (o->type == ENEMY_TYPE_MONAGUILLO && along < shield) shield = along;
+        if ((o->type == ENEMY_TYPE_MONAGUILLO || lev_tier3_is_taunter(j)) && along < shield) shield = along;
     }
     for (int j = 0; j < MAX_GAMEPLAY_ENEMIES; j++) {
         if (along_of[j] < 0 || along_of[j] > shield || s_inv[j] != 0) continue;
@@ -487,4 +496,19 @@ int allies_beam(int mx, int my, int ux, int uy, int len, int half_width, int dam
         enemy_hit_quiet(&s_en[j], damage);
     }
     return shield;
+}
+
+// ---------------------------------------------------------------------------
+// For lev_tier3.c and remate.c
+// ---------------------------------------------------------------------------
+
+Enemy *allies_enemy(int slot) { return (s_en && slot >= 0 && slot < MAX_GAMEPLAY_ENEMIES) ? &s_en[slot] : NULL; }
+
+// Sacrificio: the ally ends here (LEV_END_SACRIFICE), no puddle.
+void allies_sacrifice_expire(int slot) {
+    Enemy *a = allies_enemy(slot);
+    if (!a) return;
+    s_end_reason = LEV_END_SACRIFICE;
+    enemy_expire(a);
+    s_end_reason = LEV_END_DIED;
 }

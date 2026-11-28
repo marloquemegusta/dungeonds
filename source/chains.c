@@ -71,10 +71,13 @@ static const Neck k_neck_bebe[8]       = { {5, -1, 2}, {5, -3, 1}, {5, -4, 0}, {
 static const Neck k_neck_parroco[8]    = { {18, 0, 1}, {18, -2, 1}, {18, -3, 0}, {18, -2, -1}, {18, 0, -1}, {18, 2, -1}, {18, 3, 0}, {18, 2, 1} };
 static const Neck k_neck_smonja[8]     = { {24, 0, 1}, {24, -3, 1}, {24, -3, 0}, {24, -3, -1}, {24, 0, -1}, {24, 3, -1}, {24, 3, 0}, {24, 3, 1} };
 
+// The Monaguillo in spider form (Super Monja's aura): ~24 px tall, the collar low on the front of the body.
+static const Neck k_neck_arana[8]      = { {10, 0, 1}, {10, -2, 1}, {9, -3, 0}, {10, -2, -1}, {9, 0, -1}, {10, 2, -1}, {9, 3, 0}, {10, 2, 1} };
+
 static const Neck *neck_of(const Enemy *e) {
     const Neck *t;
     switch (e->type) {
-        case ENEMY_TYPE_MONAGUILLO: t = k_neck_monaguillo; break;
+        case ENEMY_TYPE_MONAGUILLO: t = (e->char_id == CHAR_MONAGUILLO_ARANA_WALK || e->char_id == CHAR_MONAGUILLO_ARANA_TRANS) ? k_neck_arana : k_neck_monaguillo; break;
         case ENEMY_TYPE_BEBE: t = k_neck_bebe; break;
         case ENEMY_TYPE_PARROCO: t = k_neck_parroco; break;
         case ENEMY_TYPE_MONJA: t = k_neck_smonja; break;
