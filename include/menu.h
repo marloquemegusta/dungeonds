@@ -9,8 +9,8 @@ typedef enum {
     MENU_PAUSE,
     MENU_BESTIARY,
     MENU_CONTROLS,
-    MENU_LEVELUP,       /* DESIGN.md 6.12.8: pick 1 of 3 cards, no cancel */
-    MENU_INVENTORY      /* DESIGN.md 7.4: reliquias y tomos (arcón del campamento o pausa) */
+    MENU_LEVELUP,       /* DESIGN-ROGUELIKE.md 6.12.8: pick 1 of 3 cards, no cancel */
+    MENU_INVENTORY      /* DESIGN.md 3: reliquias y tomos (arcón del campamento o pausa) */
 } MenuState;
 
 typedef enum {
@@ -26,7 +26,7 @@ typedef enum {
 /* Open the title menu, open the pause menu, or close any active menu. */
 void menu_open_title(void);
 void menu_open_pause(int from_camp);   /* from_camp != 0 hides "Volver al campamento" */
-/* Inventario (DESIGN.md 7.4). Volver/B lo cierra: vuelve al padre (campamento o pausa). */
+/* Inventario (DESIGN.md 3). Volver/B lo cierra: vuelve al padre (campamento o pausa). */
 void menu_open_inventory(int mode);   /* INV_MODE_* (inventory.h) */
 /* Códice (bestiary) from the camp's lectern: opens the viewer, B closes it back to the camp scene. */
 void menu_open_codex(void);

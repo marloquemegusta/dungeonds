@@ -32,14 +32,14 @@ enum {
     CHAR_HERO = 0,
     CHAR_CHARGER = 1,
     CHAR_OJO = 2,               // El Ojo del Tribunal (ENEMY_TYPE_SHOOTER); the old necron assets are kept on disk but unused
-    CHAR_EXVOTO = 3,            // wax nun walking (the horde mass; replaces the skeleton, DESIGN.md 6.10)
+    CHAR_EXVOTO = 3,            // wax nun walking (the horde mass; replaces the skeleton, DESIGN.md 17.2)
     // Exvoto clips: one slot each, the enemy swaps char_id with its pose (same 40x40 cell as the walk).
     CHAR_EXVOTO_PRAY_STAND = 4, // praying on her feet (loop)
     CHAR_EXVOTO_PRAY_KNEEL = 5, // praying on her knees (loop)
     CHAR_EXVOTO_STAND_UP = 6,   // kneeling -> standing, ends where the walk starts
     CHAR_ABANDERADO = 7,
     CHAR_MONAGUILLO = 8,
-    // Hero crouched (cobertura baja, DESIGN.md 6.9): the player swaps char_id between CHAR_HERO and this slot.
+    // Hero crouched (cobertura baja, DESIGN-ROGUELIKE.md 6.9): the player swaps char_id between CHAR_HERO and this slot.
     CHAR_HERO_CROUCH_WALK = 9,  // crouched walking, 8 frames, 40x40 cell; the still pose is one fixed frame of it
     // Exvoto tiers (v3, walkthroughs/arpg-predemo §10): the Bebé, the Párroco running and the Súper Monja have their own
     // sheets (room pool, groups CG_EXVOTO / CG_PARROCO / CG_SMONJA); the praying/rising poses of the Párroco borrow
@@ -61,7 +61,7 @@ enum {
     CHAR_EXVOTO_ARANA_TRANS = 18,
     CHAR_MONAGUILLO_ARANA_WALK = 19,
     CHAR_MONAGUILLO_ARANA_TRANS = 20,
-    // Don Tomás (the Párroco of the Capilla del párroco, DESIGN-ARPG.md), 48x48 cell, group CG_TOMAS: walking with the forearms
+    // Don Tomás (the Párroco of the Capilla del párroco, DESIGN.md), 48x48 cell, group CG_TOMAS: walking with the forearms
     // crossed in front of the face, the smash (frames 0-3 warning, 4-5 blow, 6-7 open and panting) and his own kneeling pose.
     CHAR_PARROCO_GUARDIA = 21,
     CHAR_PARROCO_MAZAZO = 22,

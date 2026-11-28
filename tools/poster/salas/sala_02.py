@@ -36,7 +36,7 @@ def _sala():
 ADD = _sala()
 
 
-# Encuentros colocados a mano (DESIGN-ARPG.md 12). Banda libre entre bancos: y 72..235 de cada bloque.
+# Encuentros colocados a mano (DESIGN.md 12). Banda libre entre bancos: y 72..235 de cada bloque.
 GRUPOS = [
     {"nombre": "Coro", "formacion": "muralla", "k": 0,   # tres monjas tras tres monaguillos y bebes; prioriza a las que curan
      "miembros": [("monja", 60, 88, "reza"), ("monja", 104, 84, "reza"), ("monja", 148, 92, "reza"),
@@ -57,7 +57,7 @@ GRUPOS = [
 ]
 
 
-# Encuentros colocados a mano (DESIGN-ARPG.md 12). Banda libre entre bancos: y 72..235 de cada bloque.
+# Encuentros colocados a mano (DESIGN.md 12). Banda libre entre bancos: y 72..235 de cada bloque.
 GRUPOS = [
     {"nombre": "Coro", "formacion": "muralla", "k": 0,   # tres monjas rezando ante los bancos del norte y el pasillo, tras tres monaguillos; prioriza a las que curan
      "miembros": [("monja", 46, 79, "reza"), ("monja", 104, 34, "reza"), ("monja", 160, 79, "reza"),

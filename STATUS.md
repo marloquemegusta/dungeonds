@@ -1,52 +1,37 @@
-# STATUS.md - Estado Actual e Historial Reciente de DungeonDS
+# STATUS.md - Estado del ARPG (juego principal)
 
-Primero el estado necesario para retomar el trabajo sin depender del chat; después, las entregas recientes verificadas (más nueva primero, como mucho ~6; las anteriores pasan a `STATUS-ARCHIVE.md`). Es el estado del juego de `roguelike` (Acto I por encuentros); el prototipo ARPG tiene el suyo en `STATUS-ARPG.md`. Este archivo es idéntico en `arpg` y `roguelike`.
+Estado para retomar el ARPG (rama `arpg`) y sus entregas recientes (más nueva primero). Los enlaces a walkthroughs solo resuelven en `arpg`. Diseño en `DESIGN.md`; detalle técnico en `TECHNICAL.md` §5. El estado del juego de `roguelike` (Acto I por encuentros) está en `STATUS-ROGUELIKE.md`.
 
+## Estado actual (2026-11-24)
 
-## Estado actual (2026-11-22)
+- **Hecho e integrado:** bucle campamento ↔ catedral, XP directa al matar y subida de nivel al dormir, inventario táctil estilo *Diablo II / Sacred* con giros 3D desde NitroFS, reliquias de la protodemo (2 auras de Rayo, 1 de Ejecución reservando la 2.ª para Levantar, 2 de Pecho y 3 Legendarias) conectadas con su `mech_val` y unidades explícitas al combate real, escalado Nivel vs. Rareza con bloqueo `Req. Nv. X` al equipar y drops de nivel fijo por ala/escalón, y dirección de arte documentada para los 3 escalones del Exvoto como etapas de corrupción biológica (`DESIGN.md` §5).
+- **Pendiente para cerrar la protodemo:**
+  1. **Glifo:** hecho y probado en la DS (`glifo-diseno/`, `glifo-pulido/`). Falta el log `perf` con 3 glifos y salas llenas; enemigos apilados en el Redil aceptados.
+  2. **Zona 1:** jugable de principio a fin (16 salas, llave y reja, premios, viaje entre altares, fin de la demo; `arpg-zona1-jugable/`). Falta la partida completa del usuario con feedback y el `perf` en la DS. Fuera de la demo: dificultades, atajos y santuarios.
+  3. **Campamento nocturno:** hecho (ver entrega). Queda decidir en qué se gasta la cera (hoy solo se acumula) y medir `perf` en la DS.
+  4. **Interfaz:** nombre definitivo del juego (el título dice EXVOTION, provisional).
+  5. **Sonidos definitivos:** sustituidos los que chirriaban (entrega «Sonidos definitivos»). Queda por hacer un sonido de premio propio para recoger una reliquia: hoy comparte el sonido del orbe (`pickup_orb`). Decisión por escribir en `DESIGN.md`.
+  6. **Campanero (zona 2):** equilibrar el encuentro y rediseñar su sala (`DESIGN.md` §9).
+  7. **Validación en DS:** medición `perf` en hardware (campamento nocturno y salas con ~24 enemigos) y prueba de guardado en tarjeta real (`dungeonds_arpg.sav`).
 
-**Qué es hoy el juego** (detalle en `DESIGN.md`, «Estado vigente»): la ROM por defecto es el Acto I por encuentros: 15 stages en 3 actos (4 encuentros + 1 jefe), salas hechas a mano de 2 pantallas con barrera que se abre al limpiarlas, 14 pasillos con relicario normal (1 Don por pasillo), El Abanderado como jefe (stages 5, 10 y 15) con relicario dorado en su sala al vencerlo (1 Reliquia) y Altar en el pasillo final («Fin de la demo»). Sin marea, sin horda continua, sin gemas ni experiencia. El héroe carga el rayo y, al volver a pulsar, la carga empieza al instante (no hay recuperación tras disparar).
+- **Campaña de la demo (en pulido):** la campaña B está aprobada y en `arpg`; se sigue puliendo con arreglos concretos, cada uno en su sesión y rama desde `arpg`. Sus cambios no reabren la campaña: se suman a ella.
 
-**En qué punto está:**
-- Método de diseño sala a sala (`DESIGN.md` §6.13.10): hecha la primera vuelta del Ojo táctico y la guarnición; siguen la procesión ligera, el balcón y la primera sala media.
-- Stats del rayo (`feat/stats-rayo`, 2026-11-19, a probar en la DS): carga base 0,8 s, alcance base 110, Prisa −6 frames por rango hasta carga 8 (`DESIGN.md` §6.12.10); retirada la recuperación muerta del código.
-- Sin programar: atrio, flanqueo coordinado de los Exvotos, invocador, catálogo v3, Campanero, El Paso y los actos II y III.
-- Sin medición `perf` en la DS del último ciclo (intro, coberturas, Ojo táctico).
-- Remate (`L`): la embestida previa y la cámara pegada al héroe se probaron a mano con buena pinta (`feat/remate-tuning`, 2026-11-18); falta un testeo más a fondo del balance de alcance, tambaleo, feedback y recarga, sin pasada de escenarios ni medición `perf` en la DS.
+- **Siguiente paso:** medir en la DS las salas con luz y encuentros (FPS, carga, montón) y que el usuario pruebe el juego completo. La luz de velas por paleta queda como concepto aprobado y la luz dinámica descartada (`DESIGN.md` §11).
 
-**Fallos y deuda conocidos** (una sola lista; detalle técnico en `TECHNICAL.md` §4):
-- `test_bestiary_assets_contract` falla: `tools/gen_bestiary_exvoto.py:23` apunta a un worktree borrado (`exvoto-anim`).
-- 4 escenarios `enemy_ojo_*` fallan por expectativas desfasadas (heredado de `main`): `esquiva_saliendo_de_la_linea` y `heroe_entra_en_la_llamarada` piden `nav_y` con 0,5 px de diferencia; las dos `llamarada_pasa_*` piden estado del cargador 12 y sale 14.
-- `encuentros_smoke` falla en el relicario (sin diagnosticar; no se sabe si ya fallaba antes).
-- `scenarios/intro_tarjetas.json` (5 tarjetas) desfasado frente a las 6 de la ROM; no verificado.
-- La rotura del relicario se ve poco porque la oferta de Don la tapa.
-- Ganchos de prueba por retirar cuando la variante de encuentros sea el único juego: `g_enc_debug`, bot de encuentros, `g_abc_debug`, `g_upg_debug`.
-- Data abort intermitente en hardware, sin causa conocida (`TECHNICAL.md` §4.4).
-
-### Entregas recientes (más nueva primero)
-
-- **Los Bebés gatean en los vídeos de lore (2026-11-26, en `main`):** clips nuevos `exvoto_bebe_gatear` (cabeza alzada, se les ve la cara), `exvoto_bebe_rezar` y `exvoto_bebe_walk` en el generador; aprobado el gateo por el usuario. No cambia la ROM. Verificado: GIF y carga en 8 direcciones. Falta renderizar el vídeo 01. [`walkthrough`](walkthroughs/bebe-gatear/walkthrough.md).
-- **Vídeo de lore 06 Inés (2026-11-25, en `main`):** vídeo CÓDICE · II listo y sin publicar (56,9 s, con voz, estilo A), con la pregunta «¿Encubridora… o madre?». Defecto aceptado: la cita sale en 3 líneas; el solape del cierre se arregló en el generador clásico. Verificado: fotogramas; nadie ha escuchado el audio final. [`walkthrough`](walkthroughs/lore-lote-01/walkthrough.md).
-- **Props por el lab rápido (`feat/props-lab-rapido`, 2026-11-24, en `main`):** los props de la catedral se renderizan sin navegador (`export_prop_fast.cjs`, ≈14× más rápido); 15 piezas con GLB regeneradas (santo, santo_der espejado con la luz correcta, vela, banco_entero, banco_volcado con pose nueva, etc.) y aceptadas por el usuario. Build 0 avisos; host tests del kit, guardrails y strip PASS; captura de la catedral revisada; sin medición en la DS (cambio de herramienta). Falta: las 8 lápidas `_h/_v` siguen sin GLB. **Pendiente de limpieza:** borrar el worktree `.worktrees/props-lab-rapido` y la rama `feat/props-lab-rapido` (ya mergeada; sus assets ignorados ya están en el repo principal salvo los PNG de depuración de paleta, que regenera el bake). [`walkthrough`](walkthroughs/props-lab-rapido/walkthrough.md).
-- **Vídeo de lore 11 El Campanero de Ánimas (2026-11-24, en `main`):** dos montajes listos y sin publicar (clásico y Remotion `Lore11`), con la voz de Simón (CÓDICE · VI) y el tañido; la campana sale como plano de objeto con su badajo. `LORE.md` incorpora al Campanero (Simón Requena). Verificado: fotogramas revisados; nadie ha escuchado el audio final. Detalle: [`walkthroughs/lore-lote-01/`](walkthroughs/lore-lote-01/walkthrough.md).
-- **Vídeos de lore y devlog: tema visual propio (`feat/video-tema`, 2026-11-24, en `main`):** todos los vídeos usan el mismo estilo de arte del juego: fondo negro, cajas con la piedra del inventario ARPG teñida de rojo y marco dorado, letra Palatino a 1 bit del juego, marfil/oro/ceniza (antes parecían genéricos de IA). Kit en `tools/video_theme/`; `render_guiones.py` y `render_codice_video.py` pintan los textos con él. Verificado con fotogramas y GIF de Lore11 y Devlog1; `render_codice_video.py` solo con sintaxis (necesita ElevenLabs); el proyecto Remotion (fuera del repo) lleva el tema copiado sin commit. [`walkthrough`](walkthroughs/video-tema/walkthrough.md).
-- **Cireneo: atasco contra muros y columnas (`feat/cireneo-atasco`, 2026-11-24, en `main`):** si el Cireneo choca con un muro o columna en plena carga, ya no se queda congelado en la primera pose del andar: hace un atasco de 90 frames en tres tiempos (impacto con 6 astillas y polvo apagado desde el punto de contacto, forcejeo de cara al muro alternando poses de carga y telegrafía, liberación con un paso atrás de ~6 px). Reutiliza poses existentes, sin sprites ni memoria nuevos; el aturdimiento por disparo no cambia. Build por defecto y sandbox 0 avisos nuevos, escenario de evidencia PASS. **Pendiente:** medir `perf` en la DS (sin certificar). [`walkthrough`](walkthroughs/cireneo-atasco/walkthrough.md)
-
-
-### Notas técnicas
-- Arquitectura, presupuestos y mediciones vigentes (CPU 1,58 ms de media en la DS, tiles 948/1024, EWRAM 3,38 de 3,5 MiB): `TECHNICAL.md` §3.3. Diagnóstico en la DS: `PERF_PROFILE` (`include/perfprof.h`, `fat:/dungeonds_perf.log`) y `crashlog` (`CRASHLOG_ENABLED`); ambas apagadas por defecto, se leen con `fetch-device-log.ps1`.
-
-### Siguientes pasos
-1. **Probar los stats del rayo en la DS** (`feat/stats-rayo`) y ajustar carga base, alcance y Prisa.
-2. **Seguir el método sala a sala** (`DESIGN.md` §6.13.10): partida de referencia, después la procesión ligera, el balcón y la primera sala media.
-3. **Contenido que falta para una partida completa:** actos II y III, Campanero y El Paso, escenario que cambia tras cada jefe (`DESIGN.md` §6.13).
-4. **Retirar ganchos de prueba** cuando la variante de encuentros sea el único juego.
-
-Deuda del motor sin prioridad: timestep y lo anotado en `TECHNICAL.md` §4.5.
+**Fallos conocidos propios de la rama** (los del roguelike, en `STATUS-ROGUELIKE.md`):
+- `test_cathedral_kit` falla en `arpg` (23 piezas en el baker frente a 19 en el enum del header; sin diagnosticar, no lo toca el campamento).
 
 ### Trabajo en ramas sin mergear
-- **Verja semitransparente** (`feat/verja-semitransparente`): **necesaria, mergear más adelante**. La verja de entrada se levanta al acercarse; la trasera queda a ~37 % de opacidad tras cruzarla.
-- **Muerte por rotura** (`feat/muerte-rotura`): **exploración pendiente**. El enemigo se rompe en 10-16 trozos con rebote.
+- **Luz por modos** (`feat/lighting-modes`): **no se mergea**. Es la referencia técnica para los ambientes de luz por sala de `DESIGN.md` §11 (pre-renderizar los props con varias iluminaciones y elegir una según la sala), que siguen **pendientes**. El cambio con SELECT entre día, tarde y noche era solo una demo.
+- **Luz de velas** (`claude/luz-velas-caf7f2`): **pendiente**. Concepto aprobado, falta elegir 2-3 salas.
+- **Luz dinámica** (`claude/luz-dinamica-b793e3`): **abandonada**.
+- **Restos de `feat/arpg-remate-cura`, `feat/arpg-bot` y `proto/test-ejecuciones`**: **descartados**. La mecánica principal ya está en `arpg`; quedan guardados en su rama solo como referencia.
 
-### Ramas aparcadas
-- Solo existe `origin/feat/v03-mazmorra` (WIP de 2026-11-04/05, sin probar en la DS). Borrar el 2026-12-06 si no se ha usado.
+## Entregas recientes (más nueva primero)
+
+- **Miniboss don Tomás (`feat/miniboss-tomas`, 2026-11-28, en `arpg`):** en la Capilla del párroco, el Párroco (4 monjas de cera + 4 monaguillos) con escena de entrada con diálogo a máquina (pip grave) y combate con doble escudo, guardia de brazos cruzados, aviso, mazazo y ventana; se arrodilla pidiendo clemencia, recobra la lucidez y se remata; animaciones propias y luz de velas en sus 5 clips (arreglado de paso el índice del paquete de luz: nombres de 24 bytes). Build 0 avisos; escenarios `miniboss_tomas*` (6) y `verif_tomas_duelo` PASS, `test_guardrails` PASS; verificador aparte en la ROM. **Sin hacer:** medir FPS y tiempo de guardado en la DS (variante `perf`); los monaguillos tardan unos segundos en llegar andando al altar; la guardia se lee poco a escala DS. [`walkthrough`](walkthroughs/miniboss-tomas/walkthrough.md).
+- **Repaso del flujo de trabajo (`feat/boot-check`, `docs/compactar-md`, 2026-11-28, en `arpg`):** antes de subir una ROM (también mini ROMs) se arranca y se comprueba el título, que ahora lleva `rama@commit`; AGENTS.md baja a ~2.000 palabras, DESIGN y STATUS pasan a ser del ARPG y el roguelike tiene `DESIGN-ROGUELIKE.md` y `STATUS-ROGUELIKE.md`. Verificado: boot_check PASS en arpg y FAIL en roguelike; dry-run de mini ROM OK. Falta medir en 2-3 días si bajan las reglas repetidas. [walkthrough](walkthroughs/repaso-flujo-trabajo/walkthrough.md)
+- **Rayo cargado nuevo (`proto/laser-test`, 2026-11-27, en `arpg`):** la carga se señala con un halo sobre la cabeza que se dibuja como un reloj y, al estar cargado, suelta una gloria de rayos (sustituye al anillo de suelo); el disparo es «Gloria», haz ancho de rayos con lenguas de fuego, fogonazo e impacto, hecho por capas para que una pasiva cambie solo una. Saeta y Grieta quedan solo en la mini ROM `rayos-test`. Compila sin warnings nuevos, `test_guardrails` PASS y escenarios del sniper PASS salvo `sniper_hit_sweep_east/west`, que ya fallaban en la base (aserciones de vida desfasadas, deuda). **Pendiente: 60 FPS en la DS sin medir** (ROM `perf` compilada, no subida) y la mini ROM `rayos-test` sale sola del campamento porque `arpg-boxeo` arranca en un campamento negro. [Walkthrough](walkthroughs/laser-gloria/walkthrough.md).
+- **Mini ROM genérica desde JSON (`feat/mini-rom-json`, 2026-11-27, en `arpg`):** `python tools/minirom.py minirom/<nombre>.json` compila y verifica una ROM con solo un encuentro (sala, enemigos, equipo, pruebas) sin título ni campamento; reinicia al morir héroe o jefe. Ejemplos `abanderado` (6,8 MB) y `pruebas-ojo` (4,8 MB) frente a ~56 MB de la completa. Probada en la DS (Abanderado, aprobada); falta probar en DS el reinicio tras matar al jefe y Padre Tomás como miniboss. [Walkthrough](walkthroughs/mini-rom/walkthrough.md).
+- **Monaguillo guardaespaldas avanza (`feat/monaguillo-avanza`, 2026-11-27, en `arpg`):** mientras el héroe carga el Rayo, el Monaguillo corre a la línea héroe-aliado y desde ella avanza andando hacia el héroe (a su paso normal; la mitad con quemadura de Llama Votiva); al alcanzarlo avisa y muerde. El Párroco no cambia. Verificado con verificador aparte en la ROM (6/6 PASS: corre, avanza, aviso y mordisco, se come el Rayo y la Monja 0 daño, sin carga igual que antes, Párroco quieto). Pendiente: probar sensación y FPS en la DS (no medido). [walkthrough](walkthroughs/monaguillo-avanza/walkthrough.md)
+- **El Rayo ya no daña en área (`fix/rayo-perfora`, 2026-11-27, en `arpg` y `roguelike`):** sin la Lanza de Longinos, el Rayo solo daña al enemigo tocado más cercano en cada paso; antes, con enemigos pegados, sus zonas de impacto se solapaban y parecía daño en área. Matar sigue atravesando y la Lanza no cambia. Escenarios `sniper_packed_*` nuevos y `enemy_sniper_row_skeleton_dies_in_one_shot` reparado, PASS; no medido en la DS. [Walkthrough](walkthroughs/rayo-perfora/walkthrough.md).

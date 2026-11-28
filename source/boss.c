@@ -16,7 +16,7 @@ typedef int boss_translation_unit_not_empty;
 // Timing (vblanks, the main loop passes the elapsed ones)
 // ---------------------------------------------------------------------------
 
-// All the pacing of the intro and the victory (DESIGN.md 6.13.7 "Ritmo"), in vblanks (60 = 1 s). The voices set their own
+// All the pacing of the intro and the victory (DESIGN.md 17.4.7 "Ritmo"), in vblanks (60 = 1 s). The voices set their own
 // length (BossDef.voice_*_frames, from the WAV), the rest is here.
 // Intro: hold, slow zoom, pause, name, title, pause, voice + phrase, tail, zoom out.
 #define T_INTRO_HOLD 48           // [TUNABLE-PLACEHOLDER] frozen, no zoom
@@ -55,7 +55,7 @@ typedef int boss_translation_unit_not_empty;
 #define BOSS_BODY_CENTER 28       // px from the feet to the middle of the sprite (zoom focus)
 #define BOSS_HEAD 56              // px from the feet to the top of the head
 
-// Muted palette (DESIGN.md 6.10: no pure primaries).
+// Muted palette (DESIGN.md 17.2: no pure primaries).
 #define COL_CREAM   (RGB15(28, 26, 21) | BIT(15))
 #define COL_BONE    (RGB15(18, 16, 13) | BIT(15))
 #define COL_PHRASE  (RGB15(23, 21, 16) | BIT(15))

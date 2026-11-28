@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bakes lab map packages into Nintendo DS arena sources (DESIGN.md 4.6, TECHNICAL.md 3).
+"""Bakes lab map packages into Nintendo DS arena sources (DESIGN-ARCHIVE.md 4.6, TECHNICAL.md 3).
 
 For every arena it reads a package directory (world.png, collision.png, occlusion_depth.png,
 exported by tools/lab/export_map_package_headless.cjs) and writes source/arena_<name>.c with:

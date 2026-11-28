@@ -82,7 +82,7 @@ def stage_props():
 
 # Luz del lab por ambiente (colores apagados, DESIGN 6.10). dir = (ar, ad) hacia la fuente; elev = elevacion de la luz.
 AMBIENTES = {
-    # techo: la luz neutra del lab, la misma con la que se hornean los personajes y los props del juego (DESIGN-ARPG 11);
+    # techo: la luz neutra del lab, la misma con la que se hornean los personajes y los props del juego (DESIGN 11);
     # el tono e intensidad de cada sala se aplican despues, igual a props, suelo y personajes
     "techo": {"v": {"c": dict(neutral=True)}},
     "cielo": {"v": {"c": dict(dir=(-0.62, -0.78), elev=30, key=1.9, keyColor="#a9b0bd", fill=0.55, fillColor="#5f6a80", world=0.16)}},

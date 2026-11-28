@@ -1,6 +1,6 @@
 {
   "name": "arpg_inv_engarces_cerrados",
-  "description": "Inventario a nivel 1: cada escuela tiene 1 engarce abierto y los demas con candado y Nv. X (DESIGN-ARPG.md 10). Solo capturas.",
+  "description": "Inventario a nivel 1: cada escuela tiene 1 engarce abierto y los demas con candado y Nv. X (DESIGN.md 10). Solo capturas.",
   "suite": false,
   "evidence_only": true,
   "state": {

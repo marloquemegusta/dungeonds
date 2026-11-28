@@ -9,7 +9,7 @@
 // Units: tiles are 8x8 px; collision cells are COLLISION_SCALE (4) px, 2 bits each with the
 // same values as Arena.collision (0 free, 1 blocks bodies only, 2 low cover = blocks bodies, bullets pass, 3 blocks bodies and bullets).
 
-#define STRIP_W_PX 512                       // world width, 2 screens (DESIGN.md 6.0)
+#define STRIP_W_PX 512                       // world width, 2 screens (DESIGN-ROGUELIKE.md 6.0)
 #define STRIP_W_TILES (STRIP_W_PX / 8)       // 64
 #define STRIP_W_CELLS (STRIP_W_PX / 4)       // 128
 

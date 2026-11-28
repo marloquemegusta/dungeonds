@@ -8,7 +8,7 @@
 #define SH 192
 #define OP BIT(15)
 
-#define TITLE_TEXT "EXVOTION"          /* nombre provisional (DESIGN-ARPG.md §8) */
+#define TITLE_TEXT "EXVOTION"          /* nombre provisional (DESIGN.md §8) */
 #define CX 128
 #define GLOW_Y 112
 #define WICK_Y 118

@@ -28,7 +28,7 @@ NB = 3
 ADD = _claustro()
 
 
-# Nave 1 presenta cada pieza sola (DESIGN-ARPG.md §10, §12). Columnas de la arcada: visibles en x=18..52 y x=138..172 (centros 35 y 155),
+# Nave 1 presenta cada pieza sola (DESIGN.md §10, §12). Columnas de la arcada: visibles en x=18..52 y x=138..172 (centros 35 y 155),
 # base en y=127 e y=287 de cada bloque. Una columna tapa entera a quien tenga los pies a ~20 px al norte de su base (p. ej. (35, 108)).
 # La puerta izquierda (y 206..244 del bloque 0) es la entrada: el grupo 0 queda al norte y a la derecha de ella.
 GRUPOS = [

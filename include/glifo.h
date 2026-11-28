@@ -1,7 +1,7 @@
 #ifndef GLIFO_H
 #define GLIFO_H
 
-// Glifo (DESIGN.md 7.5-7.7): the second spell. The stylus touches the floor, the hero prays (clip corazon_pray) and on
+// Glifo (DESIGN.md 4-6): the second spell. The stylus touches the floor, the hero prays (clip corazon_pray) and on
 // the frame the hands close the seal appears at that point as a rune on the floor with a fixed cycle: apertura (the crack opens, no effect), espera (the auras act) and detonacion (one hit to every enemy
 // inside), then cierre. All positions are world px of the feet.
 //
@@ -39,7 +39,7 @@ int glifo_pray_frame(void);   // clip frame being drawn
 // Once per simulated frame: advances the prayer (the seal appears when the hands close), runs the cycle and the auras.
 void glifo_update(Enemy *enemies, int max_enemies);
 
-// Super Monja dodge (DESIGN-ARPG s5): non-zero when a glifo that has not detonated yet covers (or nearly covers) the
+// Super Monja dodge (DESIGN s5): non-zero when a glifo that has not detonated yet covers (or nearly covers) the
 // ground point (x, y). *ux / *uy: unit direction (8.8, ground metric, y already halved) leading out of it,
 // from the centre outwards with a sideways swerve (`side` = +1 / -1).
 // Returns 2 (no direction) during the first ARPG_SMONJA_GLIFO_REACT frames of the cycle: she stands still.
@@ -48,7 +48,7 @@ int glifo_flee_dir(int x, int y, int margin, int side, int *ux, int *uy);
 // Non-zero when a world ground point lies inside any live glifo.
 int glifo_point_in_zone(int x, int y);
 
-// Silencing (Campanero de Animas, DESIGN-ARPG.md 9): a tanido wave puts a glyph out. No detonation, no mana back.
+// Silencing (Campanero de Animas, DESIGN.md 9): a tanido wave puts a glyph out. No detonation, no mana back.
 int glifo_zone_count(void);                                          // zone slots to iterate with glifo_silenceable
 int glifo_silenceable(int zone, int *cx, int *cy, int *radius);      // 1 when the zone is live, not silenced and before its detonation; writes centre and ground radius
 void glifo_silence(int zone, int from_x, int from_y);                // starts the ~24 frame silencing; (from_x, from_y) is where the wave comes from (it sets the side the green enters)

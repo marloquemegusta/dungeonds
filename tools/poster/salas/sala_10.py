@@ -14,7 +14,7 @@ ADD += [("reclinatorio", 0, x, y) for y in (248, 296) for x in (8, 164)]
 
 
 
-# Encuentro especial «Parroquia» (DESIGN-ARPG.md §7, G_PARROQUIA: 7 Monjas, 4 Monaguillos, 1 Parroco), un solo grupo en un bloque.
+# Encuentro especial «Parroquia» (DESIGN.md §7, G_PARROQUIA: 7 Monjas, 4 Monaguillos, 1 Parroco), un solo grupo en un bloque.
 # El altar (x104..119, y14..39) y el cofre (x90..125, y66..89) quedan al norte; relicarios en x24..63 y x152..191 (y20..71); reclinatorios al sur
 # (entrada, y > 274, vacia). Las monjas rezan en dos corros a los lados del cofre; el Parroco, de pie ante el altar; la Muralla de 4 monaguillos
 # cierra el centro dejando libres los dos flancos (x < 45 y x > 175): se llega a las monjas rodeando o con Glifo.

@@ -11,6 +11,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#if defined(__has_include) && __has_include("build_tag.h")
+#include "build_tag.h"
+#endif
+#ifndef BUILD_TAG
+#define BUILD_TAG "dev"
+#endif
+
 /* Palette matching FX_SH_* in source/weapons.c */
 #define MENU_COL_ACT_FILL   (RGB15(8, 2, 2) | BIT(15))
 #define MENU_COL_ACT_BDR    (RGB15(27, 20, 11) | BIT(15))
@@ -43,7 +50,7 @@ static int s_pick = 0;
 static int s_title_has_save = 0;        /* read once when the title opens (the card is slow to ask) */
 static int s_pause_in_camp = 0;        /* pause opened from the camp scene: no "back to the camp" button */
 
-/* Level-up screen (DESIGN.md 6.12.8): header, 3 cards side by side (76x76 animated art + name), effect strip. */
+/* Level-up screen (DESIGN-ROGUELIKE.md 6.12.8): header, 3 cards side by side (76x76 animated art + name), effect strip. */
 #define LV_CARD_W     80
 #define LV_CARD_H     108
 #define LV_CARD_GAP   5
@@ -85,7 +92,7 @@ static int get_buttons(MenuState state, const MenuButton **out_btns) {
     case MENU_PAUSE: {
         static const char *const pause_labels_camp[3] = { "Continuar", "Códice", "Controles" };
 #if ENCOUNTERS_PROTO
-        /* Inventario (DESIGN.md 7.4): the dungeon pause opens the bag; in the camp it is the chest. */
+        /* Inventario (DESIGN.md 3): the dungeon pause opens the bag; in the camp it is the chest. */
         static const char *const pause_labels_dungeon[5] = { "Continuar", "Inventario", "Volver al campamento", "Códice", "Controles" };
 #else
         static const char *const pause_labels_dungeon[4] = { "Continuar", "Reiniciar", "Códice", "Controles" };
@@ -580,6 +587,8 @@ void menu_render_bottom(uint16_t *buf) {
         const uint16_t bg = RGB15(1, 1, 2) | BIT(15);
         dirty_rect(0, 0, SCREEN_W, SCREEN_H);
         for (int i = 0; i < SCREEN_W * SCREEN_H; i++) buf[i] = bg;
+        /* Etiqueta de version (rama@commit) discreta, esquina inferior izquierda; solo en el titulo. */
+        draw_text(buf, 3, SCREEN_H - bestiary_font_line_height() - 1, BUILD_TAG, MENU_COL_INA_BDR);
     }
     if (s_state == MENU_BESTIARY) {
         draw_box(buf, 38, 36, 180, 72, MENU_COL_INA_FILL, MENU_COL_INA_BDR);

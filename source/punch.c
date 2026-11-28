@@ -150,7 +150,7 @@ static void punch_apply(Enemy *enemies, int idx, fixed hero_x, fixed hero_y, int
 #if ENCOUNTERS_PROTO
     if (enc_tomas_guarding(e)) {
         // Don Tomás with his guard up (everything but the open window): the punch bounces. 0 damage, no push, no stagger, a
-        // block spark, and his smash in progress is not cancelled (DESIGN-ARPG.md «Don Tomás en guardia»).
+        // block spark, and his smash in progress is not cancelled (DESIGN.md «Don Tomás en guardia»).
         dmg_numbers_spawn_zero(e->x, e->y - TO_FIXED(16));
         weapons_block_spark(ex, TO_INT(e->y) - 14, TO_INT(hero_x) - ex, TO_INT(hero_y) - TO_INT(e->y));
         sfx_play(SND_PUNCH_HIT, ex);
@@ -164,9 +164,9 @@ static void punch_apply(Enemy *enemies, int idx, fixed hero_x, fixed hero_y, int
     if (e->state == ENEMY_STATE_TOMAS_ABIERTO) px = py = 0;   // open window: the punches do not push him, so the whole combo lands
 #endif
     enemy_hit(e, dmg, px, py);
-    if (g_mods.punch_burn_pct > 0) burn_apply(e, 1);   // DESIGN-ARPG.md: Quemadura de Ejecución
+    if (g_mods.punch_burn_pct > 0) burn_apply(e, 1);   // DESIGN.md: Quemadura de Ejecución
     // enemy_hit solo usa el empuje al morir: al que sobrevive se le da aqui el retroceso y un hit-stun corto
-    // (DESIGN.md 7.2), que enemy_ai mueve con deslizamiento mientras dura.
+    // (DESIGN.md 2), que enemy_ai mueve con deslizamiento mientras dura.
     if (e->active && e->hp > 0) {
         e->knock_vx = px;
         e->knock_vy = py;

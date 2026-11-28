@@ -1,7 +1,7 @@
 #ifndef ROOM_LIGHT_H
 #define ROOM_LIGHT_H
 
-// Luz prerenderizada por sala (DESIGN-ARPG.md 11, TECHNICAL.md 5.7): al entrar en una sala, su paquete
+// Luz prerenderizada por sala (DESIGN.md 11, TECHNICAL.md 5.7): al entrar en una sala, su paquete
 // nitro:/arpg_luz/<luz>.bin sustituye el kit de catedral (paleta, tiles, suelo, muros, piezas), los sprites del heroe
 // y las tablas de los enemigos; los clips de enemigo (CHR1), los remates (RMT1) y los props de sala (tipo 4) se leen
 // del mismo fichero por indice. Solo se lee en la pantalla de carga (regla 3a); un solo paquete residente a la vez.

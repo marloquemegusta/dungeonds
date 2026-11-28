@@ -35,4 +35,4 @@ Los GIFs de comparación v8 y v9 (10-16 MB cada uno) no se versionan por tamaño
 - La guardia de brazos cruzados se lee poco a escala DS.
 
 ## Documentos
-`DESIGN-ARPG.md` (sección don Tomás), `TECHNICAL.md` (§3.3.1, §3.6c, §5.7, línea de Don Tomás), `assets/MANIFEST.md`, `STATUS-ARPG.md`, `STATUS-ARCHIVE.md`.
+`DESIGN.md` (sección don Tomás), `TECHNICAL.md` (§3.3.1, §3.6c, §5.7, línea de Don Tomás), `assets/MANIFEST.md`, `STATUS.md`, `STATUS-ARCHIVE.md`.

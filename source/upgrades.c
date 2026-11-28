@@ -9,16 +9,16 @@
 
 typedef struct {
     const char *name;
-    const char *text;       // starts with the moment it acts (DESIGN.md 6.12.2)
+    const char *text;       // starts with the moment it acts (DESIGN-ROGUELIKE.md 6.12.2)
     uint8_t tags;
     uint8_t shape;
     uint16_t color;
-    uint8_t requires;       // UPG_CAP_* bits that must be owned before this is offered (DESIGN.md 6.12.4); 0 = none
+    uint8_t requires;       // UPG_CAP_* bits that must be owned before this is offered (DESIGN-ROGUELIKE.md 6.12.4); 0 = none
 } UpgradeDef;
 
 #define UC(r, g, b) (RGB15(r, g, b) | BIT(15))
 
-// DESIGN.md 6.12.5. Muted palette, in the spirit of FX_SH_* (no primaries).
+// DESIGN-ROGUELIKE.md 6.12.5. Muted palette, in the spirit of FX_SH_* (no primaries).
 static const UpgradeDef s_dones[UPG_DON_COUNT] = {
     { "Fervor",   "Siempre: +14 % de daño del rayo.",
       UPG_TAG_RAFAGA, 0, UC(27, 17, 8) },
@@ -36,7 +36,7 @@ static const UpgradeDef s_dones[UPG_DON_COUNT] = {
       UPG_TAG_MARTIR, 0, UC(27, 10, 10) },
 };
 
-// DESIGN.md 6.12.6. Tags follow the archetype table (6.12.3).
+// DESIGN-ROGUELIKE.md 6.12.6. Tags follow the archetype table (6.12.3).
 static const UpgradeDef s_relic_defs[UPG_RELIC_COUNT] = {
     { "Sed de Ceniza",
       "Al disparar: cada enemigo que matas acelera la siguiente carga; si no matas a nadie, va más lenta.",
@@ -74,7 +74,7 @@ static const UpgradeDef s_cura = {
     "Cura", "Al elegirla: recuperas 1 corazón.", 0, 1, UC(27, 10, 10)
 };
 
-// Experience curve (DESIGN.md 6.12.10): level n -> n+1 costs 5 + 3 (n - 1).
+// Experience curve (DESIGN-ROGUELIKE.md 6.12.10): level n -> n+1 costs 5 + 3 (n - 1).
 #define UPG_XP_BASE 5
 #define UPG_XP_STEP 3
 #define UPG_MAX_PENDING 16
@@ -173,7 +173,7 @@ static uint32_t owned_caps(void) {
     return c;
 }
 
-// Builds the 3 cards for the next pending level (DESIGN.md 6.12.4).
+// Builds the 3 cards for the next pending level (DESIGN-ROGUELIKE.md 6.12.4).
 void upgrades_begin_offer(void) {
     int n = 0;
     s_offer_relic = 0;
@@ -237,13 +237,16 @@ static void heal_one(void) {
     }
 }
 
-// Total effect of each Don at its top rank, spread over UPG_MAX_RANK ranks (DESIGN.md 6.12.10). The cumulative
+// Total effect of each Don at its top rank, spread over UPG_MAX_RANK ranks (DESIGN-ROGUELIKE.md 6.12.10). The cumulative
 // share is rounded up, so the ranks add up exactly to the total whatever UPG_MAX_RANK is.
 static int rank_step(int total, int rank) {
     return (total * rank + UPG_MAX_RANK - 1) / UPG_MAX_RANK - (total * (rank - 1) + UPG_MAX_RANK - 1) / UPG_MAX_RANK;
 }
 
 static void apply_don(int id) {
+#if LASER_LOOK_TEST
+    (void)id; return;       // rayos-test: the hero carries no Don, only the base ray
+#endif
     if (s_rank[id] >= UPG_MAX_RANK) return;
     s_rank[id]++;
     switch (id) {
@@ -263,7 +266,7 @@ static void apply_don(int id) {
     }
 }
 
-// Llaga Abierta (DESIGN.md 6.12.10): max hearts halve, rounding up (5 -> 3). Both the live value and g_mods.max_hp
+// Llaga Abierta (DESIGN-ROGUELIKE.md 6.12.10): max hearts halve, rounding up (5 -> 3). Both the live value and g_mods.max_hp
 // (the base player_state_init and the later Vida picks add to) drop by the same amount, so Vida still adds +1.
 // In ARPG (ENCOUNTERS_PROTO), player_state_init() and arpg_inv_recalc() halve live max_hp so unequipping restores it.
 static void apply_llaga(void) {
@@ -302,6 +305,9 @@ static int llaga_pct(void) {
 }
 
 static void grant_relic(int id) {
+#if LASER_LOOK_TEST
+    (void)id; return;       // rayos-test: the hero carries no relic (a loaded save must not bring burn / auras)
+#endif
     if (id >= UPG_RELIC_COUNT || (s_relic_mask & (1u << id))) return;
     s_relic_mask |= (uint16_t)(1u << id);   // behaviour lives in the weapon / fire / hit code
     if (id == RELIC_LLAGA) apply_llaga();

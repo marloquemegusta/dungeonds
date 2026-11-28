@@ -4,7 +4,7 @@
 #include "arpg_progress.h"
 #include "arpg_hud_gfx.h"
 
-// Hasta tres hechizos equipados (DESIGN.md 7.4): el activo más dos alternativos. El anillo
+// Hasta tres hechizos equipados (DESIGN.md 3): el activo más dos alternativos. El anillo
 // existente ya tenía disposición para 1, 2 y 3 entradas, así que solo cambia de dónde salen.
 #define RADIAL_MAX ARPG_INV_SPELLS
 #define RADIAL_CELL_W HUD_VIRIL_RAYO_W

@@ -6,7 +6,7 @@ Reads assets/environment/cathedral/props/render/<piece>/color.png and shadow.png
 cathedral kit uses, and writes:
   include/camp_props_gfx.h
   source/camp_props_gfx.c
-Night camp (DESIGN.md 7.5): the pieces are the camp_n_* variants (render/camp_n_<piece>/, lit by the bonfire,
+Night camp (DESIGN.md 4): the pieces are the camp_n_* variants (render/camp_n_<piece>/, lit by the bonfire,
 made by tools/props/props_camp_night.py). Pixels are converted straight to RGB15 (no quantisation to the
 cathedral prop palette: the camp is software-blitted RGB15 and the fire-lit tones would band).
 It also writes the animated bonfire flame strip (tools/camp/fuego_frames.py -> nitrofiles/camp/hoguera_fuego.bin).

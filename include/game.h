@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-// Build variant "encuentros": act I played as encounters and corridors (DESIGN.md 6.13.6, include/encounters_act1.h).
+// Build variant "encuentros": act I played as encounters and corridors (DESIGN-ROGUELIKE.md 6.13.6, include/encounters_act1.h).
 #ifndef ENCOUNTERS_PROTO
 // Fallback value: the Makefile (templates/blocksds-test) sets it to 1 in every ROM except sandbox/bestiary/stress/godrays.
 #define ENCOUNTERS_PROTO 0
@@ -18,6 +18,10 @@
 #endif
 #ifndef SKIP_TITLE
 #define SKIP_TITLE 0
+#endif
+// Mini ROM (minirom/<nombre>.json, tools/minirom.py): the game boots straight into one encounter. See include/minirom.h.
+#ifndef MINIROM
+#define MINIROM 0
 #endif
 #ifndef ENC_BOT
 #define ENC_BOT 0
@@ -64,7 +68,7 @@ typedef struct {
     int char_id;   // CHAR_HERO, or CHAR_HERO_CROUCH_WALK while crouched (player_sprite.h)
 } Player;
 
-// The hero is crouched behind low cover (collision grid value 2, DESIGN.md 6.9). Written by main.c every frame.
+// The hero is crouched behind low cover (collision grid value 2, DESIGN-ROGUELIKE.md 6.9). Written by main.c every frame.
 extern int g_hero_crouched;
 
 typedef struct {

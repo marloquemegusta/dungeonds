@@ -148,7 +148,7 @@ static int add_item(ArpgInventory *inv, const ArpgInvItem *item) {
     return -1;
 }
 
-// Partida nueva (DESIGN-ARPG.md §3): solo el Rayo equipado y la bolsa vacía; el tomo de Glifo se gana en la
+// Partida nueva (DESIGN.md §3): solo el Rayo equipado y la bolsa vacía; el tomo de Glifo se gana en la
 // Capilla del párroco (encounters_act1.c).
 void arpg_inv_new_game(void) {
     arpg_inv_init(&g_arpg.inv);
@@ -701,7 +701,7 @@ static void line_add(InvModDelta *d, const ArpgInvItem *it, int kind, int val) {
 
 // Reliquia del roguelike que corresponde a una mecánica equipada (-1 si no hay ninguna).
 // Prisa y Brasa no tienen reliquia propia y no se tiran en el botín (Prisa es una línea de stat; Brasa se
-// descartó, DESIGN-ARPG.md §5), así que aquí solo cuentan sus líneas.
+// descartó, DESIGN.md §5), así que aquí solo cuentan sus líneas.
 static int mech_relic_bit(int mech) {
     switch (mech) {
     case ARPG_MECH_SED_CENIZA:   return RELIC_SED_CENIZA;
@@ -1260,3 +1260,40 @@ void arpg_relic_roll(ArpgInvItem *out, int floor, int min_rarity, uint32_t *rng)
     int school = active_schools[roll_u32(rng) % 4u];
     arpg_relic_roll_school(out, school, floor, min_rarity, rng);
 }
+
+#if MINIROM
+#include "minirom.h"
+// Mini ROM ("mecanicas" of the JSON): a relic of that mechanic goes to the first free socket of its school (the known
+// recipes when there is one, a plain Rare otherwise) and the tome of Glifo / Levantar is equipped so the school is usable.
+void arpg_inv_minirom_equip(int mech) {
+    int school;
+    switch (mech) {
+    case ARPG_MECH_PRISA: case ARPG_MECH_SED_CENIZA: case ARPG_MECH_LANZA: case ARPG_MECH_LLAMA_VOTIVA:
+    case ARPG_MECH_BRASA: case ARPG_MECH_AUTO_FE: school = ARPG_SCHOOL_RAYO; break;
+    case ARPG_MECH_GLIFO: case ARPG_MECH_ZARZA: case ARPG_MECH_REDIL: case ARPG_MECH_DOBLE_SELLO: school = ARPG_SCHOOL_GLIFO; break;
+    case ARPG_MECH_LEVANTAR: case ARPG_MECH_PROCESION: case ARPG_MECH_OFRENDA: school = ARPG_SCHOOL_LEVANTAR; break;
+    case ARPG_MECH_VIATICO: case ARPG_MECH_FLAGELADO: case ARPG_MECH_PIRA: school = ARPG_SCHOOL_EJECUCION; break;
+    case ARPG_MECH_CILICIO: case ARPG_MECH_MARTIRIO: case ARPG_MECH_LLAGA: school = ARPG_SCHOOL_PECHO; break;
+    default: return;
+    }
+    ArpgInventory *inv = &g_arpg.inv;
+    for (int k = 0; k < ARPG_INV_SOCKETS; k++)
+        if (inv->socket[school][k].kind == ARPG_ITEM_RELIC && inv->socket[school][k].mech == mech) return;   // already there
+    int k = 0;
+    while (k < ARPG_INV_SOCKETS && inv->socket[school][k].kind != ARPG_ITEM_EMPTY) k++;
+    if (k >= arpg_inv_socket_count(school)) return;
+    ArpgInvItem *it = &inv->socket[school][k];
+    arpg_inv_make_reward(it, mech);
+    if (it->kind == ARPG_ITEM_EMPTY) arpg_inv_make_fixed_prize(it, mech);
+    if (it->kind == ARPG_ITEM_EMPTY) { item_make(it, ARPG_ITEM_RELIC, (uint8_t)school, ARPG_RAR_RARE, (uint8_t)mech); it->mech_val = 60; }
+    it->level &= (uint8_t)ARPG_ITEM_LEVEL_MASK;
+    if (school == ARPG_SCHOOL_GLIFO || school == ARPG_SCHOOL_LEVANTAR) {
+        int have = 0, free_slot = -1;
+        for (int s = 1; s < ARPG_INV_SPELLS; s++) {
+            if (inv->spell[s].kind == ARPG_ITEM_TOME && inv->spell[s].school == school) have = 1;
+            else if (inv->spell[s].kind == ARPG_ITEM_EMPTY && free_slot < 0) free_slot = s;
+        }
+        if (!have && free_slot > 0) arpg_inv_make_tome(&inv->spell[free_slot], school);
+    }
+}
+#endif

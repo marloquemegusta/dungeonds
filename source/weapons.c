@@ -19,9 +19,9 @@ const WeaponTuning g_weapon_tuning[NUM_WEAPON_TYPES] = {
         .name = "SNIPER",
         .damage_per_hit = ARPG_RAY_DAMAGE,   /* ARPG: 100 (was 150, arpg.h) */
         .pellets = 1,
-        .fire_cooldown = 0,         /* no recovery: a new press charges at once (DESIGN.md 6.10, 6.12.10) */
+        .fire_cooldown = 0,         /* no recovery: a new press charges at once (DESIGN.md 17.2, DESIGN-ROGUELIKE.md 6.12.10) */
         .projectile_speed = 0,
-        .projectile_range = 110,    /* base ray length in ground px (DESIGN.md 6.12.10); Alcance adds g_mods.sniper_range */
+        .projectile_range = 110,    /* base ray length in ground px (DESIGN-ROGUELIKE.md 6.12.10); Alcance adds g_mods.sniper_range */
         .spread_angle = 0,
         .aim_min_frames = 48,       /* 0.8 s before the shot is armed; Prisa -10 per rank down to 8 */
         .knockback = 0,
@@ -38,12 +38,16 @@ char weapons_fx_style_letter(void) {
     return (char)('A' + (g_fx_style % FX_STYLE_COUNT));
 }
 
-// Charge auras are the look of the relics (DESIGN.md 6.12.8): a bitmask of AURA_STYLE_* bits, rebuilt every
+// Charge auras are the look of the relics (DESIGN-ROGUELIKE.md 6.12.8): a bitmask of AURA_STYLE_* bits, rebuilt every
 // frame from the relics in weapons_update. The sandbox can force extra bits through g_aura_debug_mask.
 int g_aura_debug_mask = 0;
 static int s_aura_mask = 0;
+// Laser looks (see the block before render_fx): 3 = Gloria + halo is the shipped look; 0 = the old line, 1 = Saeta, 2 = Grieta are kept (mini ROM LASER_LOOK_TEST selects them).
+volatile uint8_t g_laser_look = LASER_LOOK_TEST ? 1 : 3;   // the game ships Gloria + halo; 0 (old line), 1 Saeta, 2 Grieta stay as catalogue looks, chosen only in rayos-test
+static const uint8_t s_lk_life[4] = { 6, 36, 21, 18 };      // frames the shot lives, per look (index 0 = the old trail)
+static inline int lk_look(void) { int l = g_laser_look; return (l >= 1 && l <= 3) ? l : 0; }
 
-// The one place that maps relics to their look (DESIGN.md 6.12.6, column "Como se ve"). Auras: Cilicio = E (thorn
+// The one place that maps relics to their look (DESIGN-ROGUELIKE.md 6.12.6, column "Como se ve"). Auras: Cilicio = E (thorn
 // ring), Sed de Ceniza = H (ash), Viatico = G (glow). Corazon Flagelado = L (flames) only while its instant charge
 // is pending: part C raises that bit through g_aura_force_mask. Llama Votiva (flaming aim line, render_aim_line)
 // and Lanza de Longinos (no look of its own: the beam just pierces everyone) have no aura. Auto de Fe: spark burst in fire_sniper.
@@ -81,7 +85,7 @@ typedef struct {
     fixed x, y;           // 8.8 screen-space world position (height already applied)
     fixed vx, vy;
     int life, max_life;
-    int sniper;           // sniper impact: fire palette, gold, orange, ash (DESIGN.md 6.10)
+    int sniper;           // sniper impact: fire palette, gold, orange, ash (DESIGN.md 17.2)
 } WeaponSpark;
 
 typedef struct {
@@ -92,6 +96,8 @@ typedef struct {
 
 typedef struct {
     int life;
+    int max;              // frames it was started with (laser looks age the shot with max - life)
+    int h;                // muzzle height: the floor line of the shot is y + h
     int x0, y0, x1, y1;   // world px, height applied
 } SniperTrail;
 
@@ -122,14 +128,14 @@ typedef struct {
 
 static FxPart s_fx[MAX_FX_PARTS];
 
-// Palette of the effects (DESIGN.md 4.9, 6.10): enum and RGB15 table, same order. Declared before the aura
+// Palette of the effects (DESIGN.md 16.2, 6.10): enum and RGB15 table, same order. Declared before the aura
 // looks, which use the colours.
 enum {
     FX_CORE = 0, FX_HOT, FX_COOL,                  // muzzle flash
     FX_SPARK_A, FX_SPARK_B, FX_SPARK_C,            // impact sparks, hot to cold
     FX_GOLD, FX_BLOOD, FX_RED, FX_ASH,             // legacy fire palette
     FX_BLACK,                                      // thorn spikes (aura E)
-    // Sacred Heart desaturated/prerendered palette (DESIGN.md 6.10)
+    // Sacred Heart desaturated/prerendered palette (DESIGN.md 17.2)
     FX_SH_IVORY, FX_SH_GOLD, FX_SH_AMBER,          // warm ivory core, antique gold, amber glow
     FX_SH_EMBER, FX_SH_CRIMSON, FX_SH_DEEP,        // terracotta ember, sacred crimson, deep blood
     FX_SH_ASH_A, FX_SH_ASH_B, FX_SH_ASH_C,         // warm umber ash, light to dark
@@ -155,7 +161,7 @@ static const uint16_t s_fx_rgb[FX_NUM_COLORS] = {
     RGB15(22, 20, 18), RGB15(18, 16, 14)               // FX_SH_SMOKE_L, FX_SH_SMOKE_M
 };
 
-// Part C relics (DESIGN.md 6.12.6, 6.12.10). The hero position is given once a frame by main.
+// Part C relics (DESIGN-ROGUELIKE.md 6.12.6, 6.12.10). The hero position is given once a frame by main.
 #define CILICIO_PERIOD 10                 // [TUNABLE-PLACEHOLDER] frames between layers of the Cilicio ring
 #define FLAGELADO_RADIUS 48               // [TUNABLE-PLACEHOLDER] ground px
 #define FLAGELADO_DAMAGE 100              // [TUNABLE-PLACEHOLDER] fire damage
@@ -172,7 +178,7 @@ static int s_llaga_missing = 0;           // hearts below 5 while Llaga Abierta 
 
 static inline int lc(int c) { return c; }   // the beam keeps its colours: Llaga Abierta no longer touches the laser
 
-// Sniper charge aura (DESIGN.md 4.9, 6.10). Look L (default, F2): flame tongues, 6..8 short wavy flames
+// Sniper charge aura (DESIGN.md 16.2, 6.10). Look L (default, F2): flame tongues, 6..8 short wavy flames
 // from the feet ellipse, yellow at the base, orange and red at the tip, with dithered edges. A flame is a
 // polyline with a 3 px step; each step takes a zig-zag heading plus one LCG jitter, so it looks angular.
 // The flames rebuild every 2-3 frames (every 2 at READY) so they crackle; the anchors turn slowly round the
@@ -225,7 +231,7 @@ static AuraMote s_drops[THORN_DROPS];
 static AuraMote s_embers[ASH_EMBERS];
 static AshVolute s_volutes[ASH_VOLUTES];
 
-// Quemado visual (DESIGN.md 6.12.8, variant A): a pool of its own, separate from the impact sparks. Burning
+// Quemado visual (DESIGN-ROGUELIKE.md 6.12.8, variant A): a pool of its own, separate from the impact sparks. Burning
 // enemies throw rising embers (faster with more layers) and, at the layer cap, a flame tongue over the head.
 // Martirio Contagioso adds a short ground ring and a burst of embers per explosion. All muted FX_SH_* colours.
 #define MAX_BURN_EMBERS 128
@@ -236,7 +242,7 @@ static AshVolute s_volutes[ASH_VOLUTES];
 #define MAX_BURN_MARKS 12
 #define BURN_RING_FRAMES 10
 #define MARTIRIO_QUEUE 16
-#define MARTIRIO_PER_FRAME 4              // [TUNABLE-PLACEHOLDER] explosions resolved per frame (DESIGN.md 6.12.10)
+#define MARTIRIO_PER_FRAME 4              // [TUNABLE-PLACEHOLDER] explosions resolved per frame (DESIGN-ROGUELIKE.md 6.12.10)
 #define MARTIRIO_RADIUS 32                // [TUNABLE-PLACEHOLDER] ground px
 #define MARTIRIO_DAMAGE 60                // [TUNABLE-PLACEHOLDER] fire damage
 #define MARTIRIO_LAYERS 2                 // [TUNABLE-PLACEHOLDER]
@@ -253,7 +259,7 @@ enum { RING_PLAIN = 0, RING_MARTIRIO, RING_FLAGELADO };
 enum { FL_COLUMN = 0, FL_BURST, FL_KINDS };
 static const uint8_t s_flare_life[FL_KINDS] = { 10, 14 };
 typedef struct { uint8_t active, kind, age, aux; int x, y, depth; int16_t dx, dy; } Flare;   // FL_BURST: dx, dy = beam direction on screen, 8.8
-// Auto de Fe B / C (DESIGN.md 6.12.12): the burn of an enemy hit by Auto de Fe is consumed, not erased. The enemy's own
+// Auto de Fe B / C (DESIGN-ROGUELIKE.md 6.12.12): the burn of an enemy hit by Auto de Fe is consumed, not erased. The enemy's own
 // fire surges over the body and evaporates upward while the sprite tint fades back (B from burn A, C from burn B).
 #define MAX_CONSUME 4
 #define CONSUME_FRAMES 28
@@ -262,7 +268,7 @@ static Consume s_consume[MAX_CONSUME];
 static int s_burn_force = -1;             // evidence hook: -1 follows the design variant, 0 / 1 force burn style A / B (g_abc_debug 64 / 128)
 static int s_viatico_force = 0;           // evidence hook: the next beam kill steals a heart for sure (g_abc_debug 16)
 static inline int burn_style(void) { return s_burn_force >= 0 ? s_burn_force : (g_design_variant == 1); }   // 0 = A embers and tongues, 1 = B ring of flames
-// Viatico siphon (DESIGN.md 6.12.6): from the victim to the hero's chest along a curve; A thread, C wisp (B was dropped).
+// Viatico siphon (DESIGN-ROGUELIKE.md 6.12.6): from the victim to the hero's chest along a curve; A thread, C wisp (B was dropped).
 #define MAX_SIPHONS 3
 #define SIPHON_FRAMES 24
 typedef struct { uint8_t active, age; int x, y; } Siphon;          // victim torso, world px (height applied)
@@ -400,7 +406,7 @@ void weapons_shift_y(int dy_px) {
         s_mq[(s_mq_head + i) & (MARTIRIO_QUEUE - 1)].y += dy_px;
 }
 
-// Drops a charge in progress (level-up screen, DESIGN.md 6.12.8) without firing.
+// Drops a charge in progress (level-up screen, DESIGN-ROGUELIKE.md 6.12.8) without firing.
 void weapons_cancel_aim(void) {
     if (s_aim_state == AIM_AIMING || s_aim_state == AIM_READY) sfx_stop_charge();
     s_aim_state = AIM_IDLE;
@@ -431,7 +437,7 @@ void weapons_shake_offset(int *dx, int *dy) {
 }
 
 // ---------------------------------------------------------------------------
-// Effects: procedural strokes, no sprites (DESIGN.md 4.7)
+// Effects: procedural strokes, no sprites (DESIGN.md 16.1)
 // ---------------------------------------------------------------------------
 
 // 2:1 ellipse as a 32-step table (unit circle x256). Screen point of radius r at step k:
@@ -511,9 +517,10 @@ static void spawn_flash(const WeaponInput *in, fixed dir_x, fixed dir_y) {
     s_flash.dir_y = dir_y;
 }
 
-// Sniper shot (fire palette, DESIGN.md 6.10): a cross at the muzzle and, when the shot ends at a wall,
+// Sniper shot (fire palette, DESIGN.md 17.2): a cross at the muzzle and, when the shot ends at a wall,
 // another one there. Hits: sniper_hit_fx.
 static void sniper_shot_fx(const WeaponInput *in, fixed end_x, fixed end_y, int end_blocked) {
+    if (g_laser_look) return;   // laser looks draw their own muzzle and impact
     FxPart *p = fx_spawn(FXP_CROSS, 4, in->muzzle_x, in->muzzle_y);
     if (p) {
         p->h = TO_FIXED(in->muzzle_h);
@@ -529,6 +536,7 @@ static void sniper_shot_fx(const WeaponInput *in, fixed end_x, fixed end_y, int 
 
 // Sniper hit on an enemy along the ray: a cross (fire palette).
 static void sniper_hit_fx(const WeaponInput *in, fixed x, fixed y) {
+    if (g_laser_look) return;
     FxPart *p = fx_spawn(FXP_CROSS, 4, x, y);
     if (p) {
         p->h = TO_FIXED(in->muzzle_h);
@@ -612,7 +620,7 @@ static void shot_origin(const WeaponInput *in, fixed *x, fixed *y) {
     }
 }
 
-// Sniper ray length: base plus the Alcance Don (DESIGN.md 6.12.5).
+// Sniper ray length: base plus the Alcance Don (DESIGN-ROGUELIKE.md 6.12.5).
 static int sniper_range(void) {
     return g_weapon_tuning[WEAPON_SNIPER].projectile_range + g_mods.sniper_range;
 }
@@ -634,7 +642,7 @@ static int ray_length(const WeaponInput *in, fixed dir_x, fixed dir_y, int range
 static int sniper_touches(const Enemy *e, int i, uint32_t hit_mask, fixed cur_x, fixed cur_y, const WeaponInput *in) {
     if (!e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || (hit_mask & (1u << i)) || g_enemy_ally[i]) return 0;
 #if ENCOUNTERS_PROTO
-    if (enc_untouchable(e)) return 0;      // asleep: the ray goes through (DESIGN.md 6.13.6)
+    if (enc_untouchable(e)) return 0;      // asleep: the ray goes through (DESIGN-ROGUELIKE.md 6.13.6)
 #endif
     int edx = TO_INT(cur_x - e->x);
     int edy = TO_INT(cur_y - e->y);
@@ -645,7 +653,7 @@ static int sniper_touches(const Enemy *e, int i, uint32_t hit_mask, fixed cur_x,
         : body_hit_test(edx, edy, in->muzzle_h);
 }
 
-// Ray (DESIGN.md 6.12.2): pierces the enemies it kills and stops at the first one that survives the hit
+// Ray (DESIGN-ROGUELIKE.md 6.12.2): pierces the enemies it kills and stops at the first one that survives the hit
 // (Lanza de Longinos: pierces them all) and at the first wall. Beam damage goes through upgrades.c.
 static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed dir_x, fixed dir_y,
                         Enemy *enemies, int max_enemies) {
@@ -659,7 +667,7 @@ static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed
     int kills = 0;                      // Sed de Ceniza
     const int pierce_all = upgrades_has_relic(RELIC_LANZA);
 #if ENCOUNTERS_PROTO
-    // DESIGN.md 6.13.6: the ray goes on with the damage it has left after a kill; a survivor stops it.
+    // DESIGN-ROGUELIKE.md 6.13.6: the ray goes on with the damage it has left after a kill; a survivor stops it.
     int beam_left = upgrades_beam_damage(BAL(ray_damage, tuning->damage_per_hit));
     int relic_done = 0;
 #endif
@@ -691,7 +699,7 @@ static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed
                 hit_mask |= 1u << i;
 #if ENCOUNTERS_PROTO
                 if (e->type == ENEMY_TYPE_PARROCO) {
-                    // Parroco (DESIGN-ARPG s5): immune to the Ray. The Lanza goes through it without a mark; any other
+                    // Parroco (DESIGN s5): immune to the Ray. The Lanza goes through it without a mark; any other
                     // ray breaks on it: no damage, a 0 number, a short fan of sparks and a wax-white flash of its body.
                     if (pierce_all) continue;
                     int padv = (TO_INT(e->x - cur_x) * dir_x + TO_INT(e->y - cur_y) * dir_y) >> 8;
@@ -788,7 +796,8 @@ static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed
         s_next_charge_pct = 0;
     }
 
-    s_trail.life = 6;
+    s_trail.life = s_trail.max = s_lk_life[lk_look()];
+    s_trail.h = in->muzzle_h;
     s_trail.x0 = TO_INT(in->muzzle_x);
     s_trail.y0 = TO_INT(in->muzzle_y) - in->muzzle_h;
     s_trail.x1 = TO_INT(cur_x);
@@ -926,7 +935,7 @@ static void aura_floor_point(int a, int r, int *x, int *y) {
     *y = s_aura_y + ((s_ell_sin[a] * r) >> 9);
 }
 
-// Aura de Cilicio ring (DESIGN.md 6.12.10): 12 ground px at charge 0, 40 at READY. Gameplay and look share it.
+// Aura de Cilicio ring (DESIGN-ROGUELIKE.md 6.12.10): 12 ground px at charge 0, 40 at READY. Gameplay and look share it.
 static int cilicio_radius(int prog) {
     return 12 + ((28 * prog) >> 8);
 }
@@ -1113,7 +1122,7 @@ int weapons_input(PlayerState *player, const WeaponInput *in, Enemy *enemies, in
             s_aim_state = AIM_AIMING;
             s_aim_timer = 0;
             s_aim_prog = 0;
-            // Charge time: base + Prisa, then the one-shot change of Sed de Ceniza (DESIGN.md 6.12.6).
+            // Charge time: base + Prisa, then the one-shot change of Sed de Ceniza (DESIGN-ROGUELIKE.md 6.12.6).
             int frames = g_weapon_tuning[WEAPON_SNIPER].aim_min_frames + g_mods.sniper_aim;
             if (frames < 6) frames = 6;
             int pct = s_next_charge_pct + (upgrades_has_relic(RELIC_PROCESION) ? 50 : 0);   // Procesion: +50 % time
@@ -1177,7 +1186,7 @@ int weapons_input(PlayerState *player, const WeaponInput *in, Enemy *enemies, in
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// Quemado: embers, Llama Votiva, Martirio Contagioso (DESIGN.md 6.12.6, 6.12.8)
+// Quemado: embers, Llama Votiva, Martirio Contagioso (DESIGN-ROGUELIKE.md 6.12.6, 6.12.8)
 // ---------------------------------------------------------------------------
 
 // Body ellipse of an enemy (hitvolume.h): torso height, head height and half width, by sprite size.
@@ -1487,9 +1496,9 @@ static void siphon_new(int x, int y) {
     }
 }
 
-// Viatico (DESIGN.md 6.12.10): a beam kill steals 1 heart with ~8 % chance (~16 % if the victim stood within
+// Viatico (DESIGN-ROGUELIKE.md 6.12.10): a beam kill steals 1 heart with ~8 % chance (~16 % if the victim stood within
 // VIATICO_RADIUS of the hero), never above the maximum. Called from fire_sniper only, so fire deaths do not count.
-// Returns 1 when it procs: the caller then suspends the victim's death (DESIGN.md 6.12.12).
+// Returns 1 when it procs: the caller then suspends the victim's death (DESIGN-ROGUELIKE.md 6.12.12).
 static int viatico_roll(const Enemy *e) {
     if (!upgrades_has_relic(RELIC_VIATICO) || g_player_state.is_dead || g_player_state.hp >= g_player_state.max_hp) return 0;
     int dx = TO_INT(e->x) - s_hero_x, dy = TO_INT(e->y) - s_hero_y;
@@ -1513,7 +1522,7 @@ void weapons_player_hit(void) {
     if (upgrades_has_relic(RELIC_FLAGELADO) && !g_player_state.is_dead) s_hit_pending = 1;
 }
 
-// Llaga Abierta (DESIGN.md 6.12.12): hearts below 5. B (A renders like B) = blood dripping from the chest wound (a few drops
+// Llaga Abierta (DESIGN-ROGUELIKE.md 6.12.12): hearts below 5. B (A renders like B) = blood dripping from the chest wound (a few drops
 // at 4 hearts, heavy at 1, drops that fall to the floor leave a short fading trail) and an ascended look: a faint
 // pale-gold brightening of the hero (main.c) and pale motes drifting up. C = red vignette (weapons_render_overlay).
 static void llaga_update(void) {
@@ -1555,7 +1564,7 @@ void weapons_update(Enemy *enemies, int max_enemies) {
         if (cmd & 64) s_burn_force = 0;                       // burn drawn as A / B whatever the variant (Auto de Fe B / C start from them)
         if (cmd & 128) s_burn_force = 1;
         if (cmd & 32) {                                       // 32 plain trail, drawn up and to the right
-            s_trail.life = 6;
+            s_trail.life = s_trail.max = s_lk_life[lk_look()]; s_trail.h = 24;
             s_trail.x0 = s_hero_x; s_trail.y0 = s_hero_y - 24;
             s_trail.x1 = s_hero_x + 44; s_trail.y1 = s_hero_y - 24 - 70;
             s_last_dir_x = 110; s_last_dir_y = -231;
@@ -1693,7 +1702,7 @@ static void aim_band(const FxTarget *t, int px, int py, int w, int centre, int i
     }
 }
 
-// Llama Votiva B / C (DESIGN.md 6.12.11): sparks that swirl round the aim line in an irregular, procedural way,
+// Llama Votiva B / C (DESIGN-ROGUELIKE.md 6.12.11): sparks that swirl round the aim line in an irregular, procedural way,
 // like sunspots drifting and turning (not a helix). Every spark is a pure function of (index, frame): a hash
 // gives its start, speed, spin and radius; a slow turbulence term (the table sine of position and time) bends
 // its angle and radius so neighbours do not move in step. variant 0 (B): sparse single sparks, jittered
@@ -1751,14 +1760,16 @@ static void votive_sparks(const FxTarget *t, int cam_x, int cam_y, int clumpy) {
     }
 }
 
-// Sniper fuego (DESIGN.md 6.10): desaturated sacred-fire collimated band (deep crimson/terracotta glow
+// Sniper fuego (DESIGN.md 17.2): desaturated sacred-fire collimated band (deep crimson/terracotta glow
 // narrowing to a warm ivory/gold filament when armed), with rising ember motes.
+static void lk_aim(const FxTarget *t, int cam_x, int cam_y);   // laser looks, below
 static void render_aim_line(const FxTarget *t, int cam_x, int cam_y) {
     if (s_aim_state != AIM_AIMING && s_aim_state != AIM_READY) return;
     int ready = s_aim_state == AIM_READY;
     int w = (6 * (256 - s_aim_prog)) >> 8;          // lateral half-width in px (6 at 0 %, 0 when armed)
     const int votive = upgrades_has_relic(RELIC_LLAMA_VOTIVA);
-    if (votive) votive_sparks(t, cam_x, cam_y, 0);        // B chosen (DESIGN.md 6.12.12); A and C render like B
+    if (votive) votive_sparks(t, cam_x, cam_y, 0);        // B chosen (DESIGN-ROGUELIKE.md 6.12.12); A and C render like B
+    if (lk_look()) { lk_aim(t, cam_x, cam_y); return; }
     if (ready) {
         for (int d = 1; d <= s_aim_len; d++) {
             int px, py;
@@ -1833,7 +1844,7 @@ static void draw_line_dither(const FxTarget *t, int x0, int y0, int x1, int y1, 
     }
 }
 
-// Sniper trail (DESIGN.md 6.10, fuego): warm ivory core, antique gold inner glow, dithered terracotta/crimson
+// Sniper trail (DESIGN.md 17.2, fuego): warm ivory core, antique gold inner glow, dithered terracotta/crimson
 // outer halo so the edges feather instead of reading as flat stripes; cooling embers along the line.
 static void render_trail(const FxTarget *t, int cam_x, int cam_y) {
     int x0 = s_trail.x0 - cam_x, y0 = s_trail.y0 - cam_y;
@@ -1882,10 +1893,445 @@ static void render_flash(const FxTarget *t, int cam_x, int cam_y) {
     put_px(t, x, y + 1, FX_HOT);
 }
 
+// ---------------------------------------------------------------------------
+// Laser looks (mini ROM LASER_LOOK_TEST). g_laser_look: 0 = the original shot, 1 = Saeta, 2 = Grieta, 3 = Gloria.
+// All three share the charge (halo over the head that draws itself like a clock, glory of rays at READY) and differ in
+// the aim line and in the shot. Integer only; every effect is a pure function of (frame, index), so there is no pool:
+// the cost is the pixels drawn (under ~900 a frame).
+//   Saeta : pale dart with fletching and a flaming head, thin gold trail, small burst at the wall.
+//   Grieta: a fissure opened in the floor from the feet to the wall, with flames sprouting from it.
+//   Gloria: five parallel rays fanning from the chest, tongues of fire, fan of glory at the wall.
+// ---------------------------------------------------------------------------
+
+static const uint8_t s_lk_noise[64] = {
+    165, 77, 202, 24, 37, 48, 187, 29, 109, 19, 44, 222, 214, 35, 123, 46, 217, 30, 63, 114, 31, 203, 25, 113, 23, 68,
+    148, 214, 73, 60, 157, 92, 52, 96, 190, 49, 32, 30, 105, 254, 218, 160, 238, 232, 185, 153, 127, 92, 124, 41, 153,
+    253, 175, 229, 147, 37, 60, 214, 84, 175, 77, 250, 215, 20
+};
+#define LKN(i) ((int)s_lk_noise[(i) & 63])
+// Fire ramp, hot to cold (muted FX_SH_* only).
+static const uint8_t s_lk_ramp[8] = { FX_SH_IVORY, FX_SH_GOLD, FX_SH_AMBER, FX_SH_EMBER, FX_SH_CRIMSON, FX_SH_DEEP, FX_SH_ASH_A, FX_SH_ASH_B };
+static inline int lk_col(int lvl) { return s_lk_ramp[lvl < 0 ? 0 : lvl > 7 ? 7 : lvl]; }
+
+// The shot drawn as a ray of steps: n = longest screen axis; vert = the beam is more horizontal than vertical, so
+// its width runs along y (otherwise along x).
+typedef struct { int x0, y0, n, sx, sy, vert; } LkRay;
+static void lk_ray(LkRay *r, int x0, int y0, int x1, int y1) {
+    int dx = x1 - x0, dy = y1 - y0;
+    int adx = abs_int(dx), ady = abs_int(dy);
+    int n = adx > ady ? adx : ady;
+    if (n < 1) n = 1;
+    r->x0 = x0; r->y0 = y0; r->n = n; r->vert = adx >= ady;
+    r->sx = (dx << 8) / n; r->sy = (dy << 8) / n;
+}
+static inline void lk_ray_pt(const LkRay *r, int i, int *x, int *y) {
+    *x = r->x0 + ((r->sx * i + 128) >> 8);
+    *y = r->y0 + ((r->sy * i + 128) >> 8);
+}
+
+static void lk_pt_off(const LkRay *r, int i, int o, int *x, int *y) {
+    lk_ray_pt(r, i, x, y);
+    if (r->vert) *y += o; else *x += o;
+}
+
+// Filled diamond of radius r; centre colour lvl, the rim two steps colder.
+static void lk_diamond(const FxTarget *t, int cx, int cy, int r, int lvl) {
+    for (int dy = -r; dy <= r; dy++) {
+        for (int dx = -r; dx <= r; dx++) {
+            int d = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+            if (d > r) continue;
+            put_px(t, cx + dx, cy + dy, lk_col(lvl + (d * 3 > r * 2 ? 2 : d * 3 > r ? 1 : 0)));
+        }
+    }
+}
+
+// Thin star: arms of `len` px with a 3 px thick root; ivory centre, gold, amber, ember tip.
+static void lk_cross(const FxTarget *t, int cx, int cy, int len, int diag) {
+    for (int o = -1; o <= 1; o++)
+        for (int p = -1; p <= 1; p++) put_px(t, cx + p, cy + o, (o | p) == 0 ? FX_SH_IVORY : FX_SH_GOLD);
+    for (int j = 2; j <= len; j++) {
+        int c = j <= 4 ? 0 : j <= 7 ? 1 : j < len ? 2 : 3;
+        int th = j <= 3 ? 1 : 0;
+        for (int o = -th; o <= th; o++) {
+            int cc = lk_col(c + (o != 0));
+            put_px(t, cx + j, cy + o, cc); put_px(t, cx - j, cy + o, cc);
+            put_px(t, cx + o, cy + j, cc); put_px(t, cx + o, cy - j, cc);
+        }
+    }
+    for (int j = 2; j <= diag; j++) {
+        int cc = lk_col(1 + (j > 3));
+        put_px(t, cx + j, cy + j, cc); put_px(t, cx - j, cy + j, cc);
+        put_px(t, cx + j, cy - j, cc); put_px(t, cx - j, cy - j, cc);
+    }
+}
+
+// C: the "Saeta del serafin". Three separate pieces so a future passive can swap exactly one:
+//   lk_saeta_tip    the dart itself: pale shaft, fletching, arrowhead with flames licking it and a glow in front
+//   lk_saeta_estela the thin golden fire left along the path; each point cools to ash by its own age
+//   lk_saeta_impacto the small burst of flames where it sticks in the wall
+// The dart flies for lk_saeta_t() frames (6 for a short shot up to 12 for a long one, ~ n / 32 + 5), then sticks in the
+// wall (land = frames since it landed: 0..3 stuck, shaft fades by land 7).
+static inline int lk_saeta_t(const LkRay *r) { int t = 5 + (r->n >> 5); return t < 6 ? 6 : t > 12 ? 12 : t; }
+static inline int lk_saeta_head(const LkRay *r, int age) {
+    const int t = lk_saeta_t(r);
+    return age >= t - 1 ? r->n : r->n * (age + 1) / t;      // once per call, not per pixel
+}
+
+static void lk_saeta_tip(const FxTarget *t, const LkRay *r, int age) {
+    static const uint8_t hw[12] = { 0, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 1 };
+    const int land = age - (lk_saeta_t(r) - 1);
+    if (land > 7) return;
+    const int head = lk_saeta_head(r, age);
+    int tail = head - 20;
+    if (land >= 4) tail += (land - 3) * 6;              // stuck in the wall a few frames, then the shaft fades
+    if (tail < 0) tail = 0;
+    int x, y;
+    for (int i = tail; i <= head - 12; i++) {                      // pale shaft, 2 px
+        if (i < 0) continue;
+        lk_pt_off(r, i, 0, &x, &y);
+        put_px(t, x, y, (i - tail) < 3 ? FX_SH_GOLD : FX_SH_IVORY);
+        lk_pt_off(r, i, 1, &x, &y);
+        put_px(t, x, y, (i - tail) < 3 ? FX_SH_AMBER : FX_SH_GOLD);
+    }
+    if (tail > 0 || land < 4) {                                     // fletching at the tail
+        for (int k = 0; k < 3; k++) {
+            int i = tail + k;
+            if (i > head - 12) break;
+            lk_pt_off(r, i, -1 - (k == 1), &x, &y); put_px(t, x, y, FX_SH_AMBER);
+            lk_pt_off(r, i, 1 + (k == 1), &x, &y); put_px(t, x, y, FX_SH_AMBER);
+        }
+    }
+    for (int j = 0; j < 12; j++) {                                 // arrowhead, solid, 12 px long, 7 px high, dark rim for contrast
+        int i = head - j;
+        if (i < 0) break;
+        for (int o = -hw[j]; o <= hw[j]; o++) {
+            int ao = o < 0 ? -o : o;
+            int c = (ao <= 1 && j < 10) ? FX_SH_IVORY : ao == hw[j] && hw[j] > 1 ? FX_SH_AMBER : FX_SH_GOLD;
+            lk_pt_off(r, i, o, &x, &y); put_px(t, x, y, c);
+        }
+    }
+    for (int k = 0; k < 6; k++) {                                  // flames licking the head
+        if (LKN(k * 5 + age * 7) & 2) continue;
+        int i = head - 4 - k, o = (k & 1 ? 1 : -1) * (3 + (k >> 2));
+        if (i < 0) continue;
+        lk_pt_off(r, i, o, &x, &y);
+        put_px(t, x, y - (k & 1), (k & 1) ? FX_SH_EMBER : FX_SH_CRIMSON);
+    }
+    lk_pt_off(r, head + 1, 0, &x, &y); put_px(t, x, y, FX_SH_GOLD);   // glow around the point
+    lk_pt_off(r, head + 2, 0, &x, &y); put_px(t, x, y, FX_SH_EMBER);
+    lk_pt_off(r, head + 3, 0, &x, &y); put_px(t, x, y, FX_SH_CRIMSON);
+    lk_pt_off(r, head - 5, 4, &x, &y); put_px(t, x, y, FX_SH_EMBER);
+    lk_pt_off(r, head + 1, 2, &x, &y); put_px(t, x, y, FX_SH_AMBER);
+    lk_pt_off(r, head + 1, -2, &x, &y); put_px(t, x, y, FX_SH_AMBER);
+    lk_pt_off(r, head - 5, -4, &x, &y); put_px(t, x, y, FX_SH_EMBER);
+}
+
+static void lk_saeta_estela(const FxTarget *t, const LkRay *r, int age) {
+    const int head = lk_saeta_head(r, age);
+    const int inv_n = 65536 / r->n, T = lk_saeta_t(r);
+    int x, y;
+    for (int i = 0; i <= head - 4; i++) {
+        int born = (i * T * inv_n) >> 16;                          // frame in which the dart passed
+        int ca = age - (born > T - 1 ? T - 1 : born);              // age of this point of the trail
+        if (ca < 0 || ca > 18) continue;
+        if (LKN(i * 7 + ca * 3) < 30 + ca * 11) continue;               // dissolves piece by piece
+        int lvl = 2 + (ca >> 1);                                   // gold -> amber -> ember -> ... -> ash
+        lk_pt_off(r, i, 0, &x, &y);
+        if (LKN(i + (ca >> 1)) & 3) put_px(t, x, y, lk_col(lvl));            // thin and broken: 1 px
+
+        if ((LKN(i * 3 + 1) & 7) < 2 && ca < 14) {                 // a spark / ember rises, then an ash speck falls
+            int rise = ca < 8 ? -(1 + (ca >> 1) + (LKN(i + 9) & 1)) : (ca - 6) >> 1;
+            lk_pt_off(r, i, rise, &x, &y);
+            put_px(t, x + (LKN(i + 2) & 1), y, lk_col(ca < 8 ? lvl - 1 : 6 + (ca & 1)));
+        }
+    }
+}
+
+static void lk_saeta_impacto(const FxTarget *t, int x, int y, int age, int flight) {
+    int a = age - (flight - 1);                                               // starts when the dart lands
+    if (a < 0 || a > 9) return;
+    if (a < 2) {
+        put_px(t, x, y, FX_SH_IVORY);
+        put_px(t, x - 1, y, FX_SH_GOLD); put_px(t, x + 1, y, FX_SH_GOLD);
+        put_px(t, x, y - 1, FX_SH_GOLD); put_px(t, x, y + 1, FX_SH_GOLD);
+        put_px(t, x - 2, y, FX_SH_AMBER); put_px(t, x + 2, y, FX_SH_AMBER);
+    }
+    static const int8_t fdx[5] = { -3, -1, 0, 1, 3 };
+    for (int k = 0; k < 5; k++) {                                  // five small tongues
+        int len = 6 - (a >> 1) - ((k == 0 || k == 4) ? 2 : 0) + (LKN(k * 5 + a) & 1);
+        for (int j = 1; j <= len; j++) {
+            int px = x + ((fdx[k] * j) >> 2), py = y - j;
+            put_px(t, px, py, lk_col((j * 3 < len ? 1 : j * 3 < len * 2 ? 2 : 3) + (a >> 2)));
+        }
+    }
+}
+// C "Grieta ardiente": the shot is a fissure opened in the FLOOR (feet to wall), not a ray in the air. Three
+// separate pieces so a passive can swap just one: lk_grieta_crack (the fissure), lk_grieta_flames (what sprouts from
+// it) and lk_grieta_impact (the burst at the wall). `r` runs along the floor line; age 0..20.
+#define LK_GRIETA_ARRIVE 3                                   // frames the fissure takes to reach the wall
+static inline int lk_grieta_arrival(const LkRay *r, int i, int inv_n) { (void)r; return (i * LK_GRIETA_ARRIVE * inv_n) >> 16; }
+// Zigzag offset (px, across the line) at step i: piecewise-linear between noise points every 7 px, +-3, tapered at the ends.
+static int lk_grieta_zig(const LkRay *r, int i) {
+    int seg = (i * 37) >> 8, fr = i - seg * 7;               // i / 7 without a divide (i < 256)
+    if (fr < 0) fr = 0; else if (fr > 6) fr = 6;
+    int a = (LKN(seg * 5 + 3) & 7) - 3, b = (LKN(seg * 5 + 8) & 7) - 3;
+    int o = a + (((b - a) * fr * 37) >> 8);
+    int env = i < r->n - i ? i : r->n - i;
+    if (env < 4) o = (o * env) >> 2;
+    return o;
+}
+// The fissure: dark core with a glowing edge that goes amber -> ember -> crimson -> ash, then closes (age 14..20).
+static void lk_grieta_crack(const FxTarget *t, const LkRay *r, int age) {
+    const int inv_n = 65536 / r->n;
+    for (int i = 0; i <= r->n; i++) {
+        int tc = age - lk_grieta_arrival(r, i, inv_n);
+        if (tc < 0) continue;                                 // the front has not got here yet
+        if (age >= 14 && LKN(i * 7 + age * 3) < (age - 13) * 40) continue;   // closing: sealed bit by bit
+        int px, py;
+        lk_ray_pt(r, i, &px, &py);
+        int z = lk_grieta_zig(r, i);
+        if (r->vert) py += z; else px += z;
+        int heat = tc < 2 ? 1 : tc < 6 ? 2 : tc < 10 ? 3 : tc < 13 ? 4 : 6;
+        int w = tc < 2 ? 2 : 1;                               // the front is a little wider
+        int ex = r->vert ? 0 : 1, ey = r->vert ? 1 : 0;
+        for (int o = 1; o <= w; o++) {
+            put_px(t, px + ex * o, py + ey * o, lk_col(heat + (o > 1)));
+            put_px(t, px - ex * o, py - ey * o, lk_col(heat + (o > 1)));
+        }
+        if (LKN(i + age) & 1) put_px(t, px, py, lk_col(tc < 4 ? 4 : 5));       // dark core, flickering ember
+        else put_px(t, px, py, lk_col(tc < 10 ? 5 : 6));
+    }
+}
+// What sprouts from the fissure: short flame tongues as the front passes, taller (up to 10 px) every 4th one; they
+// die down by tc 11.
+static void lk_grieta_flames(const FxTarget *t, const LkRay *r, int age, int cam_x, int cam_y) {
+    const int inv_n = 65536 / r->n;
+    int k = 0;
+    for (int i = 3; i < r->n; i += 5 + (LKN(k) & 3), k++) {
+        int tc = age - lk_grieta_arrival(r, i, inv_n);
+        if (tc < 0 || tc > 11) continue;
+        int h = ((k & 3) == 1 ? 10 : 5 + (LKN(k + 11) & 1)) - (tc >> 1);
+        if (h < 1) continue;
+        int px, py;
+        lk_ray_pt(r, i, &px, &py);
+        int z = lk_grieta_zig(r, i);
+        if (r->vert) py += z; else px += z;
+        flame_stack(t, px, py - 1, h, k + age);     // no occlusion filter: it hid the whole floor line
+    }
+}
+// The burst against the wall: flash, then a row of flames climbing the wall that settles by age 16.
+static void lk_grieta_impact(const FxTarget *t, int x, int y, int age, int cam_x, int cam_y) {
+    int a = age - LK_GRIETA_ARRIVE;
+    if (a < 0 || a > 12) return;
+    if (a < 2) {
+        put_px(t, x, y, FX_SH_IVORY);
+        put_px(t, x - 1, y, FX_SH_GOLD); put_px(t, x + 1, y, FX_SH_GOLD); put_px(t, x, y - 1, FX_SH_GOLD);
+    }
+    for (int k = -3; k <= 3; k++) {
+        int ak = k < 0 ? -k : k;
+        int h = 11 - ak * 2 - a + (LKN(k + 5 + (a >> 1)) & 1);
+        if (h < 1) continue;
+        occ_begin(cam_x, cam_y, y + cam_y);
+        flame_stack(t, x + k * 2, y - (ak >> 1), h, k + a);
+        occ_end();
+    }
+}
+
+// C: the shot, "Rompimiento de gloria". Three separate pieces so a passive can swap just one:
+//   lk_gl_rays   - 5 parallel 1 px rays fanning out from the chest (gaps between them), outer ones die first
+//   lk_gl_flames - short tongues of divine fire that rise from the rays and between them
+//   lk_gl_impact - the fan of glory where the beam meets the wall
+static void lk_gl_rays(const FxTarget *t, const LkRay *r, int age) {
+    const int life[5] = { 8, 13, 18, 13, 8 };                  // outer rays go out first, the beam closes on its centre
+    const int spread = (1600 << 4) / r->n;                       // +-6 px at the wall in the first frame (one division per shot)
+    const int sc = 256 - age * 11;                              // the fan narrows with age
+    const int cs = age >> 2;
+    const int dth = age >= 7 ? (age - 6) * 22 : 0;
+    for (int k = 0; k < 5; k++) {
+        if (age >= life[k]) continue;
+        const int kk = k - 2, ak = kk < 0 ? -kk : kk;
+        for (int i = 0; i <= r->n; i++) {
+            if (ak && (LKN((i >> 2) + k * 5 + age) & 3) == 0) continue;   // outer rays are broken, glints of light
+            if (dth && LKN(i * 7 + k * 13 + age * 3) < dth) continue;
+            int px, py;
+            lk_ray_pt(r, i, &px, &py);
+            int off = (kk * ((i * spread) >> 12) * sc) >> 8;
+            int c = cs + ak + (age < 3 && ak == 0 ? 0 : 1) - (age < 3 ? 1 : 0);
+            if (r->vert) { put_px(t, px, py + off, lk_col(c)); if (!ak && age < 6) put_px(t, px, py + off + 1, lk_col(c + 1)); }
+            else { put_px(t, px + off, py, lk_col(c)); if (!ak && age < 6) put_px(t, px + off + 1, py, lk_col(c + 1)); }
+        }
+    }
+}
+
+static void lk_gl_flames(const FxTarget *t, const LkRay *r, int age) {
+    const int spread = (1600 << 4) / r->n, sc = 256 - age * 11;
+    for (int f = 0; f < 20; f++) {
+        if (((age + f) & 3) == 0) continue;                     // tongues flicker on and off
+        int i = (LKN(f * 5 + 2) * r->n) >> 8;
+        int kk = (LKN(f * 3 + 11) % 5) - 2;
+        int px, py;
+        lk_ray_pt(r, i, &px, &py);
+        int off = (kk * ((i * spread) >> 12) * sc) >> 8;
+        if (r->vert) py += off; else px += off;
+        int h = 3 + (LKN(f + age * 3) & 3) - (age >> 3);       // short tongues, shorter as the fire dies
+        for (int j = 1; j <= h; j++) {
+            int c = (j * 2 <= h ? 1 : j < h ? 2 : 3) + (age >> 2);
+            if (j == h && (LKN(f + age) & 1)) continue;
+            put_px(t, px + ((j * (kk + (f & 1))) >> 2), py - j, lk_col(c));
+        }
+    }
+}
+
+static void lk_gl_impact(const FxTarget *t, int x, int y, int age) {
+    if (age > 14) return;
+    const int len = 11 - ((age * 3) >> 2);
+    if (len < 2) return;
+    if (age < 3) { put_px(t, x, y, FX_SH_IVORY); for (int j = -3; j <= 3; j++) put_px(t, x + j, y, lk_col(1 + (j != 0))); }
+    for (int k = 0; k < 7; k++) {                               // half-open fan of spokes, spread from the wall
+        static const int16_t fdx[7] = { -240, -180, -90, 0, 90, 180, 240 }, fdy[7] = { -80, -170, -235, -256, -235, -170, -80 };
+        int l = len - ((k == 0 || k == 6) ? 4 : (k == 1 || k == 5) ? 2 : 0);
+        for (int j = 2; j <= l; j++) {
+            if (((j + k + age) & 3) == 0) continue;
+            put_px(t, x + ((fdx[k] * j) >> 8), y + ((fdy[k] * j) >> 8), lk_col((j * 3 < l ? 1 : 2) + (age >> 2)));
+        }
+    }
+}
+
+// Burst of light at the chest, where the glory breaks out (first frames only).
+static void lk_gl_flash(const FxTarget *t, int x, int y, int age) {
+    if (age > 4) return;
+    lk_diamond(t, x, y, age < 2 ? 6 : age < 4 ? 4 : 2, 0);
+    lk_cross(t, x, y, age < 2 ? 14 : age < 4 ? 10 : 6, age < 3 ? 6 : 0);
+}
+
+static void lk_trail(const FxTarget *t, int cam_x, int cam_y) {
+    const int look = lk_look();
+    int x0 = s_trail.x0 - cam_x, y0 = s_trail.y0 - cam_y;
+    int x1 = s_trail.x1 - cam_x, y1 = s_trail.y1 - cam_y;
+    if ((x0 < 0 && x1 < 0) || (x0 >= SCREEN_W && x1 >= SCREEN_W) ||
+        (y0 < -20 && y1 < -20) || (y0 >= SCREEN_H + 20 && y1 >= SCREEN_H + 20)) return;
+    int age = s_trail.max - s_trail.life - 1;
+    if (age < 0) age = 0;
+    if (look == 1) {                                               // hit-stop freezes the simulation: keep the dart flying on screen
+        static int s_prev_life, s_extra;
+        if (s_trail.life > s_prev_life) s_extra = 0;
+        else if (s_trail.life == s_prev_life && s_extra < 6) s_extra++;
+        s_prev_life = s_trail.life;
+        age += s_extra;
+    }
+    LkRay r;
+    lk_ray(&r, x0, y0, x1, y1);
+    if (look == 1) {
+        lk_saeta_estela(t, &r, age);
+        lk_saeta_tip(t, &r, age);
+        lk_saeta_impacto(t, x1, y1, age, lk_saeta_t(&r));
+    } else if (look == 2) {
+        if (age > 20) return;
+        const int fy = s_trail.h;                                 // chest -> floor
+        LkRay fr;
+        lk_ray(&fr, x0, y0 + fy, x1, y1 + fy);
+        lk_grieta_crack(t, &fr, age);
+        lk_grieta_flames(t, &fr, age, cam_x, cam_y);
+        lk_grieta_impact(t, x1, y1 + fy, age, cam_x, cam_y);
+    } else {
+        if (age > 17) return;
+        lk_gl_rays(t, &r, age);
+        lk_gl_flames(t, &r, age);
+        lk_gl_impact(t, x1, y1, age);
+        lk_gl_flash(t, x0, y0, age);
+    }
+}
+
+// C: the halo, 12x6 px, a 2:1 ellipse over the head. steps = 0..32 of its 32 points, drawn clockwise from the top.
+#define LK_HALO_UP 19                              // px above the chest
+static void lk_halo(const FxTarget *t, int hx, int hy, int steps, int lvl_body, int lvl_tip) {
+    for (int k = 0; k < steps; k++) {
+        int a = (24 + k) & 31;
+        int px = hx + ((s_ell_cos[a] * 6 + 128) >> 8), py = hy + ((s_ell_sin[a] * 3 + 128) >> 8);
+        int lvl = (steps < 32 && k >= steps - 4) ? (k >= steps - 2 ? lvl_tip : lvl_tip + 1) : lvl_body;
+        put_px(t, px, py, lk_col(lvl));
+        put_px(t, px, py + 1, lk_col(lvl + 2));
+    }
+}
+
+// C: glory of radial rays round the halo, like the one behind a saint. Rays that point down at the head are skipped.
+static void lk_glory(const FxTarget *t, int hx, int hy, int age) {
+    static const uint8_t step[12] = { 0, 3, 5, 8, 11, 13, 16, 19, 21, 24, 27, 29 };
+    for (int i = 0; i < 12; i++) {
+        int a = step[i];
+        if (s_ell_sin[a] > 150) continue;
+        int l = age < 3 ? ((i & 1) ? 10 : 12) : ((i & 1) ? 6 : 8) + (age < 6 ? 2 : 0) + (s_ell_sin[(age * 2) & 31] >> 7);
+        for (int tt = 1; tt <= l; tt++) {
+            if (tt == l && (age & 1)) continue;
+            int px = hx + ((s_ell_cos[a] * (6 + tt) + 128) >> 8);
+            int py = hy + ((s_ell_sin[a] * (3 + tt) + 128) >> 8);
+            put_px(t, px, py, lk_col(tt * 3 <= l ? 1 : tt * 3 <= l * 2 ? 2 : 3));
+        }
+    }
+}
+
+// Chest signals and aim line (drawn while AIMING or READY). Same charge for the three looks; the dotted line differs.
+static void lk_aim(const FxTarget *t, int cam_x, int cam_y) {
+    const int look = lk_look();
+    const int cx = s_aura_cx - cam_x, cy = s_aura_cy - cam_y;
+    const int ready = s_aim_state == AIM_READY;
+    const int tm = s_aim_timer, prog = s_aim_prog, len = s_aim_len;
+    const int age = ready ? tm - s_charge_frames : -1;      // frames since READY (0 on its first frame)
+    const int hx = cx, hy = cy - LK_HALO_UP;
+    int px, py;
+
+    if (!ready) {
+        lk_halo(t, hx, hy, (prog * 32) >> 8, 2, 0);          // the arc grows with the charge
+        if (look == 1) {
+            for (int d = 4; d <= len; d += 6) {              // faint golden dots: where the dart will fly
+                aim_point(d, cam_x, cam_y, &px, &py);
+                put_px(t, px, py, lk_col(prog >= 128 ? 1 : 2));
+            }
+        } else if (look == 2) {
+            for (int d = 2; d <= len; d += 4) {              // dotted ember line on the floor: where the fissure will run
+                aim_point(d, cam_x, cam_y, &px, &py);
+                put_px(t, px, py + s_aim_muzzle_h, lk_col(prog >= 128 ? 2 : 3 + (LKN(d) & 1)));
+            }
+        } else {
+            for (int d = 1; d <= len; d++) {                 // thin old-gold line with heat shimmer
+                aim_point(d, cam_x, cam_y, &px, &py);
+                int w = (s_ell_sin[((d >> 1) + tm) & 31] + 128) >> 8;
+                put_px(t, px, py + w, lk_col(prog >= 128 ? 1 : 2));
+                if (((d - tm * 3) & 31) < 2) { put_px(t, px, py + w, FX_SH_IVORY); put_px(t, px, py + w - 1, FX_SH_GOLD); }
+            }
+        }
+    } else {
+        lk_halo(t, hx, hy, 32, age < 2 ? 0 : 1, 0);          // the halo closes
+        lk_glory(t, hx, hy, age);
+        if (age < 4) {                                       // flash at the chest, where the ray is born
+            lk_diamond(t, cx, cy, age < 2 ? 4 : 2, 0);
+            lk_cross(t, cx, cy, age < 2 ? 9 : 6, 0);
+        }
+        if (look == 1) {
+            for (int d = 4; d <= len; d += 6) {              // dots, one twinkling
+                aim_point(d, cam_x, cam_y, &px, &py);
+                put_px(t, px, py, ((d + tm) & 7) < 2 ? FX_SH_IVORY : FX_SH_GOLD);
+            }
+        } else if (look == 2) {
+            for (int d = 2; d <= len; d += 3) {              // brighter dots on the floor, flickering
+                aim_point(d, cam_x, cam_y, &px, &py);
+                put_px(t, px, py + s_aim_muzzle_h, ((d + tm) & 7) < 2 ? FX_SH_GOLD : FX_SH_AMBER);
+            }
+        } else {
+            for (int d = 1; d <= len; d++) {
+                aim_point(d, cam_x, cam_y, &px, &py);
+                int w = (s_ell_sin[((d >> 1) + tm) & 31] + 128) >> 8;
+                put_px(t, px, py + w, ((d - tm * 3) & 31) < 3 ? FX_SH_IVORY : FX_SH_GOLD);
+                if (((d - tm * 3) & 31) == 1) put_px(t, px, py + w - 1, FX_SH_AMBER);
+            }
+        }
+    }
+}
+
 static void render_fx(const FxTarget *t, int cam_x, int cam_y) {
     render_aim_line(t, cam_x, cam_y);
 
-    if (s_trail.life > 0) render_trail(t, cam_x, cam_y);
+    if (s_trail.life > 0) { if (lk_look()) lk_trail(t, cam_x, cam_y); else render_trail(t, cam_x, cam_y); }
     render_fx_parts(t, cam_x, cam_y);
     render_flash(t, cam_x, cam_y);
 
@@ -2043,7 +2489,7 @@ static void ash_draw(const FxTarget *t, int cam_x, int cam_y, int prog) {
 
 // Variant draws of the burning enemies (one wall test per enemy). B: a ring of small flames round the feet,
 // taller with more layers. C: charred flecks on the silhouette edge (layers * 2 + 3 of them, up to 10) and,
-// from burn_fx_update, ash smoke over the head. Depth (DESIGN.md 4.9): behind = 1 is the floor pass, which draws the
+// from burn_fx_update, ash smoke over the head. Depth (DESIGN.md 16.2): behind = 1 is the floor pass, which draws the
 // part on the far side of the body (the sprite covers it); behind = 0 draws the near side over the sprite, hidden
 // only by a wall or by a character standing in front.
 static void burn_marks_draw(const FxTarget *t, int cam_x, int cam_y, int behind) {
@@ -2136,7 +2582,7 @@ static void flares_draw(const FxTarget *t, int cam_x, int cam_y, int behind) {
     }
 }
 
-// Auto de Fe B / C (DESIGN.md 6.12.12): the enemy's own burn is consumed. Depth as in burn_marks_draw: behind = 1 is the floor
+// Auto de Fe B / C (DESIGN-ROGUELIKE.md 6.12.12): the enemy's own burn is consumed. Depth as in burn_marks_draw: behind = 1 is the floor
 // pass (the far side of the body, covered by the sprite), behind = 0 the near side over the sprite.
 // B (from burn A): columns of flame engulf the body from the feet (frames 0..9), then lift off the feet and climb away shrinking.
 // C (from burn B): the ring of flames at the feet rises up the body as a sheet of flame, narrowing, and dissolves at the head.
@@ -2181,7 +2627,7 @@ static void consume_draw(const FxTarget *t, int cam_x, int cam_y, int behind) {
     }
 }
 
-// Viatico siphon (DESIGN.md 6.12.11): a point of the quadratic curve victim -> bend -> chest, u = 0..256.
+// Viatico siphon (DESIGN-ROGUELIKE.md 6.12.11): a point of the quadratic curve victim -> bend -> chest, u = 0..256.
 // The bend is lifted 22 px and pushed sideways by `lean`, so the path arcs instead of running straight.
 static void siphon_point(const Siphon *q, int u, int lean, int cam_x, int cam_y, int *x, int *y) {
     const int x0 = q->x, y0 = q->y, x2 = s_hero_x, y2 = s_hero_y - VIATICO_CHEST;
@@ -2192,7 +2638,7 @@ static void siphon_point(const Siphon *q, int u, int lean, int cam_x, int cam_y,
 }
 
 static void siphons_draw(const FxTarget *t, int cam_x, int cam_y) {
-    const int v = g_design_variant == 2 ? 2 : 0;       // B was dropped (DESIGN.md 6.12.12): it renders like A
+    const int v = g_design_variant == 2 ? 2 : 0;       // B was dropped (DESIGN-ROGUELIKE.md 6.12.12): it renders like A
     for (int i = 0; i < MAX_SIPHONS; i++) {
         const Siphon *q = &s_siphons[i];
         if (!q->active) continue;
@@ -2397,7 +2843,7 @@ void weapons_render_floor(uint16_t *buffer, int cam_x, int cam_y) {
     GroundTarget ground = { buffer, cam_x, cam_y };
     burn_rings_draw(&ground);
     // READY flash: a dashed 2:1 warm glow ring on the floor around the feet, under the actors.
-    if (s_aura_flash > 0 && s_aim_state == AIM_READY) {
+    if (s_aura_flash > 0 && s_aim_state == AIM_READY && !g_laser_look) {
         int ring = s_aura_flash == AURA_FLASH_FRAMES ? FX_SH_IVORY : FX_SH_GOLD;
         gfx_ground_ring(&ground, s_aura_x, s_aura_y, 12, s_fx_rgb[ring], 2);
     }

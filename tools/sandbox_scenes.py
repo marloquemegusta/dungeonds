@@ -189,7 +189,7 @@ def sniper_sweep_scene(side):
 
 
 def sniper_fire_scene(look=None):
-    """Sniper fire (DESIGN.md 6.10: fuego, flames aura): the touch is held 70 frames (every frame captured) so
+    """Sniper fire (DESIGN.md 17.2: fuego, flames aura): the touch is held 70 frames (every frame captured) so
     the GIF shows the whole charge, the READY state and the hold. The stylus is then released and the shot is
     captured frame by frame after the release. Same stage as the sniper sweep: three enemies on the beam row,
     all on screen, so the beam must pierce all of them. READY comes after aim_min_frames (24) aim frames.
@@ -209,7 +209,7 @@ def sniper_fire_scene(look=None):
     return scenario(f"sandbox_sniper_fire_aura_{look}" if look else "sandbox_sniper_fire", steps)
 
 
-# ---- Exvotos praying in front of a real devout piece (DESIGN.md 6.10, feat/exvoto) ---------------------------
+# ---- Exvotos praying in front of a real devout piece (DESIGN.md 17.2, feat/exvoto) ---------------------------
 # Needs the cathedral-sandbox ROM (CATHEDRAL_AI=1: the AI runs). NOTE: the relicario this once targeted (window px 248,682) no longer exists after the props-v2 kit; its stable seed (0xC0DE1234) put the relicario of the first window at
 # window px (248, 682) with a footprint of half-extent 16 x 6 (dumped from strip_devout_in_band() on the host).
 # The Exvotos stand where horde.c seat_exvoto() would seat them (1 cell of 4 px outside the footprint, south arc

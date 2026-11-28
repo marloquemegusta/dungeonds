@@ -254,7 +254,7 @@ static int prop_hit(int i, int tx, int ty) {
     return wx >= left && wx < left + p->w && wy >= top && wy < p->y;
 }
 
-// Altar travel list (DESIGN-ARPG.md 7, "Viaje entre altares"): with several altars touched, the door opens a small
+// Altar travel list (DESIGN.md 7, "Viaje entre altares"): with several altars touched, the door opens a small
 // menu on the bottom screen instead of walking straight in. Rooms 0 and 2 (Nave 1 and Nave 3) are the only ones listed.
 static void draw_centered(uint16_t *buffer, int cx, int y, const char *s, uint16_t ink);
 #define CAMP_ALTAR_ROOMS 4
@@ -534,7 +534,7 @@ static void repaint_marco_under_shadows(uint16_t *buffer, int cam_x, int cam_y) 
     }
 }
 
-// Focus signal (DESIGN-ARPG §4): the prop the hero can use breathes a warm halo around its outline, in the muted
+// Focus signal (DESIGN §4): the prop the hero can use breathes a warm halo around its outline, in the muted
 // fire ramp. The outline (1 px ring outside the opaque pixels) is computed once per focused prop.
 #define GLOW_MAX 1500
 #define GLOW_PAD 2

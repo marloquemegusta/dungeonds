@@ -4,7 +4,7 @@
 #include "game.h"
 #include "arena.h"
 
-// Distance field over the walkable floor, from the player outwards (DESIGN.md 4.6).
+// Distance field over the walkable floor, from the player outwards (DESIGN-ARCHIVE.md 4.6).
 // Enemies read it to walk around walls: from where they stand they step to the
 // neighbouring node with the smallest distance.
 //

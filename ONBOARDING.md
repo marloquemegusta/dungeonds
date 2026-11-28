@@ -48,7 +48,7 @@ Actualiza los dos repos y baja los modelos nuevos. Si avisa de cambios sin guard
 
 ## 4. Cómo se trabaja
 
-- **Una rama por vídeo o lote** (`video/<nombre>`), en su worktree (`AGENTS.md`, «Protocolo de Sesiones»). Claude la crea.
+- **Una rama por vídeo o lote** (`video/<nombre>`), en su worktree (`AGENTS.md` §4). Claude la crea.
 - **Al acabar, se sube la rama** (`git push -u origin video/<nombre>`) y se avisa para integrarla en `arpg`. No se trabaja directamente sobre `arpg` ni `roguelike`.
 - **Vídeos de lore:** skill `codice-lore-video` (`.agents/skills/codice-lore-video/SKILL.md`), escritos contra `LORE.md`.
 - **Gameplay:** skill `ds-game-dev` (el repo `agentic-ds-dev`): compila la ROM y saca capturas y GIF de escenarios guionizados (`scenarios/*.json`). Para partidas jugadas de verdad, grabar DeSmuME con ventana.

@@ -33,7 +33,7 @@ SRC_FILES = {
 }
 RUN_ONLY = '--run-only' in sys.argv
 CRAWL_ONLY = '--crawl-only' in sys.argv
-TOMAS_ONLY = '--tomas-only' in sys.argv   # don Tomas: andar en guardia + mazazo (DESIGN-ARPG.md, Capilla del parroco)
+TOMAS_ONLY = '--tomas-only' in sys.argv   # don Tomas: andar en guardia + mazazo (DESIGN.md, Capilla del parroco)
 if RUN_ONLY or CRAWL_ONLY or TOMAS_ONLY:
     _solo = 'run' if RUN_ONLY else 'crawl' if CRAWL_ONLY else 'mazazo'
     SRC_FILES = {k: v for k, v in SRC_FILES.items() if k in ('walk', _solo)}  # 'walk' fija la orientacion de referencia
