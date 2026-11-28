@@ -3,13 +3,13 @@
 Rama `feat/levantar-cadenas`, base `arpg`. Cifras y decisiones: `DESIGN.md`, sección «18. Levantar».
 
 ## 1. Qué es Levantar
-Con el tomo de Levantar puesto en cualquier hueco, tocar con el lápiz a un Exvoto **tambaleante** (a punto de remate) lo **encadena a Elías**: pelea a su lado. Cada tambaleo es una elección: `L` remata, el lápiz encadena y cuesta 15 de maná. Sin maná, el cáliz parpadea y suena un «no».
+Con el tomo de Levantar puesto en cualquier hueco, tocar con el lápiz a un enemigo de cera **tambaleante** (a punto de remate) lo **encadena a Elías**: pelea a su lado. Cada tambaleo es una elección: `L` remata, el lápiz encadena y cuesta 15 de maná. Sin maná, el cáliz parpadea y suena un «no».
 
 - **Gesto de cuerpo entero** de 1,4 s en 8 direcciones. Andar lo corta en cualquier momento.
 - **Cadenas de fuego:** línea fina al rojo con onda de brillo y brasas. Cuelgan flojas y se tensan al alejarse; tensas, tiran del levantado por el cuello. Collar propio por tipo y dirección. Se ocultan tras muros y columnas.
 - **Aspecto:** el levantado se vuelve cera muerta, gris verdosa.
 - **Duración y fin:** dura unos 20 s o hasta perder la vida. Al acabar se funde entero en un charco de cera; tocar el charco lo levanta otra vez, sin límite.
-- **Solo Exvotos.** Séquito de base: 3. Potencia de base: 20 % de las cifras del enemigo original.
+- **Solo la familia de cera:** Exvoto, Bebé, Monaguillo y Monja; con Desacato, también Párroco y Súper Monja. Séquito de base: 3. Potencia de base: 20 % de las cifras del enemigo original.
 - Solo cuenta dónde **empieza** el toque: un trazo de Rayo o Glifo que cruza un tambaleante no lo encadena.
 
 El gesto en la ROM, y la prueba de que andar lo corta:
