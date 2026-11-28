@@ -1,6 +1,6 @@
 {
  "name": "levantar2_velatorio",
- "description": "Velatorio: without the relic the Charger lunges at the hero; with it and an ally on the field, it lunges at the ally (target latched while it telegraphs and charges).",
+ "description": "Velatorio: without the relic the Charger lunges at the hero; with it and an ally less than 64 px from the Charger (it starts to telegraph at the ally, 40 px away; the hero stands 80 px away), it lunges at the ally (ch_seen latches the target at the start of the telegraph).",
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds-levantar-prueba-perf.elf",
   "symbols": {
@@ -1872,11 +1872,11 @@
    "poke": [
     {
      "field": "e6_x",
-     "value": 43520
+     "value": 45056
     },
     {
      "field": "e6_y",
-     "value": 382976
+     "value": 375296
     },
     {
      "field": "e6_hp",
@@ -1955,7 +1955,8 @@
    ],
    "frames": 40,
    "capture_sequence": "con_velatorio",
-   "capture_every": 10
+   "capture_every": 10,
+   "state_capture": "b_post"
   },
   {
    "poke": [
@@ -1985,7 +1986,7 @@
     }
    ],
    "frames": 200,
-   "state_capture": "b_post"
+   "state_capture": "b_end"
   }
  ],
  "assertions": {
