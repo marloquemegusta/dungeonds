@@ -257,8 +257,8 @@ void allies_animate_rate(Enemy *a, int moved, int rate) {
     if (anim_period <= 0) anim_period = 4;
     if (moved) {
         a->anim_timer += rate;
-        if (a->anim_timer >= anim_period * 256) {
-            a->anim_timer = 0;
+        while (a->anim_timer >= anim_period * 256) {
+            a->anim_timer -= anim_period * 256;
             a->frame = (a->frame + 1) % PLAYER_NUM_FRAMES;
         }
     } else {
@@ -270,11 +270,15 @@ void allies_animate_rate(Enemy *a, int moved, int rate) {
 void allies_animate(Enemy *a, int moved) { allies_animate_rate(a, moved, 256); }
 
 // Same, for an ally walking at `speed` (8.8): the pace follows what it advances (haste, run to the line), never slower than the sheet's own.
-void allies_animate_speed(Enemy *a, int moved, fixed speed) {
+static int speed_rate(const Enemy *a, fixed speed) {
     const int tun = (int)g_enemy_tuning[a->type].speed;
     int rate = tun > 0 ? div32((int)speed * 256, tun) : 256;
     if (rate < 256) rate = 256; else if (rate > 768) rate = 768;
-    allies_animate_rate(a, moved, rate);
+    return rate;
+}
+
+void allies_animate_speed(Enemy *a, int moved, fixed speed) {
+    allies_animate_rate(a, moved, speed_rate(a, speed));
 }
 
 // Walks `a` toward the world point (tx, ty) at `speed` (8.8). Returns 1 if it moved.
@@ -439,9 +443,9 @@ static void monja_step(Enemy *a, int i, Enemy *en, int max, fixed hero_x, fixed 
         if (moved) {
             int fp = g_characters[a->char_id].anim_period;
             if (fp <= 0) fp = 4;
-            a->anim_timer += 256;
-            if (a->anim_timer >= fp * 256) {                 // the walk plays backward: a counter steps the frame every fp ticks
-                a->anim_timer = 0;
+            a->anim_timer += speed_rate(a, speed);
+            while (a->anim_timer >= fp * 256) {              // the walk plays backward (at the pace of the advance): a counter steps the frame every fp ticks
+                a->anim_timer -= fp * 256;
                 a->frame = a->frame > 0 ? a->frame - 1 : PLAYER_NUM_FRAMES - 1;
             }
         } else allies_animate(a, 0);
@@ -539,7 +543,11 @@ int allies_slot_at(const Enemy *en, int max, int tx, int ty) {
         const Enemy *e = &en[i];
         if (!g_enemy_ally[i] || !e->active || e->hp <= 0) continue;
         const int dx = tx - TO_INT(e->x), dy = ty - TO_INT(e->y);
-        if (dx < -LEV_TOUCH_TOL || dx > LEV_TOUCH_TOL || dy > LEV_TOUCH_TOL || dy < -40) continue;   // the body: wide at the feet, tall upward
+        // Only the visible body counts (a bursting touch must not reach the reeling one next to it): the cell's width/4 either side of the
+        // feet, up to 3/4 of its height, 2 px below them.
+        const CharacterConfig *cc = &g_characters[e->char_id];
+        const int hw = cc->sprite_w >> 2, top = (cc->sprite_h * 3) >> 2;
+        if (dx < -hw || dx > hw || dy > 2 || dy < -top) continue;
         const int d2 = dx * dx + dy * dy;
         if (d2 < best_d2) { best_d2 = d2; best = i; }
     }

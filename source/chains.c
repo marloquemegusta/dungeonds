@@ -214,6 +214,7 @@ static void chain_update(Chain *c, Enemy *lev, fixed hero_x, fixed hero_y) {
             }
         } else {
             if (c->prev_walk && lev->char_id != CHAR_MONAGUILLO_ARANA_TRANS) lev->frame = 0;                     // it stops: its role (allies.c) takes over from here
+            if (lev->type == ENEMY_TYPE_MONJA && lev->frame > 5) lev->frame = 0;                                 // from pose 6 the next walk cycle starts at 0
             c->acc = 0;
         }
         c->prev_walk = c->walk;
