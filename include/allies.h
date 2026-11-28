@@ -8,17 +8,15 @@
 #include "gameplay.h"
 
 // ---- Levantar numbers (one place; the relic lines of the school raise them later: Potencia, Séquito, Duración, Radio) ----
-#define LEV_POTENCIA_BASE_PCT 20        // [TUNABLE-PLACEHOLDER] % of the original's life, damage and heal
-#define LEV_SEQUITO_BASE 3              // [TUNABLE-PLACEHOLDER] raised allies at once
-#define LEV_DURACION_BASE_FRAMES 1200   // [TUNABLE-PLACEHOLDER] ~20 s
-#define LEV_RADIO_BASE_PX 0             // [TUNABLE-PLACEHOLDER] 0 = only the touched corpse rises
-#define LEV_MANA_COST 15                // [TUNABLE-PLACEHOLDER]
+#define LEV_POTENCIA_BASE_PCT 20        // % of the original's life, damage and heal (decided, DESIGN-ARPG.md 13)
+#define LEV_SEQUITO_BASE 3              // raised allies at once (decided, DESIGN-ARPG.md 13)
+#define LEV_DURACION_BASE_FRAMES 1200   // ~20 s (decided, DESIGN-ARPG.md 13)
+#define LEV_RADIO_BASE_PX 0             // 0 = only the touched corpse rises (decided: base touches one; the line adds radius)
+#define LEV_MANA_COST 15                // decided, DESIGN-ARPG.md 13
 #define LEV_MAX 8                       // DS cap of raised allies at once (to measure on the console; no line goes past it)
-#define LEV_CORPSE_FRAMES 240           // [TUNABLE-PLACEHOLDER] 4 s on the floor (the last second blinks)
-#define LEV_TOUCH_TOL 12                // [TUNABLE-PLACEHOLDER] px of tolerance of the stylus around the body
-#define LEV_RISE_FRAMES 24              // [TUNABLE-PLACEHOLDER] the body comes up out of its puddle
-#define LEV_SINK_FRAMES 120             // [TUNABLE-PLACEHOLDER] the last 2 s: it sinks back into the floor (it ends as a corpse)
-#define LEV_HIDE_PCT 35                 // share of the body under the puddle when lying (exvoto_melt.c); the rise and the sink go to it
+#define LEV_CORPSE_FRAMES 240           // [TUNABLE] frames the puddle waits for the stylus (it fades after)
+#define LEV_TOUCH_TOL 12                // [TUNABLE] px of tolerance of the stylus around the body
+#define LEV_RISE_FRAMES 24              // [TUNABLE] the body comes up out of its puddle
 
 // The values the lines of the school will change (Potencia: + points; Séquito: + allies; Duración: + %; Radio: + px).
 static inline int lev_potencia_pct(void) { return LEV_POTENCIA_BASE_PCT; }
@@ -27,7 +25,7 @@ static inline int lev_duracion_frames(void) { return LEV_DURACION_BASE_FRAMES; }
 static inline int lev_radio_px(void) { return LEV_RADIO_BASE_PX; }
 
 extern uint8_t g_enemy_ally[MAX_GAMEPLAY_ENEMIES];   // 1 = this slot is an ally
-extern uint16_t g_ally_timer[MAX_GAMEPLAY_ENEMIES];  // frames left before it sinks and dies (0xFFFF = never: scenario stand-in)
+extern uint16_t g_ally_timer[MAX_GAMEPLAY_ENEMIES];  // frames left before it melts and dies (0xFFFF = never: scenario stand-in)
 
 void allies_reset(void);                                        // clears every ally (new run / arena restart)
 int allies_is_ally(const Enemy *e, const Enemy *base);           // 1 if e points at an ally slot of base[]
@@ -40,7 +38,7 @@ void allies_update(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y);
 int allies_cast(PlayerState *player, Enemy *enemies, int max_enemies, int touch_x, int touch_y);
 // 1 if the slot is an ally that is up and chained (not rising from its puddle).
 int allies_chain_ready(int slot);
-// Rows of the sprite (height bh) still under the puddle: it comes up when raised and sinks again at the end of its time.
+// Rows of the sprite (height bh) still under the puddle while it comes up out of it when raised (the end is a full melt: exvoto_melt.c).
 int allies_hidden_rows(int slot, int bh);
 // Melee of an enemy: the nearest ally within `range` ground px of `e` and closer than the hero (hero_d2: squared, ground metric), else NULL.
 Enemy *allies_melee_victim(const Enemy *e, int range, int hero_d2);

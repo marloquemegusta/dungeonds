@@ -33,8 +33,8 @@ void exvoto_melt_reset(void);
 void exvoto_melt_spawn(const Enemy *e);
 // One simulated frame.
 void exvoto_melt_update(void);
-// Levantar corpse (DESIGN-ARPG.md 13): the body stays half sunk in its puddle for `frames`, blinking for the last `blink`.
-// `life_frames` / `blink_frames` come from allies.h. Corpses share the pool with the melting Exvotos.
+// Levantar puddle (DESIGN-ARPG.md 13): a fallen ally melts entirely (same animation as a dying Exvoto); its puddle then waits
+// `life_frames` for the stylus to raise it again, then fades. Corpses share the pool with the melting Exvotos.
 void exvoto_corpse_spawn(int type, int orig_hp, int char_id, int dir, int frame, fixed x, fixed y, int life_frames);
 // Corpse under the touch point (world px, 12 px of tolerance around the body): its slot, or -1. Fills the fields it needs.
 int exvoto_corpse_pick(int wx, int wy, int tol, int *type, int *orig_hp, int *char_id, int *dir, fixed *x, fixed *y);

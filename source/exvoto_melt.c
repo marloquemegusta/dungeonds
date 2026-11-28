@@ -46,9 +46,6 @@ void exvoto_melt_spawn(const Enemy *e) {
     m->corpse = 0;
 }
 
-#define CORPSE_HIDE_PCT LEV_HIDE_PCT   // share of the body sunk under the puddle
-#define CORPSE_BLINK 60           // last frames of the corpse: it blinks
-
 void exvoto_corpse_spawn(int type, int orig_hp, int char_id, int dir, int frame, fixed x, fixed y, int life_frames) {
     int slot = -1;
     for (int i = 0; i < EXVOTO_MELT_MAX; i++) if (s_melt[i].age < 0) { slot = i; break; }
@@ -61,7 +58,7 @@ void exvoto_corpse_spawn(int type, int orig_hp, int char_id, int dir, int frame,
     }
     ExvotoMelt *m = &s_melt[slot];
     m->x = x; m->y = y;
-    m->age = EXVOTO_MELT_SINK_FRAMES;                 // full puddle
+    m->age = 0;                                       // the ally melts away like a dying Exvoto; the puddle stays after it
     m->char_id = char_id; m->dir = dir; m->frame = frame;
     m->seed = melt_hash((uint32_t)x ^ ((uint32_t)y << 7) ^ ((uint32_t)dir << 19) ^ (uint32_t)slot);
     m->life = (int16_t)life_frames;
@@ -74,7 +71,7 @@ int exvoto_corpse_pick(int wx, int wy, int tol, int *type, int *orig_hp, int *ch
     int best = -1, best_d = 0x7fffffff;
     for (int i = 0; i < EXVOTO_MELT_MAX; i++) {
         const ExvotoMelt *m = &s_melt[i];
-        if (m->age < 0 || !m->corpse) continue;
+        if (m->age < EXVOTO_MELT_SINK_FRAMES || !m->corpse) continue;   // only once the body is gone (age < 0 = free slot)
         const int dx = wx - TO_INT(m->x);
         const int dy = wy - (TO_INT(m->y) - 8);       // the touch is read around the middle of the lump, 8 px above the feet
         if (dx > tol || dx < -tol || dy > tol + 4 || dy < -tol - 4) continue;
@@ -100,6 +97,7 @@ void exvoto_melt_update(void) {
         ExvotoMelt *m = &s_melt[i];
         if (m->age < 0) continue;
         if (m->corpse) {
+            if (m->age < EXVOTO_MELT_SINK_FRAMES) m->age++;      // the body sinks (same animation as the death of an Exvoto)
             if (--m->life <= 0) { m->corpse = 0; m->age = EXVOTO_MELT_FADE_START; }   // the body is gone; the puddle fades
             continue;
         }
@@ -116,12 +114,10 @@ void exvoto_melt_shift_y(int dy_px) {
 const ExvotoMelt *exvoto_melt_sinking(int i) {
     if (i < 0 || i >= EXVOTO_MELT_MAX) return 0;
     const ExvotoMelt *m = &s_melt[i];
-    if (m->age >= 0 && m->corpse) return (m->life > CORPSE_BLINK || ((m->life >> 2) & 1)) ? m : 0;   // blinks out
     return (m->age >= 0 && m->age < EXVOTO_MELT_SINK_FRAMES) ? m : 0;
 }
 
 int exvoto_melt_hidden_rows(const ExvotoMelt *m, int bh) {
-    if (m->corpse) return (bh * CORPSE_HIDE_PCT) / 100;
     return (bh * m->age) / EXVOTO_MELT_SINK_FRAMES;       // constant divisor, a handful of calls per frame
 }
 

@@ -1374,8 +1374,10 @@ static void draw_melt(uint16_t *buffer, const ExvotoMelt *m, int cam_x, int cam_
     int visible = bh - hidden;
     if (visible <= 0) return;
     int sw = g_characters[m->char_id].sprite_w;
-    blit_stride(buffer, character_frame_ptr(m->char_id, m->dir, m->frame),
-                character_runs_ptr(m->char_id, m->dir, m->frame),
+    const uint16_t *mframe = character_frame_ptr(m->char_id, m->dir, m->frame);
+    const uint16_t *mruns = character_runs_ptr(m->char_id, m->dir, m->frame);
+    if (m->corpse) mframe = sprite_wax_dead(mframe, mruns, sprite_pitch(bw), bw, bh);   // a raised ally melts as the dead wax it was
+    blit_stride(buffer, mframe, mruns,
                 sprite_pitch(bw), bw, visible,
                 px - sw / 2 + b[0], py - s_char_ground_anchor[m->char_id][m->dir] + b[1] + hidden,
                 cam_x, cam_y, s_draw_item_depth);
@@ -2186,6 +2188,10 @@ static void hud_level(uint16_t *buffer) {
 }
 #endif
 
+#if ENCOUNTERS_PROTO
+#define MANA_FLASH_FRAMES 32          // Levantar without mana: the reliquary blinks (4 phases of 8 frames, ~0.5 s)
+static int s_mana_flash = 0;
+#endif
 // Draws a pre-rendered 3D vessel (Chalice or Reliquary) with procedural liquid inside its hollow bowl.
 // Empty pixels above the liquid level stay 100% transparent so the floor shows through.
 static void draw_hud_vessel(uint16_t *buffer, int x0, int y0, int w, int h,
@@ -2352,9 +2358,15 @@ static void draw_run_hud(uint16_t *buffer) {
             draw_hud_vessel(buffer, cal_x, cal_y, HUD_CALIZ_W, HUD_CALIZ_H, g_hud_caliz,
                             g_hud_caliz_xl, g_hud_caliz_xr, HUD_CALIZ_BOWL_TOP, HUD_CALIZ_BOWL_BOT,
                             g_player_state.hp, g_player_state.max_hp, 0);
-            draw_hud_vessel(buffer, amp_x, amp_y, HUD_AMPOLLA_W, HUD_AMPOLLA_H, g_hud_ampolla,
-                            g_hud_ampolla_xl, g_hud_ampolla_xr, HUD_AMPOLLA_BOWL_TOP, HUD_AMPOLLA_BOWL_BOT,
-                            g_player_state.mana, g_player_state.max_mana, 1);
+#if ENCOUNTERS_PROTO
+            const int mana_blink_off = s_mana_flash > 0 && ((s_mana_flash >> 3) & 1) == 0;   // Levantar "no": the reliquary blinks
+#else
+            const int mana_blink_off = 0;
+#endif
+            if (!mana_blink_off)
+                draw_hud_vessel(buffer, amp_x, amp_y, HUD_AMPOLLA_W, HUD_AMPOLLA_H, g_hud_ampolla,
+                                g_hud_ampolla_xl, g_hud_ampolla_xr, HUD_AMPOLLA_BOWL_TOP, HUD_AMPOLLA_BOWL_BOT,
+                                g_player_state.mana, g_player_state.max_mana, 1);
 
             snprintf(line, sizeof(line), "%d", g_player_state.hp);
             int lx = cal_x + (HUD_CALIZ_W - hud_text_width(line)) / 2;
@@ -2362,7 +2374,7 @@ static void draw_run_hud(uint16_t *buffer) {
 
             snprintf(line, sizeof(line), "%d", g_player_state.mana);
             int rx = amp_x + (HUD_AMPOLLA_W - hud_text_width(line)) / 2;
-            hud_text(buffer, rx, amp_y - 12, line, num_ink);
+            hud_text(buffer, rx, amp_y - 12, line, mana_blink_off ? (uint16_t)(RGB15(27, 8, 6) | BIT(15)) : num_ink);
         }
 #if ENCOUNTERS_PROTO
         {   // Active spell Viril Solar to the left of the Reliquary.
@@ -2914,9 +2926,11 @@ static void strip_enemies_update(void) {
 #if ENCOUNTERS_PROTO
 // Avisos de primera vez (DESIGN-ARPG 7): rotulo corto en la pantalla tactil, una sola vez por partida.
 static void arpg_tips_tick(void) {
+    if (s_mana_flash > 0) s_mana_flash--;
     if (!(g_arpg.tips & ARPG_TIP_REMATE) && remate_target_in_reach(g_enemies, MAX_ENEMIES, s_player.x, s_player.y)) {
         arpg_tip_take(ARPG_TIP_REMATE);
-        pickups_toast("L: rematar", 180);
+        // With the tome of Levantar the same warning also names the stylus choice (DESIGN-ARPG.md 13)
+        pickups_toast(arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) ? "L: rematar · Lápiz: encadenar" : "L: rematar", 180);
     } else if (!(g_arpg.tips & ARPG_TIP_GLIFO) && arpg_inv_has_spell(ARPG_SPELL_GLIFO)) {
         arpg_tip_take(ARPG_TIP_GLIFO);
         pickups_toast("Mantén L y toca el Glifo", 180);
@@ -3500,9 +3514,15 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
 #if ENCOUNTERS_PROTO
     // Levantar (DESIGN-ARPG.md 13): with the tome on, a stroke that starts on a reeling Exvoto or a puddle is Levantar's, whatever
     // the active spell: it raises (or fails for lack of mana) and never fires, marks or roots. Anywhere else the stylus does its usual.
-    if (pressed) s_lev_stroke = arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) &&
-                                allies_cast(&g_player_state, g_enemies, MAX_ENEMIES, in.touch_x, in.touch_y) != 0;
-    else if (!touch_down) s_lev_stroke = 0;
+    // The decision is taken only on the press: a stroke that starts on bare floor never raises what the stylus later crosses.
+    if (pressed) {
+        const int cast = arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) ? allies_cast(&g_player_state, g_enemies, MAX_ENEMIES, in.touch_x, in.touch_y) : 0;
+        s_lev_stroke = cast != 0;
+        if (cast == 2 && g_player_state.mana < LEV_MANA_COST) {   // a target but no mana: the reliquary blinks and a short "no" sounds
+            s_mana_flash = MANA_FLASH_FRAMES;
+            sfx_play(SND_CFX_GLASS_A, -1);
+        }
+    } else if (!touch_down) s_lev_stroke = 0;
 #endif
     int result;
 #if ENCOUNTERS_PROTO
