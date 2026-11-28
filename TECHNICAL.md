@@ -73,7 +73,7 @@
   - **Inferior (motor principal):** suelo en BG1 (banco D, 1024 slots de tile) y páginas 16 bpp de actores en BG2 (bancos A y B), con doble búfer.
   - **Superior (motor secundario, banco C de 128 KiB):** tiles 0–28 KiB (448 slots, `TOP_TILE_CACHE_CAPACITY`), mapa del suelo en 28–32 KiB y una única página 16 bpp de actores en 32–128 KiB. No hay hueco para una segunda página, así que se dibuja justo después de la lógica, dentro del VBlank, y puede parpadear si el frame se alarga.
   - **Presupuesto de tiles:** cualquier ventana de pantalla (33×25 tiles) debe necesitar menos de 440 tiles distintos. El baker (`tools/bake_arena.py`) fusiona con pérdida los tiles casi idénticos hasta cumplirlo. Lo comprueba `tests/test_upper_screen_contract.py`.
-  - **Medición vigente (coincide con `STATUS.md`):** kit de catedral con 948 de 1024 tiles y peor ventana de 279 (límite 440); EWRAM 3,05 de 3,5 MiB (heap libre 473 KB tras el depósito de sala). En la DS, CPU de 1,58 ms de media y 12 de 2520 frames con más de un vblank.
+  - **Medición vigente (coincide con `STATUS-ROGUELIKE.md`):** kit de catedral con 948 de 1024 tiles y peor ventana de 279 (límite 440); EWRAM 3,05 de 3,5 MiB (heap libre 473 KB tras el depósito de sala). En la DS, CPU de 1,58 ms de media y 12 de 2520 frames con más de un vblank.
 #### 3.3.1. Reparto RAM / cartucho: depósito de sala (regla para todo contenido nuevo)
 En la DS todo lo que va dentro del programa (arrays `const` de C) se copia a EWRAM al arrancar y ocupa RAM siempre; lo que va en `nitrofiles/` se queda en el cartucho y se lee con `fopen`/`fread`. Regla, vigente en `arpg` y en `roguelike` desde 2026-11-23 (`perf/ram-por-sala`, portada a `roguelike` en `feat/migra-arpg`):
 - **Residente (en el programa):** el héroe (todos sus clips de cuerpo), interfaz, fuentes, tablas pequeñas de cada clip (offsets, bounds) y el código.
@@ -177,7 +177,7 @@ Decisión 2026-11-10 (`DESIGN.md` §15): los píxeles de personaje y enemigos qu
 
 ## 5. ARPG (código solo en la rama `arpg`)
 
-Diseño en `DESIGN.md`; estado en `STATUS-ARPG.md`.
+Diseño en `DESIGN.md`; estado en `STATUS.md`.
 
 ### 5.1. Arquitectura del prototipo
 - **Puñetazos en NitroFS:** los tres clips del combo (~250 KB) no caben en la RAM fija (quedan ~110 KB); se leen de `nitrofiles/punch/` como la celda del remate (`source/punch.c`, `tools/generate_punch_sprites.py`).
