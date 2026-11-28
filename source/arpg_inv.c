@@ -149,13 +149,14 @@ static int add_item(ArpgInventory *inv, const ArpgInvItem *item) {
     return -1;
 }
 
-// Partida nueva (DESIGN-ARPG.md §3): solo el Rayo equipado y la bolsa vacía; el tomo de Glifo se gana en la
-// Capilla del párroco (encounters_act1.c).
+// Partida nueva (DESIGN-ARPG.md §3): el Rayo equipado y, de momento, solo el tomo de Levantar en la bolsa; el tomo de
+// Glifo se gana en la Capilla del párroco (encounters_act1.c).
 void arpg_inv_new_game(void) {
     arpg_inv_init(&g_arpg.inv);
-#if LEVANTAR_PERF
-    item_make(&g_arpg.inv.spell[1], ARPG_ITEM_TOME, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
-#endif
+    // De momento (DESIGN-ARPG.md §13) el tomo de Levantar está en la bolsa desde el principio, sin equipar.
+    ArpgInvItem it;
+    item_make(&it, ARPG_ITEM_TOME, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
+    add_item(&g_arpg.inv, &it);
 }
 
 void arpg_inv_make_tome(ArpgInvItem *it, int school) {
@@ -290,11 +291,8 @@ static void add_sample_bag(void) {
     item_line(&it, ARPG_LINE_LIFE, 68);
     add_item(inv, &it);
 
-    // Tomos de Glifo (verde) y Levantar (negro): equipables para desbloquear hechizos.
+    // Tomo de Glifo (verde; el de Levantar ya lo trae la partida nueva): equipable para desbloquear hechizos.
     item_make(&it, ARPG_ITEM_TOME, ARPG_SCHOOL_GLIFO, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
-    add_item(inv, &it);
-
-    item_make(&it, ARPG_ITEM_TOME, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
     add_item(inv, &it);
 
     // Reliquias de Glifo: auras Redil y Zarza Ardiente (Raras), con una línea del hechizo cada una.
@@ -605,6 +603,14 @@ void arpg_inv_migrate_glifo(void) {
         item_line(&it, ARPG_LINE_DAMAGE, 15);
         add_item(inv, &it);
     }
+}
+
+// Guardados anteriores al tomo de Levantar: se añade a la bolsa si no está en ningún sitio.
+void arpg_inv_migrate_levantar(void) {
+    ArpgInvItem it;
+    if (inv_has_item(ARPG_ITEM_TOME, ARPG_SCHOOL_LEVANTAR, ARPG_MECH_NONE)) return;
+    item_make(&it, ARPG_ITEM_TOME, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
+    add_item(&g_arpg.inv, &it);
 }
 
 int arpg_inv_unequip_tome(int school) {

@@ -157,6 +157,7 @@ int  arpg_inv_has_mechanic(int mech);
 int  arpg_inv_glifo_line(int kind);
 // Guardados v3 -> v4: asegura el Tomo de Glifo y las reliquias Redil y Zarza (en la bolsa si faltan).
 void arpg_inv_migrate_glifo(void);
+void arpg_inv_migrate_levantar(void);
 // Tras cargar un guardado: descarta objetos con valores fuera de rango y fija el hueco 0 como Rayo.
 void arpg_inv_sanitize(void);
 
