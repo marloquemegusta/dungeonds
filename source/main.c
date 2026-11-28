@@ -1881,7 +1881,6 @@ ITCM_CODE static void render_screen(uint16_t *buffer, DirtySpan *spans, int cam_
     // are painted before it (it covers them), the nearer ones after it (they cover it).
     enemy_lasers_begin(g_enemies, MAX_ENEMIES, cam_x, cam_y);
     chains_begin(cam_x, cam_y);
-    lev_auras_draw();
     for (int i = 0; i < count; i++) {
         enemy_lasers_draw_before(buffer, items[i].depth);
         chains_draw_before(buffer, items[i].depth);
@@ -1912,6 +1911,7 @@ ITCM_CODE static void render_screen(uint16_t *buffer, DirtySpan *spans, int cam_
     }
     enemy_lasers_end(buffer);
     chains_end(buffer);
+    lev_auras_draw(buffer, cam_x, cam_y);
     PP_ADD(PP_BLIT, pp_blit);
     weapons_render_light(buffer, cam_x, cam_y);     // beams light the sprites drawn above
     PP_T0(pp_proj);

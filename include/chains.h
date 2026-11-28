@@ -23,4 +23,8 @@ void chains_begin(int cam_x, int cam_y);
 void chains_draw_before(uint16_t *buffer, int depth);
 void chains_end(uint16_t *buffer);
 
+// Read-only: the taut stretch of chain k (0..LEV_MAX-1): 1 if it exists and is pulled tight. Ends in world px (y = ground row)
+// and heights above the floor in px.
+int chains_taut_segment(int k, int *x0, int *y0, int *x1, int *y1, int *z0, int *z1);
+
 #endif
