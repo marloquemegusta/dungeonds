@@ -1,4 +1,9 @@
 #include "enemy_ai.h"
+#include "campanero_sprite.h"
+#include "campanero_fx.h"
+#include "campanero_boss.h"
+#include "boss.h"
+#include "sfx.h"
 #include "horde.h"
 #include "enemy_laser.h"
 #include "groundfx.h"
@@ -7,6 +12,8 @@
 #include "navfield.h"
 #include "player_sprite.h"
 #include "sandbox.h"
+#include "dmg_numbers.h"
+#include "sfx.h"
 #if ENCOUNTERS_PROTO
 #include "weapons.h"
 #endif
@@ -171,6 +178,47 @@ static void update_animation(Enemy *e, int moved) {
 
 #define CHASE_DIRECT_RANGE 48         // ground px: closer than this (with a clear view) it runs straight at the player
 
+// ---- Exvoto tiers (v3): constants of the ARPG demo build (DEMO_ROGUE) -----------------------------------------------
+#define T3_BITE_WARN_FRAMES 14        // Bebe: frames it trembles before biting; a hit cancels the bite
+#define T3_GUARD_DIST 70              // ground px from the hero where a bodyguard (Monaguillo, Parroco) stands in the line of fire
+#define T3_GUARD_SPEED_X 6            // a bodyguard runs to the line at this multiple of its walking speed
+#define T3_PARROCO_TURN_FRAMES 40     // frames the Parroco needs to turn one 45 degree step (so it can be flanked)
+#define T3_EXVOTO_HEAL_PCT 5          // Monja de cera: % of max life healed per pulse
+#define T3_EXVOTO_HEAL_RADIUS 160     // ground px of that heal (dy counts double)
+#define T3_EXVOTO_HEAL_PERIOD 20      // frames between her heals
+#define T3_MONJA_KEEP_FLEE 60         // ground px: hero closer than this makes the nun walk away
+#define T3_MONJA_KEEP_FLEE_STOP 90    // ground px: she stops fleeing from this distance
+#define T3_EXVOTO_FOLLOW_PCT 80       // % of the Exvoto speed at which she follows her pack while praying
+#define T3_EXVOTO_FOLLOW_START 48     // ground px from the pack centre beyond which she starts following
+#define T3_EXVOTO_FOLLOW_STOP 24      // ground px from the pack centre at which she stops
+// Super Monja
+#define T3_SMONJA_RING_NEAR 80
+#define T3_SMONJA_RING_FAR 120
+#define T3_SMONJA_KITE_DIST 40
+#define T3_SMONJA_KITE_SPEED 512
+#define T3_SMONJA_CHARGE_CD_MIN 120
+#define T3_SMONJA_CHARGE_CD_MAX 180
+#define T3_SMONJA_CHARGE_MAX_DIST 200
+#define T3_SMONJA_WARN_FRAMES 30
+#define T3_SMONJA_CHARGE_SPEED 768
+#define T3_SMONJA_CHARGE_FRAMES 48
+#define T3_SMONJA_HIT_RADIUS 24
+#define T3_SMONJA_CHARGE_LOCK_DIST 40
+#define T3_SMONJA_CHARGE_STEER 2
+#define T3_SMONJA_CHARGE_HITS 2       // hit points the headbutt takes
+#define T3_SMONJA_BITE_HITS 1         // her blow when cornered
+#define T3_SMONJA_RECOVER_FRAMES 9
+#define T3_SMONJA_BOUNCE_SPEED 640
+#define T3_SMONJA_BOUNCE_DIST 90
+#define T3_SMONJA_BOUNCE_FRAMES 40
+#define T3_MONJA_BURST_MIN 6
+#define T3_MONJA_BURST_MAX 12
+#define T3_MONJA_BURST_SPEED 384
+#define T3_MONJA_PAUSE_MIN 4
+#define T3_MONJA_PAUSE_MAX 14
+#define T3_MONJA_BACKSTEP_ONE_IN 5
+#define T3_PARROCO_BLOW_HITS 2        // hit points of the Parroco's blow
+
 // Unit direction (8.8, ground metric) from (ox, oy) to (tx, ty), same convention as the player's
 // weapons: dir_x^2 + (2 dir_y)^2 = 256^2. Returns 0 (leaving *dx, *dy) when both points coincide.
 static int aim_vector(int ox, int oy, int tx, int ty, int *dx, int *dy) {
@@ -241,7 +289,7 @@ static void refresh_view(Enemy *e, int idx, int wx, int wy, int px, int py, int 
 void enemy_exvoto_start_praying(Enemy *e, int kneel, int dir) {
     e->state = ENEMY_STATE_PRAY;
     e->kneel = kneel != 0;
-    e->char_id = e->kneel ? CHAR_EXVOTO_PRAY_KNEEL : CHAR_EXVOTO_PRAY_STAND;
+    e->char_id = exvoto_pose_char(e->type, e->kneel ? EXVOTO_POSE_PRAY_KNEEL : EXVOTO_POSE_PRAY_STAND);
     e->dir = dir;
     e->frame = 0;
     e->anim_timer = 0;
@@ -249,16 +297,22 @@ void enemy_exvoto_start_praying(Enemy *e, int kneel, int dir) {
 }
 
 // Wakes one praying Exvoto: the kneeling ones rise first (still), the standing ones walk at once.
+// Slot of the moving pose once an Exvoto-family enemy is up: the Exvoto walk, or the Parroco's own run sheet.
+static inline int exvoto_up_char(const Enemy *e) {
+    return (e->type == ENEMY_TYPE_PARROCO || e->type == ENEMY_TYPE_MONJA) ? enemy_type_char_id(e->type) : CHAR_EXVOTO;
+}
+
 static void exvoto_wake_one(Enemy *e) {
+    e->home_flags &= (uint8_t)~ENEMY_HOME_GUARD;       // a nun of the chapel stops being a praying post
     e->anim_timer = 0;
     e->frame = 0;
     if (e->kneel) {
         e->state = ENEMY_STATE_RISE;
         e->state_timer = EXVOTO_RISE_FRAMES;
-        e->char_id = CHAR_EXVOTO_STAND_UP;
+        e->char_id = exvoto_pose_char(e->type, EXVOTO_POSE_STAND_UP);
     } else {
         e->state = ENEMY_STATE_CHASE;
-        e->char_id = CHAR_EXVOTO;
+        e->char_id = exvoto_up_char(e);
     }
 }
 
@@ -285,6 +339,94 @@ static void exvoto_wake_chain(Enemy *enemies, int num_enemies, int idx) {
         }
     }
 }
+
+// Bodyguard (DESIGN-ARPG s5, Monaguillo and Parroco): while the hero charges the Ray, the guard runs to the point of the
+// line hero -> nearest ally (the Súper Monja first, else the ally nearest the hero; never the Bebé or another guard) that is T3_GUARD_DIST ground px from the hero, and waits there
+// facing him. Returns 1 when it spent the frame on that (no walk, no bite); 0 when there is nothing to guard.
+static int bodyguard_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, int px, int py, fixed speed) {
+    if (!weapons_aim_charging()) return 0;
+    if (num_enemies > MAX_GAMEPLAY_ENEMIES) num_enemies = MAX_GAMEPLAY_ENEMIES;
+    int best = -1, best_d = 0, best_monja = 0;
+    for (int j = 0; j < num_enemies; j++) {
+        const Enemy *o = &enemies[j];
+        if (j == idx || !o->active || o->hp <= 0 ) continue;
+        if (o->type == ENEMY_TYPE_PARROCO || o->type == ENEMY_TYPE_MONAGUILLO) continue;      // other bodyguards are not guarded
+        if (o->type == ENEMY_TYPE_BEBE) continue;      // the Bebé is filler, not worth guarding
+        if (o->state == ENEMY_STATE_DORMANT || o->state == ENEMY_STATE_DEAD || o->state == ENEMY_STATE_EMERGE) continue;
+        const int ox = TO_INT(o->x) - px, oy = TO_INT(o->y) - py;
+        const int d = ox * ox + GROUND_DY2(oy);
+        const int mj = o->type == ENEMY_TYPE_MONJA;
+        if (best < 0 || (mj && !best_monja) || (mj == best_monja && d < best_d)) { best = j; best_d = d; best_monja = mj; }
+    }
+    if (best < 0) return 0;
+    const int tx = TO_INT(enemies[best].x) - px, ty = TO_INT(enemies[best].y) - py;
+    const int len = (int)int_sqrt((uint32_t)best_d);
+    if (len < 2 * 8) return 0;
+    int gd = len / 2 < T3_GUARD_DIST ? len / 2 : T3_GUARD_DIST;
+    const int gx = px + div32(tx * gd, len), gy = py + div32(ty * gd, len);     // the guard post on the line
+    const int wx = TO_INT(e->x), wy = TO_INT(e->y);
+    const int ex = gx - wx, ey = gy - wy;
+    const int d2 = ex * ex + GROUND_DY2(ey);
+    e->dir = dir_from_vector(TO_FIXED(px) - e->x, TO_FIXED(py) - e->y);
+    if (d2 <= 3 * 3) { update_animation(e, 0); return 1; }
+    int ux, uy;
+    if (!aim_vector(wx, wy, gx, gy, &ux, &uy)) { update_animation(e, 0); return 1; }
+    const int sp = (int)burn_slow(e, (speed)) * T3_GUARD_SPEED_X;
+    fixed vx = (fixed)((ux * sp) >> 8);
+    fixed vy = (fixed)((uy * sp) >> 8);
+    if (d2 < 256 && vx * vx + 4 * vy * vy > d2 * 65536) { vx = TO_FIXED(ex); vy = TO_FIXED(ey); }                   // do not overshoot the post
+    const int moved = move_with_slide(&e->x, &e->y, vx, vy);
+    e->dir = dir_from_vector(vx, vy * 2);
+    update_animation(e, moved);
+    return 1;
+}
+
+
+#if ENCOUNTERS_PROTO
+// Monja de cera praying (also walking after her pack): every T3_EXVOTO_HEAL_PERIOD frames she heals T3_EXVOTO_HEAL_PCT %
+// of the life of the Exvoto family within T3_EXVOTO_HEAL_RADIUS ground px (green numbers, like the Monja's heal).
+static void exvoto_pray_heal(Enemy *e, Enemy *enemies, int num_enemies, int idx) {
+    if (++e->state_timer % T3_EXVOTO_HEAL_PERIOD != (idx % T3_EXVOTO_HEAL_PERIOD)) return;
+    if (num_enemies > MAX_GAMEPLAY_ENEMIES) num_enemies = MAX_GAMEPLAY_ENEMIES;
+    int healed_any = 0;
+    for (int j = 0; j < num_enemies; j++) {
+        Enemy *o = &enemies[j];
+        if (j == idx || !o->active || o->hp <= 0 || o->hp >= o->max_hp ) continue;
+        if (o->type != ENEMY_TYPE_BEBE && o->type != ENEMY_TYPE_EXVOTO && o->type != ENEMY_TYPE_PARROCO &&
+            o->type != ENEMY_TYPE_MONAGUILLO) continue;
+        int dx = TO_INT(o->x - e->x);
+        int dy = TO_INT(o->y - e->y);
+        if (dx * dx + GROUND_DY2(dy) > T3_EXVOTO_HEAL_RADIUS * T3_EXVOTO_HEAL_RADIUS) continue;
+        // the wax nun heals the 500-life Parroco at 2 % per pulse (30 life/s), so the Ray out-damages her
+        int heal = o->max_hp * (o->type == ENEMY_TYPE_PARROCO ? 2 : T3_EXVOTO_HEAL_PCT) / 100;
+        if (heal < 1) heal = 1;
+        o->hp += heal;
+        if (o->hp > o->max_hp) o->hp = o->max_hp;
+        dmg_numbers_spawn(o->x, o->y - TO_FIXED(16), heal, DMG_NUM_HEAL);
+        healed_any = 1;
+    }
+    if (healed_any) sfx_play(SND_MONJA_HEAL, TO_INT(e->x));
+}
+// Her pack as she sees it: 0 = she is the last living enemy of it (not counting allies or other praying Monjas de cera),
+// 1 = the others are all still asleep (DORMANT), 2 = at least one is awake.
+static int monja_pack_view(const Enemy *m, const Enemy *enemies, int num_enemies, int idx, int *cx, int *cy) {
+    if (num_enemies > MAX_GAMEPLAY_ENEMIES) num_enemies = MAX_GAMEPLAY_ENEMIES;
+    int view = 0, n = 0, sx = 0, sy = 0;
+    for (int j = 0; j < num_enemies; j++) {
+        const Enemy *o = &enemies[j];
+        if (j == idx || !o->active || o->hp <= 0 || o->pack != m->pack ) continue;
+        if (o->type == ENEMY_TYPE_EXVOTO && o->state == ENEMY_STATE_PRAY) continue;
+        if (o->state != ENEMY_STATE_DORMANT) {
+            view = 2;
+            sx += TO_INT(o->x);
+            sy += TO_INT(o->y);
+            n++;
+        } else if (view == 0) view = 1;
+    }
+    if (n > 0) { *cx = div32(sx, n); *cy = div32(sy, n); }   // centre of her awake, living pack (where she walks to)
+    return view;
+}
+#endif
 
 // Exvoto & Monaguillo (DESIGN.md 6.10): relentless melee pressure, no telegraph.
 // Exvoto: PRAY -> (RISE) -> CHASE <-> ATTACK; * -> DEAD.
@@ -371,6 +513,7 @@ static void exvoto_weave(const Enemy *e, int idx, int dx, int dy) {
 
 static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                           fixed player_x, fixed player_y, const EnemyTuning *tuning) {
+    if (e->type == ENEMY_TYPE_PARROCO && e->gesture > 0) e->gesture--;      // wax-white flash timer (set when the Ray breaks on it)
     if (e->state == ENEMY_STATE_EMERGE) {
         e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
         if (--e->state_timer <= 0) {
@@ -395,6 +538,82 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 
     switch (e->state) {
         case ENEMY_STATE_PRAY: {
+#if ENCOUNTERS_PROTO
+            if (e->type == ENEMY_TYPE_EXVOTO) {
+                // Monja de cera (decided 2026-11-24): she prays and heals her pack from the moment it wakes, keeps behind it
+                // (walks away from a hero closer than T3_MONJA_KEEP_FLEE until KEEP_FLEE_STOP; heals only while praying still)
+                // and fights as a normal Exvoto only when she is the last living enemy of her pack. A hit only staggers her.
+                // beam_len (Ojo-only field) caches her view of the pack: 0 = alone, 1 = asleep, 2 = awake; refreshed every 16 frames.
+                if (((s_ai_tick + (uint32_t)idx) & 15u) == 0) {
+                    e->beam_len = monja_pack_view(e, enemies, num_enemies, idx, &e->beam_ux, &e->beam_uy);
+                    if (e->beam_len == 0) {
+                        exvoto_wake_one(e);
+                        break;
+                    }
+                }
+                e->dir = dir_from_vector(player_x - e->x, player_y - e->y);   // she always faces the hero
+                if (e->beam_len != 2) {                              // pack asleep: she waits still, no heal and no flight
+                    int period0 = g_characters[e->char_id].anim_period;
+                    if (++e->anim_timer >= period0) {
+                        e->anim_timer = 0;
+                        e->frame = (e->frame + 1) % PLAYER_NUM_FRAMES;
+                    }
+                    break;
+                }
+                // Placement (decided 2026-11-26): she walks slowly after the centre of her awake pack (beam_ux / beam_uy) while she
+                // keeps praying (the heal runs on every frame, walking or not), never closer than KEEP_FLEE_STOP to the hero and
+                // flees from him under KEEP_FLEE. strafe_dir remembers the last mode (-1 flee, +1 follow); gesture = she is walking.
+                int mode = 0;
+                if (ground_dist_sq < T3_MONJA_KEEP_FLEE * T3_MONJA_KEEP_FLEE) mode = -1;
+                else if (e->gesture && e->strafe_dir < 0 && ground_dist_sq < T3_MONJA_KEEP_FLEE_STOP * T3_MONJA_KEEP_FLEE_STOP) mode = -1;
+                else if (ground_dist_sq >= T3_MONJA_KEEP_FLEE_STOP * T3_MONJA_KEEP_FLEE_STOP) {
+                    const int cdx = e->beam_ux - wx;
+                    const int cdy = e->beam_uy - wy;
+                    const int lim = e->gesture ? T3_EXVOTO_FOLLOW_STOP : T3_EXVOTO_FOLLOW_START;
+                    if (cdx * cdx + GROUND_DY2(cdy) > lim * lim) mode = 1;
+                }
+                if (mode != 0) {
+                    if (!e->gesture) {
+                        e->gesture = 1;
+                        e->char_id = exvoto_up_char(e);
+                        e->frame = 0;
+                        e->anim_timer = 0;
+                    }
+                    e->strafe_dir = mode;
+                    int ux, uy;
+                    const int ok = (mode < 0) ? aim_vector(px, py, wx, wy, &ux, &uy)          // from the hero toward her
+                                              : aim_vector(wx, wy, e->beam_ux, e->beam_uy, &ux, &uy);   // toward her pack
+                    if (!ok) { ux = 0; uy = 128; }
+                    fixed spd = burn_slow(e, mode < 0 ? tuning->speed : (tuning->speed * T3_EXVOTO_FOLLOW_PCT) / 100);
+                    fixed vx = (fixed)((ux * (int32_t)spd) >> 8);
+                    fixed vy = (fixed)((uy * (int32_t)spd) >> 8);
+                    (void)move_with_slide(&e->x, &e->y, vx, vy);
+                    e->dir = dir_from_vector(player_x - e->x, player_y - e->y);   // she never turns her back on the hero
+                    const int away = (mode < 0) || (ux * dx + 4 * uy * dy < 0);   // walking away from him: the walk plays in reverse
+                    int fp = g_characters[e->char_id].anim_period;
+                    if (fp <= 0) fp = 4;
+                    e->anim_timer++;
+                    const int step = (e->anim_timer / fp) % PLAYER_NUM_FRAMES;
+                    e->frame = away ? (PLAYER_NUM_FRAMES - 1) - step : step;
+                    exvoto_pray_heal(e, enemies, num_enemies, idx);
+                    break;
+                }
+                if (e->gesture) {                                   // stands again: back to the praying pose
+                    e->gesture = 0;
+                    e->strafe_dir = 0;
+                    e->char_id = exvoto_pose_char(e->type, e->kneel ? EXVOTO_POSE_PRAY_KNEEL : EXVOTO_POSE_PRAY_STAND);
+                    e->frame = 0;
+                    e->anim_timer = 0;
+                }
+                exvoto_pray_heal(e, enemies, num_enemies, idx);
+                int period = g_characters[e->char_id].anim_period;
+                if (++e->anim_timer >= period) {
+                    e->anim_timer = 0;
+                    e->frame = (e->frame + 1) % PLAYER_NUM_FRAMES;
+                }
+                break;
+            }
+#endif
             if (ground_dist_sq <= EXVOTO_WAKE_RADIUS * EXVOTO_WAKE_RADIUS || e->hit_timer > 0) {
                 exvoto_wake_chain(enemies, num_enemies, idx);
                 break;
@@ -425,7 +644,7 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
             }
             if (--e->state_timer <= 0) {
                 e->state = ENEMY_STATE_CHASE;
-                e->char_id = CHAR_EXVOTO;
+                e->char_id = exvoto_up_char(e);
                 e->frame = 0;
                 e->anim_timer = 0;
             }
@@ -433,6 +652,10 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
         }
 
         case ENEMY_STATE_ATTACK: {
+            if ((e->type == ENEMY_TYPE_PARROCO || e->type == ENEMY_TYPE_MONAGUILLO) && weapons_aim_charging()) {
+                e->state = ENEMY_STATE_CHASE;      // a guard leaves the bite cooldown to cover the hero's Ray charge
+                if (bodyguard_step(e, enemies, num_enemies, idx, px, py, tuning->speed)) break;
+            }
             e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
             if (--e->state_timer <= 0) e->state = ENEMY_STATE_CHASE;
             update_animation(e, 0);
@@ -443,11 +666,25 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
         default: {
             e->state = ENEMY_STATE_CHASE;
 
+            // Bodyguards (Monaguillo, Parroco): while the hero charges the Ray they run to stand in the line of fire
+            // (before the bite: covering beats biting).
+            if ((e->type == ENEMY_TYPE_PARROCO || e->type == ENEMY_TYPE_MONAGUILLO) &&
+                bodyguard_step(e, enemies, num_enemies, idx, px, py, tuning->speed)) break;
+
             // Bite when in melee range and nothing solid is in between.
             int melee_range = tuning->preferred_dist_max;
             if (ground_dist_sq <= melee_range * melee_range &&
                 los_has_line_of_sight(wx, wy, px, py, 0) && line_is_walkable(wx, wy, px, py)) {
-                player_take_hit(&g_player_state);
+                if (e->type == ENEMY_TYPE_BEBE) {
+                    if (e->gesture == 0) e->gesture = T3_BITE_WARN_FRAMES + 1;
+                    if (--e->gesture > 0) {              // warning: stops and trembles before the bite; a hit cancels it
+                        e->x += (e->gesture & 1) ? TO_FIXED(1) : -TO_FIXED(1);
+                        e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
+                        update_animation(e, 0);
+                        break;
+                    }
+                }
+                player_take_hits(&g_player_state, e->type == ENEMY_TYPE_PARROCO ? T3_PARROCO_BLOW_HITS : 1);
                 e->state = ENEMY_STATE_ATTACK;
                 e->state_timer = tuning->attack_cooldown;
                 e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
@@ -455,10 +692,11 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                 break;
             }
 
+            if (e->type == ENEMY_TYPE_BEBE) e->gesture = 0;   // out of reach: no warning in progress
             refresh_view(e, idx, wx, wy, px, py, ground_dist_sq, CHASE_DIRECT_RANGE);
 #if ENCOUNTERS_PROTO
-            if (e->type == ENEMY_TYPE_EXVOTO) {
-                if (exvoto_dodge(e, wx, wy, ground_dist_sq, tuning->speed)) break;
+            if (e->type == ENEMY_TYPE_EXVOTO || e->type == ENEMY_TYPE_PARROCO) {
+                if (e->type == ENEMY_TYPE_EXVOTO && exvoto_dodge(e, wx, wy, ground_dist_sq, tuning->speed)) break;
                 exvoto_weave(e, idx, dx, dy);
             }
 #endif
@@ -467,6 +705,22 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
         }
     }
 }
+
+
+#if ENCOUNTERS_PROTO
+// Demo roguelike (DESIGN.md 6.14): the Parroco turns one 45 degree step every T3_PARROCO_TURN_FRAMES, so a hero that circles
+// it faster than it turns gets its side and back (where the shield does not cover) in the line of the Ray.
+static uint8_t s_parroco_turn_cd[MAX_GAMEPLAY_ENEMIES];
+static void parroco_turn_limit(Enemy *e, int idx, int dir_before) {
+    if (idx >= MAX_GAMEPLAY_ENEMIES) return;
+    if (s_parroco_turn_cd[idx]) s_parroco_turn_cd[idx]--;
+    if (e->dir == dir_before) return;
+    if (s_parroco_turn_cd[idx]) { e->dir = dir_before; return; }
+    const int diff = (e->dir - dir_before) & 7;
+    e->dir = (dir_before + (diff <= 4 ? 1 : 7)) & 7;
+    s_parroco_turn_cd[idx] = T3_PARROCO_TURN_FRAMES;
+}
+#endif
 
 // Charger (DESIGN.md 6.9.1): lunge and dodge. FSM CHASE (slow approach) -> TELEGRAPH (still, blinks,
 // locks the direction) -> CHARGE (straight line) -> RECOVER (still, vulnerable) -> CHASE.
@@ -534,7 +788,7 @@ static void update_charger(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                 int hx = TO_INT(player_x - e->x);
                 int hy = TO_INT(player_y - e->y);
                 if (hx * hx + GROUND_DY2(hy) <= CHARGER_HIT_RADIUS * CHARGER_HIT_RADIUS) {
-                    player_take_hit(&g_player_state);          // one hit per charge; i-frames may absorb it
+                    player_take_hits(&g_player_state, (e->home_flags & ENEMY_TIER2) ? 2 : 1);          // one hit per charge; i-frames may absorb it
                     e->charge_hit = 1;
                 }
             }
@@ -671,7 +925,7 @@ static void ojo_beam_hurts(const Enemy *e, fixed player_x, fixed player_y) {
         // Low cover (DESIGN.md 6.9): a crouched hero is safe when the line from the Ojo's feet to him crosses a bench or
         // sacks before reaching him. The crack is still drawn over the cover; only the hit is cancelled.
         if (ojo_cover_shields(e->beam_mx, e->beam_my, TO_INT(player_x), TO_INT(player_y))) return;
-        player_take_hit(&g_player_state);
+        player_take_hits(&g_player_state, (e->home_flags & ENEMY_TIER2) ? 2 : 1);
     }
 }
 
@@ -995,7 +1249,7 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 // Garrison (DESIGN.md 6.13.9): an Exvoto or Cireneo that wakes with the room but holds its post, watching the hero, until the hero
 // comes within GUARD_RELEASE_DIST of the post, it is hurt, or the Ojos it guards (posts within GUARD_OJO_BOND_DIST) are all dead.
 static void guard_release(Enemy *e) {
-    e->home_flags = 0;
+    e->home_flags &= ENEMY_TIER2;                              // the post goes, the tier stays
     e->aim_px = e->aim_py = e->beam_mx = e->beam_my = 0;      // the post lived in aim_px / aim_py: give the fields back clean
     e->state = ENEMY_STATE_CHASE;
     e->state_timer = 0;
@@ -1031,6 +1285,257 @@ static void update_guard(Enemy *e, Enemy *enemies, int num_enemies, int idx, fix
     e->dir = dir_from_vector(player_x - e->x, player_y - e->y);    // watches the hero
     update_animation(e, 0);
 }
+
+// ---------------------------------------------------------------------------
+// Super Monja (v3 tier, ENEMY_TYPE_MONJA): circles the hero at mid distance with the "monjarana" scuttle, kites when he gets to
+// punching range, and every few seconds warns (still, trembling), charges in a straight line and stops (vulnerable).
+// (The ARPG's prayer, haste, possession and Glifo dodge are not part of this port.)
+// ---------------------------------------------------------------------------
+#if ENCOUNTERS_PROTO
+// One step of the Super Monja's movement: the "monjarana" scuttle. Short, very fast bursts (frames 0-5 of the walk
+// sheet spread over the burst, no skating) toward the goal (the hero's nav field when approaching, straight away from
+// him when fleeing), each one deflected 45-90 degrees alternating sides (zigzag, 1 in T3_MONJA_BACKSTEP_ONE_IN a
+// short sideways step back), separated by dead stops on the pause frames (6/7). A burst that hits a wall is cut.
+// Per-enemy state lives in fields the Monja does not otherwise use: beam_len = phase (0 burst, 1 pause), gesture =
+// frames left in the phase, beam_mx = burst length, aim_dir_x/y = burst direction (8.8 unit, ground metric),
+// beam_ux = next deflection side. monja_scuttle_reset() starts it from a pause of 0 frames.
+static void monja_scuttle_reset(Enemy *e) {
+    e->beam_len = 1;
+    e->gesture = 0;
+    e->beam_ux = ((rng_next() >> 16) & 1u) ? 1 : -1;
+    e->beam_my = 0;                                           // Super Monja mode: 0 scuttle, 1 warn, 2 charge, 3 recover
+    e->beam_uy = rng_range(T3_SMONJA_CHARGE_CD_MIN, T3_SMONJA_CHARGE_CD_MAX);   // frames to the next charge
+    e->kneel = 0;                                             // 1 = kiting (fast escape bursts, no pauses)
+    e->charge_hit = 0;
+}
+
+static void monja_walk(Enemy *e, Enemy *enemies, int num_enemies, int idx, int wx, int wy, int px, int py,
+                       int walk, fixed speed) {
+    (void)speed;
+    if (e->beam_len == 1) {                                   // pause (or about to start a burst)
+        if (e->gesture > 0) {
+            e->gesture--;
+            e->frame = 6 + ((e->gesture & 2) ? 1 : 0);
+            e->anim_timer = 0;
+            return;
+        }
+        // New burst: aim at the goal, then deflect.
+        int tx = px, ty = py;
+        if (walk == 0) {                                      // orbit: tangent to the circle around the hero (ground metric)
+            tx = wx - ((py - wy) * 2) * e->strafe_dir;
+            ty = wy + ((px - wx) * e->strafe_dir) / 2;
+        } else if (walk > 0) {
+            int sx, sy;
+            if (nav_next_step(wx, wy, &sx, &sy)) { tx = sx; ty = sy; }
+        } else {
+            tx = wx - (px - wx);
+            ty = wy - (py - wy);
+        }
+        int ux, uy;
+        if (!aim_vector(wx, wy, tx, ty, &ux, &uy)) { ux = 0; uy = 256 / 2; }
+        static const int16_t k_cos[4] = { 222, 181, 128, 66 };     // 30, 45, 60, 75 degrees (8.8)
+        static const int16_t k_sin[4] = { 128, 181, 222, 247 };
+        int ci = (int)((rng_next() >> 16) & 3u);   // high bits: the LCG low bits cycle
+        int c = k_cos[ci], sn = k_sin[ci];
+        int len = rng_range(T3_MONJA_BURST_MIN, T3_MONJA_BURST_MAX);
+        if (rng_range(0, T3_MONJA_BACKSTEP_ONE_IN - 1) == 0) {   // small sideways step back
+            c = -181; sn = 181;
+            len = T3_MONJA_BURST_MIN;
+        }
+        int side = e->beam_ux;
+        int gy = uy * 2;                                       // ground-space vector
+        int rx = (ux * c - side * sn * gy) >> 8;
+        int ry = (side * sn * ux + c * gy) >> 8;               // still ground-space
+        e->aim_dir_x = rx;
+        e->aim_dir_y = ry / 2;                                 // back to the (dx, dy) world convention
+        e->beam_ux = -side;
+        e->beam_mx = len;
+        e->gesture = len;
+        e->beam_len = 0;
+    }
+    // Burst frame: fast, direction fixed for the whole burst.
+    fixed spd = burn_slow(e, (e->kneel ? T3_SMONJA_KITE_SPEED : T3_MONJA_BURST_SPEED));
+    fixed vx = (fixed)((e->aim_dir_x * (int32_t)spd) >> 8);
+    fixed vy = (fixed)((e->aim_dir_y * (int32_t)spd) >> 8);
+    int moved = move_with_slide(&e->x, &e->y, vx, vy);
+    e->dir = dir_from_vector(vx, vy * 2);
+    int elapsed = e->beam_mx - e->gesture;                     // 0 .. len-1
+    e->frame = div32(elapsed * 6, e->beam_mx);                 // frames 0-5 spread over the burst
+    e->anim_timer = 0;
+    (void)enemies; (void)num_enemies; (void)idx;
+    if (!moved || --e->gesture <= 0) {                         // blocked by a wall, or the burst is over: stop dead
+        e->beam_len = 1;
+        e->gesture = e->kneel ? 0 : rng_range(T3_MONJA_PAUSE_MIN, T3_MONJA_PAUSE_MAX);
+        e->frame = 6;
+    }
+}
+
+
+static void monja_rest(Enemy *e) {
+    e->state_timer = 0;
+    e->frame = 0; e->anim_timer = 0;
+    e->state = ENEMY_STATE_POSITION;
+    if (e->strafe_dir == 0) e->strafe_dir = 1;
+    e->char_id = enemy_type_char_id(ENEMY_TYPE_MONJA);
+    monja_scuttle_reset(e);
+}
+
+// Super Monja (DESIGN-ARPG s5): circles the hero at mid distance with the scuttle, kites when he gets to punching
+// range, and every few seconds warns (still, trembling), charges in a straight line and stops (vulnerable).
+// Mode in beam_my (0 scuttle, 1 warn, 2 charge, 3 recover, 4 bounce), mode clock in state_timer, charge direction in
+// aim_dir_x/y. Moving backwards facing the hero (bounce, kite) plays the walk in reverse so she does not skate.
+#define SM_SCUTTLE 0
+#define SM_WARN 1
+#define SM_CHARGE 2
+#define SM_RECOVER 3
+#define SM_BOUNCE 4
+
+// One step straight along the unit vector (ux, uy) (8.8, ground metric) at `speed`, facing the hero, walk played backwards.
+static int smonja_back_step(Enemy *e, int ux, int uy, int speed, fixed player_x, fixed player_y) {
+    fixed vx = (fixed)((ux * speed) >> 8);
+    fixed vy = (fixed)((uy * speed) >> 8);
+    int moved = move_with_slide(&e->x, &e->y, vx, vy);
+    e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
+    e->anim_timer++;
+    e->frame = 5 - ((e->anim_timer / 2) % 6);
+    return moved;
+}
+static void smonja_update(Enemy *e, Enemy *enemies, int num_enemies, int idx, int wx, int wy, int px, int py,
+                          int ground_dist_sq, fixed player_x, fixed player_y) {
+    switch (e->beam_my) {
+        case SM_WARN: {
+            e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
+            e->frame = 6; e->anim_timer = 0;
+            int t = T3_SMONJA_WARN_FRAMES - e->state_timer;
+            if ((t & 1) == 0) {                               // 1 px shake of the sprite position, +1 / -1 every 2 frames
+                int off = (t & 2) ? -1 : 1;
+                e->x += TO_FIXED(off - e->knock_vx);
+                e->knock_vx = off;
+            }
+            if (--e->state_timer <= 0) {
+                e->x -= TO_FIXED(e->knock_vx);                // back to the true position
+                e->knock_vx = 0;
+                int ux, uy;
+                if (!aim_vector(wx, wy, px, py, &ux, &uy)) { ux = 0; uy = 128; }
+                e->aim_dir_x = ux; e->aim_dir_y = uy;        // where the hero was when the charge began
+                e->beam_my = SM_CHARGE;
+                e->state_timer = T3_SMONJA_CHARGE_FRAMES;
+                e->charge_hit = 0;
+                e->frame = 0;
+            }
+            return;
+        }
+        case SM_CHARGE: {
+            if (ground_dist_sq > T3_SMONJA_CHARGE_LOCK_DIST * T3_SMONJA_CHARGE_LOCK_DIST) {   // she tracks the hero until close
+                int tx, ty;
+                if (aim_vector(wx, wy, px, py, &tx, &ty)) {
+                    int mx = (e->aim_dir_x * ((1 << T3_SMONJA_CHARGE_STEER) - 1) + tx) >> T3_SMONJA_CHARGE_STEER;
+                    int my = (e->aim_dir_y * ((1 << T3_SMONJA_CHARGE_STEER) - 1) + ty) >> T3_SMONJA_CHARGE_STEER;
+                    int len = (int)int_sqrt((uint32_t)(mx * mx + GROUND_DY2(my)));
+                    if (len > 0) { e->aim_dir_x = div32(mx * 256, len); e->aim_dir_y = div32(my * 256, len); }
+                }
+            }
+            fixed vx = (fixed)((e->aim_dir_x * T3_SMONJA_CHARGE_SPEED) >> 8);
+            fixed vy = (fixed)((e->aim_dir_y * T3_SMONJA_CHARGE_SPEED) >> 8);
+            int moved = move_with_slide(&e->x, &e->y, vx, vy);
+            e->dir = dir_from_vector(vx, vy * 2);
+            e->frame = ((T3_SMONJA_CHARGE_FRAMES - e->state_timer) / 2) % 6;   // the walk, sped up (frames 0-5)
+            e->anim_timer = 0;
+            int hit = ground_dist_sq <= T3_SMONJA_HIT_RADIUS * T3_SMONJA_HIT_RADIUS;
+            if (hit && !e->charge_hit) {
+                e->charge_hit = 1;                            // the headbutt: one hit per charge, and she stops dead
+                player_take_hits(&g_player_state, T3_SMONJA_CHARGE_HITS);
+            }
+            if (hit || !moved || --e->state_timer <= 0) {
+                e->beam_my = SM_RECOVER;
+                e->state_timer = T3_SMONJA_RECOVER_FRAMES;
+                e->frame = 6;
+            }
+            return;
+        }
+        case SM_RECOVER:
+            e->frame = 6; e->anim_timer = 0;
+            if (--e->state_timer <= 0) {
+                e->beam_my = SM_BOUNCE;                       // after the short pause: straight back, away from the hero
+                e->state_timer = T3_SMONJA_BOUNCE_FRAMES;
+            }
+            return;
+        case SM_BOUNCE: {
+            smonja_back_step(e, -e->aim_dir_x, -e->aim_dir_y, T3_SMONJA_BOUNCE_SPEED, player_x, player_y);
+            if (ground_dist_sq >= T3_SMONJA_BOUNCE_DIST * T3_SMONJA_BOUNCE_DIST || --e->state_timer <= 0) {
+                int side = -e->strafe_dir;
+                monja_scuttle_reset(e);                       // new cooldown, back to circling
+                e->strafe_dir = side;
+            }
+            return;
+        }
+        default: break;
+    }
+    // Scuttle: countdown to the next charge (only starts when the hero is within reach).
+    if (e->beam_uy > 0) e->beam_uy--;
+    if (e->beam_uy <= 0 && !e->kneel && ground_dist_sq <= T3_SMONJA_CHARGE_MAX_DIST * T3_SMONJA_CHARGE_MAX_DIST) {
+        e->beam_my = SM_WARN;
+        e->state_timer = T3_SMONJA_WARN_FRAMES;
+        e->knock_vx = 0;
+        return;
+    }
+    // Kite: at punching range she backs off fast, facing the hero, without pauses, until she is out of reach.
+    if (ground_dist_sq <= T3_SMONJA_KITE_DIST * T3_SMONJA_KITE_DIST) e->kneel = 1;
+    else if (ground_dist_sq >= T3_SMONJA_RING_NEAR * T3_SMONJA_RING_NEAR) e->kneel = 0;
+    if (e->kneel) {
+        int ux, uy;
+        if (!aim_vector(px, py, wx, wy, &ux, &uy)) { ux = 0; uy = 128; }
+        smonja_back_step(e, ux, uy, T3_SMONJA_KITE_SPEED, player_x, player_y);
+        e->beam_len = 1; e->gesture = 0;                      // the next scuttle burst starts at once
+        return;
+    }
+    int walk = ground_dist_sq < T3_SMONJA_RING_NEAR * T3_SMONJA_RING_NEAR ? -1
+             : ground_dist_sq > T3_SMONJA_RING_FAR * T3_SMONJA_RING_FAR ? 1 : 0;
+    monja_walk(e, enemies, num_enemies, idx, wx, wy, px, py, walk, 0);
+}
+
+static __attribute__((noinline)) void update_monja(Enemy *e, Enemy *enemies, int num_enemies, int idx,
+                         fixed player_x, fixed player_y, const EnemyTuning *tuning) {
+    if (e->state == ENEMY_STATE_EMERGE) {
+        e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
+        if (--e->state_timer <= 0) monja_rest(e);
+        return;
+    }
+    if (g_player_state.is_dead) { update_animation(e, 0); return; }
+
+    int wx = TO_INT(e->x), wy = TO_INT(e->y);
+    int px = TO_INT(player_x), py = TO_INT(player_y);
+    int dx = px - wx, dy = py - wy;
+    int ground_dist_sq = dx * dx + GROUND_DY2(dy);
+
+    // Hit-stun: while hit_timer > 0 (and not reeling in WOBBLE), do not enter ATTACK or deal damage.
+    if (e->hit_timer > 0 && e->state != ENEMY_STATE_WOBBLE) {
+        update_animation(e, 0);
+        return;
+    }
+    if (e->state == ENEMY_STATE_PRAY || e->state == ENEMY_STATE_DORMANT || e->state == ENEMY_STATE_CHASE) monja_rest(e);
+    if (e->state == ENEMY_STATE_POSITION) {
+        smonja_update(e, enemies, num_enemies, idx, wx, wy, px, py, ground_dist_sq, player_x, player_y);
+        return;
+    }
+    switch (e->state) {
+        case ENEMY_STATE_WOBBLE:
+            if (--e->state_timer <= 0) monja_rest(e);
+            break;
+        case ENEMY_STATE_ATTACK: {
+            e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
+            if (e->state_timer == tuning->attack_cooldown && ground_dist_sq <= tuning->preferred_dist_max * tuning->preferred_dist_max)
+                player_take_hits(&g_player_state, T3_SMONJA_BITE_HITS);
+            if (--e->state_timer <= 0) monja_rest(e);
+            update_animation(e, 0);
+            break;
+        }
+        default:
+            monja_rest(e);
+            break;
+    }
+}
+#endif  // ENCOUNTERS_PROTO
 
 // ---------------------------------------------------------------------------
 // El Abanderado (jefe, version minima) & cream puddles (DESIGN.md 6.10)
@@ -1240,6 +1745,143 @@ static void update_abanderado(Enemy *e, Enemy *enemies, int num_enemies, int idx
     update_animation(e, moved);
 }
 
+// ---------------------------------------------------------------------------
+// El Campanero de Animas (boss ported from the ARPG branch, DESIGN-ARPG.md 9). One instance. Its clocks live in fields no
+// other type uses here: beam_len = minor-toll clock, state_timer = major-toll clock (start to start), beam_mx = telegraph
+// left, gesture = second toll pending (phase II), beam_my = window left (cannot move or toll).
+// The rings themselves (growth, shadows, sounds) belong to campanero_fx.c. Not ported: glyph silencing (this branch has
+// no glyphs) and the short leash of the Ojo while he lives.
+// ---------------------------------------------------------------------------
+#if ENCOUNTERS_PROTO
+#define CAMP_TANIDO_FRAMES 60       // [TUNABLE-PLACEHOLDER] minor toll every second, all phases
+#define CAMP_TELEGRAPH_FRAMES 36    // [TUNABLE-PLACEHOLDER] the bell is lifted (0.6 s)
+#define CAMP_WINDOW_FRAMES 60       // [TUNABLE-PLACEHOLDER] after a major toll he cannot move or toll for 1 s
+#define CAMP_DOUBLE_GAP 30          // [TUNABLE-PLACEHOLDER] phase II: second toll this long after the first
+#define CAMP_EXVOTOS_PER_TOQUE 2
+#define CAMP_EXVOTO_CAP 6
+#define CAMP_CONTACT_R 14           // ground px
+static const uint16_t s_camp_period[3] = { 210, 240, 180 };    // major toll start to start: 3.5 s, 4.0 s, 3.0 s
+
+volatile struct {                   // read by scenarios (symbol g_campanero_dbg)
+    uint16_t toques, tanidos, hero_hits, raised;
+    uint8_t phase, telegraph, window, pad;
+    uint16_t ring_frames;           // frames the major ring's front was on the hero (hit or not: i-frames can hide the hit)
+} g_campanero_dbg;
+
+static void camp_raise_exvotos(Enemy *boss, Enemy *enemies, int num_enemies) {
+    int live = 0;
+    for (int i = 0; i < num_enemies; i++)
+        if (enemies[i].active && enemies[i].hp > 0 && enemies[i].type == ENEMY_TYPE_EXVOTO) live++;
+    for (int k = 0; k < CAMP_EXVOTOS_PER_TOQUE && live < CAMP_EXVOTO_CAP; k++) {
+        int sx = 0, sy = 0, ok = 0;
+        for (int attempt = 0; attempt < 6 && !ok; attempt++) {      // beside a column or at a random floor spot
+            enc_boss_campanero_spot(rng_next(), &sx, &sy);
+            ok = position_is_free(TO_FIXED(sx), TO_FIXED(sy));
+        }
+        if (!ok) continue;
+        int slot = -1;
+        for (int i = 0; i < num_enemies; i++) if (!enemies[i].active) { slot = i; break; }
+        if (slot < 0) return;
+        Enemy *x = &enemies[slot];
+        memset(x, 0, sizeof(*x));
+        x->x = TO_FIXED(sx);
+        x->y = TO_FIXED(sy);
+        x->type = ENEMY_TYPE_EXVOTO;
+        x->char_id = CHAR_EXVOTO;
+        x->max_hp = g_enemy_tuning[ENEMY_TYPE_EXVOTO].max_hp;
+        x->hp = x->max_hp;
+        x->dir = DIR_SOUTH;
+        x->active = 1;
+        x->state = ENEMY_STATE_EMERGE;                 // rises from the floor: still and untouchable for half a second
+        x->state_timer = MONAGUILLO_EMERGE_FRAMES;
+        x->strafe_dir = (rng_next() & 1u) ? 1 : -1;
+        x->pack = boss->pack;                          // dies with the boss
+        live++;
+        g_campanero_dbg.raised++;
+        cfx_sfx_later(SND_MONAGUILLO_EMERGE, sx, 4 + 3 * k);          // spaced from the toll's own sounds (campanero_fx.c)
+    }
+}
+
+static void camp_toque(Enemy *e, Enemy *enemies, int num_enemies) {
+    cfx_emit(CFX_TOQUE, TO_INT(e->x), TO_INT(e->y));
+    g_campanero_dbg.toques++;
+    camp_raise_exvotos(e, enemies, num_enemies);
+}
+
+static __attribute__((noinline)) void update_campanero(Enemy *e, Enemy *enemies, int num_enemies, int idx, fixed player_x, fixed player_y) {
+    const int ph = boss_phase();
+    g_campanero_dbg.phase = (uint8_t)ph;
+    if (g_player_state.is_dead) { update_animation(e, 0); return; }
+    const int wx = TO_INT(e->x), wy = TO_INT(e->y);
+    const int px = TO_INT(player_x), py = TO_INT(player_y);
+    const int dx = px - wx, dy = py - wy;
+    const int dist_sq = dx * dx + GROUND_DY2(dy);
+
+    // The major toll's front hurts the hero (through the normal path: i-frames respected).
+    if (cfx_toque_hit(px, py)) {
+        g_campanero_dbg.ring_frames++;
+        if (player_take_hit(&g_player_state)) g_campanero_dbg.hero_hits++;
+    }
+    // Contact (the bell and the man).
+    if (dist_sq <= CAMP_CONTACT_R * CAMP_CONTACT_R) player_take_hit(&g_player_state);
+
+    // Minor toll: always, every second, whatever he is doing.
+    if (++e->beam_len >= CAMP_TANIDO_FRAMES) {
+        e->beam_len = 0;
+        cfx_emit(CFX_TANIDO, wx, wy);
+        g_campanero_dbg.tanidos++;
+    }
+
+    int moved = 0;
+    if (e->state_timer < 30000) e->state_timer++;
+    if (e->beam_mx > 0) {                                   // the bell goes up
+        if (--e->beam_mx == 0) {
+            camp_toque(e, enemies, num_enemies);
+            if (ph == 2) e->gesture = CAMP_DOUBLE_GAP; else e->beam_my = CAMP_WINDOW_FRAMES;
+        }
+    } else if (e->gesture > 0) {                            // phase II: the second toll
+        if (--e->gesture == 0) {
+            camp_toque(e, enemies, num_enemies);
+            e->beam_my = CAMP_WINDOW_FRAMES;
+        }
+    } else if (e->beam_my > 0) {                            // the bell still hums: he cannot move or toll
+        e->beam_my--;
+    } else if (e->state_timer >= s_camp_period[ph >= 1 && ph <= 3 ? ph - 1 : 0]) {
+        e->state_timer = 0;
+        e->beam_mx = CAMP_TELEGRAPH_FRAMES;
+        sfx_play(SND_CFX_LIFT, wx);                          // lab_creak: the bell is lifted
+    } else if (ph >= 3) {                                   // phase III: he walks to the hero dragging the bell
+        if (dist_sq > CAMP_CONTACT_R * CAMP_CONTACT_R) {
+            const fixed x0 = e->x, y0 = e->y;
+            chase_step(e, enemies, num_enemies, idx, g_enemy_tuning[ENEMY_TYPE_EXVOTO].speed, wx, wy, px, py, dist_sq);
+            moved = (e->x != x0 || e->y != y0);
+        }
+    }
+    e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
+    {   // Clip and frame (source/campanero_sprite.c): the raise is the telegraph, the strike opens the window
+        int clip, fr;
+        if (e->beam_mx > 0) {
+            clip = CAMP_CLIP_TOQUE; fr = ((CAMP_TELEGRAPH_FRAMES - e->beam_mx) * 6) / CAMP_TELEGRAPH_FRAMES;
+        } else if (e->gesture > 0) {                        // phase II: strike, then raise again for the second toll
+            clip = CAMP_CLIP_TOQUE;
+            fr = e->gesture > CAMP_DOUBLE_GAP - 4 ? 6 : ((CAMP_DOUBLE_GAP - e->gesture) * 6) / CAMP_DOUBLE_GAP;
+        } else if (e->beam_my > 0) {
+            clip = CAMP_CLIP_TOQUE; fr = (CAMP_WINDOW_FRAMES - e->beam_my) < 4 ? 6 : 7;
+        } else if (e->beam_len < 16) {                      // minor toll: the bell swings for 16 frames
+            clip = CAMP_CLIP_TANIDO; fr = e->beam_len >> 1;
+        } else if (moved) {
+            clip = CAMP_CLIP_WALK; fr = (int)((s_ai_tick / 6u) & 7u);
+        } else {
+            clip = CAMP_CLIP_IDLE; fr = (int)((s_ai_tick / 8u) & 7u);
+        }
+        e->kneel = (uint8_t)clip;
+        e->frame = (uint8_t)fr;
+    }
+    g_campanero_dbg.telegraph = (uint8_t)e->beam_mx;
+    g_campanero_dbg.window = (uint8_t)e->beam_my;
+}
+#endif  // ENCOUNTERS_PROTO
+
 ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, fixed player_y) {
     if (!enemies || num_enemies <= 0) return;
 
@@ -1269,8 +1911,10 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
                 e->state = ENEMY_STATE_STUNNED;      // interrupted lunge: dazed after the stagger
                 e->state_timer = CHARGER_STUN_HIT_FRAMES;
             }
-            if (e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY)
+            if (e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY && !ENCOUNTERS_PROTO)
                 exvoto_wake_chain(enemies, num_enemies, i);   // hurt but alive: it wakes (and the others with it)
+            if (e->state == ENEMY_STATE_CHASE && e->type == ENEMY_TYPE_BEBE)
+                e->gesture = 0;                      // a hit cancels the bite warning
             e->stun_timer--;
             move_with_slide(&e->x, &e->y, e->knock_vx, e->knock_vy);
             e->knock_vx = (e->knock_vx * 224) >> 8;
@@ -1304,6 +1948,24 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
             update_exvoto(e, enemies, num_enemies, i, player_x, player_y, &g_enemy_tuning[ENEMY_TYPE_EXVOTO]);
         } else if (e->type == ENEMY_TYPE_MONAGUILLO) {
             update_exvoto(e, enemies, num_enemies, i, player_x, player_y, &g_enemy_tuning[ENEMY_TYPE_MONAGUILLO]);
+        } else if (e->type == ENEMY_TYPE_BEBE) {
+            update_exvoto(e, enemies, num_enemies, i, player_x, player_y, &g_enemy_tuning[ENEMY_TYPE_BEBE]);
+        } else if (e->type == ENEMY_TYPE_PARROCO) {
+#if ENCOUNTERS_PROTO
+            const int shield_dir0 = e->dir;
+#endif
+            update_exvoto(e, enemies, num_enemies, i, player_x, player_y, &g_enemy_tuning[ENEMY_TYPE_PARROCO]);
+#if ENCOUNTERS_PROTO
+            parroco_turn_limit(e, i, shield_dir0);
+#endif
+        } else if (e->type == ENEMY_TYPE_MONJA) {
+#if ENCOUNTERS_PROTO
+            update_monja(e, enemies, num_enemies, i, player_x, player_y, &g_enemy_tuning[ENEMY_TYPE_MONJA]);
+#endif
+#if ENCOUNTERS_PROTO
+        } else if (e->type == ENEMY_TYPE_CAMPANERO) {
+            update_campanero(e, enemies, num_enemies, i, player_x, player_y);
+#endif
         } else if (e->type == ENEMY_TYPE_ABANDERADO) {
             update_abanderado(e, enemies, num_enemies, i, player_x, player_y);
         } else if (e->type == ENEMY_TYPE_CHARGER) {

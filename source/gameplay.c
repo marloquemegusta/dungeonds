@@ -2,6 +2,7 @@
 #include "crashlog.h"
 #include "encounters.h"
 #include "boss.h"
+#include "campanero_boss.h"
 #include "collision.h"
 #include "modifiers.h"
 #include "upgrades.h"
@@ -41,10 +42,35 @@ ENEMY_TUNING_CONST EnemyTuning g_enemy_tuning[NUM_ENEMY_TYPES] = {
         .speed = 75,              // [TUNABLE-PLACEHOLDER] 8.8 fixed: slow patrol
         .attack_cooldown = ABANDERADO_SUMMON_FRAMES,
     },
+    [ENEMY_TYPE_CAMPANERO] = {
+        .max_hp = CAMPANERO_BOSS_HP,
+        .speed = 130,             // [TUNABLE-PLACEHOLDER] 8.8 fixed: the Exvoto's pace (phase III drags the bell)
+        .attack_cooldown = 60,    // [TUNABLE-PLACEHOLDER] frames between minor tolls
+    },
     [ENEMY_TYPE_MONAGUILLO] = {
         .max_hp = 100,            // [TUNABLE-PLACEHOLDER] same rules as Exvoto: dies in one hit
         .speed = 130,             // [TUNABLE-PLACEHOLDER] 8.8 fixed: slow prayer-walk
         .attack_cooldown = 30,    // [TUNABLE-PLACEHOLDER] frames between bites
+        .preferred_dist_max = 16, // [TUNABLE-PLACEHOLDER] melee range (ground px)
+    },
+    // ---- Exvoto tiers (v3): lives are set here (enc_init does not touch them). With the 150 ray: Bebe 1 hit, Parroco 4
+    // (only from the side or behind), Super Monja 4. (Values of the ARPG demo build DEMO_ROGUE.)
+    [ENEMY_TYPE_BEBE] = {
+        .max_hp = 50,             // [TUNABLE-PLACEHOLDER] swarm: dies in one hit
+        .speed = 160,             // [TUNABLE-PLACEHOLDER] a bit faster than the Exvoto's 130
+        .attack_cooldown = 30,    // [TUNABLE-PLACEHOLDER] frames between bites
+        .preferred_dist_max = 14, // [TUNABLE-PLACEHOLDER] melee range (ground px)
+    },
+    [ENEMY_TYPE_PARROCO] = {
+        .max_hp = 500,            // [TUNABLE-PLACEHOLDER] tank: shield in front, vulnerable from the sides and back
+        .speed = 105,             // [TUNABLE-PLACEHOLDER] heavier, below the Exvoto
+        .attack_cooldown = 45,    // [TUNABLE-PLACEHOLDER] frames between blows (slower, harder hits)
+        .preferred_dist_max = 20, // [TUNABLE-PLACEHOLDER] melee range (ground px), long arms
+    },
+    [ENEMY_TYPE_MONJA] = {
+        .max_hp = 600,            // [TUNABLE-PLACEHOLDER] Super Monja: a wall at level 1
+        .speed = 105,             // [TUNABLE-PLACEHOLDER] 8.8 fixed
+        .attack_cooldown = 40,    // [TUNABLE-PLACEHOLDER] frames between bites when forced to fight
         .preferred_dist_max = 16, // [TUNABLE-PLACEHOLDER] melee range (ground px)
     },
 };
@@ -87,8 +113,12 @@ void player_state_init(PlayerState *player) {
 }
 
 int player_take_hit(PlayerState *player) {
+    return player_take_hits(player, 1);
+}
+
+int player_take_hits(PlayerState *player, int hits) {
     if (!player || player->is_dead || player->god_mode || player->invuln_timer > 0 || remate_invuln() > 0) return 0;
-    player->hp--;
+    player->hp -= hits;
     player->invuln_timer = PLAYER_IFRAMES + g_mods.iframes;
     if (player->hp <= 0) {
         player->hp = 0;
@@ -155,11 +185,21 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
         nocashMessage(msg);
 #endif
     } else if (!quiet) {
-        if ((e->type == ENEMY_TYPE_EXVOTO || e->type == ENEMY_TYPE_CHARGER || e->type == ENEMY_TYPE_SHOOTER) && e->hp * 2 <= e->max_hp &&
+        if ((e->type == ENEMY_TYPE_EXVOTO || e->type == ENEMY_TYPE_CHARGER || e->type == ENEMY_TYPE_SHOOTER ||
+             e->type == ENEMY_TYPE_BEBE || e->type == ENEMY_TYPE_PARROCO || e->type == ENEMY_TYPE_MONJA) &&
+            e->hp * 2 <= e->max_hp &&
             (e->state == ENEMY_STATE_CHASE || e->state == ENEMY_STATE_ATTACK ||
              e->state == ENEMY_STATE_TELEGRAPH || e->state == ENEMY_STATE_CHARGE ||
              e->state == ENEMY_STATE_RECOVER || e->state == ENEMY_STATE_STUNNED ||
-             e->state == ENEMY_STATE_WOBBLE)) {
+             e->state == ENEMY_STATE_WOBBLE ||
+             (e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY && e->beam_len == 2))) {   // the praying nun reels too, once her pack is awake
+            if (e->state == ENEMY_STATE_PRAY) {                  // the praying nun gets up reeling: no prayer, no heal, walk sheet
+                e->char_id = enemy_type_char_id(e->type);
+                e->gesture = 0;
+                e->strafe_dir = 0;
+                e->frame = 0;
+                e->anim_timer = 0;
+            }
             if (e->state != ENEMY_STATE_WOBBLE) e->state_timer = REMATE_WOBBLE_FRAMES;   // a hit that does not kill leaves it reeling
             e->state = ENEMY_STATE_WOBBLE;
             e->aim_px = e->aim_py = 0;                          // a dodge or charge in progress is cancelled

@@ -72,6 +72,7 @@ void weapons_shift_y(int dy_px);
 void weapons_cancel_aim(void);
 // Death hook: a burning enemy that dies may explode (Martirio Contagioso). Call with the enemy still intact.
 void weapons_enemy_died(const Enemy *e);
+void weapons_pira_explode(const Enemy *e);     // Pira: finisher on a burning enemy explodes (ARPG passive)
 // Part C relics: the hero feet (world px), once a frame before weapons_update; and a hit the hero took
 // (Corazon Flagelado: wave of fire and instant next charge).
 void weapons_set_hero_pos(int x, int y);
@@ -80,6 +81,8 @@ void weapons_player_hit(void);
 int weapons_can_start_aim(const PlayerState *player);
 // Sniper charge for the hero's animation: 1 while AIMING or READY, and the collimation progress 0..256.
 int weapons_aim_charging(void);
+// Parroco shield: 256 when a ray along (dir_x, dir_y) (8.8 unit) hits it head-on, >= 108 inside its frontal arc.
+int weapons_parroco_front_dot(int dir, int dir_x, int dir_y);
 // While the sniper charges: its aiming line (muzzle in world px and the unit ground direction, length 256, y doubled).
 int weapons_aim_line(int *mx, int *my, int *gx, int *gy);
 int weapons_aim_progress(void);

@@ -1,0 +1,45 @@
+{
+  "name": "demo_rogue_menu",
+  "description": "Variante demo-rogue: menu del roguelike y Nueva partida; HUD Pantalla 1 de 50.",
+  "suite": false,
+  "evidence_only": true,
+  "steps": [
+    {
+      "frames": 60,
+      "capture": "00_menu_inicial"
+    },
+    {
+      "tap": {
+        "x": 128,
+        "y": 66
+      },
+      "frames": 6
+    },
+    {
+      "release": true,
+      "frames": 30,
+      "capture": "01_intro"
+    },
+    {
+      "tap": {
+        "x": 128,
+        "y": 168
+      },
+      "frames": 6
+    },
+    {
+      "release": true,
+      "frames": 90,
+      "capture": "02_pantalla1"
+    }
+  ],
+  "assertions": {
+    "screen_changes": [
+      {
+        "from": "00_menu_inicial",
+        "to": "02_pantalla1",
+        "min_changed_pixels": 50
+      }
+    ]
+  }
+}

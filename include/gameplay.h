@@ -19,6 +19,10 @@ typedef enum {
     ENEMY_TYPE_EXVOTO,      // wax nun: slow melee mass (DESIGN.md 6.10); replaces the skeleton. Prays, wakes, then the old skeleton AI
     ENEMY_TYPE_ABANDERADO,  // Boss (minimal v1): patrols, points banner, summons cream puddles + monaguillos
     ENEMY_TYPE_MONAGUILLO,  // Exvoto variant summoned by Abanderado: 1-hit, slow prayer-walk, emerges from puddle
+    ENEMY_TYPE_BEBE,        // Exvoto tier: swarm, dies in one hit, a bit faster than the base (v3 tiers)
+    ENEMY_TYPE_PARROCO,     // Exvoto tier: melee tank, shield only in front, hits harder and shoves the hero (v3 tiers)
+    ENEMY_TYPE_MONJA,       // Super Monja: scuttles around the hero in bursts, kites at punch range and charges (v3 tiers)
+    ENEMY_TYPE_CAMPANERO,   // Boss (DESIGN-ARPG.md 9): the Campanero de Animas, bell rings on the floor
     NUM_ENEMY_TYPES
 } EnemyType;
 
@@ -93,7 +97,23 @@ static inline int enemy_type_char_id(EnemyType type) {
     if (type == ENEMY_TYPE_EXVOTO) return CHAR_EXVOTO;     // base walk slot; a praying Exvoto swaps char_id per pose
     if (type == ENEMY_TYPE_ABANDERADO) return CHAR_ABANDERADO;
     if (type == ENEMY_TYPE_MONAGUILLO) return CHAR_MONAGUILLO;
+    // Exvoto tiers: the Bebe, the Parroco (running) and the Super Monja have their own sheets (room pool groups CG_EXVOTO,
+    // CG_PARROCO, CG_SMONJA). A praying enemy swaps to its pose slot (exvoto_pose_char).
+    if (type == ENEMY_TYPE_BEBE) return CHAR_EXVOTO_BEBE;
+    if (type == ENEMY_TYPE_PARROCO) return CHAR_EXVOTO_PARROCO_RUN;
+    if (type == ENEMY_TYPE_MONJA) return CHAR_SMONJA_WALK;
+    if (type == ENEMY_TYPE_CAMPANERO) return CHAR_CAMPANERO;    // frames streamed from NitroFS (campanero_sprite.h)
     return CHAR_CHARGER;
+}
+
+// Pose slots of the Exvoto family: the Super Monja has her own clips, everyone else borrows the wax-nun ones.
+enum { EXVOTO_POSE_PRAY_STAND = 0, EXVOTO_POSE_PRAY_KNEEL = 1, EXVOTO_POSE_STAND_UP = 2 };
+static inline int exvoto_pose_char(EnemyType type, int pose) {
+    if (type == ENEMY_TYPE_MONJA)
+        return pose == EXVOTO_POSE_PRAY_STAND ? CHAR_SMONJA_PRAY_STAND
+             : pose == EXVOTO_POSE_PRAY_KNEEL ? CHAR_SMONJA_PRAY_KNEEL : CHAR_SMONJA_STAND_UP;
+    return pose == EXVOTO_POSE_PRAY_STAND ? CHAR_EXVOTO_PRAY_STAND
+         : pose == EXVOTO_POSE_PRAY_KNEEL ? CHAR_EXVOTO_PRAY_KNEEL : CHAR_EXVOTO_STAND_UP;
 }
 
 // State a freshly spawned or woken enemy starts in.
@@ -194,6 +214,7 @@ struct Enemy {
 // (scenarios read g_enemies by offset): the Ojo in charge_hit / strafe_dir, the Exvoto and the Cireneo in aim_px / aim_py (zeroed on release).
 #define ENEMY_HOME_SET 1       // the enemy has a post (encounter spawns: every Ojo and every guard)
 #define ENEMY_HOME_GUARD 2     // spawned as garrison: when the room wakes it goes to ENEMY_STATE_GUARD instead of CHASE
+#define ENEMY_TIER2 4          // Ojo / Cireneo of tier 2: x2 life, x1.5 damage (hits, rounded up). Lives in home_flags so sizeof(Enemy) stays
 static inline int *enemy_home_x(struct Enemy *e) { return e->type == ENEMY_TYPE_SHOOTER ? &e->charge_hit : &e->aim_px; }
 static inline int *enemy_home_y(struct Enemy *e) { return e->type == ENEMY_TYPE_SHOOTER ? &e->strafe_dir : &e->aim_py; }
 #define GUARD_RELEASE_DIST 220   // [TUNABLE-PLACEHOLDER] ground px (dy counts double) from its post: the hero this close releases a guard
@@ -325,6 +346,9 @@ extern int g_hitstop_frames;
  * or when already dead).
  */
 int player_take_hit(PlayerState *player);
+
+// The same with `hits` hit points at once (the Parroco's blow takes two). Returns 1 when it landed.
+int player_take_hits(PlayerState *player, int hits);
 
 /**
  * Initializes the player for a new arena: full health, sacred ray, no i-frames.

@@ -5,9 +5,12 @@
 #include "groundfx.h"
 #include "hitvolume.h"
 #include "sfx.h"
+#include "dmg_numbers.h"
 #if ENCOUNTERS_PROTO
 #include "encounters_act1.h"
 #endif
+
+#define PARROCO_FLASH_FRAMES 5   // frames the Parroco body flashes wax-white when the Ray breaks on its shield
 
 /* TUNABLE-PLACEHOLDER: Player Weapon Tuning Table (Fixed-Point 8.8). */
 const WeaponTuning g_weapon_tuning[NUM_WEAPON_TYPES] = {
@@ -585,7 +588,7 @@ static int compute_aim(const WeaponInput *in, fixed *dir_x, fixed *dir_y) {
 // ---------------------------------------------------------------------------
 
 static void shove_enemy(Enemy *e, const WeaponTuning *tuning, fixed dir_x, fixed dir_y) {
-    if (!e->active || e->hp <= 0 || e->type == ENEMY_TYPE_ABANDERADO || tuning->knockback <= 0) return;
+    if (!e->active || e->hp <= 0 || e->type == ENEMY_TYPE_ABANDERADO || e->type == ENEMY_TYPE_CAMPANERO || tuning->knockback <= 0) return;
     fixed knock = tuning->knockback * g_mods.knock_pct / 100;
     e->knock_vx = (dir_x * knock) >> 8;
     e->knock_vy = (dir_y * knock) >> 8;
@@ -630,11 +633,20 @@ static int sniper_touches(const Enemy *e, int i, uint32_t hit_mask, fixed cur_x,
 #endif
     int edx = TO_INT(cur_x - e->x);
     int edy = TO_INT(cur_y - e->y);
-    return (e->char_id == CHAR_CHARGER || e->char_id == CHAR_ABANDERADO)
+    return (e->char_id == CHAR_CHARGER || e->char_id == CHAR_ABANDERADO || e->char_id == CHAR_CAMPANERO)
         ? body_hit_test_ex(edx, edy, in->muzzle_h, CHARGER_BODY_HIT_CY, CHARGER_BODY_HIT_RX, CHARGER_BODY_HIT_RY)
         : (e->char_id == CHAR_OJO)
         ? body_hit_test_ex(edx, edy, in->muzzle_h, OJO_BODY_HIT_CY, OJO_BODY_HIT_RX, OJO_BODY_HIT_RY)
         : body_hit_test(edx, edy, in->muzzle_h);
+}
+
+// Parroco (demo roguelike): 1 when a ray travelling along (dir_x, dir_y) (8.8 unit) strikes its shield, i.e. comes from inside
+// its frontal arc (130 deg: cos 65 = 108/256) around the facing `dir` (DIR_SOUTH..DIR_SOUTHEAST). The dot is 256 head-on.
+int weapons_parroco_front_dot(int dir, int dir_x, int dir_y) {
+    static const short fx[8] = { 0, -181, -256, -181, 0, 181, 256, 181 };
+    static const short fy[8] = { 256, 181, 0, -181, -256, -181, 0, 181 };
+    const int d = dir & 7;
+    return (fx[d] * -dir_x + fy[d] * -dir_y) >> 8;
 }
 
 // Ray (DESIGN.md 6.12.2): pierces the enemies it kills and stops at the first one that survives the hit
@@ -682,6 +694,23 @@ static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed
             if (hit) {
                 hit_mask |= 1u << i;
 #if ENCOUNTERS_PROTO
+                if (e->type == ENEMY_TYPE_PARROCO && weapons_parroco_front_dot(e->dir, dir_x, dir_y) >= 108) {
+                    // The Parroco shield covers only the front arc (~130 deg toward its facing); a ray from the back or the
+                    // sides hurts it as any enemy. In front the Ray breaks on it: no damage, a 0 number, a short fan of sparks
+                    // and a wax-white flash of its body. The Lanza goes through it without a mark.
+                    if (pierce_all) continue;
+                    int padv = (TO_INT(e->x - cur_x) * dir_x + TO_INT(e->y - cur_y) * dir_y) >> 8;
+                    if (padv < 0) padv = 0;
+                    if (padv > 14) padv = 14;
+                    cur_x += dir_x * padv;
+                    cur_y += dir_y * padv;
+                    e->gesture = PARROCO_FLASH_FRAMES;
+                    dmg_numbers_spawn_zero(e->x, e->y - TO_FIXED(16));
+                    survivor = 1;
+                    spawn_impact(TO_INT(cur_x), TO_INT(cur_y) - in->muzzle_h, -dir_x, -dir_y, 8, 1);
+                    sniper_hit_fx(in, cur_x, cur_y);
+                    continue;
+                }
                 int sniper_damage = beam_left;
                 const int hp_before = e->hp;
 #else
@@ -1149,7 +1178,7 @@ int weapons_input(PlayerState *player, const WeaponInput *in, Enemy *enemies, in
 
 // Body ellipse of an enemy (hitvolume.h): torso height, head height and half width, by sprite size.
 static void burn_body(const Enemy *e, int *torso, int *head, int *half_w) {
-    if (e->char_id == CHAR_CHARGER || e->char_id == CHAR_ABANDERADO) {
+    if (e->char_id == CHAR_CHARGER || e->char_id == CHAR_ABANDERADO || e->char_id == CHAR_CAMPANERO) {
         *torso = CHARGER_BODY_HIT_CY; *head = CHARGER_BODY_HIT_CY + CHARGER_BODY_HIT_RY; *half_w = CHARGER_BODY_HIT_RX;
     } else if (e->char_id == CHAR_OJO) {
         *torso = OJO_BODY_HIT_CY; *head = OJO_BODY_HIT_CY + OJO_BODY_HIT_RY; *half_w = OJO_BODY_HIT_RX;
@@ -1366,6 +1395,17 @@ static void votive_update(Enemy *enemies, int max_enemies) {
 // an explosion at its feet. The queue is small; beyond it the blast is dropped.
 void weapons_enemy_died(const Enemy *e) {
     if (!e->burn_layers || !upgrades_has_relic(RELIC_MARTIRIO) || s_mq_count >= MARTIRIO_QUEUE) return;
+    MartirioBlast *q = &s_mq[(s_mq_head + s_mq_count) & (MARTIRIO_QUEUE - 1)];
+    q->x = TO_INT(e->x);
+    q->y = TO_INT(e->y);
+    s_mq_count++;
+}
+
+// Pira (ARPG passive, DEMO_ROGUE): a finisher on a burning enemy queues the same blast as Martirio Contagioso at its
+// feet. Called by remate.c just before the kill; with Martirio owned the death hook already blasts, so no double.
+void weapons_pira_explode(const Enemy *e) {
+    if (!upgrades_has_arpg(UPG_ARPG_PIRA) || upgrades_has_relic(RELIC_MARTIRIO)) return;
+    if (!e->burn_layers || s_mq_count >= MARTIRIO_QUEUE) return;
     MartirioBlast *q = &s_mq[(s_mq_head + s_mq_count) & (MARTIRIO_QUEUE - 1)];
     q->x = TO_INT(e->x);
     q->y = TO_INT(e->y);

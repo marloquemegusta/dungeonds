@@ -462,7 +462,7 @@ static void render_levelup(uint16_t *buf) {
             int active = (i == s_sel);
             if (active != pass) continue;
             const UpgradeOffer *o = upgrades_offer(i);
-            int relic = (o->kind == UPG_KIND_RELIC);
+            int relic = (o->kind == UPG_KIND_RELIC || o->kind == UPG_KIND_ARPG);
             int x0 = LV_CARD_X0 + i * (LV_CARD_W + LV_CARD_GAP);
             int y0 = LV_CARD_Y0 - (active ? LV_LIFT : 0);
             uint16_t bdr = relic ? (active ? gold : gold_dim) : (active ? ivory : gray);
@@ -487,7 +487,7 @@ static void render_levelup(uint16_t *buf) {
     /* Effect strip of the selected card. */
     const UpgradeOffer *sel = upgrades_offer(s_sel);
     fill_rect(buf, LV_STRIP_X, LV_STRIP_Y, LV_STRIP_W, LV_STRIP_H, black);
-    frame_rect(buf, LV_STRIP_X, LV_STRIP_Y, LV_STRIP_W, LV_STRIP_H, sel->kind == UPG_KIND_RELIC ? gold_dim : gray);
+    frame_rect(buf, LV_STRIP_X, LV_STRIP_Y, LV_STRIP_W, LV_STRIP_H, (sel->kind == UPG_KIND_RELIC || sel->kind == UPG_KIND_ARPG) ? gold_dim : gray);
     bestiary_font_draw_wrapped(buf, LV_STRIP_X + 8, LV_STRIP_Y + 6, LV_STRIP_W - 16, 12, upgrades_offer_text(sel),
                                MENU_COL_BODY);
 }

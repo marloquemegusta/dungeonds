@@ -12,11 +12,23 @@
 #endif
 // Variant "encuentros-bot": the act played by an autopilot to measure its difficulty.
 // Skip the title menu and start the run directly (headless scenarios of the encounters variants).
+// Demo roguelike (see DESIGN.md "Demo roguelike"): upgrade cards also offer ARPG passives (DEMO_ROGUE, below).
+// Test variant "dr2-cartas-test": queues this many card offers at boot, one after another.
+#ifndef DR2_CARDS_BOOT
+#define DR2_CARDS_BOOT 0
+#endif
 #ifndef SKIP_TITLE
 #define SKIP_TITLE 0
 #endif
 #ifndef ENC_BOT
 #define ENC_BOT 0
+#endif
+// Variant "demo-rogue": the Subida of the roguelike as a 50-screen demo (include/demo_rogue.h). Needs ENCOUNTERS_PROTO=1.
+#ifndef DEMO_ROGUE
+#define DEMO_ROGUE 0
+#endif
+#ifndef DEMO_START_STAGE
+#define DEMO_START_STAGE 1      // test builds: first screen (1..50); the screens before it count as won
 #endif
 
 #define SCREEN_W 256

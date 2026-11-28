@@ -30,7 +30,7 @@ void pickups_shift_y(int dy_px) {
 
 void pickups_enemy_killed(const Enemy *enemy) {
     if (!enemy) return;
-    int force = (enemy->type == ENEMY_TYPE_ABANDERADO);
+    int force = (enemy->type == ENEMY_TYPE_ABANDERADO || enemy->type == ENEMY_TYPE_CAMPANERO);
 #if SANDBOX
     if (g_pickup_force_drop) { force = 1; g_pickup_force_drop = 0; }
 #endif

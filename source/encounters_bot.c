@@ -67,7 +67,7 @@ static int is_free(int x, int y) { return position_is_free(TO_FIXED(x), TO_FIXED
 
 // Whether the hero can step from (hx, hy) in direction d for `len` ground px (two probes).
 static int dir_free(int hx, int hy, int d, int len) {
-    int ux, uy;
+    int ux = 0, uy = 0;
     unit256(s_dir_x[d] * 256, s_dir_y[d] * 256, &ux, &uy);
     for (int k = 1; k <= 2; k++) {
         int l = len * k / 2;
@@ -82,7 +82,7 @@ static int steer(int hx, int hy, int wx, int wy) {
     if (!unit256(wx, wy, &ux, &uy)) return -1;
     int best = -1, best_score = -100000;
     for (int d = 0; d < 8; d++) {
-        int dx, dy;
+        int dx = 0, dy = 0;
         unit256(s_dir_x[d] * 256, s_dir_y[d] * 256, &dx, &dy);
         int score = (dx * ux + dy * uy) >> 8;                    // -256..256
         if (!dir_free(hx, hy, d, 16)) continue;
@@ -296,6 +296,28 @@ static int bot_rand(int amp) {            // -amp..amp, from the scenario seed
     return (int)((s_aim_roll >> 16) % (uint32_t)(2 * amp + 1)) - amp;
 }
 
+// Campanero: the ray stops at the first enemy it does not kill, so the Exvotos he raises shelter him. The nearest awake enemy
+// (not the boss) that stands on the hero -> boss lane, or -1 when the lane is clear (ground metric, BOT_LANE_R wide).
+#define BOT_LANE_R 14
+static int lane_blocker(int hx, int hy, int bx, int by, const Enemy *en, int n, int boss_i) {
+    const int vx = bx - hx, vy = GY(by - hy);
+    const int len2 = vx * vx + vy * vy;
+    if (len2 <= 0) return -1;
+    int best = -1, best_t = 0x7fffffff;
+    for (int i = 0; i < n; i++) {
+        const Enemy *e = &en[i];
+        if (i == boss_i || !e->active || e->hp <= 0 || !awake_state(e)) continue;
+        const int rx = TO_INT(e->x) - hx, ry = GY(TO_INT(e->y) - hy);
+        const int dot = rx * vx + ry * vy;
+        if (dot <= 0 || dot >= len2) continue;                 // behind the hero or past the boss
+        const int cross = (rx * vy - ry * vx) / isqrt_u((uint32_t)len2);
+        if (iabs(cross) > BOT_LANE_R) continue;
+        const int t = gd2(rx, ry / 2);
+        if (t < best_t) { best_t = t; best = i; }
+    }
+    return best;
+}
+
 void enc_bot_step(const EncBotView *v, Enemy *en, int n, EncBotInput *out) {
     volatile EncStats *st = &g_enc_stats;
     out->keys = 0;
@@ -334,6 +356,26 @@ void enc_bot_step(const EncBotView *v, Enemy *en, int n, EncBotInput *out) {
             bullet_line_is_free(hx, hy, TO_INT(e->x), TO_INT(e->y))) {
             target_d2 = d2;
             target_i = i;
+        }
+    }
+
+    // Campanero: shoot him when the lane is clear, the blocker on the lane first otherwise; with no way to shoot, close in
+    // on him (the Exvotos he raises are shot only when they stand in the way).
+    int boss_i = -1, reposition = 0;
+    for (int i = 0; i < n; i++)
+        if (en[i].active && en[i].hp > 0 && en[i].type == ENEMY_TYPE_CAMPANERO && awake_state(&en[i])) boss_i = i;
+    if (boss_i >= 0) {
+        const int bx = TO_INT(en[boss_i].x), by = TO_INT(en[boss_i].y);
+        const int in_range = gd2(bx - hx, by - hy) <= range * range;
+        if (in_range && bullet_line_is_free(hx, hy, bx, by)) {
+            const int blk = lane_blocker(hx, hy, bx, by, en, n, boss_i);
+            if (blk < 0) { target_i = boss_i; target_d2 = 0; }
+            else if (gd2(TO_INT(en[blk].x) - hx, TO_INT(en[blk].y) - hy) <= range * range &&
+                     bullet_line_is_free(hx, hy, TO_INT(en[blk].x), TO_INT(en[blk].y))) target_i = blk;
+        } else {
+            reposition = 1;                      // out of range or a column in the way: move to a spot with a line to him
+            near_i = boss_i;
+            near_d2 = gd2(bx - hx, by - hy);
         }
     }
 
@@ -456,6 +498,7 @@ void enc_bot_step(const EncBotView *v, Enemy *en, int n, EncBotInput *out) {
         aim_y = relic_y;
         have_target = 1;
     }
+    if (reposition && !charging) have_target = 0;      // walk first, shoot when the lane opens
     int touch = 0;
     if (!have_target || charging) s_wait_frames = 0;
     if (charging) {

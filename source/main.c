@@ -30,7 +30,10 @@
 #include "hud_icons_gfx.h"
 #include "menu.h"
 #include "encounters_act1.h"
+#include "demo_rogue.h"
 #include "boss.h"
+#include "campanero_sprite.h"
+#include "campanero_fx.h"
 #include "dmg_numbers.h"
 #include "bestiary_font.h"
 #include <string.h>
@@ -520,6 +523,27 @@ static const uint16_t *sprite_wax_glow(const uint16_t *src, const uint16_t *runs
                 b -= (b * level) >> 4;
                 if (r < (int)(c & 31)) r = (int)(c & 31);          // never darker than the source
                 if (g < (int)((c >> 5) & 31)) g = (int)((c >> 5) & 31);
+                s_tint_buf[y * pitch + x] = (uint16_t)(r | (g << 5) | (b << 10) | BIT(15));
+            }
+        }
+    }
+    return s_tint_buf;
+}
+
+// Parroco flash when the Ray breaks on him (DESIGN-ARPG s5): the body goes wax-white (cream, 3/4 of the way to
+// (30, 28, 24)), still keeping a hint of its own shading. Same buffer and limits as sprite_wax_glow.
+static const uint16_t *sprite_wax_flash(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh) {
+    if (pitch * bh > 64 * 64) return src;
+    for (int y = 0; y < bh; y++) {
+        const uint16_t *rr = runs + runs[y], *rend = runs + runs[y + 1];
+        for (; rr < rend; rr++) {
+            int a = *rr & 0xFF, n = *rr >> 8;
+            for (int x = a; x < a + n; x++) {
+                uint32_t c = src[y * pitch + x];
+                int r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
+                r += ((30 - r) * 12) >> 4;
+                g += ((28 - g) * 12) >> 4;
+                b += ((24 - b) * 12) >> 4;
                 s_tint_buf[y * pitch + x] = (uint16_t)(r | (g << 5) | (b << 10) | BIT(15));
             }
         }
@@ -1023,6 +1047,9 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
                      : (is_telegraph && tf)           ? g_charger_telegraph_frame_bounds[e->dir][0]
                      : (is_telegraph || is_charge)    ? g_charger_charge_frame_bounds[e->dir][is_telegraph ? 0 : cf]
                                                       : g_character_frame_bounds[e->char_id][e->dir][e->frame];
+    CampSprite cs;
+    const int is_camp = (e->type == ENEMY_TYPE_CAMPANERO) && campanero_sprite_get(e->kneel, e->dir, e->frame & 7, &cs);
+    if (is_camp) b = cs.bounds;
     int bw = b[2];
     int bh = b[3];
     if (bw == 0 || bh == 0) return;
@@ -1031,7 +1058,7 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
 
     int sw = g_characters[e->char_id].sprite_w;
     int sh = g_characters[e->char_id].sprite_h;
-    const uint16_t *frame = oc == CLIP_OJO_SENTENCE ? &g_ojo_sentence_frames[g_ojo_sentence_frame_offsets[e->dir][of]]
+    const uint16_t *frame = is_camp ? cs.pix : oc == CLIP_OJO_SENTENCE ? &g_ojo_sentence_frames[g_ojo_sentence_frame_offsets[e->dir][of]]
         : oc == CLIP_OJO_LOOK ? &g_ojo_look_frames[g_ojo_look_frame_offsets[e->dir][of]]
         : ac == CLIP_ABANDERADO_POINT ? &g_abanderado_point_frames[g_abanderado_point_frame_offsets[e->dir][af]]
         : is_jam ? (jsrc == 0 ? &g_charger_charge_frames[g_charger_charge_frame_offsets[e->dir][jidx]] : jsrc == 1 ? &g_charger_telegraph_frames[g_charger_telegraph_frame_offsets[e->dir][0]] : character_frame_ptr(CHAR_CHARGER, e->dir, jidx))
@@ -1042,7 +1069,7 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
         : (is_telegraph || is_charge)
         ? &g_charger_charge_frames[g_charger_charge_frame_offsets[e->dir][is_telegraph ? 0 : cf]]
         : character_frame_ptr(e->char_id, e->dir, e->frame);
-    const uint16_t *runs = oc == CLIP_OJO_SENTENCE ? &g_ojo_sentence_runs[g_ojo_sentence_run_offsets[e->dir][of]]
+    const uint16_t *runs = is_camp ? cs.runs : oc == CLIP_OJO_SENTENCE ? &g_ojo_sentence_runs[g_ojo_sentence_run_offsets[e->dir][of]]
         : oc == CLIP_OJO_LOOK ? &g_ojo_look_runs[g_ojo_look_run_offsets[e->dir][of]]
         : ac == CLIP_ABANDERADO_POINT ? &g_abanderado_point_runs[g_abanderado_point_run_offsets[e->dir][af]]
         : is_jam ? (jsrc == 0 ? &g_charger_charge_runs[g_charger_charge_run_offsets[e->dir][jidx]] : jsrc == 1 ? &g_charger_telegraph_runs[g_charger_telegraph_run_offsets[e->dir][0]] : character_runs_ptr(CHAR_CHARGER, e->dir, jidx))
@@ -1054,7 +1081,9 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
         ? &g_charger_charge_runs[g_charger_charge_run_offsets[e->dir][is_telegraph ? 0 : cf]]
         : character_runs_ptr(e->char_id, e->dir, e->frame);
 
-    if (e->state == ENEMY_STATE_SUSPENDED) {               // Viatico: drained, it loses colour
+    if (e->type == ENEMY_TYPE_PARROCO && e->gesture > 0 && sprite_pitch(bw) * bh <= 64 * 64) {   // the Ray broke on it: wax-white flash
+        frame = sprite_wax_flash(frame, runs, sprite_pitch(bw), bw, bh);
+    } else if (e->state == ENEMY_STATE_SUSPENDED) {               // Viatico: drained, it loses colour
         frame = sprite_fade(frame, runs, sprite_pitch(bw), bw, bh, e->suspend_timer <= SUSPEND_FRAMES / 2);
     } else if (e->state == ENEMY_STATE_WOBBLE) {           // reeling: warm pulse (period 16 frames, triangle 0..4)
         int ph = (e->state_timer >> 1) & 7;
@@ -1111,7 +1140,7 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
     }
 #endif
     if (e->hit_timer > 0)
-        draw_hit_spark(buffer, px, py - (sh * 3) / 5, cam_x, cam_y, e->hit_timer);
+        draw_hit_spark(buffer, px, py - ((e->type == ENEMY_TYPE_CAMPANERO ? 60 : sh) * 3) / 5, cam_x, cam_y, e->hit_timer);
 }
 
 // A dying Exvoto (DESIGN.md 6.10): the sprite it died with sinks into the floor, feet first. The lowest
@@ -1283,6 +1312,16 @@ static int shadow_select(const DrawItem *it, ShadowSel *sel) {
             sel->top = it->cy - shh / 2;
             return 1;
         }
+        if (e->type == ENEMY_TYPE_CAMPANERO) {
+            CampSprite cs;
+            if (campanero_sprite_get(e->kneel, e->dir, e->frame & 7, &cs)) {
+                sel->mask = cs.mask;
+                sel->bounds = cs.sbounds;
+                sel->left = it->cx - shw / 2;
+                sel->top = it->cy - shh / 2;
+                return 1;
+            }
+        }
         int ac = abanderado_clip(e);
         int af = abanderado_clip_frame(e, ac);
         if (ac == CLIP_ABANDERADO_POINT) {
@@ -1447,6 +1486,7 @@ ITCM_CODE static void render_screen(uint16_t *buffer, DirtySpan *spans, int cam_
 
     // 0) Ground decals of the weapons, Exvoto wax puddles, and boss puddles: under everything.
     weapons_render_floor(buffer, cam_x, cam_y);
+    cfx_render_floor(buffer, cam_x, cam_y);         // Campanero: bell rings on the floor
     enemy_puddles_render(buffer, cam_x, cam_y);
     {
         GroundTarget melt_ground = { buffer, cam_x, cam_y };
@@ -1824,7 +1864,7 @@ static void draw_run_hud(uint16_t *buffer) {
     const uint16_t edge = RGB15(31, 24, 24) | BIT(15);
 
     if (s_strip_mode) {
-        char line[24];
+        char line[32];
         uint32_t seconds = horde_run_frames() / 60u;
         if (g_player_state.is_dead) {
             snprintf(line, sizeof(line), "Altura %d m", strip_height_m(TO_INT(s_player.y)));
@@ -1833,6 +1873,10 @@ static void draw_run_hud(uint16_t *buffer) {
             hud_text(buffer, (SCREEN_W - hud_text_width(line)) / 2, 92, line, ink);
             snprintf(line, sizeof(line), "Mejor %d m", s_best_height_m);
             hud_text(buffer, (SCREEN_W - hud_text_width(line)) / 2, 114, line, ink);
+#if DEMO_ROGUE
+            snprintf(line, sizeof(line), "A o toca: empezar de nuevo");
+            hud_text(buffer, (SCREEN_W - hud_text_width(line)) / 2, 140, line, ink);
+#endif
             return;
         }
         snprintf(line, sizeof(line), "Altura %d m", strip_height_m(TO_INT(s_player.y)));
@@ -1845,12 +1889,20 @@ static void draw_run_hud(uint16_t *buffer) {
         {   // 15 stages (3 acts x 5 stages), bosses at 5, 10 and 15.
             if (!boss_hud_active() && !boss_frozen()) {      // while the boss mode runs, its life bar takes this corner
                 int enc = enc_current_encounter();
+#if DEMO_ROGUE
+                snprintf(line, sizeof(line), "Pantalla %d de %d", enc, DEMO_STAGES);
+#else
                 if (enc == 5 || enc == 10 || enc == 15) snprintf(line, sizeof(line), "Jefe %d de 15", enc);
                 else snprintf(line, sizeof(line), "Enc. %d de 15", enc);
+#endif
                 hud_text(buffer, 6, 6, line, RGB15(27, 20, 11) | BIT(15));
                 if (enc_victory()) {
                     snprintf(line, sizeof(line), "Fin de la demo");
                     hud_text(buffer, (SCREEN_W - hud_text_width(line)) / 2, 84, line, RGB15(27, 20, 11) | BIT(15));
+#if DEMO_ROGUE
+                    snprintf(line, sizeof(line), "A o toca: empezar de nuevo");
+                    hud_text(buffer, (SCREEN_W - hud_text_width(line)) / 2, 104, line, RGB15(27, 20, 11) | BIT(15));
+#endif
                 }
             }
         }
@@ -2224,6 +2276,7 @@ static void death_chunks_update(void) {
 static void weapons_and_effects_update(void) {
     weapons_set_hero_pos(TO_INT(s_player.x), TO_INT(s_player.y));
     weapons_update(g_enemies, MAX_ENEMIES);
+    cfx_update();
     death_chunks_update();
     exvoto_melt_update();
 }
@@ -2244,6 +2297,7 @@ static void strip_shift_world_y(int dy_px) {
     remate_shift_y(dy_px);
     s_cam_y += dy_px;
     weapons_shift_y(dy_px);
+    cfx_shift_y(dy_px);
     pickups_shift_y(dy_px);
     enemy_puddles_shift_y(dy_px);
 
@@ -2334,6 +2388,7 @@ static void player_init(void) {
     upgrades_reset((uint32_t)cpuGetTiming() ^ s_frame_index ^ 0x55504752u);   // DESIGN.md 6.12: after mods_reset
     player_state_init(&g_player_state);
     weapons_init();
+    cfx_reset();
 
     enemies_init();
 }
@@ -2796,6 +2851,7 @@ static void arena_restart(void) {
     player_state_init(&g_player_state);
     g_player_state.god_mode = god;
     weapons_init();
+    cfx_reset();
     nav_set_goal(g_arena->player_x, g_arena->player_y);
     if (!s_strip_mode) nav_rebuild_now();
     s_rooted = 0;
@@ -3351,6 +3407,13 @@ int main(void) {
             g_strip_debug[1] = strip_shift_total_px();
             g_strip_debug[2] = (int32_t)enemies;
             g_strip_debug[3] = g_player_state.hp;
+#if DEMO_ROGUE
+            if (enc_victory()) {       // the demo is over: A or the stylus start again from screen 1
+                if (!(keys_held & KEY_A) && !touch_down) s_death_restart_armed = 1;
+                if (s_death_restart_armed && ((keys_down & KEY_A) || (touch_down && !s_death_prev_touch_down))) arena_restart();
+                s_death_prev_touch_down = touch_down;
+            }
+#endif
             if (!g_player_state.is_dead) {
                 int height_m = strip_height_m(TO_INT(s_player.y));
                 if (height_m > s_best_height_m) s_best_height_m = height_m;
