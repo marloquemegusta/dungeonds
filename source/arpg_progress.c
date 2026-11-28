@@ -109,9 +109,7 @@ void arpg_world_rest(void) {
 /* ---- Save file (DESIGN.md 7.1: guardado en la tarjeta) ---- */
 
 #define ARPG_SAVE_MAGIC   0x41525047u
-#if LEVANTAR_PERF
-#define ARPG_SAVE_NAME    "dungeonds_arpg_levperf.sav"   // own save: a normal save would load without the tome
-#elif ARPG_ALL_UNLOCKED
+#if ARPG_ALL_UNLOCKED
 #define ARPG_SAVE_NAME    "dungeonds_arpg_todo.sav"   // the test build never overwrites the player's save
 #else
 #define ARPG_SAVE_NAME    "dungeonds_arpg.sav"
@@ -235,6 +233,7 @@ int arpg_progress_load(void) {
             g_quest.offered = g_arpg.quest_offered > QUEST_COUNT ? QUEST_COUNT : g_arpg.quest_offered;
             arpg_inv_sanitize();
             if (old3) arpg_inv_migrate_glifo();
+            arpg_inv_migrate_levantar();
             g_arpg_level = g_arpg.level;
             arpg_unlock_for_tests();
             return 1;

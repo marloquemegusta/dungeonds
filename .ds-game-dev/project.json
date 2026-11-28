@@ -30,9 +30,6 @@
         "cathedral-sandbox": {
             "defines": ["SANDBOX=1", "CATHEDRAL_PLAYGROUND=1", "CATHEDRAL_AI=1"]
         },
-        "cadena-c": {
-            "defines": ["SANDBOX=1", "CATHEDRAL_PLAYGROUND=1", "CATHEDRAL_AI=1", "LEVANTAR_SCENE=1"]
-        },
         "levantado-a": {
             "defines": ["SANDBOX=1", "CATHEDRAL_PLAYGROUND=1", "CATHEDRAL_AI=1", "LEVANTAR_SCENE=2"]
         },
@@ -102,14 +99,11 @@
         "prueba-sonidos": {
             "defines": ["ARPG_LAB=1", "SOUND_TEST=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1", "ROOM_POOL_BYTES=1760000"]
         },
-        "levantar-perf": {
-            "defines": ["PERF_PROFILE=1", "LEVANTAR_PERF=1"]
-        },
         "levantar-prueba": {
-            "defines": ["LEVANTAR_TEST=1", "ARPG_REMATE_TEST=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1"]
+            "defines": ["LEVANTAR_TEST=1", "ARPG_REMATE_TEST=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1", "ROOM_POOL_BYTES=1500000"]
         },
         "levantar-prueba-perf": {
-            "defines": ["LEVANTAR_TEST=1", "ARPG_REMATE_TEST=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1", "PERF_PROFILE=1"]
+            "defines": ["LEVANTAR_TEST=1", "ARPG_REMATE_TEST=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1", "PERF_PROFILE=1", "ROOM_POOL_BYTES=1500000"]
         }
     },
     "hostTests": [

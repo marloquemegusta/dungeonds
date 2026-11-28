@@ -57,12 +57,6 @@
 #define LEVANTAR_TEST 0
 #endif
 
-/* Variant "levantar-perf": the normal game (cathedral, its waves, PERF_PROFILE) but a new game starts with the tome of Levantar
- * already equipped in the second spell slot, so the miracle can be used and measured on the DS. Its own save file. */
-#ifndef LEVANTAR_PERF
-#define LEVANTAR_PERF 0
-#endif
-
 /* Variant "prueba-sonidos" (needs ARPG_LAB): sound test room. Catalogue of every sound with its file name, the free bank
  * and scenes (sound_test.c) that set up the situations that trigger each one. Compiles to nothing elsewhere. */
 #ifndef SOUND_TEST
