@@ -317,7 +317,7 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
         if ((e->type == ENEMY_TYPE_EXVOTO || e->type == ENEMY_TYPE_CHARGER || e->type == ENEMY_TYPE_SHOOTER ||
              e->type == ENEMY_TYPE_BEBE || e->type == ENEMY_TYPE_PARROCO ||
              e->type == ENEMY_TYPE_MONJA || e->type == ENEMY_TYPE_MONAGUILLO) &&
-            !ally && (e->hp * 4 <= e->max_hp || nun_praying) &&
+            !ally && ((e->hp * 4 <= e->max_hp && (!quiet || (e->hp + damage) * 4 > e->max_hp)) || nun_praying) &&   // silent damage reels only on crossing the 25 %: no re-reel loop
             (e->state == ENEMY_STATE_CHASE || e->state == ENEMY_STATE_ATTACK ||
              e->state == ENEMY_STATE_TELEGRAPH || e->state == ENEMY_STATE_CHARGE ||
              e->state == ENEMY_STATE_RECOVER || e->state == ENEMY_STATE_STUNNED ||
@@ -334,6 +334,7 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
             }
             if (e->state != ENEMY_STATE_WOBBLE) {
                 e->state_timer = REMATE_WOBBLE_FRAMES;   // low life: it reels
+                e->gesture = 0;
                 wobble_cue_schedule(e);
             }
             e->state = ENEMY_STATE_WOBBLE;

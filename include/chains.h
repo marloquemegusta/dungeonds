@@ -11,6 +11,8 @@
 void chains_reset(void);
 // Once per simulated frame, after the enemies moved. hero_x / hero_y: feet, 8.8 world px.
 void chains_update(Enemy *enemies, int count, fixed hero_x, fixed hero_y);
+// The world moved dy_px rows (strip rebase): the chains and their embers move with it.
+void chains_shift_y(int dy_px);
 // Lean of the pulled ally in slot `slot`, 8.8 px of horizontal shift per row of height above its feet (signed, 0 = upright).
 int chains_lean(int slot);
 // Floor pass (before the actor shadows): shadow of the lifted stretches.

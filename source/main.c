@@ -2801,6 +2801,7 @@ static void strip_shift_world_y(int dy_px) {
     for (int i = 0; i < s_pending_count; i++)
         s_pending_deaths[(s_pending_head + i) & (MAX_PENDING_DEATHS - 1)].y += shift;
     exvoto_melt_shift_y(dy_px);
+    chains_shift_y(dy_px);
     remate_shift_y(dy_px);
 #if SOUND_TEST
     sound_test_shift_y(dy_px);
@@ -3517,8 +3518,8 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     // The decision is taken only on the press: a stroke that starts on bare floor never raises what the stylus later crosses.
     if (pressed) {
         const int cast = arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) ? allies_cast(&g_player_state, g_enemies, MAX_ENEMIES, in.touch_x, in.touch_y) : 0;
-        s_lev_stroke = cast != 0;
-        if (cast == 2 && g_player_state.mana < LEV_MANA_COST) {   // a target but no mana: the reliquary blinks and a short "no" sounds
+        s_lev_stroke = cast != 0;                       // 3 (no room / sprites) is still Levantar's stroke: no shot, no blink
+        if (cast == 2) {   // a target but no mana: the reliquary blinks and a short "no" sounds
             s_mana_flash = MANA_FLASH_FRAMES;
             sfx_play(SND_CFX_GLASS_A, -1);
         }

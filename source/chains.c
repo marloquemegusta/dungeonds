@@ -31,12 +31,12 @@
 #define DAMP 250
 #define FRIC 90
 #define BOUNCE 64
-#define COAST 244
 
 // Red-hot iron: FX_SH_DEEP, CRIMSON, EMBER, AMBER, GOLD (muted ember ramp of weapons.c).
 static const uint16_t k_heat[5] = { RGB15(9, 3, 3) | BIT(15), RGB15(15, 5, 4) | BIT(15), RGB15(20, 9, 5) | BIT(15),
                                     RGB15(24, 15, 7) | BIT(15), RGB15(27, 20, 11) | BIT(15) };
 static int s_tick = 0;
+static int s_ember = 0;                                  // frames since the last ember (an ember every 24)
 static uint32_t s_rng = 12345;
 typedef struct { int x, y, z, vx, vz, life; } Puff;     // x, y ground px in U (y = screen ground), z in U
 static Puff s_puff[MAX_PUFFS];
@@ -124,6 +124,7 @@ static void chain_init(Chain *c, int hX, int hY, int kX, int kY) {
 
 static void relax(Chain *c, int a, int b, int seg, int segmin) {
     const int dx = c->X[b] - c->X[a], dy = c->Y[b] - c->Y[a], dz = c->Z[b] - c->Z[a];
+    if (dx > 12000 || dx < -12000 || dy > 12000 || dy < -12000 || dz > 12000 || dz < -12000) return;   // absurd segment: dx*dx would overflow int32
     const int d2 = dx * dx + dy * dy + dz * dz;
     if (d2 == 0) return;
     const int d = sqrt32(d2);
@@ -261,7 +262,7 @@ void chains_update(Enemy *en, int count, fixed hero_x, fixed hero_y) {
     for (int k = 0; k < LEV_MAX; k++) {                         // release the chains whose ally is gone
         Chain *c = &s_ch[k];
         const int sl = c->slot - 1;
-        if (c->slot > 0 && !(sl < n && g_enemy_ally[sl] && en[sl].active && en[sl].hp > 0)) c->slot = 0;
+        if (c->slot > 0 && !(sl < n && g_enemy_ally[sl] && en[sl].active && en[sl].hp > 0 && allies_chain_ready(sl))) c->slot = 0;   // a reused slot (an ally that melted and a new one) gets a fresh chain
     }
     for (int i = 0; i < n; i++) {                               // a new ally gets a chain heaped on the floor
         if (!g_enemy_ally[i] || !en[i].active || en[i].hp <= 0 || !allies_chain_ready(i) || chain_of(i)) continue;
@@ -278,7 +279,8 @@ void chains_update(Enemy *en, int count, fixed hero_x, fixed hero_y) {
     for (int k = 0; k < LEV_MAX; k++)
         if (s_ch[k].slot > 0) chain_update(&s_ch[k], &en[s_ch[k].slot - 1], hero_x, hero_y);
     s_tick++;
-    if (s_tick % 24 == 0) {                                      // an ember comes off a link (few: cost)
+    if (++s_ember >= 24) {
+        s_ember = 0;                                      // an ember comes off a link (few: cost)
         const Chain *c = &s_ch[rnd() % LEV_MAX];
         if (c->slot > 0) {
             const int i = 1 + rnd() % (N_NODES - 2);
@@ -305,6 +307,18 @@ void chains_reset(void) {
     for (int q = 0; q < MAX_PUFFS; q++) s_puff[q].life = 0;
 }
 
+// The world moved dy_px rows (strip rebase, main.c): the chains move with it. Y = 2 * screen y in U, cy and the puffs: screen y in U.
+void chains_shift_y(int dy_px) {
+    for (int k = 0; k < LEV_MAX; k++) {
+        Chain *c = &s_ch[k];
+        if (c->slot <= 0) continue;
+        for (int i = 0; i < N_NODES; i++) { c->Y[i] += dy_px * 2 * U; c->PY[i] += dy_px * 2 * U; }
+        c->cy += dy_px * U;
+    }
+    for (int q = 0; q < MAX_PUFFS; q++)
+        if (s_puff[q].life > 0) s_puff[q].y += dy_px * U;
+}
+
 // ---------------------------------------------------------------------------
 // Drawing
 // ---------------------------------------------------------------------------
@@ -321,23 +335,22 @@ static inline void put(uint16_t *buffer, int sx, int sy, uint16_t col, int depth
     dirty_row(sy, sx, sx + 1);
 }
 
-// Hollow links (style A): 'o' iron.
-
-// One pixel of hard iron with a glint every few pixels (B); the red-hot wave along the line (C).
+// One pixel of red-hot iron; a glow wave runs along the line.
 static void draw_seg(uint16_t *buffer, const Prim *p) {
     int x = p->x0, y = p->y0;
     const int dx = p->x1 > x ? p->x1 - x : x - p->x1, dy = p->y1 > y ? p->y1 - y : y - p->y1;
     const int sx = p->x1 > x ? 1 : -1, sy = p->y1 > y ? 1 : -1;
-    int err = dx - dy, n = 0;
+    int err = dx - dy, n3 = 0, w = p->life * 8 / 3, wr = (p->life * 8) % 3;   // wave phase = (life * 8 + n) / 3, stepped by a 0..2 counter
+    n3 = wr;
     for (;;) {
-        int hv = ((s_tick >> 1) - (p->life * 8 + n) / 3) & 7;        // a glow wave runs along the line
+        int hv = ((s_tick >> 1) - w) & 7;                            // a glow wave runs along the line
         if (hv > 4) hv = 8 - hv;
         put(buffer, x, y, k_heat[hv], p->depth);
         if (x == p->x1 && y == p->y1) break;
         const int e2 = 2 * err;
         if (e2 > -dy) { err -= dy; x += sx; }
         if (e2 < dx) { err += dx; y += sy; }
-        n++;
+        if (++n3 >= 3) { n3 = 0; w++; }
     }
 }
 
@@ -425,7 +438,7 @@ void chains_end(uint16_t *buffer) {
     s_nprim = 0;
 }
 
-// Shadow of the lifted stretches: the floor under them, darkened a quarter. A dashed, B and C continuous.
+// Shadow of the lifted stretches: the floor under them, darkened a quarter.
 static inline void shade(uint16_t *buffer, int sx, int sy, int cam_x, int cam_y) {
     if ((unsigned)sx >= SCREEN_W || (unsigned)sy >= SCREEN_H) return;
     const int wx = sx + cam_x, wy = sy + cam_y;

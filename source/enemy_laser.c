@@ -106,7 +106,7 @@ typedef struct {
 // Geometry of a line on the ground: the Ojo feet, the locked point, the screen length to the locked point (len0) and the
 // screen length of the line itself (len): in TRACK it ends at the first wall before the hero, from LOCK on it runs to the
 // first wall or column, which is the reach of the damage. The line of every Ojo slot is kept (LOCK to scar).
-typedef struct { int ok, wx, wy, ax, ay, len0, len; } OjoGeo;
+typedef struct { int ok, wx, wy, ax, ay, len0, len, glen; } OjoGeo;
 
 static OjoStrip s_strip[OJO_MAX_STRIPS];
 static int s_strip_n;
@@ -154,7 +154,7 @@ static int line_geo(OjoGeo *G, int wx, int wy, int ax, int ay, int ext) {
     int len = cut >= glen && !ext ? len0 : div32(len0 * cut, glen);
     if (len > OJO_BEAM_MAX_LEN) len = OJO_BEAM_MAX_LEN;
     if (len < 1) return 0;
-    G->wx = wx; G->wy = wy; G->ax = ax; G->ay = ay; G->len0 = len0; G->len = len;
+    G->wx = wx; G->wy = wy; G->ax = ax; G->ay = ay; G->len0 = len0; G->len = len; G->glen = glen;
     G->ok = 1;
     return 1;
 }
@@ -317,6 +317,11 @@ void enemy_lasers_begin(const Enemy *enemies, int count, int cam_x, int cam_y) {
                 OjoGeo *K = &s_geo[i];
                 if (!K->ok || K->wx != wx || K->wy != wy || K->ax != e->aim_px || K->ay != e->aim_py)
                     line_geo(K, wx, wy, e->aim_px, e->aim_py, 1);
+                if (K->ok && e->state == ENEMY_STATE_SENTENCE && e->beam_len > 0 && e->beam_len < K->glen) {
+                    int cl = div32(K->len0 * e->beam_len, K->glen);   // Levantar: a Monaguillo cut the sentence short (ojo_beam_hurts)
+                    if (cl < 1) cl = 1;
+                    if (cl < K->len) K->len = cl;
+                }
                 if (K->ok) G = K;
             } else if (line_geo(&tmp, wx, wy, e->aim_px, e->aim_py, 1)) G = &tmp;
             if (e->state == ENEMY_STATE_LOCK) { ph = PH_LOCK; a = OJO_LOCK_FRAMES - e->state_timer; }

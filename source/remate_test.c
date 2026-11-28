@@ -5,6 +5,7 @@
 #include <string.h>
 #include "collision.h"
 #include "arpg_inv.h"
+#include "allies.h"
 
 #if LEVANTAR_TEST
 #define RT_COUNT 7
@@ -92,7 +93,7 @@ void remate_test_update(Enemy *enemies, int max_enemies, int hero_x, int hero_y)
     }
     for (int k = 0; k < RT_COUNT; k++) {
         int i = s_slot[k];
-        if (i >= 0 && enemies[i].active && enemies[i].hp > 0 && enemies[i].pack == RT_PACK && enemies[i].type == s_types[k]) {
+        if (i >= 0 && enemies[i].active && enemies[i].hp > 0 && !g_enemy_ally[i] && enemies[i].pack == RT_PACK && enemies[i].type == s_types[k]) {
             s_dead[k] = 0;
             continue;
         }

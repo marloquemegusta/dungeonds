@@ -1729,7 +1729,7 @@ void inventory_render_top(uint16_t *buf) {
         text_at(buf, TOP_RX, ycur, "Plegaria grabada", INV_GOLD);
         ycur += 11;
         ycur += text_wrapped(buf, TOP_RX, ycur, TOP_RW, 10,
-                             sel_it->school == ARPG_SCHOOL_LEVANTAR ? "Levanta a los exvotos rematados, encadenados a ti." :
+                             sel_it->school == ARPG_SCHOOL_LEVANTAR ? "Encadena exvotos tambaleantes: luchan a tu lado." :
                              "Engárzala para invocarla con el lápiz.", INV_TXT);
         ycur += 2;
         hline(buf, TOP_RX, ycur, TOP_RW, INV_EDGE);

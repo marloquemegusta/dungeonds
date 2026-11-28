@@ -1684,6 +1684,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (!e->active) { if (i < (int)sizeof(s_slot_member)) s_slot_member[i] = 0xFF; continue; }
         if (e->hp <= 0) continue;
         if (TO_INT(e->y) <= py + ARPG_ROOM_DESPAWN_BEHIND_PX) continue;
+        if (i < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[i]) continue;   // a raised ally follows the hero and expires by its own timer (DESIGN-ARPG.md 13)
         int pk = e->pack;
         e->active = 0;
         if (pk >= 0 && pk < nblocks && !is_boss_stage(pk) && !s_rt[pk].cleared) {

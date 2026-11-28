@@ -920,7 +920,7 @@ static int ojo_hero_covered(Enemy *e, fixed player_x, fixed player_y) {
 // The damage line is a temporary wall: while the sentence hurts (impact + flare) a hero within OJO_HIT_HALF_WIDTH ground px of
 // the crack, from the Ojo's feet to the first wall or column in the direction fixed in LOCK, takes a hit (player_take_hit's
 // i-frames cap it at one). The same line is what enemy_laser.c paints. Once per frame per Ojo.
-static void ojo_beam_hurts(const Enemy *e, fixed player_x, fixed player_y) {
+static void ojo_beam_hurts(Enemy *e, fixed player_x, fixed player_y) {
     int rx = TO_INT(player_x) - e->beam_mx;
     int ry2 = 2 * (TO_INT(player_y) - e->beam_my);
     int along = (rx * e->beam_ux + ry2 * e->beam_uy) >> 8;
@@ -928,6 +928,7 @@ static void ojo_beam_hurts(const Enemy *e, fixed player_x, fixed player_y) {
     if (cross < 0) cross = -cross;
     // Levantar: the raised allies on the line are hurt too; a Monaguillo between the Ojo and the hero shields him.
     const int shield = allies_beam(e->beam_mx, e->beam_my, e->beam_ux, e->beam_uy, e->beam_len, OJO_HIT_HALF_WIDTH, arpg_enemy_damage_of(e));
+    if (shield < e->beam_len) e->beam_len = shield > 0 ? shield : 1;          // latch per shot: the cut stays if the shield dies (ojo_fire measures it afresh)
     if (along >= 0 && along <= e->beam_len && cross <= OJO_HIT_HALF_WIDTH && along < shield) {
         // Low cover (DESIGN.md 6.9): a crouched hero is safe when the line from the Ojo's feet to him crosses a bench or
         // sacks before reaching him. The crack is still drawn over the cover; only the hit is cancelled.
@@ -1741,7 +1742,7 @@ void enemy_puddles_render(uint16_t *buffer, int cam_x, int cam_y) {
 static int count_live_monaguillos(const Enemy *enemies, int num_enemies) {
     int n = 0;
     for (int i = 0; i < num_enemies; i++) {
-        if (enemies[i].active && enemies[i].type == ENEMY_TYPE_MONAGUILLO) n++;
+        if (enemies[i].active && enemies[i].type == ENEMY_TYPE_MONAGUILLO && !g_enemy_ally[i]) n++;
     }
     return n;
 }
@@ -2039,7 +2040,7 @@ static void camp_raise_exvotos(Enemy *boss, Enemy *enemies, int num_enemies) {
     CP_BEGIN(CP_RAISE);
     int live = 0;
     for (int i = 0; i < num_enemies; i++)
-        if (enemies[i].active && enemies[i].hp > 0 && enemies[i].type == ENEMY_TYPE_EXVOTO) live++;
+        if (enemies[i].active && enemies[i].hp > 0 && enemies[i].type == ENEMY_TYPE_EXVOTO && !g_enemy_ally[i]) live++;
     for (int k = 0; k < CAMP_EXVOTOS_PER_TOQUE && live < CAMP_EXVOTO_CAP; k++) {
         int sx = 0, sy = 0, ok = 0;
         CP_BEGIN(CP_SPOT);

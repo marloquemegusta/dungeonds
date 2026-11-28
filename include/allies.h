@@ -34,7 +34,8 @@ void allies_on_enemy_death(const Enemy *dead, Enemy *enemies, int max_enemies);
 // Once per simulated frame, after enemy_ai_update: every ally plays its role (hero_x / hero_y: his feet).
 void allies_update(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y);
 // The stylus touched (world px). 0 = nothing of Levantar's under it (a reeling eligible Exvoto or a puddle of a fallen ally): the stroke is not Levantar's.
-// Otherwise the stroke is Levantar's: 1 = cast (spends the mana, raises it; a reeling Exvoto changes sides in place), 2 = target but no mana / room / chars: nothing happens.
+// Otherwise the stroke is Levantar's: 1 = cast (spends the mana, raises it; a reeling Exvoto changes sides in place),
+// 2 = target but no mana (the reliquary blinks), 3 = target but no free slot or sprites not loaded: nothing happens, no blink.
 int allies_cast(PlayerState *player, Enemy *enemies, int max_enemies, int touch_x, int touch_y);
 // 1 if the slot is an ally that is up and chained (not rising from its puddle).
 int allies_chain_ready(int slot);

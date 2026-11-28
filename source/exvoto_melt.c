@@ -31,9 +31,12 @@ void exvoto_melt_spawn(const Enemy *e) {
     for (int i = 0; i < EXVOTO_MELT_MAX; i++) {
         if (s_melt[i].age < 0) { slot = i; break; }
     }
-    if (slot < 0) {
-        slot = s_melt_next;
-        s_melt_next = (s_melt_next + 1) % EXVOTO_MELT_MAX;
+    if (slot < 0) {                                   // pool full: the oldest plain melt (never a re-raisable puddle), else the round robin
+        int best = -1, best_age = -1;
+        for (int i = 0; i < EXVOTO_MELT_MAX; i++)
+            if (!s_melt[i].corpse && s_melt[i].age > best_age) { best = i; best_age = s_melt[i].age; }
+        if (best < 0) { best = s_melt_next; s_melt_next = (s_melt_next + 1) % EXVOTO_MELT_MAX; }
+        slot = best;
     }
     ExvotoMelt *m = &s_melt[slot];
     m->x = e->x;

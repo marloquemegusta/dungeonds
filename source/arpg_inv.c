@@ -1,4 +1,5 @@
 #include "arpg_inv.h"
+#include "allies.h"
 #include "arpg.h"
 #include "lab_tuning.h"
 #include "arpg_progress.h"
@@ -1076,6 +1077,12 @@ int arpg_inv_sheet(int school, ArpgSheetRow *rows, int max) {
                  tenths_of_frames(ARPG_GLIFO_OPEN_FRAMES + ARPG_GLIFO_WAIT_FRAMES),
                  tenths_of_frames((ARPG_GLIFO_OPEN_FRAMES + ARPG_GLIFO_WAIT_FRAMES) * glifo_wait_k() / 100));
         put_arrow(rows, &n, max, "Maná", ARPG_GLIFO_COST, glifo_cost_total(), "");
+        break;
+    case ARPG_SCHOOL_LEVANTAR:
+        put_arrow(rows, &n, max, "Maná", LEV_MANA_COST, LEV_MANA_COST, "");
+        put_arrow(rows, &n, max, "Séquito", LEV_SEQUITO_BASE, lev_sequito(), "");
+        put_secs(rows, &n, max, "Duración", tenths_of_frames(LEV_DURACION_BASE_FRAMES), tenths_of_frames(lev_duracion_frames()));
+        put_arrow(rows, &n, max, "Potencia", LEV_POTENCIA_BASE_PCT, lev_potencia_pct(), "%");
         break;
     case ARPG_SCHOOL_PECHO: {
         int period = (BAL(mana_regen_frames, ARPG_MANA_REGEN_FRAMES) * 100) / (100 + g_mods.mana_regen_pct);

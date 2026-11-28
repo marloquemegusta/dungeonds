@@ -152,14 +152,15 @@ int allies_cast(PlayerState *player, Enemy *en, int max, int tx, int ty) {
     }
     if (player->mana < LEV_MANA_COST) return 2;
     const int char_id = ally_char(type);
-    if (!chars_ready(char_id)) return 2;
+    if (!chars_ready(char_id)) return 3;
     if (wi < 0) {
+        make_room(en, max);                                 // past the cap the oldest ally melts first and may free its slot
         for (int s = max - 1; s >= 0; s--) if (!en[s].active) { slot = s; break; }   // the top of the pool: the rooms fill it from the bottom
-        if (slot < 0) return 2;
+        if (slot < 0) return 3;
     }
 
     player->mana -= LEV_MANA_COST;
-    make_room(en, max);
+    if (wi >= 0) make_room(en, max);                        // (the puddle path did it above)
 
     int hp = (orig_hp * lev_potencia_pct()) / 100;
     if (hp < 1) hp = 1;
@@ -253,6 +254,8 @@ static int foe_ok(const Enemy *c) {
     if (!c->active || c->hp <= 0) return 0;
     if (c->state == ENEMY_STATE_EMERGE || c->state == ENEMY_STATE_SUSPENDED || c->state == ENEMY_STATE_DEAD ||
         c->state == ENEMY_STATE_REMATE) return 0;
+    if (c->state == ENEMY_STATE_DORMANT) return 0;           // allies never wake a sleeping group
+    if (c->home_flags & ENEMY_HOME_HIDDEN) return 0;         // nor attack an ambush that is not visible
     if (c->state == ENEMY_STATE_WOBBLE) return 0;            // allies never attack a reeling Exvoto: finishing it (L) or chaining it (stylus) is always the hero's choice
 #if ENCOUNTERS_PROTO
     if (enc_untouchable(c)) return 0;                        // an encounter that sleeps is left alone
@@ -367,8 +370,10 @@ static void monja_step(Enemy *a, int i, Enemy *en, int max, fixed hero_x, fixed 
         if (moved) {
             int fp = g_characters[a->char_id].anim_period;
             if (fp <= 0) fp = 4;
-            a->anim_timer++;
-            a->frame = (PLAYER_NUM_FRAMES - 1) - ((a->anim_timer / fp) % PLAYER_NUM_FRAMES);
+            if (++a->anim_timer >= fp) {                     // the walk plays backward: a counter steps the frame every fp ticks
+                a->anim_timer = 0;
+                a->frame = a->frame > 0 ? a->frame - 1 : PLAYER_NUM_FRAMES - 1;
+            }
         } else ally_animate(a, 0);
     } else {
         face(a, hx, hy);
@@ -461,23 +466,28 @@ Enemy *allies_melee_victim(const Enemy *e, int range, int hero_d2) {
     return best;
 }
 
+// The first Monaguillo on the line shields: it and the allies in front of it are hurt, never those behind it.
 int allies_beam(int mx, int my, int ux, int uy, int len, int half_width, int damage) {
     int shield = 0x7fffffff;
     if (!s_en || s_n_allies == 0) return shield;
+    int along_of[MAX_GAMEPLAY_ENEMIES];
     for (int j = 0; j < MAX_GAMEPLAY_ENEMIES; j++) {
+        along_of[j] = -1;
         if (!g_enemy_ally[j] || s_rise[j]) continue;
-        Enemy *o = &s_en[j];
+        const Enemy *o = &s_en[j];
         if (!o->active || o->hp <= 0) continue;
         const int rx = TO_INT(o->x) - mx, ry2 = 2 * (TO_INT(o->y) - my);
         const int along = (rx * ux + ry2 * uy) >> 8;
         int cross = (rx * uy - ry2 * ux) >> 8;
         if (cross < 0) cross = -cross;
         if (along < 0 || along > len || cross > half_width) continue;
+        along_of[j] = along;
         if (o->type == ENEMY_TYPE_MONAGUILLO && along < shield) shield = along;
-        if (s_inv[j] == 0) {
-            s_inv[j] = 30;
-            enemy_hit_quiet(o, damage);
-        }
+    }
+    for (int j = 0; j < MAX_GAMEPLAY_ENEMIES; j++) {
+        if (along_of[j] < 0 || along_of[j] > shield || s_inv[j] != 0) continue;
+        s_inv[j] = 30;
+        enemy_hit_quiet(&s_en[j], damage);
     }
     return shield;
 }
