@@ -129,8 +129,9 @@ void remate_test_update(Enemy *enemies, int max_enemies, int hero_x, int hero_y)
         s_slot[k] = -1;
         if (s_dead[k] < RT_DELAY_FRAMES) { s_dead[k]++; continue; }
         if (RT_SKIP(k)) continue;
-        for (int j = 0; j < max_enemies; j++) {
-            if (enemies[j].active) continue;
+        for (int t = 0; t < max_enemies; t++) {
+            const int j = t == 0 ? k : (t <= k ? t - 1 : t);        // its own slot first (the scenarios address e<k>), then the first free one
+            if (j >= max_enemies || enemies[j].active) continue;
             rt_place(&enemies[j], s_types[k], s_pos[k][0], s_pos[k][1], k, s_hp[k]);
             s_slot[k] = j;
             s_dead[k] = 0;

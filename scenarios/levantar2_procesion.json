@@ -1,6 +1,6 @@
 {
  "name": "levantar2_procesion",
- "description": "Procesion: six allies fit at once; a seventh raise melts the oldest instead of making a seventh; never more than 8.",
+ "description": "Procesion: six allies fit at once; a seventh raise melts the oldest instead of making a seventh; never more than 8. (Sequito line zeroed with cmd 5: the relic carries +1, so the cap is 3 x 2 = 6.)",
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds-levantar-prueba-perf.elf",
   "symbols": {
@@ -1657,6 +1657,20 @@
   {
    "poke": [
     {
+     "field": "cmdarg",
+     "value": 0
+    },
+    {
+     "field": "cmd",
+     "value": 5
+    }
+   ],
+   "frames": 3,
+   "state_capture": "seq0"
+  },
+  {
+   "poke": [
+    {
      "field": "e0_x",
      "value": 59392
     },
@@ -2150,6 +2164,11 @@
     "at": "eq",
     "field": "em11",
     "equals": 1
+   },
+   {
+    "at": "seq0",
+    "field": "el12",
+    "min_value": 1
    },
    {
     "at": "r3",
