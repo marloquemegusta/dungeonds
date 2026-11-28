@@ -20,7 +20,8 @@
    "itab": "s_inv_tab",
    "ifocus": "s_inv_focus",
    "isel": "s_inv_sel",
-   "iconf": "s_confirm"
+   "iconf": "s_confirm",
+   "fh": "g_remate_force_heal"
   },
   "default_symbol": "pl",
   "fields": {
@@ -1558,6 +1559,11 @@
     "symbol": "iconf",
     "offset": 0,
     "type": "s32"
+   },
+   "force_heal": {
+    "symbol": "fh",
+    "offset": 0,
+    "type": "u8"
    }
   }
  },
@@ -1744,6 +1750,10 @@
     {
      "field": "py",
      "value": 382976
+    },
+    {
+     "field": "force_heal",
+     "value": 1
     }
    ],
    "frames": 2,
@@ -1761,7 +1771,7 @@
    "capture": "sacrificio_despedaza"
   },
   {
-   "frames": 40,
+   "frames": 240,
    "state_capture": "post",
    "capture": "sacrificio_despues"
   }

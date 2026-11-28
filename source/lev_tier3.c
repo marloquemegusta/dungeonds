@@ -31,6 +31,8 @@ static uint8_t s_l3_fast[MAX_GAMEPLAY_ENEMIES];         // inside the aura of a 
 static uint8_t s_l3_rest[MAX_GAMEPLAY_ENEMIES];         // Super Monja: frames to her next charge
 static uint8_t s_l3_rush[MAX_GAMEPLAY_ENEMIES];         // Super Monja: frames of the charge left (0 = not charging)
 static uint8_t s_l3_prey[MAX_GAMEPLAY_ENEMIES];         // Super Monja: slot of the enemy she charges
+static uint8_t s_l3_warn[MAX_GAMEPLAY_ENEMIES];         // Super Monja: frames of trembling left before the rush (0 = not warning)
+static int8_t s_l3_shk[MAX_GAMEPLAY_ENEMIES];           // Super Monja: px of shake applied to her x this frame (undone on the next)
 static int16_t s_vx[MAX_GAMEPLAY_ENEMIES], s_vy[MAX_GAMEPLAY_ENEMIES];   // Super Monja: heading of the rush (8.8 px/frame)
 
 static int has_desacato(void) { return arpg_inv_has_mechanic(ARPG_MECH_DESACATO); }
@@ -57,7 +59,7 @@ void lev_tier3_begin(Enemy *en, int max, int hx, int hy) {
     uint8_t mon[MAX_GAMEPLAY_ENEMIES];
     int nm = 0;
     for (int i = 0; i < max; i++) {
-        if (!g_enemy_ally[i]) { s_l3_fast[i] = 0; s_l3_rush[i] = 0; s_l3_rest[i] = 0; continue; }
+        if (!g_enemy_ally[i]) { s_l3_fast[i] = 0; s_l3_rush[i] = 0; s_l3_rest[i] = 0; s_l3_warn[i] = 0; s_l3_shk[i] = 0; continue; }
         const Enemy *m = &en[i];
         if (m->type == ENEMY_TYPE_MONJA && m->active && m->hp > 0 && m->state != ENEMY_STATE_EMERGE) mon[nm++] = (uint8_t)i;
     }
@@ -124,6 +126,20 @@ static int smonja_damage(void) {
 static bool smonja_step(Enemy *a, int slot) {
     const int ax = TO_INT(a->x), ay = TO_INT(a->y);
     if (s_l3_rest[slot] > 0) s_l3_rest[slot]--;
+    if (s_l3_shk[slot]) { a->x -= TO_FIXED(s_l3_shk[slot]); s_l3_shk[slot] = 0; }   // undo last frame's shake
+
+    if (s_l3_warn[slot] > 0) {                                             // the warning, as the enemy one: still, kneeling pose, 1 px shake every 2 frames
+        const Enemy *t = &s_en[s_l3_prey[slot]];
+        if (t->active && t->hp > 0 && !g_enemy_ally[s_l3_prey[slot]]) allies_face(a, TO_INT(t->x), TO_INT(t->y));
+        a->frame = 6; a->anim_timer = 0;
+        const int n = ARPG_SMONJA_WARN_FRAMES - s_l3_warn[slot];
+        if ((n & 1) == 0) { s_l3_shk[slot] = (int8_t)((n & 2) ? -1 : 1); a->x += TO_FIXED(s_l3_shk[slot]); }
+        if (--s_l3_warn[slot] == 0) {
+            s_l3_rush[slot] = ARPG_SMONJA_CHARGE_FRAMES;
+            s_vx[slot] = s_vy[slot] = 0;
+        }
+        return true;
+    }
 
     if (s_l3_rush[slot] > 0) {                                             // the rush: straight at the prey, heading re-aimed until it is close
         Enemy *t = &s_en[s_l3_prey[slot]];
@@ -159,10 +175,9 @@ static bool smonja_step(Enemy *a, int slot) {
     }
     if (t && s_l3_rest[slot] == 0) {                                       // she starts the rush
         s_l3_prey[slot] = (uint8_t)(t - s_en);
-        s_l3_rush[slot] = ARPG_SMONJA_CHARGE_FRAMES;
-        s_vx[slot] = s_vy[slot] = 0;
+        s_l3_warn[slot] = ARPG_SMONJA_WARN_FRAMES;                         // trembles first
         allies_face(a, TO_INT(t->x), TO_INT(t->y));
-        allies_animate(a, 0);
+        a->frame = 6; a->anim_timer = 0;
         return true;
     }
     const fixed speed = g_enemy_tuning[ENEMY_TYPE_MONJA].speed;        // resting or nothing to charge: she keeps near the hero
