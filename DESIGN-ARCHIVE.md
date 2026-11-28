@@ -1190,3 +1190,8 @@ Retirado porque la banda verde y el haz de hielo por la boca se leían como un l
 
 - **Carga de la boca:** durante el segundo de fijación pasaba de apagada a muy brillante: aura verde irregular pegada a la cabeza y, al final, unas pocas lenguas de energía ascendentes. El farol no emitía luz al buscar.
 - **Mecánica «Mirada colimada»:** al fichar, nacía del farol una mirada verde ancha, difusa y tramada hacia el pecho del héroe que lo seguía estrechándose hasta 1 px; al fijar, la línea quedaba congelada y parpadeaba los últimos ~10 frames; en la sentencia la cabeza disparaba por la boca una llamarada de hielo espectral (núcleo recto sólido de 3-5 px, bordes irregulares y volutas), con fogonazo en la boca e impacto en el pecho. «Verde = te apuntan, hielo = te disparan.» Golpe 3 frames, llamarada ~20, disipación ~8.
+
+## Levantar: línea Radio (retirada 2026-11-28)
+
+`Radio`: 16-40 px alrededor del toque (de base 0: solo el tocado). Encadena a todos los tambaleantes y charcos del círculo mientras haya maná (15 cada uno) y hueco en el séquito; el tocado va primero y es el único que releva al más viejo si el séquito está lleno.
+Se retira: el usuario prefiere encadenar siempre de uno en uno con el lápiz.
