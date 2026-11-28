@@ -53,4 +53,14 @@ Enemy *allies_melee_victim(const Enemy *e, int range, int hero_d2);
 // Returns the distance along the line of the first Monaguillo hit (it shields what is behind), or 0x7fffffff if none.
 int allies_beam(int mx, int my, int ux, int uy, int len, int half_width, int damage);
 
+// ---- For lev_tier3.c (the tier-3 allies reuse the motion of allies.c) and remate.c ----
+int allies_move(fixed *x, fixed *y, fixed vx, fixed vy);                 // sweeps with collision; 1 if it moved
+void allies_animate(Enemy *a, int moved);
+int allies_walk_to(Enemy *a, int tx, int ty, fixed speed);              // toward a world point, facing it; 1 if it moved
+void allies_face(Enemy *a, int tx, int ty);
+Enemy *allies_nearest_foe(Enemy *en, int max, int cx, int cy, int max_d2, int *out_d2);   // nearest living enemy (never an ally)
+int allies_shield_step(Enemy *a, Enemy *en, int max, int hx, int hy, fixed speed);       // stands on the line Ojo/Charger -> hero; 1 = it did
+Enemy *allies_enemy(int slot);                                           // g_enemies[slot] of the last update
+void allies_sacrifice_expire(int slot);                                  // ends that ally with LEV_END_SACRIFICE, no puddle
+
 #endif

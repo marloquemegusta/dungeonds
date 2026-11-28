@@ -30,6 +30,8 @@ int pickups_nearest(int kind, int px, int py, int *ox, int *oy);
 #endif
 // Finisher (remate) loot: rolls the health and mana orbs of ARPG_REMATE_*_CHANCE.
 void pickups_remate_drops(fixed x, fixed y);
+// The same with the amounts (and the relic bonus) at pct % (Sacrificio: 150).
+void pickups_remate_drops_scaled(fixed x, fixed y, int pct);
 void pickups_fx_draw(uint16_t *buffer, int cam_x, int cam_y);   // remate heal streak
 // Experience helper (now banks XP directly; no ground rune).
 void pickups_spawn_xp(fixed x, fixed y, int amount);
