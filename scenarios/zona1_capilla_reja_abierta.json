@@ -1,6 +1,6 @@
 {
  "name": "zona1_capilla_reja_abierta",
- "description": "Capilla con llave con la llave: la reja sube al acercarse y el héroe llega al cofre.",
+ "description": "Capilla con llave con la llave: la reja sube al acercarse y el héroe llega al cofre. Arranca con los grupos de la sala caidos (dead_groups) para que la reja de cierre no tape la de llave.",
  "suite": false,
  "evidence_only": true,
  "state": {
@@ -198,6 +198,21 @@
     "symbol": "en",
     "offset": 2880,
     "type": "s32"
+   },
+   "dead0": {
+    "symbol": "arpg",
+    "offset": 514,
+    "type": "u8"
+   },
+   "dead3": {
+    "symbol": "arpg",
+    "offset": 517,
+    "type": "u8"
+   },
+   "dead13": {
+    "symbol": "arpg",
+    "offset": 527,
+    "type": "u8"
    }
   }
  },
@@ -262,6 +277,18 @@
     {
      "field": "key_have",
      "value": 1
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 90,

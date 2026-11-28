@@ -136,7 +136,34 @@ static void verja_upload_tiles(Engine *g, int lift_px) {
     }
 }
 
-void hwshadow_add_verja(int sub, int x, int y, int lift_px, int in_front) {
+// Ember ramp of the closing gates (reja de cierre): the same iron art in a dull ember palette, dark brown-red to a muted terracotta
+// (DESIGN.md 17.2, nothing pure or neon). t = 0..256 along the ramp; the room's light scales it (s_ember_gain, 256 = the clear naves).
+static int s_ember_gain = 256;
+uint16_t hwshadow_ember_ramp(int t) {
+    if (t < 0) t = 0;
+    if (t > 256) t = 256;
+    const int r = (6 + 12 * t / 256) * s_ember_gain >> 8, g = (3 + 6 * t / 256) * s_ember_gain >> 8, b = (3 + 3 * t / 256) * s_ember_gain >> 8;
+    return (uint16_t)RGB15(r, g, b);
+}
+
+// Maps a palette of the gate (iron, already lit by the room) to the ember ramp by luma, normalised over its own range so the bars
+// keep their contrast; the brightest entry of the room's palette sets the gain, so a dark room gets a darker ember.
+void hwshadow_ember_palette(const uint16_t *in, uint16_t *out) {
+    int l[16], lo = 255, hi = 0;
+    for (int i = 1; i < 16; i++) {
+        const int r = in[i] & 31, g = (in[i] >> 5) & 31, b = (in[i] >> 10) & 31;
+        l[i] = (r * 77 + g * 150 + b * 29) >> 3;
+        if (l[i] < lo) lo = l[i];
+        if (l[i] > hi) hi = l[i];
+    }
+    s_ember_gain = hi * 256 / 260;
+    if (s_ember_gain > 256) s_ember_gain = 256;
+    if (s_ember_gain < 120) s_ember_gain = 120;
+    out[0] = 0;
+    for (int i = 1; i < 16; i++) out[i] = hwshadow_ember_ramp(hi > lo ? (l[i] - lo) * 256 / (hi - lo) : 128);
+}
+
+void hwshadow_add_verja(int sub, int x, int y, int lift_px, int in_front, int pal) {
     if (lift_px < 0) lift_px = 0;
     if (lift_px >= VERJA_H) return;
     if (y + (VERJA_H - lift_px) <= 0 || y >= SCREEN_H) return;
@@ -155,7 +182,7 @@ void hwshadow_add_verja(int sub, int x, int y, int lift_px, int in_front) {
         uint16_t *a = (uint16_t *)g->oam->oamMemory[g->count++].attribute;
         a[0] = (uint16_t)((y & 0xFF) | ATTR0_NORMAL | ATTR0_TYPE_NORMAL | ATTR0_COLOR_16);
         a[1] = (uint16_t)((px & 0x1FF) | ATTR1_SIZE_64);
-        a[2] = (uint16_t)(k_tile[i] | prio);
+        a[2] = (uint16_t)(k_tile[i] | prio | ATTR2_PALETTE(pal));
     }
 }
 
@@ -170,9 +197,13 @@ static uint8_t s_vsh_r0, s_vsh_rows, s_vsh_dir;
 volatile uint8_t g_verja_shadow_off;   // scenarios only (poke 1): hides the gate shadow to compare frames; 0 in the game
 
 void hwshadow_verja_set(const uint16_t *palette, const uint8_t *shadow, int r0, int rows, int dir) {
+    uint16_t ember[16];
+    hwshadow_ember_palette(palette, ember);
     for (int i = 0; i < 16; i++) {
         SPRITE_PALETTE[i] = palette[i];
         SPRITE_PALETTE_SUB[i] = palette[i];
+        SPRITE_PALETTE[16 + i] = ember[i];          // OBJ palette 1: the closing gates
+        SPRITE_PALETTE_SUB[16 + i] = ember[i];
     }
     hwshadow_invalidate_range(s_vsh_bits, s_vsh_bits + sizeof(s_vsh_bits));
     if (rows > VSH_ROWS_MAX) rows = VSH_ROWS_MAX;
@@ -383,9 +414,15 @@ void hwshadow_init(void) {
         s_occ_main[i] = 1;
         s_occ_sub[i] = 1;
     }
-    for (int i = 0; i < 16; i++) {
-        SPRITE_PALETTE[i] = g_verja_palette[i];
-        SPRITE_PALETTE_SUB[i] = g_verja_palette[i];
+    {
+        uint16_t ember[16];
+        hwshadow_ember_palette(g_verja_palette, ember);
+        for (int i = 0; i < 16; i++) {
+            SPRITE_PALETTE[i] = g_verja_palette[i];
+            SPRITE_PALETTE_SUB[i] = g_verja_palette[i];
+            SPRITE_PALETTE[16 + i] = ember[i];
+            SPRITE_PALETTE_SUB[16 + i] = ember[i];
+        }
     }
     verja_upload_tiles(&s_eng[0], 0);
     verja_upload_tiles(&s_eng[1], 0);

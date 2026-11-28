@@ -17,8 +17,9 @@ WALL_PNG = ROOT / "assets/environment/cathedral/muros/muro_izq_128.png"
 END_PNGS = (ROOT / "assets/environment/cathedral/muros/muro_fondo_ciego.png",
             ROOT / "assets/environment/cathedral/muros/muro_fondo_pasante.png")   # 256x152 px: tiles 32x19, base del muro en la ultima fila
 END_W_TILES, END_H_TILES = 32, 19
-HOLE_PNG = ROOT / "assets/environment/cathedral/muros/hueco_izq.png"   # 24x264 px: hueco lateral de dos modulos (canto real del modulo norte + vacio), filas -24..239 desde G0
-HOLE_H_TILES = 33
+HOLE_PNG = ROOT / "assets/environment/cathedral/muros/hueco_izq.png"   # 24x280 px: hueco lateral de dos modulos (tapa y cara de corte del modulo norte, vacio, cuernos del sur), filas -40..239 del bloque
+HOLE_H_TILES = 35
+HOLE_TOP_PX = 40                    # la ventana empieza 40 px por encima de la fila del bloque donde empieza el vacio menos 96 (R = -40)
 HOLE_FACE_PX = 112                  # alto del muro en pantalla: la fila R del arte es el suelo R + 112 (profundidad de oclusion)
 HOLE_OCC_FROM, HOLE_OCC_TILES = 240, 14   # el modulo sur se pinta desde la fila 240 de la ventana del hueco (G0 + 144); 14 filas de tiles de oclusion
 PROP_PALETTE = ROOT / "assets/environment/cathedral/palette/palette.json"
@@ -1171,9 +1172,16 @@ def make_wall_map(floor_map, tiles, palette, props, prop_lab):
     return out, new_colors
 
 
-def make_end_maps(tiles, palette, props, prop_lab):
-    """Muro del fondo de cada sala (cerrado y con arco central pasante), 32x19 tiles en el orden de END_PNGS. Los pixeles
-    transparentes se componen sobre el color del vacio del muro lateral; un tile entero transparente es el tile 0 (el vacio)."""
+def make_end_maps(tiles, palette, props, prop_lab, floor_map):
+    """Muro del fondo de cada sala (cerrado y con arco central pasante) y hueco lateral, en el orden de END_PNGS + HOLE_PNG. Los
+    pixeles transparentes son el indice 0 (negro puro, como el vacio de los bordes de la sala): nada se mezcla con el color del
+    muro lateral. Un tile entero transparente es el tile 0.
+
+    El hueco lateral (HOLE_PNG) sale con 6 columnas por fila: las 3 del lado izquierdo (tiles 16..18 de la tira) y las 3 del
+    derecho (45..47), cada una ya en su orientacion final. Su vacio no es negro: el suelo de la catedral sigue por dentro de la
+    franja de un muro de ancho, asi que cada tile del arte se compone sobre el tile de suelo de esa celda (el suelo se repite cada
+    16 filas de tiles y la ventana empieza HOLE_TOP_PX sobre el borde del bloque, que cae en multiplo de 16 filas); un tile sin
+    arte es directamente el tile de suelo."""
     out, new_total = [], 0
     for path in END_PNGS + (HOLE_PNG,):
         src = _tint_rgba(np.asarray(Image.open(path).convert("RGBA")))
@@ -1181,16 +1189,34 @@ def make_end_maps(tiles, palette, props, prop_lab):
         if src.shape != want:
             raise ValueError(f"{path.name} must be {want[1]}x{want[0]}, got {src.shape[1]}x{src.shape[0]}")
         opaque = src[:, :, 3] >= 128
-        rgb = np.where(opaque[:, :, None], src[:, :, :3], np.array(WALL_BACKDROP_RGB, np.uint8))
-        q = quantize_props(Image.fromarray(np.dstack([rgb, np.full(opaque.shape, 255, np.uint8)])), prop_lab)
+        q = quantize_props(Image.fromarray(np.dstack([src[:, :, :3], np.full(opaque.shape, 255, np.uint8)])), prop_lab)
         before = len(palette)
         table = np.zeros(256, np.uint8)
-        for i in np.unique(q):
+        for i in np.unique(q[opaque]):
             c = props[int(i)]
             if c not in palette: palette.append(c)
             table[int(i)] = palette.index(c)
         new_total += len(palette) - before
-        pal_idx = table[q]
+        pal_idx = np.where(opaque, table[q], 0).astype(np.uint8)
+        if path == HOLE_PNG:
+            def floor_px(e):
+                return np.frombuffer(flip_bytes(tiles.data[e & 0x3fff], bool(e & 0x4000), bool(e & 0x8000)), np.uint8).reshape(8, 8)
+            rows = []
+            for ty in range(want[0] // 8):
+                fr = (ty - HOLE_TOP_PX // 8) % 16
+                row = []
+                for side_art, side_op, col0 in ((pal_idx, opaque, 16), (pal_idx[:, ::-1], opaque[:, ::-1], 45)):
+                    for tx in range(3):
+                        e = int(floor_map[fr][col0 + tx])
+                        blk = (slice(ty*8, ty*8+8), slice(tx*8, tx*8+8))
+                        if not side_op[blk].any():
+                            row.append(e)
+                        else:
+                            comp = np.where(side_op[blk], side_art[blk], floor_px(e))
+                            row.append(tiles.add(np.ascontiguousarray(comp, dtype=np.uint8).tobytes()))
+                rows.append(row)
+            out.append(rows)
+            continue
         rows = []
         for ty in range(want[0] // 8):
             row = []
@@ -1499,7 +1525,7 @@ def emit(output, palette, tiles, floor_map, end_maps, stamps, packed, floor_sour
             "    .floor_h_tiles = 16,\n", "    .floor_map = s_floor_map,\n",
             "    .floor_collision = s_floor_collision,\n",
             f"    .end_w_tiles = {END_W_TILES},\n", f"    .end_h_tiles = {END_H_TILES},\n",
-            f"    .hole_h_tiles = {HOLE_H_TILES},\n", "    .hole_map = s_end_map_2,\n", "    .hole_occ = s_hole_occ,\n", "    .end_map = { s_end_map_0, s_end_map_1 },\n", f"    .num_stamps = {len(stamps)},\n", "    .stamps = s_stamps,\n", "};\n"]
+            f"    .hole_h_tiles = {HOLE_H_TILES},\n", f"    .hole_top_px = {HOLE_TOP_PX},\n", "    .hole_map = s_end_map_2,\n", "    .hole_occ = s_hole_occ,\n", "    .end_map = { s_end_map_0, s_end_map_1 },\n", f"    .num_stamps = {len(stamps)},\n", "    .stamps = s_stamps,\n", "};\n"]
     with output.open("w", encoding="utf-8", newline="") as f: f.write("".join(out))
 
 
@@ -1591,7 +1617,7 @@ def build(floor_dir, phases=4, output=OUTPUT, preview=None, prop_names=None,
     for st in stamps:
         st["tiles"] = np.vectorize(remap_entry, otypes=[np.uint16])(st["tiles"])
     map_map, wall_new = make_wall_map(floor_map, tiles, palette, props, prop_lab)
-    end_maps, end_new = make_end_maps(tiles, palette, props, prop_lab)
+    end_maps, end_new = make_end_maps(tiles, palette, props, prop_lab, floor_map)
     wall_new += end_new
     if len(palette) > 256: raise ValueError(f"shared palette requires {len(palette)} entries including transparent")
     collision = np.zeros((32, 128), np.uint8)
