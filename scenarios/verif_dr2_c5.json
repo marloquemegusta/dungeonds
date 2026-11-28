@@ -1,0 +1,361 @@
+{
+ "name": "verif_dr2_c5",
+ "description": "explorar",
+ "suite": false,
+ "evidence_only": true,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-demo-rogue.elf",
+  "symbols": {
+   "stats": "g_enc_stats",
+   "dbg": "g_enc_debug",
+   "nav": "g_nav_state"
+  },
+  "default_symbol": "stats",
+  "fields": {
+   "state": {
+    "offset": 0,
+    "type": "u8"
+   },
+   "current": {
+    "offset": 1,
+    "type": "u8"
+   },
+   "cleared": {
+    "offset": 5,
+    "type": "u8"
+   },
+   "dones": {
+    "offset": 6,
+    "type": "u8"
+   },
+   "deaths": {
+    "offset": 7,
+    "type": "u8"
+   },
+   "relicarios": {
+    "offset": 10,
+    "type": "u16"
+   },
+   "alive": {
+    "offset": 61,
+    "type": "u8"
+   },
+   "hp": {
+    "offset": 99,
+    "type": "u8"
+   },
+   "max_hp": {
+    "offset": 100,
+    "type": "u8"
+   },
+   "result": {
+    "offset": 96,
+    "type": "u8"
+   },
+   "woken": {
+    "offset": 4,
+    "type": "u8"
+   },
+   "wake_frames": {
+    "offset": 8,
+    "type": "u16"
+   },
+   "tier": {
+    "offset": 3,
+    "type": "u8"
+   },
+   "plant": {
+    "offset": 2,
+    "type": "u8"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 60
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 30
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 168
+   },
+   "frames": 6
+  },
+  {
+   "button_down": "UP",
+   "wait_until": {
+    "field": "woken",
+    "min_value": 1,
+    "timeout_frames": 900
+   },
+   "frames": 2,
+   "capture": "02_despiertan",
+   "state_capture": "w"
+  },
+  {
+   "button_up": "UP",
+   "frames": 1
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 50
+  },
+  {
+   "release": true,
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 8,
+   "capture": "r0_a"
+  },
+  {
+   "frames": 25,
+   "capture": "r0_b",
+   "state_capture": "s0"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 50
+  },
+  {
+   "release": true,
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 8,
+   "capture": "r1_a"
+  },
+  {
+   "frames": 25,
+   "capture": "r1_b",
+   "state_capture": "s1"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 50
+  },
+  {
+   "release": true,
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 8,
+   "capture": "r2_a"
+  },
+  {
+   "frames": 25,
+   "capture": "r2_b",
+   "state_capture": "s2"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 50
+  },
+  {
+   "release": true,
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 8,
+   "capture": "r3_a"
+  },
+  {
+   "frames": 25,
+   "capture": "r3_b",
+   "state_capture": "s3"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 50
+  },
+  {
+   "release": true,
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 8,
+   "capture": "r4_a"
+  },
+  {
+   "frames": 25,
+   "capture": "r4_b",
+   "state_capture": "s4"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 50
+  },
+  {
+   "release": true,
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 8,
+   "capture": "r5_a"
+  },
+  {
+   "frames": 25,
+   "capture": "r5_b",
+   "state_capture": "s5"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 50
+  },
+  {
+   "release": true,
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 8,
+   "capture": "r6_a"
+  },
+  {
+   "frames": 25,
+   "capture": "r6_b",
+   "state_capture": "s6"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 50
+  },
+  {
+   "release": true,
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 8,
+   "capture": "r7_a"
+  },
+  {
+   "frames": 25,
+   "capture": "r7_b",
+   "state_capture": "s7"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 50
+  },
+  {
+   "release": true,
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 8,
+   "capture": "r8_a"
+  },
+  {
+   "frames": 25,
+   "capture": "r8_b",
+   "state_capture": "s8"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 50
+  },
+  {
+   "release": true,
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 8,
+   "capture": "r9_a"
+  },
+  {
+   "frames": 25,
+   "capture": "r9_b",
+   "state_capture": "s9"
+  }
+ ]
+}

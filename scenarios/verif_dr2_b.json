@@ -1,0 +1,390 @@
+{
+ "name": "verif_dr2_b",
+ "description": "explorar",
+ "suite": false,
+ "evidence_only": true,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-demo-rogue.elf",
+  "symbols": {
+   "stats": "g_enc_stats",
+   "dbg": "g_enc_debug",
+   "nav": "g_nav_state"
+  },
+  "default_symbol": "stats",
+  "fields": {
+   "state": {
+    "offset": 0,
+    "type": "u8"
+   },
+   "current": {
+    "offset": 1,
+    "type": "u8"
+   },
+   "cleared": {
+    "offset": 5,
+    "type": "u8"
+   },
+   "dones": {
+    "offset": 6,
+    "type": "u8"
+   },
+   "deaths": {
+    "offset": 7,
+    "type": "u8"
+   },
+   "relicarios": {
+    "offset": 10,
+    "type": "u16"
+   },
+   "alive": {
+    "offset": 61,
+    "type": "u8"
+   },
+   "hp": {
+    "offset": 99,
+    "type": "u8"
+   },
+   "max_hp": {
+    "offset": 100,
+    "type": "u8"
+   },
+   "result": {
+    "offset": 96,
+    "type": "u8"
+   },
+   "woken": {
+    "offset": 4,
+    "type": "u8"
+   },
+   "wake_frames": {
+    "offset": 8,
+    "type": "u16"
+   },
+   "tier": {
+    "offset": 3,
+    "type": "u8"
+   },
+   "plant": {
+    "offset": 2,
+    "type": "u8"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 60
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 30
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 168
+   },
+   "frames": 6
+  },
+  {
+   "button_down": "UP",
+   "wait_until": {
+    "field": "woken",
+    "min_value": 1,
+    "timeout_frames": 900
+   },
+   "frames": 2,
+   "capture": "02_despiertan",
+   "state_capture": "w"
+  },
+  {
+   "button_up": "UP",
+   "frames": 1
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 45
+  },
+  {
+   "release": true,
+   "frames": 25,
+   "capture": "03_rayo_0",
+   "state_capture": "r0"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 45
+  },
+  {
+   "release": true,
+   "frames": 25,
+   "capture": "03_rayo_1",
+   "state_capture": "r1"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 45
+  },
+  {
+   "release": true,
+   "frames": 25,
+   "capture": "03_rayo_2",
+   "state_capture": "r2"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 45
+  },
+  {
+   "release": true,
+   "frames": 25,
+   "capture": "03_rayo_3",
+   "state_capture": "r3"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 40
+   },
+   "frames": 45
+  },
+  {
+   "release": true,
+   "frames": 25,
+   "capture": "03_rayo_4",
+   "state_capture": "r4"
+  },
+  {
+   "frames": 1,
+   "capture": "04_antes_limpiar",
+   "state_capture": "antes"
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_down": "R",
+   "frames": 2
+  },
+  {
+   "button_down": "X",
+   "frames": 3
+  },
+  {
+   "button_up": "X",
+   "frames": 2
+  },
+  {
+   "button_up": "R",
+   "frames": 1
+  },
+  {
+   "button_up": "L",
+   "frames": 3,
+   "capture_sequence": "seq_limpia",
+   "capture_every": 6
+  },
+  {
+   "frames": 60,
+   "capture": "05_limpia_verja_abierta",
+   "state_capture": "limpia"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 40
+  },
+  {
+   "button_down": "UP",
+   "frames": 400
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 1
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 600,
+   "capture": "07_subiendo_p2"
+  },
+  {
+   "wait_until": {
+    "field": "alive",
+    "min_value": 1,
+    "timeout_frames": 1500
+   },
+   "frames": 20,
+   "capture": "08_p2_enemigos",
+   "state_capture": "p2w"
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_down": "R",
+   "frames": 2
+  },
+  {
+   "button_down": "X",
+   "frames": 3
+  },
+  {
+   "button_up": "X",
+   "frames": 2
+  },
+  {
+   "button_up": "R",
+   "frames": 1
+  },
+  {
+   "button_up": "L",
+   "frames": 30
+  },
+  {
+   "frames": 15,
+   "capture": "09_p2_kill0",
+   "state_capture": "p2k0"
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_down": "R",
+   "frames": 2
+  },
+  {
+   "button_down": "X",
+   "frames": 3
+  },
+  {
+   "button_up": "X",
+   "frames": 2
+  },
+  {
+   "button_up": "R",
+   "frames": 1
+  },
+  {
+   "button_up": "L",
+   "frames": 30
+  },
+  {
+   "frames": 15,
+   "capture": "09_p2_kill1",
+   "state_capture": "p2k1"
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_down": "R",
+   "frames": 2
+  },
+  {
+   "button_down": "X",
+   "frames": 3
+  },
+  {
+   "button_up": "X",
+   "frames": 2
+  },
+  {
+   "button_up": "R",
+   "frames": 1
+  },
+  {
+   "button_up": "L",
+   "frames": 30
+  },
+  {
+   "frames": 15,
+   "capture": "09_p2_kill2",
+   "state_capture": "p2k2"
+  },
+  {
+   "wait_until": {
+    "field": "cleared",
+    "min_value": 2,
+    "timeout_frames": 900
+   },
+   "frames": 40,
+   "capture": "10_p2_limpia",
+   "state_capture": "p2c"
+  },
+  {
+   "frames": 1
+  },
+  {
+   "button_down": "UP",
+   "frames": 900,
+   "capture": "11_cerca_relicario"
+  },
+  {
+   "button_up": "UP",
+   "frames": 40,
+   "capture": "12_parado"
+  },
+  {
+   "tap": {
+    "x": 130,
+    "y": 100
+   },
+   "frames": 60,
+   "capture": "13_carga"
+  },
+  {
+   "release": true,
+   "frames": 4,
+   "capture": "13b_disparo"
+  },
+  {
+   "frames": 90,
+   "capture": "14_oferta",
+   "state_capture": "oferta"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 100
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 20,
+   "capture": "15_oferta_tap_vida",
+   "state_capture": "sel"
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 90,
+   "capture": "16_tras_elegir",
+   "state_capture": "elegido"
+  }
+ ]
+}
