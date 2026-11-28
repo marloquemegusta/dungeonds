@@ -1800,7 +1800,7 @@ void inventory_render(uint16_t *buf) {
         gold_frame(buf, cx, cy, cw, ch);
         text_center(buf, SCREEN_W / 2, cy + 7, "Reliquias", INV_GOLD);
         text_wrapped(buf, cx + 10, cy + 24, cw - 20, 11,
-                     "Las reliquias se engarzan en un hechizo (Rayo, Ejecución, Glifo) o en el Pecho y lo mejoran. "
+                     "Las reliquias se engarzan en un hechizo (Rayo, Ejecución, Glifo, Levantar) o en el Pecho y lo mejoran. "
                      "Cada una pide un nivel. Lo que no uses se funde y da cera.", INV_TXT);
         text_center(buf, SCREEN_W / 2, cy + ch - 15, "A, B o toca: cerrar", INV_DIM);
     }
