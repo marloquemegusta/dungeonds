@@ -1,0 +1,66 @@
+<title>Sor Leonor: el apagón</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Una columna de láminas sobre piedra oscura: cada GIF es una placa con su pie de foto. */
+:root {
+  --piedra: #1c1a18;
+  --losa: #262320;
+  --cera: #e8dcbf;
+  --tinta: #cfc7b8;
+  --tenue: #8f877a;
+  --lacre: #a5523f;
+  --titulo: "Cormorant SC", "Times New Roman", serif;
+  --texto: "Inter", system-ui, sans-serif;
+  color-scheme: dark;
+}
+body { background: var(--piedra); color: var(--tinta); font-family: var(--texto); line-height: 1.55; }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 34px; }
+h1 { font-family: var(--titulo); color: var(--cera); font-size: clamp(1.9rem, 6vw, 2.8rem); line-height: 1.05; margin: 0; text-wrap: balance; letter-spacing: .02em; }
+h2 { font-family: var(--titulo); color: var(--cera); font-size: 1.45rem; margin: 0 0 4px; letter-spacing: .03em; }
+p { margin: 0; max-width: 65ch; }
+.eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; color: var(--lacre); font-weight: 600; }
+.lede { color: var(--tinta); font-size: 1.02rem; }
+section { display: grid; gap: 12px; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+figure { margin: 0; background: var(--losa); padding: 10px; display: grid; gap: 8px; min-width: 0; }
+figure img { width: 100%; height: auto; image-rendering: pixelated; display: block; }
+figcaption { font-size: .85rem; color: var(--tenue); }
+figcaption b { color: var(--cera); font-weight: 600; }
+ol { margin: 0; padding-left: 1.2em; max-width: 65ch; display: grid; gap: 6px; }
+q { color: var(--cera); font-style: italic; }
+.aviso { border-left: 3px solid var(--lacre); padding: 12px 16px; background: var(--losa); display: grid; gap: 8px; }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:10px">
+    <span class="eyebrow">Galería de la monjaraña · capturado de la ROM</span>
+    <h1>Sor Leonor: el apagón</h1>
+    <p class="lede">La entrada del miniboss, ya dentro del juego. Las monjas suplican, la sala se apaga con un crujido de cera y una campana grave y, al volver la luz, una de ellas está arrodillada como un cascarón y Leonor de pie detrás. Habla, se arquea hacia atrás hasta quedar araña y empieza el combate.</p>
+  </header>
+
+  <section>
+    <h2>La escena</h2>
+    <div class="grid">
+      <figure><img src="apagon_escena.gif" alt="Escena entera en la ROM: monjas rezando, apagón, Leonor aparece y empieza el combate"><figcaption><b>Entera, a tamaño de juego.</b> La caja de diálogo va en la pantalla de abajo, por eso aquí no sale: cada texto está 1,5 s.</figcaption></figure>
+      <figure><img src="apagon_leonor_4x.gif" alt="Leonor ampliada: aparece de pie, habla, se arquea en puente y anda como araña"><figcaption><b>Leonor ampliada.</b> Desde que vuelve la luz: de pie tras el cascarón, puente hacia atrás y araña.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Paso a paso</h2>
+    <ol>
+      <li>Al acercarte se congela la acción. <b>Monja de cera:</b> <q>Señor, que esta noche no me llame a mí.</q> · <q>Que llame a otra. A otra, Señor.</q> · <q>Leonor le dijo que no. Mira cómo acabó.</q></li>
+      <li>Negro rápido, crujido de cera y campana grave.</li>
+      <li>Vuelve la luz: la monja del centro, arrodillada e inmóvil (no se le puede pegar); Leonor de pie detrás.</li>
+      <li><b>Sor Leonor:</b> <q>Rezabais para que eligiera a otra.</q> · <q>Me eligió a mí. Y le dije que no.</q> · <q>Dijeron que tenía el demonio dentro.</q> · <q>Ahora el demonio soy yo. No me arrodillo.</q></li>
+      <li>Puente hacia atrás, araña y combate. Ya no vuelve a ponerse de pie.</li>
+      <li>Solo la primera vez: si vuelves, el cascarón y Leonor ya están y el combate empieza al acercarte.</li>
+    </ol>
+  </section>
+
+  <section class="aviso">
+    <span class="eyebrow">Pendiente</span>
+    <p>La luz de la sala se cambiará más adelante. Antes de mergear hay que medir el rendimiento en la DS.</p>
+  </section>
+</div>

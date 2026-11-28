@@ -26,7 +26,7 @@
 // The ground origin row varies per character/direction: see g_character_ground_anchors.
 #define PLAYER_ANCHOR_X 20
 
-#define NUM_CHARACTERS 25
+#define NUM_CHARACTERS 27
 
 enum {
     CHAR_HERO = 0,
@@ -66,7 +66,11 @@ enum {
     CHAR_PARROCO_GUARDIA = 21,
     CHAR_PARROCO_MAZAZO = 22,
     CHAR_PARROCO_KNEEL = 23,
-    CHAR_PARROCO_STAND_UP = 24   // getting up after the lucid scene (exvoto_parroco_stand_up), then he reels with the running sprite
+    CHAR_PARROCO_STAND_UP = 24,  // getting up after the lucid scene (exvoto_parroco_stand_up), then he reels with the running sprite
+    // Sor Leonor (the Súper Monja of the Galería de la monjaraña, group CG_SMONJA, 64x64 cell like her walk): standing -> spider bridge, once, at the end of her
+    // entrance scene. Her walk (CHAR_SMONJA_WALK) already is the spider.
+    CHAR_SMONJA_ARANA_TRANS = 25,
+    CHAR_SMONJA_ARANA_TRANS2 = 26   // second half (frames 8-15) of the same bridge: PLAYER_NUM_FRAMES is 8, so it is two clips in a row
 };
 
 typedef struct {
@@ -203,7 +207,7 @@ extern uint8_t g_abanderado_point_shadow_bounds[PLAYER_NUM_DIRS][ABANDERADO_POIN
 // Enemy art lives in NitroFS (nitrofiles/chars/<clip>.bin) and is loaded into the room pool (room_pool.h,
 // chars_pool.h): the big arrays of every enemy clip (frames, runs, shadow masks) are pointers that stay NULL until
 // the group is loaded. The small tables (offsets, bounds, muzzles) and the hero clips stay resident in C.
-enum { CG_EXVOTO = 0, CG_OJO, CG_CHARGER, CG_ABANDERADO, CG_MONAGUILLO, CG_PARROCO, CG_SMONJA, CG_ARANA_EXVOTO, CG_ARANA_MONA, CG_TOMAS, CG_COUNT };
+enum { CG_EXVOTO = 0, CG_OJO, CG_CHARGER, CG_ABANDERADO, CG_MONAGUILLO, CG_PARROCO, CG_SMONJA, CG_ARANA_EXVOTO, CG_ARANA_MONA, CG_TOMAS, CG_SMONJA_POSES, CG_COUNT };   // CG_SMONJA_POSES: her kneeling prayer and getting-up clips (not loaded in the Galeria de la monjaraña)
 typedef struct {
     const char *file;               // path under nitro:/ (written by tools/generate_player_sprites_c.py)
     const uint16_t **frames;

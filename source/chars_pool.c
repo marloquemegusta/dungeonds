@@ -26,12 +26,14 @@ const int8_t g_char_group[NUM_CHARACTERS] = {
     [CHAR_EXVOTO_PARROCO_RUN] = CG_PARROCO,
     [CHAR_SMONJA_WALK] = CG_SMONJA,
     [CHAR_SMONJA_PRAY_STAND] = CG_SMONJA,
-    [CHAR_SMONJA_PRAY_KNEEL] = CG_SMONJA,
-    [CHAR_SMONJA_STAND_UP] = CG_SMONJA,
+    [CHAR_SMONJA_PRAY_KNEEL] = CG_SMONJA_POSES,
+    [CHAR_SMONJA_STAND_UP] = CG_SMONJA_POSES,
     [CHAR_EXVOTO_ARANA_WALK] = CG_ARANA_EXVOTO,
     [CHAR_EXVOTO_ARANA_TRANS] = CG_ARANA_EXVOTO,
     [CHAR_MONAGUILLO_ARANA_WALK] = CG_ARANA_MONA,
     [CHAR_MONAGUILLO_ARANA_TRANS] = CG_ARANA_MONA,
+    [CHAR_SMONJA_ARANA_TRANS] = CG_SMONJA,
+    [CHAR_SMONJA_ARANA_TRANS2] = CG_SMONJA,
     [CHAR_PARROCO_GUARDIA] = CG_TOMAS,
     [CHAR_PARROCO_MAZAZO] = CG_TOMAS,
     [CHAR_PARROCO_KNEEL] = CG_TOMAS,
@@ -57,7 +59,7 @@ static void clip_publish(const CharClipDef *c, const uint16_t *fr, const uint16_
 static FILE *clip_open(const CharClipDef *c) {
     FILE *f = room_light_open_clip(c->file);
     if (f) return f;
-    char path[48];
+    char path[64];   // "nitro:/chars/exvoto_super_monja_arana_trans2.bin" is 48 characters
     snprintf(path, sizeof(path), "nitro:/%s", c->file);
     return fopen(path, "rb");
 }

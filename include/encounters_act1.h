@@ -144,6 +144,17 @@ void enc_verja_end(int sub, int cam_x, int cam_y);
 // The sniper ray asks for the relicario target in front of the hero: ground point in window px.
 int enc_relic_target(int *x, int *y);
 void enc_relic_hit(int damage);
+// Entrance scene of Sor Leonor (Galeria de la monjarana): the dialogs freeze the game through dialog.h; the blackout between them is
+// run by enc_scene_tick() (once per frame, also while the simulation is frozen). enc_scene_busy() = the blackout is in progress (freeze);
+// enc_scene_fade() = master brightness level 0..16 the scene wants (16 = black), -1 when it leaves the fade alone.
+void enc_scene_tick(void);
+int enc_scene_busy(void);
+int enc_scene_fade(void);
+// After the last line of Leonor (still frozen, ~1 s): the eyes go up. enc_scene_arrow() = the up arrow of the lower screen is lit this frame;
+// enc_scene_focus() = 1 while the camera must look at Leonor (her floor x, y); enc_scene_pulse(slot) = glow level 0..6 of her heartbeat for that pool slot.
+int enc_scene_arrow(void);
+int enc_scene_focus(int *x, int *y);
+int enc_scene_pulse(int slot);
 int enc_tomas_guarding(const Enemy *e);   // 1 = don Tomás with his guard up (anything but the open window and the kneeling): the punches bounce
 int enc_tomas_scene_done(void);            // 1 = the entrance scene of don Tomás is over (the fight proper has begun)
 int enc_is_tomas(const Enemy *e);          // 1 = the Parroco of the Capilla del parroco (miniboss don Tomas, DESIGN.md)

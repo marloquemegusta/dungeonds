@@ -155,6 +155,8 @@ static uint8_t *s_bot_bg_tiles_vram;
 static Player s_player;
 static int s_cam_x = 0;
 static int s_cam_y = 0;
+static int s_cam_base_y = 0;      // where the hero's camera wants to be; s_cam_y = this + s_scene_cam_off
+static int s_scene_cam_off = 0;   // Sor Leonor's entrance scene: the camera slides to her and back (eased, so it never jumps)
 #define CAM_ANCHOR_UP          132  // ~69% down: 132 px ahead, 60 px behind on bottom screen
 #define CAM_ANCHOR_DOWN         64  // ~33% down: 64 px ahead, 128 px behind on bottom screen
 #define CAM_LOOK_DELAY_FRAMES   22  // ~0.37 s sustained vertical move before shifting
@@ -178,7 +180,7 @@ static const int s_strip_mode = 1;
 static int s_draw_item_depth;
 #if ENCOUNTERS_PROTO
 #define ENC_AUTO_PICK() (g_enc_debug.auto_pick != 0)
-#define ENC_STOPPED() (boss_frozen() || dialog_active())   // the boss intro, the victory screen and a dialog box stop the simulation
+#define ENC_STOPPED() (boss_frozen() || dialog_active() || enc_scene_busy())   // the boss intro, the victory screen and a dialog box stop the simulation
 #define ENC_PICK() (g_enc_debug.auto_pick == 2 ? enc_pick_index() : 0)
 #else
 #define ENC_AUTO_PICK() 0
@@ -1265,13 +1267,14 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
         ? &g_charger_charge_runs[g_charger_charge_run_offsets[e->dir][is_telegraph ? 0 : cf]]
         : character_runs_ptr(e->char_id, e->dir, e->frame);
 
+    int leo_pulse = 0;
     if (e->type == ENEMY_TYPE_PARROCO && e->gesture > 0 && sprite_pitch(bw) * bh <= 64 * 64) {   // the Ray broke on it: wax-white flash
         frame = sprite_wax_flash(frame, runs, sprite_pitch(bw), bw, bh);
-    } else if (e->state == ENEMY_STATE_SUSPENDED) {               // Viatico: drained, it loses colour
+    } else if (e->state == ENEMY_STATE_SUSPENDED && !(e->home_flags & ENEMY_HOME_SHELL)) {   // Viatico: drained, it loses colour
         frame = sprite_fade(frame, runs, sprite_pitch(bw), bw, bh, e->suspend_timer <= SUSPEND_FRAMES / 2);
-    } else if (e->state == ENEMY_STATE_WOBBLE) {           // reeling: warm pulse (period 16 frames, triangle 0..4)
+    } else if (e->state == ENEMY_STATE_WOBBLE || (leo_pulse = enc_scene_pulse((int)(e - g_enemies)))) {   // reeling (or Sor Leonor's heartbeat before her bridge): warm pulse, never white
         int ph = (e->state_timer >> 1) & 7;
-        frame = sprite_wax_glow(frame, runs, sprite_pitch(bw), bw, bh, ph < 4 ? ph + 1 : 8 - ph);
+        frame = sprite_wax_glow(frame, runs, sprite_pitch(bw), bw, bh, leo_pulse ? leo_pulse : ph < 4 ? ph + 1 : 8 - ph);   // period 16 frames, triangle 0..4
     } else if (e->burn_layers) {                           // burning: darkened, dried-blood red; 1 layer lightest, 4+ the strongest
         const int L = e->burn_layers;
         frame = sprite_tint(frame, runs, sprite_pitch(bw), bw, bh, (L > 4 ? 4 : L) - 1);
@@ -2257,6 +2260,20 @@ static void draw_hud_chain(uint16_t *buffer, int x0, int y0, int w, int h, const
 // Dialog box (dialog.h): the name of who speaks and one line of text, at the foot of the touch screen (the hero and the speaker
 // stand above it); a small arrow blinks when
 // the line is whole and A goes on.
+// Sor Leonor, after her last line: where the box was, an arrow points up (look at the top screen). Blinks (enc_scene_arrow).
+static void draw_look_arrow(uint16_t *buffer) {
+    const int lh = bestiary_font_line_height();
+    const int y1 = SCREEN_H - 6, y0 = y1 - (2 * lh + 16), cx = SCREEN_W / 2;
+    const int h = 18, top = (y0 + y1 - h) / 2;
+    const uint16_t ink = RGB15(27, 20, 11) | BIT(15);
+    for (int r = 0; r < h; r++) {
+        const int hw = r < 12 ? r + 1 : 5;                // tip, widening head (12 rows), then a short shaft
+        const int x0 = r < 12 ? cx - hw : cx - 3, x1 = r < 12 ? cx + hw : cx + 3;
+        dirty_row(top + r, x0, x1 + 1);
+        for (int x = x0; x <= x1; x++) hud_px(buffer, x, top + r, ink);
+    }
+}
+
 static void draw_dialog_box(uint16_t *buffer) {
     const int lh = bestiary_font_line_height();
     const int x1 = SCREEN_W - 6, x0 = 6, y1 = SCREEN_H - 6, y0 = y1 - (2 * lh + 16);
@@ -2387,6 +2404,7 @@ static void draw_run_hud(uint16_t *buffer) {
             if (toast && !dialog_active()) hud_text(buffer, (SCREEN_W - hud_text_width(toast)) / 2, 30, toast, RGB15(27, 24, 18) | BIT(15));
         }
         if (dialog_active()) draw_dialog_box(buffer);
+        else if (enc_scene_arrow()) draw_look_arrow(buffer);
         if (boss_hud_active()) boss_draw_hud(buffer, SCREEN_W - 6, hud_text);      // thin bar from the right edge, above the orbs
         radial_render(buffer);                                                      // spell radial while L is held; no-op closed
 #endif
@@ -3103,8 +3121,30 @@ static void update_camera(void) {
     }
 #endif
     s_cam_x = x;
-    s_cam_y = y;
+    s_cam_base_y = y;
+    s_cam_y = y + s_scene_cam_off;
 }
+
+#if ENCOUNTERS_PROTO
+// Once per frame, also while the game is frozen: eases the scene's camera offset towards Leonor (centred on the upper screen) or back to 0.
+static void scene_cam_step(void) {
+    int lx, ly, want = 0;
+    if (enc_scene_focus(&lx, &ly)) {
+        int ty = player_screen_y(TO_FIXED(lx), TO_FIXED(ly)) - 24 + SCREEN_H / 2;   // her chest in the middle of the upper screen
+        const int min_y = SCREEN_H / 2, max_south = enc_room_floor_bottom() - SCREEN_H;
+        if (ty > max_south) ty = max_south;
+        if (ty < min_y) ty = min_y;
+        want = ty - s_cam_base_y;
+    }
+    int d = want - s_scene_cam_off;
+    if (d != 0) {
+        int step = d / 6;
+        if (step == 0) step = d > 0 ? 1 : -1;
+        s_scene_cam_off += step;
+    }
+    s_cam_y = s_cam_base_y + s_scene_cam_off;
+}
+#endif
 
 static void camera_init(void) {
     s_cam_anchor_y = s_strip_mode ? CAM_ANCHOR_UP : (SCREEN_H / 2);
@@ -4164,6 +4204,12 @@ int main(void) {
                 dialog_update((keys_down & KEY_A) != 0);
                 keys_down &= KEY_START;
             }
+        }
+        if (!menu_is_open()) {      // entrance scene of Sor Leonor (blackout between her two dialogs): runs while the game is frozen
+            enc_scene_tick();
+            scene_cam_step();
+            const int scene_fade = enc_scene_fade();
+            if (scene_fade >= 0 && s_transition == TRANSITION_NONE) setBrightness(3, -scene_fade);
         }
 #endif
         int touch_down = (keys_held & KEY_TOUCH) && touch.px < SCREEN_W && touch.py < SCREEN_H;

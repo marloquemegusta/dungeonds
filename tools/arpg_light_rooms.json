@@ -262,7 +262,7 @@
    "rooms": [
     14
    ],
-   "intensidad": 0.2,
+   "intensidad": 0.32,
    "desde_deg": 140,
    "elevacion_deg": 20,
    "sombra_elevacion_deg": 36,
@@ -278,7 +278,7 @@
     0.88,
     0.58
    ],
-   "floor_gain": 0.27,
+   "floor_gain": 0.42,
    "sombras": "largas en diagonal desde la izquierda"
   },
   {
