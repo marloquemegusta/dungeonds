@@ -36,7 +36,7 @@ static const char *const s_mech_desc[] = {
     "Todo ardiente estalla al morir",
     "Los caídos en cera se alzan a tu lado.",
     "Duplica el séquito de levantados.",
-    "Al fundirse, el levantado revienta en cera hirviendo.",
+    "Al morir o fundirse, revienta en cera hirviendo que quema. Tócalo para reventarlo.",
     "Al abatir de cerca, restituye vida",
     "Al sufrir daño: onda y Rayo cargado",
     "Rematar a un ardiente lo hace estallar",
@@ -74,6 +74,12 @@ static const char *const s_legendary_name[] = {
 static const uint16_t s_wax_value[ARPG_RAR_COUNT] = { 2, 4, 8, 16, 32 };
 
 #define MECH_COUNT ((int)(sizeof(s_mech_name) / sizeof(s_mech_name[0])))
+#define TABLE_LEN(t) ((int)(sizeof(t) / sizeof((t)[0])))
+_Static_assert(TABLE_LEN(s_mech_name) == ARPG_MECH_COUNT, "s_mech_name must have ARPG_MECH_COUNT entries");
+_Static_assert(TABLE_LEN(s_mech_desc) == ARPG_MECH_COUNT, "s_mech_desc must have ARPG_MECH_COUNT entries");
+_Static_assert(TABLE_LEN(s_mech_stat_name) == ARPG_MECH_COUNT, "s_mech_stat_name must have ARPG_MECH_COUNT entries");
+_Static_assert(TABLE_LEN(s_mech_stat_fmt) == ARPG_MECH_COUNT, "s_mech_stat_fmt must have ARPG_MECH_COUNT entries");
+_Static_assert(TABLE_LEN(s_line_name) == ARPG_LINE_COUNT, "s_line_name must have ARPG_LINE_COUNT entries");
 
 // Delta de g_mods que aportan las líneas del equipo actual. Se guarda para aplicar solo el cambio
 // al equipar/desequipar en vivo; arpg_inv_apply() lo reconstruye desde cero tras mods_reset.
@@ -894,6 +900,10 @@ static int default_mech_val(int mech) {
     case ARPG_MECH_VIATICO:      return 20;
     case ARPG_MECH_CADENA_PENITENTE: return 20;
     case ARPG_MECH_REVENTADO:    return 120;
+    case ARPG_MECH_PROCESION:
+    case ARPG_MECH_VELATORIO:
+    case ARPG_MECH_DESACATO:
+    case ARPG_MECH_SACRIFICIO:   return 0;       // sin cifra propia: ninguna ficha la muestra
     default:                     return 10;
     }
 }
@@ -1034,7 +1044,10 @@ static ArpgSheetRow *sheet_next(ArpgSheetRow *rows, int *n, int max, int group, 
 static void put_arrow(ArpgSheetRow *rows, int *n, int max, const char *name, int base, int total, const char *unit) {
     ArpgSheetRow *r = sheet_next(rows, n, max, 0, name);
     if (!r) return;
-    if (base == total) snprintf(r->val, sizeof(r->val), "%d%s%s", total, unit[0] ? " " : "", unit);
+    if (unit[0] == '%') {                   // porcentaje: la unidad en los dos extremos ("20 % -> 35 %")
+        if (base == total) snprintf(r->val, sizeof(r->val), "%d %%", total);
+        else snprintf(r->val, sizeof(r->val), "%d %% -> %d %%", base, total);
+    } else if (base == total) snprintf(r->val, sizeof(r->val), "%d%s%s", total, unit[0] ? " " : "", unit);
     else snprintf(r->val, sizeof(r->val), "%d -> %d%s%s", base, total, unit[0] ? " " : "", unit);
 }
 
@@ -1268,6 +1281,10 @@ void arpg_relic_roll_school(ArpgInvItem *out, int school, int floor, int min_rar
             base = (rarity == ARPG_RAR_LEGENDARY) ? roll_range(rng, 22, 30) : roll_range(rng, 15, 22);
             lo = 12; hi = 45;
             break;
+        case ARPG_MECH_PROCESION:
+        case ARPG_MECH_VELATORIO:
+        case ARPG_MECH_DESACATO:
+        case ARPG_MECH_SACRIFICIO:   base = 0; lo = 0; hi = 0; break;      // mecánicas sin cifra
         default: break;
         }
         int v = (base * scale_pct + 50) / 100;
