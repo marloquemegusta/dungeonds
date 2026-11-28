@@ -92,6 +92,7 @@ Todo texto de vídeo (cabecera, pregunta, subtítulos, cierre; también el devlo
 - **Voces de personaje:** diseñadas a medida (`elevenlabs text-to-voice design`, 3 muestras; el usuario elige). Siempre pedir **castellano peninsular** explícitamente («from Madrid, Spain… NOT Latin American»).
   - **Ajustes estables** (`stability 0.65`, `style 0.15`): con más emoción la voz pierde el acento y alarga palabras (pasó con Jimena y con el «nos» de Aldonza).
   - **Mejor aún: recortar la frase de la muestra elegida** y usarla tal cual con `archivo:<ruta>` en la tabla de voces. Suena exactamente como lo que el usuario aprobó. Para eso, el texto de la muestra empieza por la frase final del personaje.
+  - **Muestras cortas (feedback 2026-11-28, Tomás):** el texto de diseño es la cita más el relleno mínimo que exige la API (unos 100 caracteres), no un párrafo: todo lo que no sea la cita se tira y gasta créditos.
   - La cuenta tiene un tope de 10 voces creadas; `archivo:` no gasta hueco.
   - **Dos voces a la vez** (`A + B`): el generador las iguala de volumen antes de mezclarlas. Si los ritmos no casan, mejor repartir la frase entre ellas.
   - **Velocidad por personaje:** `CHAR_SPEED` en `render_guiones.py` (0,7–1,2); para citas solemnes, 0,8.
@@ -108,6 +109,7 @@ Un lote es un único markdown: `assets/videos/guiones/lote-01.md` es el ejemplo 
 - **Trayectos solo con el exvoto** (`exvoto_walk`, `exvoto_walk_b`): es el único con la zancada medida (`STRIDE_PX_FRAME` en el script); con otro personaje, medirla antes o los pies resbalan.
 - **Ritmo:** `--paso natural` por defecto (anda a su ritmo y llega antes); `--paso lento` estira el paso a todo el plano.
 - **Animaciones para vídeo:** cualquier carpeta de `assets/sprites/bestiary/<anim>/dirs/`. Para variar sin clones, generar variantes (p. ej. `exvoto_walk_b` con `EXVOTO_VARIANT=b` en `tools/characters/build_exvoto.py`).
+  - Lienzo mayor al mismo píxel: si un clip no cabe en 160 px a escala exacta, se renderiza en 192 (px/m igual, ancla de suelo +16) y su `settings.json` lleva `"pixelCell": 160`; `render_guiones.py` lo usa en vez del ancho del GIF para la escala (sin el campo, todo igual que antes; la celda 320 de la campana sigue siendo resolución doble).
 
 ```bash
 # Prueba gratis (sin voz): comprueba encuadre, planos y subtítulos

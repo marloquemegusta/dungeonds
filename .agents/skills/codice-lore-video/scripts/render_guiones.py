@@ -640,6 +640,16 @@ def floor_puddle(rx, ry, fs, shift_px):
     return patch, _FLOOR[key]
 
 
+def pixel_cell(anim, cell):
+    """Celda "de pixel" de la animacion: settings.json -> "pixelCell" (p. ej. 160 en un lienzo de 192 con el mismo
+    tamano de pixel que el resto). Sin el campo vale `cell` (lienzo = resolucion, como siempre)."""
+    try:
+        with open(os.path.join(anim_dir(anim), "settings.json"), encoding="utf-8") as fh:
+            return int(json.load(fh).get("pixelCell", cell))
+    except (OSError, ValueError):
+        return cell
+
+
 def load_dir(anim, d, mods):
     key = (anim, d, mods["inverso"], mods["ida_vuelta"], mods["lento"])
     if key not in _FRAMES:
@@ -705,18 +715,19 @@ def build_staged_shot(part, st, dur, dst):
         spec = st[name] or st["all"] or {"dir": st["dir"] or "S", "motion": None}
         frames, durs = load_dir(anim, spec["dir"], mods)
         cell = frames[0].width                      # 160 normal; 320 si el sprite esta renderizado a mas resolucion
+        pcell = pixel_cell(anim, cell)              # = cell salvo "pixelCell" en settings.json (lienzo mayor, mismo pixel)
         bbs = [im.point(lambda v: 255 if v > 0 else 0).convert("L").getbbox() for im in frames]
         bbs = [b for b in bbs if b]
         feet = max(b[3] for b in bbs)
         top = min(b[1] for b in bbs)
         if st["cerca"] and not st["alejar"]:        # primer plano: que quepa entero (nada de cabezas cortadas)
-            fit = 0.9 * H / ((feet - top) * 160.0 / cell)
+            fit = 0.9 * H / ((feet - top) * 160.0 / pcell)
             bw = 2 * max(max(abs(b[0] - cell / 2), abs(b[2] - cell / 2)) for b in bbs)   # (se centra en la celda) tambien a lo ancho (la cruz tumbada es mas ancha que alta)
-            fit = min(fit, 0.92 * W / (bw * 160.0 / cell))
+            fit = min(fit, 0.92 * W / (bw * 160.0 / pcell))
             unit = fit if st["entero"] else min(unit, fit)   # entero: la mayor escala que quepa
-        scale = unit * 160.0 / cell                 # px de pantalla por px de celda
+        scale = unit * 160.0 / pcell                # px de pantalla por px de celda
         halfw = max(max(abs(b[0] - cell / 2), abs(b[2] - cell / 2)) for b in bbs) * scale
-        figs.append({"name": name, "anim": anim, "spec": spec, "grouped": not st[name], "slot": slot, "cell": cell,
+        figs.append({"name": name, "anim": anim, "spec": spec, "grouped": not st[name], "slot": slot, "cell": cell, "pcell": pcell,
                      "scale": scale, "unit": unit, "off": slot - W // 2, "frames": frames, "durs": durs,
                      "feet": feet, "top": top, "bbs": bbs, "halfw": halfw, "height": (feet - top) * scale,
                      "order": len(figs)})
@@ -729,8 +740,8 @@ def build_staged_shot(part, st, dur, dst):
     y_def = STAGE_GROUND_Y * H
     if st["medio"] and not st["cerca"]:
         f0 = figs[0]
-        f0["unit"] = MEDIO_H * H / ((f0["feet"] - f0["top"]) * 160.0 / f0["cell"])
-        f0["scale"] = f0["unit"] * 160.0 / f0["cell"]
+        f0["unit"] = MEDIO_H * H / ((f0["feet"] - f0["top"]) * 160.0 / f0["pcell"])
+        f0["scale"] = f0["unit"] * 160.0 / f0["pcell"]
         f0["height"] = (f0["feet"] - f0["top"]) * f0["scale"]
         f0["halfw"] = max(max(abs(b[0] - f0["cell"] / 2), abs(b[2] - f0["cell"] / 2)) for b in f0["bbs"]) * f0["scale"]
         y_def = MEDIO_TOP * H + f0["height"]       # cabeza arriba, cintura en el borde inferior
@@ -973,10 +984,11 @@ def build_staged_shot(part, st, dur, dst):
             for _, fy, _, it in objs:   # sombras de personajes y props: del lab, bajo todo lo demas
                 if it[0] == "fig":
                     _, f, px, idx = it
-                    sh = fig_shadow(f["anim"], f["spec"]["dir"], f["scale"]) if f["cell"] == 160 and not alej else None
-                    if sh is not None:
-                        canvas.paste((0, 0, 0), (int(round(px - f["sz"] / 2 - 80 * f["scale"])),
-                                                 int(round(fy - f["feet"] * f["scale"] - 24 * f["scale"]))), sh)
+                    sh = fig_shadow(f["anim"], f["spec"]["dir"], f["scale"]) if f["pcell"] == 160 and not alej else None
+                    if sh is not None:   # la sombra del lab va referida a la celda de 160 (centrada en el lienzo mayor si lo hay)
+                        pad = (f["cell"] - f["pcell"]) / 2.0
+                        canvas.paste((0, 0, 0), (int(round(px - 160 * f["scale"])),
+                                                 int(round(fy - (f["feet"] - pad) * f["scale"] - 24 * f["scale"]))), sh)
                 elif it[1]["shadow"]:
                     sm, sdx, sdy = it[1]["shadow"]
                     canvas.paste((0, 0, 0), (int(round(it[2] - it[1]["w"] / 2 + sdx)),

@@ -4,7 +4,7 @@ Escritos contra `LORE.md`. Entrada directa del generador (`codice-lore-video`, `
 
 > **Guiones preliminares.** Salvo los marcados como cerrados, son una primera idea. Cada uno se reescribe en detalle el día que le toca y, al publicarlo, queda aquí tal cual se renderizó.
 >
-> **Cerrados:** 01 (Los Bebés) y 02 (Gaspar), publicados abajo tal cual se renderizaron.
+> **Cerrados:** 01 (Los Bebés), 02 (Gaspar) y 03 (Don Tomás), publicados abajo tal cual se renderizaron.
 
 **Lo que trae este lote:** personas que el lore ya nombraba sin vídeo propio (Martín, Gaspar, Tadeo, la Columna) y las dos figuras nuevas de `LORE.md` (los Bebés y don Tomás, el Párroco). Anselmo queda fuera hasta decidir qué fue de él (`LORE.md` §9).
 
@@ -16,7 +16,7 @@ Regla del lote 01: nunca el mismo personaje en pantalla dos días seguidos.
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | 01 Los Bebés | Bebés y Remedios | ¿Merecía un nombre quien no llegó a bautizarse? | — |
 | 2 | 02 Gaspar | El Ojo | ¿Juzgar sin mirar es justicia? | — |
-| 3 | 03 Don Tomás | Párroco y monaguillos | ¿Habrías abierto la puerta? | Animaciones del Párroco en el generador; voz de Tomás |
+| 3 | 03 Don Tomás | Párroco y monaguillos | ¿Habrías abierto la puerta? | — |
 | 4 | 04 Martín Arce | Corazón Abierto | ¿Murió por amor o por la Columna? | — |
 | 5 | 05 La Columna de Lázaro | Abanderado | ¿Seguirías a quien no puede morir? | — |
 | 6 | 06 Tadeo, el herrero | Cireneo | ¿Es culpable el que clava por orden? | Voz de Tadeo; decidir qué fue de Tadeo |
@@ -33,8 +33,9 @@ Regla del lote 01: nunca el mismo personaje en pantalla dos días seguidos.
 - Gaspar: rC1yBQViNSR6g3kqT94H
 - Monaguillos: PJca6lR0NZwKiJY56HrR
 - Martín: b3pxCaASmiYnfI28HI7s
+- Tomás: archivo:assets/videos/voces/tomas_cita.mp3
 
-Por elegir: Tomás (voz grave, mayor, de cura de pueblo) y Tadeo.
+Por elegir: Tadeo.
 
 ---
 
@@ -77,18 +78,28 @@ Estilo: A
 > Pregunta: «¿Juzgar sin mirar es justicia?»
 
 ## 03 · CÓDICE · II — DON TOMÁS
-### Parte 1 · exvoto_parroco_rezar · cortes
-- [cerca · S] Don Tomás Ayuso se puso delante. Todavía no se ha apartado.
-- [SE] Era el cura de Valdenoche desde antes de la Catedral. Bautizó a medio pueblo.
-- [S] Los monaguillos del coro eran muchachos de su parroquia.
-### Parte 2 · monaguillo_walk · cortes
-- [S · multitud 6] Cuando el Tribunal fue a por los que se habían negado al padre Anselmo…
-### Parte 3 · exvoto_parroco_walk · cortes
-- [cerca · entero · S] …don Tomás se plantó en la puerta de su iglesia, y no los entregó.
-- [S] Lo sacaron a rastras y lo condenaron por desacato.
-- [cerca · S] Rezó para que nada pudiera alcanzar a sus muchachos a través de él. Le fue concedido.
+### Parte 1 · exvoto_parroco_guardia · cortes
+- [cerca · entero · S] Don Tomás Ayuso se plantó en la puerta de su iglesia. (pausa 0.5) Todavía no se ha apartado.
+### Parte 2 · exvoto_parroco_rezar · cortes
+- [SE · vela izq · vela der] Era el cura de Valdenoche desde antes de la Catedral. Bautizó a medio pueblo.
+- [S] Los monaguillos del coro eran muchachos de su parroquia. Los vio crecer.
+### Parte 3 · monaguillo_walk · cortes
+- [S · multitud 9 · solemne] Los que se negaron al padre Anselmo contaron lo que les hacía.
+- [N · multitud 9 · solemne] El Tribunal no fue a por él. (pausa 0.4) Fue a por ellos.
+### Parte 4 · exvoto_parroco_guardia · cortes
+- [cerca · entero · S] Don Tomás cerró la puerta, se puso delante, y no los entregó.
+- [SW] Lo sacaron a rastras. Gaspar firmó su condena por desacato.
+### Parte 5 · exvoto_parroco_rodillas · cortes
+- [cerca · S · vela delante] En la Catedral pidió una sola cosa: que nada pudiera alcanzar a sus muchachos a través de él.
+- [S · vela izq · vela der] Le fue concedido. (pausa 0.5) Ningún milagro le atraviesa.
+### Parte 6 · exvoto_parroco_guardia · cortes
 > [cerca · entero · S] Tomás: «Por esta puerta no pasáis.»
 > Pregunta: «¿Habrías abierto la puerta?»
+
+**Notas del 03:**
+- Enlaza con el 09 del lote 01 (Los Monaguillos) y con el 02 de este lote (Gaspar firmó todas las condenas). Prepara el 07 (Tomás frente a Íñigo).
+- Planos quietos o en el sitio: el Párroco no tiene la zancada medida. Animaciones: `exvoto_parroco_guardia`, `_rezar`, `_rodillas` (de `tools/characters/build_exvoto_parroco_video.py`) y `monaguillo_walk`.
+- Voz de Tomás: muestras en `assets/videos/voces/tomas_muestra{1,2,3}.mp3` (ids en `tomas_design_ids.json`); elegida la 2 (2026-11-28), recortada a `tomas_cita.mp3` (1,6 s) y usada con `archivo:`.
 
 ## 04 · CÓDICE · I — MARTÍN ARCE
 ### Parte 1 · corazon_walk · cortes
@@ -141,6 +152,7 @@ Estilo: A
 | :--- | :--- | :--- | :--- | :--- |
 | 01 Los Bebés (Remotion) | ¿Merecía un nombre quien no llegó a bautizarse? | | | |
 | 02 Gaspar (Remotion) | ¿Juzgar sin mirar es justicia? | | | |
+| 03 Don Tomás (Remotion) | ¿Habrías abierto la puerta? | | | |
 
 - **01 Los Bebés** (lista 2026-11-26): `assets/videos/lore02_01_los_bebes_remotion.mp4` (Remotion, composición `Lore0201`, 69,1 s, con voz) y `lore02_01_los_bebes.mp4` (clásico).
   - **Título (YouTube y portada):** «Los Bebés · Códice». Alternativa: «Yo les di cera · Códice».
@@ -170,3 +182,17 @@ Estilo: A
     > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
   - **Encuesta (Instagram):** «¿Juzgar sin mirar es justicia?» · Sí / No.
   - **Comentario fijado (en las tres redes):** «¿Juzgar sin mirar es justicia?»
+- **03 Don Tomás** (lista 2026-11-28): `assets/videos/lore02_03_don_tomas_remotion.mp4` (Remotion, `LoreVideo` como `Lore0203`, 66,6 s, con voz) y `lore02_03_don_tomas.mp4` (clásico). Animaciones del Párroco nuevas (`tools/characters/build_exvoto_parroco_video.py`; la guardia en lienzo 192 con `pixelCell: 160`).
+  - **Título (YouTube y portada):** «Por esta puerta no pasáis · Códice». Alternativa: «El cura que no se apartó · Códice».
+  - **TikTok e Instagram:**
+    > ¿Habrías abierto la puerta?
+    >
+    > Los monaguillos de Valdenoche contaron lo que les hacía el padre Anselmo. El Tribunal no fue a por él: fue a por ellos.
+    > Don Tomás, su párroco, cerró la puerta de su iglesia y no los entregó. Lo condenaron por desacato. Pidió que nada pudiera alcanzar a sus muchachos a través de él, y le fue concedido.
+    >
+    > Deja tu veredicto en los comentarios.
+    > Próximamente en tu Nintendo DS.
+    >
+    > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
+  - **Encuesta (Instagram):** «¿Habrías abierto la puerta?» · Sí / No.
+  - **Comentario fijado (en las tres redes):** «¿Habrías abierto la puerta?»
