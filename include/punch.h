@@ -118,5 +118,7 @@ int punch_ground_anchor(void);
 extern const uint8_t g_punch_ground_anchor[PUNCH_NUM_MOVES][PUNCH_NUM_DIRS];
 // Lo mismo para el rezo del Glifo (corazon_pray; glifo.c lo carga y lo dibuja con el mismo formato de bin).
 extern const uint8_t g_pray_ground_anchor[PUNCH_NUM_DIRS];
+// Gesto de Elias al encadenar (corazon_levantar): mismo formato de bin que el rezo (nitrofiles/punch/levantar_d0..7.bin).
+extern const uint8_t g_levantar_ground_anchor[PUNCH_NUM_DIRS];
 
 #endif

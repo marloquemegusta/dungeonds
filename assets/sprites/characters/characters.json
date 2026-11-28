@@ -38,6 +38,15 @@
       "speedFixed8_8": 100,
       "ticksPerFrame": 4
     },
+    "corazon_levantar": {
+      "model": "assets/models/characters/corazon/corazon_levantar.fbx",
+      "anim": "corazon_levantar (0.50s)",
+      "resolution": 48,
+      "scaleRef": "corazon",
+      "template": "assets/sprites/characters/corazon_pray/settings.json",
+      "speedFixed8_8": 100,
+      "ticksPerFrame": 4
+    },
     "corazon_punch_a": {
       "model": "assets/models/characters/corazon/corazon_punch_a.fbx",
       "anim": "corazon_punch_a (1.03s)",

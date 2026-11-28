@@ -19,6 +19,7 @@ OUT = ROOT / "nitrofiles/punch"
 DIRS = ["0_S", "1_SW", "2_W", "3_NW", "4_N", "5_NE", "6_E", "7_SE"]
 MOVES = ["punch_a", "punch_b", "gancho"]
 PRAY = "pray"       # mismo formato de bin; una sola fila de anclas, fuera de la tabla de golpes
+LEVANTAR = "levantar"   # gesto de Elias al encadenar (corazon_levantar): igual que el rezo, fuera de la tabla de golpes
 N_FRAMES = 8
 MAGIC = 0x48434E50  # 'PNCH'
 ALPHA = 77          # umbral c2 (characters.json defaults.legibility)
@@ -131,9 +132,13 @@ def main():
     max_all = max(max_all, max_bin)
     lines.append("\n// Rezo del Glifo (corazon_pray): fila de pies por direccion.\n")
     lines.append("const uint8_t g_pray_ground_anchor[PUNCH_NUM_DIRS] = { " + ", ".join(str(a) for a in anchors) + " };\n")
+    anchors, max_bin = build(LEVANTAR)
+    max_all = max(max_all, max_bin)
+    lines.append("\n// Gesto de Elias al encadenar (corazon_levantar): fila de pies por direccion.\n")
+    lines.append("const uint8_t g_levantar_ground_anchor[PUNCH_NUM_DIRS] = { " + ", ".join(str(a) for a in anchors) + " };\n")
     out = ROOT / "source/punch_sprites.c"
     out.write_text("".join(lines), encoding="utf-8", newline="\n")
-    print(f"OK: 32 bins, max={max_all} B")
+    print(f"OK: 40 bins, max={max_all} B")
 
 
 if __name__ == "__main__":
