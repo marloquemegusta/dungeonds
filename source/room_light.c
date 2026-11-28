@@ -22,7 +22,7 @@
 #define MAX_STAMP_TILES 7424   // pack maximum 7248 (tools/room_light_slots.py)
 #define MAX_ENTRIES 96
 #define END_TILES 608             // 32 x 19
-#define HOLE_TILES 99             // 3 x 33
+#define HOLE_TILES 210            // 6 x 35 (left 3 + right 3 columns)
 
 typedef struct {
     uint32_t magic;

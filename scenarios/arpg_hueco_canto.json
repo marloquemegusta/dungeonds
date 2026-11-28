@@ -1,0 +1,953 @@
+{
+ "name": "arpg_hueco_canto",
+ "description": "Huecos laterales de las salas (Nave 1, Osario oscura, Claustro bajo clara): cara de corte del bloque norte, suelo de la catedral dentro de la franja del muro y el heroe sobre ella / tras el bloque sur. Solo evidencia; las capturas llevan las dos pantallas.",
+ "suite": false,
+ "evidence_only": true,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds.elf",
+  "symbols": {
+   "pl": "s_player",
+   "dbg": "g_enc_debug",
+   "stats": "g_enc_stats"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dbg_restart": {
+    "symbol": "dbg",
+    "offset": 12,
+    "type": "u8"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   },
+   "room": {
+    "symbol": "stats",
+    "offset": 60,
+    "type": "u8"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 60
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 40
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 90
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 90
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 29696
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "frames": 60
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 1
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "frames": 200
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 334336
+    }
+   ],
+   "frames": 90,
+   "capture": "nave1_L0_a_cara_norte",
+   "state_capture": "nave1_L0_a_cara_norte"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 365056
+    }
+   ],
+   "frames": 60,
+   "capture": "nave1_L0_b_suelo_hueco",
+   "state_capture": "nave1_L0_b_suelo_hueco"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 379392
+    }
+   ],
+   "frames": 60,
+   "capture": "nave1_L0_c_bloque_sur",
+   "state_capture": "nave1_L0_c_bloque_sur"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 40192
+    },
+    {
+     "field": "py",
+     "value": 359936
+    }
+   ],
+   "frames": 60,
+   "capture": "nave1_L0_d_heroe_en_franja",
+   "state_capture": "nave1_L0_d_heroe_en_franja"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 39168
+    },
+    {
+     "field": "py",
+     "value": 381952
+    }
+   ],
+   "frames": 60,
+   "capture": "nave1_L0_e_heroe_tras_sur_1",
+   "state_capture": "nave1_L0_e_heroe_tras_sur_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 39168
+    },
+    {
+     "field": "py",
+     "value": 384000
+    }
+   ],
+   "frames": 60,
+   "capture": "nave1_L0_f_heroe_tras_sur_2",
+   "state_capture": "nave1_L0_f_heroe_tras_sur_2"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 386048
+    }
+   ],
+   "frames": 60,
+   "capture": "nave1_L0_g_heroe_delante",
+   "state_capture": "nave1_L0_g_heroe_delante"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 1
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "frames": 200
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 236032
+    }
+   ],
+   "frames": 90,
+   "capture": "nave1_R1_a_cara_norte",
+   "state_capture": "nave1_R1_a_cara_norte"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 266752
+    }
+   ],
+   "frames": 60,
+   "capture": "nave1_R1_b_suelo_hueco",
+   "state_capture": "nave1_R1_b_suelo_hueco"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 297728
+    }
+   ],
+   "frames": 60,
+   "capture": "nave1_R1_c_bloque_sur",
+   "state_capture": "nave1_R1_c_bloque_sur"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 90880
+    },
+    {
+     "field": "py",
+     "value": 261632
+    }
+   ],
+   "frames": 60,
+   "capture": "nave1_R1_d_heroe_en_franja",
+   "state_capture": "nave1_R1_d_heroe_en_franja"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 92160
+    },
+    {
+     "field": "py",
+     "value": 283648
+    }
+   ],
+   "frames": 60,
+   "capture": "nave1_R1_e_heroe_tras_sur_1",
+   "state_capture": "nave1_R1_e_heroe_tras_sur_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 92160
+    },
+    {
+     "field": "py",
+     "value": 292608
+    }
+   ],
+   "frames": 60,
+   "capture": "nave1_R1_f_heroe_tras_sur_2",
+   "state_capture": "nave1_R1_f_heroe_tras_sur_2"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 309248
+    }
+   ],
+   "frames": 60,
+   "capture": "nave1_R1_g_heroe_delante",
+   "state_capture": "nave1_R1_g_heroe_delante"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 10
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "frames": 200
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 334336
+    }
+   ],
+   "frames": 90,
+   "capture": "osario_R0_a_cara_norte",
+   "state_capture": "osario_R0_a_cara_norte"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 365056
+    }
+   ],
+   "frames": 60,
+   "capture": "osario_R0_b_suelo_hueco",
+   "state_capture": "osario_R0_b_suelo_hueco"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 379392
+    }
+   ],
+   "frames": 60,
+   "capture": "osario_R0_c_bloque_sur",
+   "state_capture": "osario_R0_c_bloque_sur"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 90880
+    },
+    {
+     "field": "py",
+     "value": 359936
+    }
+   ],
+   "frames": 60,
+   "capture": "osario_R0_d_heroe_en_franja",
+   "state_capture": "osario_R0_d_heroe_en_franja"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 92160
+    },
+    {
+     "field": "py",
+     "value": 381952
+    }
+   ],
+   "frames": 60,
+   "capture": "osario_R0_e_heroe_tras_sur_1",
+   "state_capture": "osario_R0_e_heroe_tras_sur_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 92160
+    },
+    {
+     "field": "py",
+     "value": 390912
+    }
+   ],
+   "frames": 60,
+   "capture": "osario_R0_f_heroe_tras_sur_2",
+   "state_capture": "osario_R0_f_heroe_tras_sur_2"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 399360
+    }
+   ],
+   "frames": 60,
+   "capture": "osario_R0_g_heroe_delante",
+   "state_capture": "osario_R0_g_heroe_delante"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 10
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "frames": 200
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 236032
+    }
+   ],
+   "frames": 90,
+   "capture": "osario_L1_a_cara_norte",
+   "state_capture": "osario_L1_a_cara_norte"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 266752
+    }
+   ],
+   "frames": 60,
+   "capture": "osario_L1_b_suelo_hueco",
+   "state_capture": "osario_L1_b_suelo_hueco"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 297728
+    }
+   ],
+   "frames": 60,
+   "capture": "osario_L1_c_bloque_sur",
+   "state_capture": "osario_L1_c_bloque_sur"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 40192
+    },
+    {
+     "field": "py",
+     "value": 261632
+    }
+   ],
+   "frames": 60,
+   "capture": "osario_L1_d_heroe_en_franja",
+   "state_capture": "osario_L1_d_heroe_en_franja"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 39168
+    },
+    {
+     "field": "py",
+     "value": 283648
+    }
+   ],
+   "frames": 60,
+   "capture": "osario_L1_e_heroe_tras_sur_1",
+   "state_capture": "osario_L1_e_heroe_tras_sur_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 39168
+    },
+    {
+     "field": "py",
+     "value": 292608
+    }
+   ],
+   "frames": 60,
+   "capture": "osario_L1_f_heroe_tras_sur_2",
+   "state_capture": "osario_L1_f_heroe_tras_sur_2"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 309248
+    }
+   ],
+   "frames": 60,
+   "capture": "osario_L1_g_heroe_delante",
+   "state_capture": "osario_L1_g_heroe_delante"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 7
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "frames": 200
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 334336
+    }
+   ],
+   "frames": 90,
+   "capture": "claustro_L0_a_cara_norte",
+   "state_capture": "claustro_L0_a_cara_norte"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 365056
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_L0_b_suelo_hueco",
+   "state_capture": "claustro_L0_b_suelo_hueco"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 379392
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_L0_c_bloque_sur",
+   "state_capture": "claustro_L0_c_bloque_sur"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 40192
+    },
+    {
+     "field": "py",
+     "value": 359936
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_L0_d_heroe_en_franja",
+   "state_capture": "claustro_L0_d_heroe_en_franja"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 39168
+    },
+    {
+     "field": "py",
+     "value": 381952
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_L0_e_heroe_tras_sur_1",
+   "state_capture": "claustro_L0_e_heroe_tras_sur_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 39168
+    },
+    {
+     "field": "py",
+     "value": 390912
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_L0_f_heroe_tras_sur_2",
+   "state_capture": "claustro_L0_f_heroe_tras_sur_2"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 399360
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_L0_g_heroe_delante",
+   "state_capture": "claustro_L0_g_heroe_delante"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 7
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "frames": 200
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 334336
+    }
+   ],
+   "frames": 90,
+   "capture": "claustro_R0_a_cara_norte",
+   "state_capture": "claustro_R0_a_cara_norte"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 365056
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_R0_b_suelo_hueco",
+   "state_capture": "claustro_R0_b_suelo_hueco"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 379392
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_R0_c_bloque_sur",
+   "state_capture": "claustro_R0_c_bloque_sur"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 90880
+    },
+    {
+     "field": "py",
+     "value": 359936
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_R0_d_heroe_en_franja",
+   "state_capture": "claustro_R0_d_heroe_en_franja"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 92160
+    },
+    {
+     "field": "py",
+     "value": 381952
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_R0_e_heroe_tras_sur_1",
+   "state_capture": "claustro_R0_e_heroe_tras_sur_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 92160
+    },
+    {
+     "field": "py",
+     "value": 390912
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_R0_f_heroe_tras_sur_2",
+   "state_capture": "claustro_R0_f_heroe_tras_sur_2"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 399360
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_R0_g_heroe_delante",
+   "state_capture": "claustro_R0_g_heroe_delante"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 7
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "frames": 200
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 236032
+    }
+   ],
+   "frames": 90,
+   "capture": "claustro_R1_a_cara_norte",
+   "state_capture": "claustro_R1_a_cara_norte"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 266752
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_R1_b_suelo_hueco",
+   "state_capture": "claustro_R1_b_suelo_hueco"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 297728
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_R1_c_bloque_sur",
+   "state_capture": "claustro_R1_c_bloque_sur"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 90880
+    },
+    {
+     "field": "py",
+     "value": 261632
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_R1_d_heroe_en_franja",
+   "state_capture": "claustro_R1_d_heroe_en_franja"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 92160
+    },
+    {
+     "field": "py",
+     "value": 283648
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_R1_e_heroe_tras_sur_1",
+   "state_capture": "claustro_R1_e_heroe_tras_sur_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 92160
+    },
+    {
+     "field": "py",
+     "value": 292608
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_R1_f_heroe_tras_sur_2",
+   "state_capture": "claustro_R1_f_heroe_tras_sur_2"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 79872
+    },
+    {
+     "field": "py",
+     "value": 309248
+    }
+   ],
+   "frames": 60,
+   "capture": "claustro_R1_g_heroe_delante",
+   "state_capture": "claustro_R1_g_heroe_delante"
+  }
+ ]
+}

@@ -270,6 +270,7 @@ typedef struct {
     int n_side;                             // lateral openings (side rooms); the bot never walks into them from a nave
     int side_left[3], side_y0[3], side_y1[3];
     int side_edge_x[3];                     // ground x past which (towards the wall) the hero is in the opening mouth
+    int locked, live_y;                     // reja de cierre: the exits (but the one he came by) stay shut while a group lives; live_y = a point in the nearest block that still has one
     int n_door, door_dest[4], door_gx[4], door_gy[4], door_side_k[4];   // every door: destination room, a point past it to walk to, index in side_* (-1 = upper door)
 } ArpgBotRoom;
 void arpg_bot_room(ArpgBotRoom *out);

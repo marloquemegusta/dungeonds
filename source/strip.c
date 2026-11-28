@@ -785,19 +785,19 @@ static void apply_room_openings(uint16_t *map, uint8_t *collision, int32_t shift
             const EncRoomOpening op = ops[oi];
             const int y0 = top + op.y;
             const int tx0 = op.x / 8, tx1 = (op.x + op.w) / 8;
-            // Two modules of the wall are missing here (the hole is op.h = 256 px of nave): the floor is cut in a straight line at
-            // the inner face of the wall and the void lies beyond it. The kit paints, from 24 px above the hole, the cut face
-            // (canto) of the module to the north with its real height, the void and the first rows of the module to the south; the
+            // Two modules of the wall are missing here (the hole is op.h = 256 px of nave): the strip of the wall (24 px) shows the floor
+            // of the cathedral, as if a perfect rectangle had been cut out of it. The kit paints, from 40 px above the hole, the top
+            // (tapa) and the south-facing cut face of the module to the north, the floor and the top of the module to the south; the
             // rest of that module is the wall as it was, which hides the hero through the occlusion stamp of the plan.
             const int right = op.x > ENC_CAM_X;
             for (int r = 0; r < g_strip_kit.hole_h_tiles; r++) {
-                const int py = top - 24 + r * 8;          // the art window is block-relative: its rows -24..240 (the ground of the hole is 96..352)
+                const int py = top - g_strip_kit.hole_top_px + r * 8;   // the art window is block-relative: its rows -40..240 (the ground of the hole is 96..352)
                 if (py < 0 || py >= STRIP_WIN_H_PX - COLLISION_SCALE) continue;
                 uint16_t *row = map + (unsigned)(py / 8) * STRIP_W_TILES;
                 for (int tx = tx0; tx < tx1; tx++) {
                     if (tx < 0 || tx >= STRIP_W_TILES) continue;
                     const int i = tx - tx0;
-                    row[tx] = right ? (uint16_t)(g_strip_kit.hole_map[r * 3 + (tx1 - 1 - tx)] ^ 0x400) : g_strip_kit.hole_map[r * 3 + i];
+                    row[tx] = g_strip_kit.hole_map[r * 6 + (right ? 3 : 0) + i];
                 }
             }
             for (int py = y0; py < y0 + op.h; py += COLLISION_SCALE) {

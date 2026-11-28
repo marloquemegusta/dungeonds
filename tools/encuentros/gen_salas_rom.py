@@ -117,7 +117,8 @@ def parse_rooms():
         doors = [("L", int(a)) for a, _ in re.findall(r"DL\((\d+), (\d+)\)", e)] + \
                 [("R", int(a)) for a, _ in re.findall(r"DR\((\d+), (\d+)\)", e)]
         rooms.append(dict(blocks=blocks, altar=".altar = 1" in e, chest=".chest = 1" in e, doors=doors,
-                          crypt="RT_CRIPTA" in e, gate="chapel_gate = 1" in e))
+                          crypt="RT_CRIPTA" in e, gate="chapel_gate = 1" in e,
+                          up=bool(re.search(r"DU\(\d+\)", e)), foot=".camp_exit = 1" in e or ".down_exit =" in e))
     return rooms
 
 
@@ -132,6 +133,13 @@ def reserved(rd):
         out.append((kb, 0, 206, 52, 244) if side == "L" else (kb, FLOOR_W - 52, 206, FLOOR_W, 244))
         # paso de la puerta lateral: el hueco del muro ocupa y 96..352 del bloque
         out.append((kb, 0, 96, 12, 352) if side == "L" else (kb, FLOOR_W - 12, 96, FLOOR_W, 352))
+    # rejas de cierre (encounters_act1.c CL_BACK_Y / CL_FOOT_Y): ninguna pieza cae sobre la franja de la reja del fondo (base en y 20 del
+    # ultimo bloque, de pared a pared) ni de la del pie de la sala (base en y 366 del bloque 0). Los huecos laterales ya estan arriba.
+    if not rd["crypt"]:
+        if rd["up"]:
+            out.append((rd["blocks"] - 1, 0, 0, FLOOR_W, 26))
+        if rd["foot"]:
+            out.append((0, 0, 340, FLOOR_W, 384))
     return out
 
 

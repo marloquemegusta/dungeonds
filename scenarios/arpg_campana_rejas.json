@@ -1,6 +1,6 @@
 {
  "name": "arpg_campana_rejas",
- "description": "Rejas de la campana (version B). Nave 1 (bloque 3): sin nada y solo con la llave de la capilla no sube; con la lista del coro, si. Nave 4: sin nada, y con la lista y la llave de la capilla, no; con la denuncia de Sor Leonor, si. El heroe se pone justo debajo de la reja y empuja hacia arriba 150 frames, en dios. Capilla con llave (reja a 150 px del bloque): sin llave no se sube; con la llave pero sin haber abierto la reja, la puerta del atajo (derecha) no cede; con la reja abierta, la puerta lleva a la Nave 1.",
+ "description": "Rejas de la campana (version B). Nave 1 (bloque 3): sin nada y solo con la llave de la capilla no sube; con la lista del coro, si. Nave 4: sin nada, y con la lista y la llave de la capilla, no; con la denuncia de Sor Leonor, si. El heroe se pone justo debajo de la reja y empuja hacia arriba 150 frames, en dios. Capilla con llave (reja a 150 px del bloque): sin llave no se sube; con la llave pero sin haber abierto la reja, la puerta del atajo (derecha) no cede; con la reja abierta, la puerta lleva a la Nave 1. Las salas arrancan con sus grupos caidos (dead_groups): si no, la reja de cierre cerraria sus salidas y esto probaria otra cosa.",
  "suite": true,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds.elf",
@@ -8,7 +8,8 @@
    "pl": "s_player",
    "dbg": "g_enc_debug",
    "stats": "g_enc_stats",
-   "q": "g_quest"
+   "q": "g_quest",
+   "arpg": "g_arpg"
   },
   "default_symbol": "pl",
   "fields": {
@@ -60,6 +61,21 @@
    "q_carrying": {
     "symbol": "q",
     "offset": 1,
+    "type": "u8"
+   },
+   "dead0": {
+    "symbol": "arpg",
+    "offset": 514,
+    "type": "u8"
+   },
+   "dead3": {
+    "symbol": "arpg",
+    "offset": 517,
+    "type": "u8"
+   },
+   "dead13": {
+    "symbol": "arpg",
+    "offset": 527,
     "type": "u8"
    }
   }
@@ -148,6 +164,18 @@
     {
      "field": "q_carrying",
      "value": 0
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -196,6 +224,18 @@
     {
      "field": "q_carrying",
      "value": 2
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -244,6 +284,18 @@
     {
      "field": "q_carrying",
      "value": 1
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -292,6 +344,18 @@
     {
      "field": "q_carrying",
      "value": 0
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -340,6 +404,18 @@
     {
      "field": "q_carrying",
      "value": 3
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -388,6 +464,18 @@
     {
      "field": "q_carrying",
      "value": 4
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -436,6 +524,18 @@
     {
      "field": "q_carrying",
      "value": 0
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -484,6 +584,18 @@
     {
      "field": "q_carrying",
      "value": 2
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -527,6 +639,18 @@
     {
      "field": "q_carrying",
      "value": 2
+    },
+    {
+     "field": "dead0",
+     "value": 7
+    },
+    {
+     "field": "dead3",
+     "value": 7
+    },
+    {
+     "field": "dead13",
+     "value": 7
     }
    ],
    "frames": 80
@@ -574,22 +698,22 @@
    {
     "at": "n1_sin",
     "field": "py",
-    "min_value": 114432
+    "min_value": 98816
    },
    {
     "at": "n1_misa",
     "field": "py",
-    "min_value": 114432
+    "min_value": 98816
    },
    {
     "at": "n4_sin",
     "field": "py",
-    "min_value": 114432
+    "min_value": 98816
    },
    {
     "at": "n4_lista_y_misa",
     "field": "py",
-    "min_value": 114432
+    "min_value": 98816
    },
    {
     "at": "n1_sin",

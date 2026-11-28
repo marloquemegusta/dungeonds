@@ -40,7 +40,9 @@ void hwshadow_invalidate_range(const void *lo, const void *hi);
 // screen position of the pair's top-left corner (both halves, 208x56); lift_px (0..55) slides the
 // art up inside its box so the gate rises and is cut by its top edge instead of floating.
 // in_front: 0 = behind actors (top gate), 1 = in front of actors (rear gate, occludes hero inside).
-void hwshadow_add_verja(int sub, int x, int y, int lift_px, int in_front);
+void hwshadow_add_verja(int sub, int x, int y, int lift_px, int in_front, int pal);   // pal: OBJ palette 0 = iron, 1 = ember (closing gates)
+uint16_t hwshadow_ember_ramp(int t);                         // t 0..256: ember colour (BIT(15) not set)
+void hwshadow_ember_palette(const uint16_t *in, uint16_t *out);
 
 // Light of the room for the gate (source/room_light.c): OBJ palette (16 BGR555) and ground shadow (rows x 13 B: left half
 // 56 px, rows x 7 B, then right half 48 px, rows x 6 B; r0 = first row of the shadow in the 104x56 gate canvas; dir 0 = it falls
