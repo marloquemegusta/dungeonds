@@ -1,0 +1,1037 @@
+{
+ "name": "miniboss_tomas_escudo",
+ "description": "Miniboss don Tomas, criterio 3: tras la escena de entrada el grupo ataca; el heroe (god mode, quieto en 256,1458) carga el Rayo (toque mantenido hacia arriba). Los 4 Monaguillos corren a la linea heroe-monjas (x~257, y~1430-1438) y don Tomas se pone delante de ellos, entre el heroe y el Monaguillo mas cercano (y~1443-1448, sin darle la espalda). Al soltar, el Rayo se rompe contra don Tomas (destello gest>0, 0 de dano): su vida (1000), la de los Monaguillos (250) y la de las monjas (60) no cambia.",
+ "suite": true,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds.elf",
+  "symbols": {
+   "pl": "s_player",
+   "dbg": "g_enc_debug",
+   "stats": "g_enc_stats",
+   "en": "g_enemies",
+   "ps": "g_player_state",
+   "dlg": "g_dialog_dbg",
+   "arpg": "g_arpg",
+   "quest": "g_quest"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dbg_restart": {
+    "symbol": "dbg",
+    "offset": 12,
+    "type": "u8"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   },
+   "room": {
+    "symbol": "stats",
+    "offset": 60,
+    "type": "u8"
+   },
+   "hero_hp": {
+    "symbol": "ps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "dlg_active": {
+    "symbol": "dlg",
+    "offset": 0,
+    "type": "u8"
+   },
+   "dlg_line": {
+    "symbol": "dlg",
+    "offset": 1,
+    "type": "u8"
+   },
+   "dlg_shown": {
+    "symbol": "dlg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dlg_done": {
+    "symbol": "dlg",
+    "offset": 3,
+    "type": "u8"
+   },
+   "dlg_pips": {
+    "symbol": "dlg",
+    "offset": 4,
+    "type": "u8"
+   },
+   "dlg_opened": {
+    "symbol": "dlg",
+    "offset": 5,
+    "type": "u8"
+   },
+   "carry": {
+    "symbol": "quest",
+    "offset": 1,
+    "type": "u8"
+   },
+   "dead10": {
+    "symbol": "arpg",
+    "offset": 524,
+    "type": "u8"
+   },
+   "e0_x": {
+    "symbol": "en",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e0_y": {
+    "symbol": "en",
+    "offset": 4,
+    "type": "s32"
+   },
+   "e0_act": {
+    "symbol": "en",
+    "offset": 24,
+    "type": "s32"
+   },
+   "e0_hp": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "e0_mhp": {
+    "symbol": "en",
+    "offset": 32,
+    "type": "s32"
+   },
+   "e0_type": {
+    "symbol": "en",
+    "offset": 40,
+    "type": "u8"
+   },
+   "e0_state": {
+    "symbol": "en",
+    "offset": 41,
+    "type": "u8"
+   },
+   "e0_kn": {
+    "symbol": "en",
+    "offset": 42,
+    "type": "u8"
+   },
+   "e0_timer": {
+    "symbol": "en",
+    "offset": 44,
+    "type": "s32"
+   },
+   "e0_gest": {
+    "symbol": "en",
+    "offset": 96,
+    "type": "s32"
+   },
+   "e1_x": {
+    "symbol": "en",
+    "offset": 124,
+    "type": "s32"
+   },
+   "e1_y": {
+    "symbol": "en",
+    "offset": 128,
+    "type": "s32"
+   },
+   "e1_act": {
+    "symbol": "en",
+    "offset": 148,
+    "type": "s32"
+   },
+   "e1_hp": {
+    "symbol": "en",
+    "offset": 152,
+    "type": "s32"
+   },
+   "e1_mhp": {
+    "symbol": "en",
+    "offset": 156,
+    "type": "s32"
+   },
+   "e1_type": {
+    "symbol": "en",
+    "offset": 164,
+    "type": "u8"
+   },
+   "e1_state": {
+    "symbol": "en",
+    "offset": 165,
+    "type": "u8"
+   },
+   "e1_kn": {
+    "symbol": "en",
+    "offset": 166,
+    "type": "u8"
+   },
+   "e1_timer": {
+    "symbol": "en",
+    "offset": 168,
+    "type": "s32"
+   },
+   "e1_gest": {
+    "symbol": "en",
+    "offset": 220,
+    "type": "s32"
+   },
+   "e2_x": {
+    "symbol": "en",
+    "offset": 248,
+    "type": "s32"
+   },
+   "e2_y": {
+    "symbol": "en",
+    "offset": 252,
+    "type": "s32"
+   },
+   "e2_act": {
+    "symbol": "en",
+    "offset": 272,
+    "type": "s32"
+   },
+   "e2_hp": {
+    "symbol": "en",
+    "offset": 276,
+    "type": "s32"
+   },
+   "e2_mhp": {
+    "symbol": "en",
+    "offset": 280,
+    "type": "s32"
+   },
+   "e2_type": {
+    "symbol": "en",
+    "offset": 288,
+    "type": "u8"
+   },
+   "e2_state": {
+    "symbol": "en",
+    "offset": 289,
+    "type": "u8"
+   },
+   "e2_kn": {
+    "symbol": "en",
+    "offset": 290,
+    "type": "u8"
+   },
+   "e2_timer": {
+    "symbol": "en",
+    "offset": 292,
+    "type": "s32"
+   },
+   "e2_gest": {
+    "symbol": "en",
+    "offset": 344,
+    "type": "s32"
+   },
+   "e3_x": {
+    "symbol": "en",
+    "offset": 372,
+    "type": "s32"
+   },
+   "e3_y": {
+    "symbol": "en",
+    "offset": 376,
+    "type": "s32"
+   },
+   "e3_act": {
+    "symbol": "en",
+    "offset": 396,
+    "type": "s32"
+   },
+   "e3_hp": {
+    "symbol": "en",
+    "offset": 400,
+    "type": "s32"
+   },
+   "e3_mhp": {
+    "symbol": "en",
+    "offset": 404,
+    "type": "s32"
+   },
+   "e3_type": {
+    "symbol": "en",
+    "offset": 412,
+    "type": "u8"
+   },
+   "e3_state": {
+    "symbol": "en",
+    "offset": 413,
+    "type": "u8"
+   },
+   "e3_kn": {
+    "symbol": "en",
+    "offset": 414,
+    "type": "u8"
+   },
+   "e3_timer": {
+    "symbol": "en",
+    "offset": 416,
+    "type": "s32"
+   },
+   "e3_gest": {
+    "symbol": "en",
+    "offset": 468,
+    "type": "s32"
+   },
+   "e4_x": {
+    "symbol": "en",
+    "offset": 496,
+    "type": "s32"
+   },
+   "e4_y": {
+    "symbol": "en",
+    "offset": 500,
+    "type": "s32"
+   },
+   "e4_act": {
+    "symbol": "en",
+    "offset": 520,
+    "type": "s32"
+   },
+   "e4_hp": {
+    "symbol": "en",
+    "offset": 524,
+    "type": "s32"
+   },
+   "e4_mhp": {
+    "symbol": "en",
+    "offset": 528,
+    "type": "s32"
+   },
+   "e4_type": {
+    "symbol": "en",
+    "offset": 536,
+    "type": "u8"
+   },
+   "e4_state": {
+    "symbol": "en",
+    "offset": 537,
+    "type": "u8"
+   },
+   "e4_kn": {
+    "symbol": "en",
+    "offset": 538,
+    "type": "u8"
+   },
+   "e4_timer": {
+    "symbol": "en",
+    "offset": 540,
+    "type": "s32"
+   },
+   "e4_gest": {
+    "symbol": "en",
+    "offset": 592,
+    "type": "s32"
+   },
+   "e5_x": {
+    "symbol": "en",
+    "offset": 620,
+    "type": "s32"
+   },
+   "e5_y": {
+    "symbol": "en",
+    "offset": 624,
+    "type": "s32"
+   },
+   "e5_act": {
+    "symbol": "en",
+    "offset": 644,
+    "type": "s32"
+   },
+   "e5_hp": {
+    "symbol": "en",
+    "offset": 648,
+    "type": "s32"
+   },
+   "e5_mhp": {
+    "symbol": "en",
+    "offset": 652,
+    "type": "s32"
+   },
+   "e5_type": {
+    "symbol": "en",
+    "offset": 660,
+    "type": "u8"
+   },
+   "e5_state": {
+    "symbol": "en",
+    "offset": 661,
+    "type": "u8"
+   },
+   "e5_kn": {
+    "symbol": "en",
+    "offset": 662,
+    "type": "u8"
+   },
+   "e5_timer": {
+    "symbol": "en",
+    "offset": 664,
+    "type": "s32"
+   },
+   "e5_gest": {
+    "symbol": "en",
+    "offset": 716,
+    "type": "s32"
+   },
+   "e6_x": {
+    "symbol": "en",
+    "offset": 744,
+    "type": "s32"
+   },
+   "e6_y": {
+    "symbol": "en",
+    "offset": 748,
+    "type": "s32"
+   },
+   "e6_act": {
+    "symbol": "en",
+    "offset": 768,
+    "type": "s32"
+   },
+   "e6_hp": {
+    "symbol": "en",
+    "offset": 772,
+    "type": "s32"
+   },
+   "e6_mhp": {
+    "symbol": "en",
+    "offset": 776,
+    "type": "s32"
+   },
+   "e6_type": {
+    "symbol": "en",
+    "offset": 784,
+    "type": "u8"
+   },
+   "e6_state": {
+    "symbol": "en",
+    "offset": 785,
+    "type": "u8"
+   },
+   "e6_kn": {
+    "symbol": "en",
+    "offset": 786,
+    "type": "u8"
+   },
+   "e6_timer": {
+    "symbol": "en",
+    "offset": 788,
+    "type": "s32"
+   },
+   "e6_gest": {
+    "symbol": "en",
+    "offset": 840,
+    "type": "s32"
+   },
+   "e7_x": {
+    "symbol": "en",
+    "offset": 868,
+    "type": "s32"
+   },
+   "e7_y": {
+    "symbol": "en",
+    "offset": 872,
+    "type": "s32"
+   },
+   "e7_act": {
+    "symbol": "en",
+    "offset": 892,
+    "type": "s32"
+   },
+   "e7_hp": {
+    "symbol": "en",
+    "offset": 896,
+    "type": "s32"
+   },
+   "e7_mhp": {
+    "symbol": "en",
+    "offset": 900,
+    "type": "s32"
+   },
+   "e7_type": {
+    "symbol": "en",
+    "offset": 908,
+    "type": "u8"
+   },
+   "e7_state": {
+    "symbol": "en",
+    "offset": 909,
+    "type": "u8"
+   },
+   "e7_kn": {
+    "symbol": "en",
+    "offset": 910,
+    "type": "u8"
+   },
+   "e7_timer": {
+    "symbol": "en",
+    "offset": 912,
+    "type": "s32"
+   },
+   "e7_gest": {
+    "symbol": "en",
+    "offset": 964,
+    "type": "s32"
+   },
+   "e8_x": {
+    "symbol": "en",
+    "offset": 992,
+    "type": "s32"
+   },
+   "e8_y": {
+    "symbol": "en",
+    "offset": 996,
+    "type": "s32"
+   },
+   "e8_act": {
+    "symbol": "en",
+    "offset": 1016,
+    "type": "s32"
+   },
+   "e8_hp": {
+    "symbol": "en",
+    "offset": 1020,
+    "type": "s32"
+   },
+   "e8_mhp": {
+    "symbol": "en",
+    "offset": 1024,
+    "type": "s32"
+   },
+   "e8_type": {
+    "symbol": "en",
+    "offset": 1032,
+    "type": "u8"
+   },
+   "e8_state": {
+    "symbol": "en",
+    "offset": 1033,
+    "type": "u8"
+   },
+   "e8_kn": {
+    "symbol": "en",
+    "offset": 1034,
+    "type": "u8"
+   },
+   "e8_timer": {
+    "symbol": "en",
+    "offset": 1036,
+    "type": "s32"
+   },
+   "e8_gest": {
+    "symbol": "en",
+    "offset": 1088,
+    "type": "s32"
+   },
+   "e9_x": {
+    "symbol": "en",
+    "offset": 1116,
+    "type": "s32"
+   },
+   "e9_y": {
+    "symbol": "en",
+    "offset": 1120,
+    "type": "s32"
+   },
+   "e9_act": {
+    "symbol": "en",
+    "offset": 1140,
+    "type": "s32"
+   },
+   "e9_hp": {
+    "symbol": "en",
+    "offset": 1144,
+    "type": "s32"
+   },
+   "e9_mhp": {
+    "symbol": "en",
+    "offset": 1148,
+    "type": "s32"
+   },
+   "e9_type": {
+    "symbol": "en",
+    "offset": 1156,
+    "type": "u8"
+   },
+   "e9_state": {
+    "symbol": "en",
+    "offset": 1157,
+    "type": "u8"
+   },
+   "e9_kn": {
+    "symbol": "en",
+    "offset": 1158,
+    "type": "u8"
+   },
+   "e9_timer": {
+    "symbol": "en",
+    "offset": 1160,
+    "type": "s32"
+   },
+   "e9_gest": {
+    "symbol": "en",
+    "offset": 1212,
+    "type": "s32"
+   },
+   "e10_x": {
+    "symbol": "en",
+    "offset": 1240,
+    "type": "s32"
+   },
+   "e10_y": {
+    "symbol": "en",
+    "offset": 1244,
+    "type": "s32"
+   },
+   "e10_act": {
+    "symbol": "en",
+    "offset": 1264,
+    "type": "s32"
+   },
+   "e10_hp": {
+    "symbol": "en",
+    "offset": 1268,
+    "type": "s32"
+   },
+   "e10_mhp": {
+    "symbol": "en",
+    "offset": 1272,
+    "type": "s32"
+   },
+   "e10_type": {
+    "symbol": "en",
+    "offset": 1280,
+    "type": "u8"
+   },
+   "e10_state": {
+    "symbol": "en",
+    "offset": 1281,
+    "type": "u8"
+   },
+   "e10_kn": {
+    "symbol": "en",
+    "offset": 1282,
+    "type": "u8"
+   },
+   "e10_timer": {
+    "symbol": "en",
+    "offset": 1284,
+    "type": "s32"
+   },
+   "e10_gest": {
+    "symbol": "en",
+    "offset": 1336,
+    "type": "s32"
+   },
+   "e11_x": {
+    "symbol": "en",
+    "offset": 1364,
+    "type": "s32"
+   },
+   "e11_y": {
+    "symbol": "en",
+    "offset": 1368,
+    "type": "s32"
+   },
+   "e11_act": {
+    "symbol": "en",
+    "offset": 1388,
+    "type": "s32"
+   },
+   "e11_hp": {
+    "symbol": "en",
+    "offset": 1392,
+    "type": "s32"
+   },
+   "e11_mhp": {
+    "symbol": "en",
+    "offset": 1396,
+    "type": "s32"
+   },
+   "e11_type": {
+    "symbol": "en",
+    "offset": 1404,
+    "type": "u8"
+   },
+   "e11_state": {
+    "symbol": "en",
+    "offset": 1405,
+    "type": "u8"
+   },
+   "e11_kn": {
+    "symbol": "en",
+    "offset": 1406,
+    "type": "u8"
+   },
+   "e11_timer": {
+    "symbol": "en",
+    "offset": 1408,
+    "type": "s32"
+   },
+   "e11_gest": {
+    "symbol": "en",
+    "offset": 1460,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 90
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 40
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 90
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 29696
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 40
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 11
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "frames": 90,
+   "state_capture": "inicio",
+   "capture": "a_capilla"
+  },
+  {
+   "button_down": "UP",
+   "frames": 10
+  },
+  {
+   "wait_until": {
+    "field": "dlg_active",
+    "equals": 1,
+    "timeout_frames": 200
+   },
+   "frames": 0
+  },
+  {
+   "button_up": "UP",
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 4
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 4
+  },
+  {
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 4
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 4
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 4
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 4
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 4
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 10
+  },
+  {
+   "frames": 2,
+   "state_capture": "cerrado",
+   "capture": "a_grupo_despierto"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 20
+   },
+   "frames": 80,
+   "state_capture": "carga1",
+   "capture": "b_carga_corren"
+  },
+  {
+   "frames": 60,
+   "state_capture": "carga2",
+   "capture": "c_carga_en_linea"
+  },
+  {
+   "frames": 30,
+   "state_capture": "carga3"
+  },
+  {
+   "release": true,
+   "frames": 2,
+   "state_capture": "disparo",
+   "capture": "d_disparo"
+  },
+  {
+   "frames": 3,
+   "capture": "d2_disparo"
+  },
+  {
+   "frames": 30,
+   "state_capture": "tras",
+   "capture": "e_tras"
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "cerrado",
+    "field": "e8_y",
+    "max_value": 353280
+   },
+   {
+    "at": "cerrado",
+    "field": "e4_y",
+    "max_value": 340480
+   },
+   {
+    "at": "carga2",
+    "field": "e4_x",
+    "min_value": 64768,
+    "max_value": 66816
+   },
+   {
+    "at": "carga2",
+    "field": "e5_x",
+    "min_value": 64768,
+    "max_value": 66816
+   },
+   {
+    "at": "carga2",
+    "field": "e6_x",
+    "min_value": 64768,
+    "max_value": 66816
+   },
+   {
+    "at": "carga2",
+    "field": "e7_x",
+    "min_value": 64768,
+    "max_value": 66816
+   },
+   {
+    "at": "carga2",
+    "field": "e8_x",
+    "min_value": 64768,
+    "max_value": 66816
+   },
+   {
+    "at": "carga2",
+    "field": "e4_y",
+    "max_value": 367104
+   },
+   {
+    "at": "carga2",
+    "field": "e5_y",
+    "max_value": 367104
+   },
+   {
+    "at": "carga2",
+    "field": "e6_y",
+    "max_value": 367104
+   },
+   {
+    "at": "carga2",
+    "field": "e7_y",
+    "max_value": 367104
+   },
+   {
+    "at": "carga2",
+    "field": "e8_y",
+    "min_value": 368128,
+    "max_value": 371712
+   },
+   {
+    "at": "carga3",
+    "field": "e8_y",
+    "min_value": 369152,
+    "max_value": 371968
+   },
+   {
+    "at": "carga3",
+    "field": "e4_y",
+    "max_value": 369152
+   },
+   {
+    "at": "carga3",
+    "field": "e5_y",
+    "max_value": 369152
+   },
+   {
+    "at": "carga3",
+    "field": "e6_y",
+    "max_value": 369152
+   },
+   {
+    "at": "carga3",
+    "field": "e7_y",
+    "max_value": 369152
+   },
+   {
+    "at": "carga3",
+    "field": "e8_state",
+    "max_value": 1
+   },
+   {
+    "at": "disparo",
+    "field": "e8_gest",
+    "min_value": 1
+   },
+   {
+    "at": "disparo",
+    "field": "e8_hp",
+    "equals": 1000
+   },
+   {
+    "at": "tras",
+    "field": "e8_hp",
+    "equals": 1000
+   },
+   {
+    "at": "tras",
+    "field": "e4_hp",
+    "equals": 250
+   },
+   {
+    "at": "tras",
+    "field": "e5_hp",
+    "equals": 250
+   },
+   {
+    "at": "tras",
+    "field": "e6_hp",
+    "equals": 250
+   },
+   {
+    "at": "tras",
+    "field": "e7_hp",
+    "equals": 250
+   },
+   {
+    "at": "tras",
+    "field": "e0_hp",
+    "equals": 60
+   },
+   {
+    "at": "tras",
+    "field": "e1_hp",
+    "equals": 60
+   },
+   {
+    "at": "tras",
+    "field": "e2_hp",
+    "equals": 60
+   },
+   {
+    "at": "tras",
+    "field": "e3_hp",
+    "equals": 60
+   }
+  ]
+ }
+}

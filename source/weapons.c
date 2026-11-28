@@ -505,6 +505,10 @@ static void spawn_impact(int x, int y, fixed back_x, fixed back_y, int count, in
     spawn_frag(x, y, back_x, back_y);
 }
 
+void weapons_block_spark(int x, int y, int dx, int dy) {
+    spawn_impact(x, y, dx < 0 ? -256 : (dx > 0 ? 256 : 0), dy < 0 ? -128 : (dy > 0 ? 128 : 0), 4, 1);
+}
+
 static void spawn_flash(const WeaponInput *in, fixed dir_x, fixed dir_y) {
     s_flash.life = 3;
     s_flash.x = TO_INT(in->muzzle_x);

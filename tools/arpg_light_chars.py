@@ -26,7 +26,7 @@ ENEMY_CHARS = {
     "monaguillo": ["monaguillo"],
     "cireneo": ["cireneo", "cireneo_charge", "cireneo_telegraph"],
     "ojo": ["ojo", "ojo_look", "ojo_sentence"],
-    "parroco": ["exvoto_parroco_run"],
+    "parroco": ["exvoto_parroco_run", "exvoto_parroco_guardia", "exvoto_parroco_mazazo", "exvoto_parroco_pray_kneel", "exvoto_parroco_stand_up"],
     "abanderado": ["abanderado", "abanderado_point"],
 }
 

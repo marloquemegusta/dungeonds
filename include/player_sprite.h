@@ -26,7 +26,7 @@
 // The ground origin row varies per character/direction: see g_character_ground_anchors.
 #define PLAYER_ANCHOR_X 20
 
-#define NUM_CHARACTERS 21
+#define NUM_CHARACTERS 25
 
 enum {
     CHAR_HERO = 0,
@@ -60,7 +60,13 @@ enum {
     CHAR_EXVOTO_ARANA_WALK = 17,
     CHAR_EXVOTO_ARANA_TRANS = 18,
     CHAR_MONAGUILLO_ARANA_WALK = 19,
-    CHAR_MONAGUILLO_ARANA_TRANS = 20
+    CHAR_MONAGUILLO_ARANA_TRANS = 20,
+    // Don Tomás (the Párroco of the Capilla del párroco, DESIGN.md), 48x48 cell, group CG_TOMAS: walking with the forearms
+    // crossed in front of the face, the smash (frames 0-3 warning, 4-5 blow, 6-7 open and panting) and his own kneeling pose.
+    CHAR_PARROCO_GUARDIA = 21,
+    CHAR_PARROCO_MAZAZO = 22,
+    CHAR_PARROCO_KNEEL = 23,
+    CHAR_PARROCO_STAND_UP = 24   // getting up after the lucid scene (exvoto_parroco_stand_up), then he reels with the running sprite
 };
 
 typedef struct {
@@ -197,7 +203,7 @@ extern uint8_t g_abanderado_point_shadow_bounds[PLAYER_NUM_DIRS][ABANDERADO_POIN
 // Enemy art lives in NitroFS (nitrofiles/chars/<clip>.bin) and is loaded into the room pool (room_pool.h,
 // chars_pool.h): the big arrays of every enemy clip (frames, runs, shadow masks) are pointers that stay NULL until
 // the group is loaded. The small tables (offsets, bounds, muzzles) and the hero clips stay resident in C.
-enum { CG_EXVOTO = 0, CG_OJO, CG_CHARGER, CG_ABANDERADO, CG_MONAGUILLO, CG_PARROCO, CG_SMONJA, CG_ARANA_EXVOTO, CG_ARANA_MONA, CG_COUNT };
+enum { CG_EXVOTO = 0, CG_OJO, CG_CHARGER, CG_ABANDERADO, CG_MONAGUILLO, CG_PARROCO, CG_SMONJA, CG_ARANA_EXVOTO, CG_ARANA_MONA, CG_TOMAS, CG_COUNT };
 typedef struct {
     const char *file;               // path under nitro:/ (written by tools/generate_player_sprites_c.py)
     const uint16_t **frames;

@@ -45,6 +45,7 @@ typedef enum {
     SND_CFX_GLASS_B,         /* ... alternate (lab_glass4) */
     SND_CAMPANERO_INTRO,     /* Campanero boss presentation (no voice: the bell) */
     SND_CAMPANERO_DEFEAT,
+    SND_DIALOG_PIP,          /* dialog box: funeral pip every three letters (dialog.c) */
     SND_COUNT
 } SfxId;
 

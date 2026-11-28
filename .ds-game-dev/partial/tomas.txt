@@ -1,0 +1,9 @@
+# Contrato: miniboss don Tomas (variante arpg-tomas, Capilla del parroco). Conceptos de catalogo.json.
+golpes remates salas musica
+monaguillo exvoto parroco
+# la carga de la sala pide esto aunque no se vea (lo detecto la verificacion)
+bebe
+# luz de velas de la Capilla (sin ella la DS usa la luz de respaldo)
+archivo: arpg_luz/capillas.bin
+archivo: arpg_luz/capillas_fix.bin
+archivo: arpg_luz/capillas_verja.bin

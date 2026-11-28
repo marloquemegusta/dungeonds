@@ -2,6 +2,7 @@
 #include "arpg.h"
 #include "arpg_quest.h"
 #include "arpg_log.h"
+#include "perfprof.h"
 #include <fat.h>
 #include <stdio.h>
 #include <string.h>
@@ -147,13 +148,29 @@ static int progress_save(int flush_log) {
     if (!arpg_fat_ready()) return 0;
     g_arpg.quest_delivered = g_quest.delivered;     // carrying and boss_tier are not saved: they are 0 after loading
     g_arpg.quest_offered = g_quest.offered;
+#if PERF_PROFILE
+    const uint32_t pp_t0 = cpuGetTiming();
+#endif
     for (int i = 0; i < 2; i++) {
         // libnds FAT only commits the file size on fclose, so write and close in one go.
-        FILE *f = fopen(s_arpg_save_paths[i], "wb");
+        // Rewrite in place when the file already has its size (no truncate and no new clusters: a "wb" costs ~4 frames on the SD).
+        FILE *f = fopen(s_arpg_save_paths[i], "r+b");
+        if (f) {
+            fseek(f, 0, SEEK_END);
+            if (ftell(f) != (long)sizeof(g_arpg)) { fclose(f); f = NULL; }
+            else rewind(f);
+        }
+        if (!f) f = fopen(s_arpg_save_paths[i], "wb");
         if (!f) continue;
         int ok = fwrite(&g_arpg, sizeof(g_arpg), 1, f) == 1;
         if (fclose(f) != 0) ok = 0;
-        if (ok) { if (flush_log) arpg_log_flush(); return 1; }
+        if (ok) {
+#if PERF_PROFILE
+            PP_NOTE("progress_save ticks=%lu", (unsigned long)(cpuGetTiming() - pp_t0));
+#endif
+            if (flush_log) arpg_log_flush();
+            return 1;
+        }
     }
     if (flush_log) arpg_log_flush();
     return 0;
