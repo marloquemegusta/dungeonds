@@ -24,7 +24,7 @@ CLIPS = [('walk', 'corazon_walk', 2), ('disparo', 'corazon_disparo', 0),
          ('pray', 'corazon_pray', 1), ('levantar', 'corazon_levantar', 1)]
 # Clips cuya fuente de Mixamo vive fuera de animations/corazon/ (ruta relativa a la raiz del worktree).
 CLIP_SRC = {'pray': 'assets/models/animations/pray/pray_standing.fbx',
-            'levantar': 'assets/models/animations/pray/pray_standing.fbx'}
+            'levantar': 'assets/models/animations/levantar/levantar_gesto.fbx'}
 # Rezar (DESIGN.md 7.7, Glifo): el clip de Mixamo «pray standing» es un bucle con las manos ya juntas, sin el gesto de
 # juntarlas. Se construye un clip de 8 fotogramas que lleva al heroe de su pose de reposo (primer fotograma del andar) a la
 # pose del rezo: la rotacion en mundo de cada hueso se interpola (slerp) con una rampa suave que cierra las manos en el
@@ -79,20 +79,9 @@ def shift_fbx_times(path, dt):
     print('SHIFT', path, dt)
 
 
-# Levantar (DESIGN.md, Elias encadena): «extiende la mano hacia el tambaleante y traza en el aire la senal de la cruz».
-# Cuerpo: la pose asentada de pray_standing (fotograma 16: erguido, piernas juntas), fija en los 16 fotogramas. El clip de
-# Mixamo «Standing 1H Magic Attack 03» (levantar_gesto.fbx) es un lanzamiento por encima de la cabeza y no se usa en el
-# clip final. Los dos brazos se llevan con IK de dos huesos: el izquierdo relajado junto al cuerpo y el derecho por la
-# trayectoria LEVANTAR_PATH. (clave, adelante, derecha, arriba) con la mano relativa al hombro, en fracciones del alcance.
-# El lab muestrea 8 fotogramas en las claves 0, 1.875, 3.75, ...: extender, arriba, abajo, centro-izquierda,
-# centro-derecha, sostener con la mano abierta, recoger x2.
-LEVANTAR_N = 16
-LEVANTAR_BODY_FRAME = 16
-LEVANTAR_PATH = [(0.0, (0.85, 0.3, 0.05)), (1.875, (0.25, 0.3, 0.96)), (3.75, (0.45, 0.3, -0.7)),
-                 (5.625, (0.55, -0.1, -0.2)), (7.5, (0.55, 0.75, -0.2)), (9.375, (0.9, 0.3, -0.1)),
-                 (11.25, (0.5, 0.2, -0.45)), (13.125, (0.2, 0.1, -0.8)), (15.0, (0.1, 0.05, -0.9))]
-LEVANTAR_LEFT = (0.0, -0.12, -0.95)   # brazo izquierdo relajado, pegado al cuerpo
-
+# Levantar (DESIGN.md, Elias encadena): el clip de Mixamo «Standing 1H Magic Attack 03» (levantar_gesto.fbx) entero, sin
+# recorte ni retoques de brazo (cuerpo y brazos tal cual, 70 claves a 30 fps = 2,3 s). Sin retoque alguno: ni el giro de la
+# cadera ni los brazos; solo un temblor minimo de cuello (ver levantar_neck).
 RETARGET = ('agachado_andar', 'punch_a', 'punch_b', 'gancho', 'pray', 'levantar')   # clips Mixamo con otra orientacion de ejes de hueso: se retargetean por orientacion en mundo
 
 
@@ -109,7 +98,7 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
     scene = bpy.context.scene
     act = sa.animation_data.action
     f0, f1 = int(round(act.frame_range[0])), int(round(act.frame_range[1]))
-    plan = [pf[0] for pf in PRAY_PLAN] if pray else ([LEVANTAR_BODY_FRAME] * LEVANTAR_N if aname == 'levantar' else list(range(f0, f1 + 1)))
+    plan = [pf[0] for pf in PRAY_PLAN] if pray else list(range(f0, f1 + 1))
     Rw = _rot3(sa.matrix_world)
     assert _rot3(arm.matrix_world).to_quaternion().angle < 1e-3, 'el modelo no esta alineado con el mundo'
     order = []
@@ -190,70 +179,15 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
                     T1[n] = T0[n]
         return T1, hips1
 
-    def levantar_yaw(T0, k):
-        """Quita el giro en vertical de la cadera respecto al reposo: el heroe mira siempre hacia delante (como en pray)."""
-        f0 = rh[P + 'RightToeBase'] - rh[P + 'RightFoot']
-        f0.z = 0.0
-        f0.normalize()
-        fc = (T0[P + 'Hips'] @ rest[P + 'Hips'].inverted()) @ f0
-        fc.z = 0.0
-        fc.normalize()
-        ang = f0.x * fc.y - f0.y * fc.x
-        ang = math.atan2(ang, f0.dot(fc))
-        Rz = Matrix.Rotation(-ang, 3, 'Z')
-        T1 = {n: Rz @ m for n, m in T0.items()}
-        # el lab inclina cuello y cabeza (neckPitchDegrees) sobre lo que escribe el mixer: si sus pistas son constantes, la
-        # inclinacion se acumula fotograma a fotograma; un temblor de 0.1 grados por clave las mantiene vivas
+    def levantar_neck(T0, k):
+        """El lab inclina cuello y cabeza (neckPitchDegrees) sobre lo que escribe el mixer: si sus pistas son constantes, la
+        inclinacion se acumula fotograma a fotograma; un temblor de 0.1 grados por clave las mantiene vivas. El giro de cadera de
+        Mixamo (de -58 a +56 grados respecto al reposo y de vuelta a -58) se deja tal cual: no hay deriva neta entre el
+        primer y el ultimo fotograma."""
+        T1 = dict(T0)
         tr = Matrix.Rotation(0.0017 * (1 if int(k) % 2 else -1), 3, 'X')
         for n in ('Neck', 'Head'):
             T1[P + n] = tr @ T1[P + n]
-        return T1
-
-    def levantar_arm(T0, hips0, k):
-        """Brazo izquierdo relajado y brazo derecho por IK hacia el punto de LEVANTAR_PATH en la clave k."""
-        basis = {}
-        for b in order:
-            n = b.name
-            basis[n] = (rest[n].inverted() @ T0[n]) if b.parent is None else (
-                rest[n].inverted() @ rest[b.parent.name] @ T0[b.parent.name].inverted() @ T0[n])
-        _, pos = fk(basis, hips0)
-        T1 = dict(T0)
-        zax, yax = Vector((0.0, 0.0, 1.0)), Vector((0.0, 1.0, 0.0))
-        f0 = rh[P + 'RightToeBase'] - rh[P + 'RightFoot']
-        f0.z = 0.0
-        fwd_v = (T0[P + 'Hips'] @ rest[P + 'Hips'].inverted()) @ f0.normalized()
-        fwd_v.z = 0.0
-        fwd_v.normalize()
-        right_v = fwd_v.cross(zax)
-        kk = min(max(k, 0.0), LEVANTAR_PATH[-1][0])
-        for (ka, pa), (kb, pb_) in zip(LEVANTAR_PATH, LEVANTAR_PATH[1:]):
-            if ka <= kk <= kb:
-                w = (kk - ka) / (kb - ka)
-                break
-        pr = (Vector(pa).lerp(Vector(pb_), w))
-        for side, rel, pole in (('Left', Vector(LEVANTAR_LEFT), -fwd_v * 0.6 - right_v * 0.3),
-                                ('Right', pr, -zax * 0.8 + right_v * 0.5)):
-            arm_n, fore_n, hand_n = P + side + 'Arm', P + side + 'ForeArm', P + side + 'Hand'
-            S = pos[arm_n]
-            l1, l2 = (rh[fore_n] - rh[arm_n]).length, (rh[hand_n] - rh[fore_n]).length
-            reach = l1 + l2
-            target = S + (fwd_v * rel.x + right_v * rel.y + zax * rel.z) * reach
-            dv = target - S
-            d = min(max(dv.length, abs(l1 - l2) + 1e-3), (l1 + l2) * 0.985)
-            u = dv.normalized()
-            a = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
-            h = max(l1 * l1 - a * a, 0.0) ** 0.5
-            pole = pole - u * pole.dot(u)
-            pole.normalize()
-            K = S + u * a + pole * h
-            for root_n, aim in ((arm_n, K - S), (fore_n, S + u * d - K)):
-                desc = set()
-                for b in order:
-                    if b.name == root_n or (b.parent is not None and b.parent.name in desc):
-                        desc.add(b.name)
-                diff = (T1[root_n] @ yax).rotation_difference(aim.normalized()).to_matrix()
-                for n in desc:
-                    T1[n] = diff @ T1[n]
         return T1
 
     arm.animation_data_create()
@@ -274,8 +208,7 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
             d -= fwd * (d.dot(fwd) - drift[0].dot(fwd))
         hips_pos = rh[P + 'Hips'] + d * ratio
         if aname == 'levantar':
-            T = levantar_yaw(T, i)
-            T = levantar_arm(T, hips_pos, i)
+            T = levantar_neck(T, f)
         if pray:
             k = PRAY_PLAN[i][1]
             for b in order:
@@ -293,7 +226,7 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
             else:
                 basis = rest[n].inverted() @ rest[b.parent.name] @ T[b.parent.name].inverted() @ T[n]
             pb = arm.pose.bones[n]
-            kf = i + 1 if (pray or aname == 'levantar') else f
+            kf = i + 1 if pray else f
             pb.rotation_quaternion = basis.to_quaternion()
             pb.keyframe_insert('rotation_quaternion', frame=kf)
             if b.parent is None:

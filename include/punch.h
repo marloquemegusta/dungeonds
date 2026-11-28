@@ -118,7 +118,10 @@ int punch_ground_anchor(void);
 extern const uint8_t g_punch_ground_anchor[PUNCH_NUM_MOVES][PUNCH_NUM_DIRS];
 // Lo mismo para el rezo del Glifo (corazon_pray; glifo.c lo carga y lo dibuja con el mismo formato de bin).
 extern const uint8_t g_pray_ground_anchor[PUNCH_NUM_DIRS];
-// Gesto de Elias al encadenar (corazon_levantar): mismo formato de bin que el rezo (nitrofiles/punch/levantar_d0..7.bin).
+// Gesto de Elias al encadenar (corazon_levantar): clip entero de Mixamo (2,3 s), un bin por direccion con su propio formato
+// (cabecera 'LVNT', n fotos; ver build_levantar en tools/generate_punch_sprites.py): nitrofiles/punch/levantar_d0..7.bin.
+#define LEVANTAR_NUM_FRAMES 28
+#define LEVANTAR_TICKS_PER_FRAME 5   // 28 x 5 ticks a 60 Hz = 2,33 s
 extern const uint8_t g_levantar_ground_anchor[PUNCH_NUM_DIRS];
 
 #endif

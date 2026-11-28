@@ -40,12 +40,12 @@
     },
     "corazon_levantar": {
       "model": "assets/models/characters/corazon/corazon_levantar.fbx",
-      "anim": "corazon_levantar (0.50s)",
+      "anim": "corazon_levantar (2.30s)",
       "resolution": 48,
       "scaleRef": "corazon",
-      "template": "assets/sprites/characters/corazon_pray/settings.json",
+      "template": "assets/sprites/characters/corazon_levantar/settings.json",
       "speedFixed8_8": 100,
-      "ticksPerFrame": 4
+      "ticksPerFrame": 5
     },
     "corazon_punch_a": {
       "model": "assets/models/characters/corazon/corazon_punch_a.fbx",
