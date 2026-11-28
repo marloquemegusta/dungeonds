@@ -15,6 +15,7 @@
 #include "dmg_numbers.h"
 #include "lev_auras.h"
 #include "allies.h"
+#include "remate_test.h"
 #include "glifo.h"
 #include "sfx.h"
 #include "campanero_fx.h"
@@ -2229,6 +2230,13 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
 #if ARPG_REMATE_TEST
         if (possess_phase(e) == 1 && possession_step(e)) continue;   // remate room: frozen, but the possessed still lie down
 #if LEVANTAR_TEST
+        {   // the crossers walk between two waypoints (remate_test.c) with the normal walk of the Bebe
+            fixed wx, wy;
+            if (e->pack == RT_PACK_WALK && remate_test_walk_target(e, enemies, &wx, &wy)) {
+                update_exvoto(e, enemies, num_enemies, i, wx, wy, &g_enemy_tuning[e->type]);
+                continue;
+            }
+        }
         if (e->type != ENEMY_TYPE_SHOOTER && e->type != ENEMY_TYPE_CHARGER) continue;   // Levantar room: only the Ojo and the Charger act (to try the bodyguard); the rest only reel
 #else
         continue;                                          // no walking, no attack, no guard, no dodge: they only reel from hits
