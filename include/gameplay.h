@@ -214,6 +214,7 @@ struct Enemy {
 #define ENEMY_HOME_SET 1       // the enemy has a post (encounter spawns: every Ojo and every guard)
 #define ENEMY_TIER2 4          // Ojo / Cireneo of tier 2 (x2 life, x1.5 damage; arpg.h). Lives in home_flags so sizeof(Enemy) stays
 #define ENEMY_HOME_HIDDEN 8    // ambush at rest (ENC_S_HIDDEN): not drawn until the group wakes
+#define ENEMY_HOME_SHELL 16    // cascaron (Sor Leonor scene): kneeling husk of a nun, hp 0, inert, never recycled or finished (enemy_suspend_update skips it)
 #define ENEMY_HOME_GUARD 2     // spawned as garrison: when the room wakes it goes to ENEMY_STATE_GUARD instead of CHASE
 static inline int *enemy_home_x(struct Enemy *e) { return e->type == ENEMY_TYPE_SHOOTER ? &e->charge_hit : &e->aim_px; }
 static inline int *enemy_home_y(struct Enemy *e) { return e->type == ENEMY_TYPE_SHOOTER ? &e->strafe_dir : &e->aim_py; }

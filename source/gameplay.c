@@ -349,7 +349,7 @@ void enemy_suspend_update(Enemy *enemies, int max_enemies) {
     wobble_cue_update();
     for (int i = 0; i < max_enemies; i++) {
         Enemy *e = &enemies[i];
-        if (!e->active || e->state != ENEMY_STATE_SUSPENDED) continue;
+        if (!e->active || e->state != ENEMY_STATE_SUSPENDED || (e->home_flags & ENEMY_HOME_SHELL)) continue;
         if (e->suspend_timer > 0) e->suspend_timer--;
         if (e->suspend_timer > 0) continue;
         g_death_phase = DEATH_VISUALS;

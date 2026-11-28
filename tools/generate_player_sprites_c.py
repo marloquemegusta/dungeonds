@@ -289,7 +289,8 @@ STREAMED = {
     'monaguillo': 'CG_MONAGUILLO',
     'exvoto_parroco_run': 'CG_PARROCO',
     'exvoto_super_monja': 'CG_SMONJA', 'exvoto_super_monja_pray_stand': 'CG_SMONJA',
-    'exvoto_super_monja_pray_kneel': 'CG_SMONJA', 'exvoto_super_monja_stand_up': 'CG_SMONJA',
+    'exvoto_super_monja_pray_kneel': 'CG_SMONJA_POSES', 'exvoto_super_monja_stand_up': 'CG_SMONJA_POSES',
+    'exvoto_super_monja_arana_trans': 'CG_SMONJA', 'exvoto_super_monja_arana_trans2': 'CG_SMONJA',
     'exvoto_arana_walk': 'CG_ARANA_EXVOTO', 'exvoto_arana_trans': 'CG_ARANA_EXVOTO',
     'monaguillo_arana_walk': 'CG_ARANA_MONA', 'monaguillo_arana_trans': 'CG_ARANA_MONA',
 }
@@ -364,6 +365,10 @@ chars_meta = [
     ('exvoto_arana_trans', 'exvoto_arana_trans', 'Exvoto lying down into the spider', 0, 3),
     ('monaguillo_arana_walk', 'monaguillo_arana_walk', 'Monaguillo spider walking', 39, 6),
     ('monaguillo_arana_trans', 'monaguillo_arana_trans', 'Monaguillo lying down into the spider', 0, 3),
+    # Sor Leonor: standing -> spider bridge (SM_AR_STAND_SCALE bake of tools/characters/super_monja_arana.py), 64x64 cell, group CG_SMONJA.
+    # 16 frames split in two clips of 8 (tools/characters/split_leonor_trans.py), played one after the other at 6 ticks: ~1.5 s.
+    ('exvoto_super_monja_arana_trans', 'exvoto_super_monja_arana_trans', 'Super Monja lying down into the spider', 0, 6),
+    ('exvoto_super_monja_arana_trans2', 'exvoto_super_monja_arana_trans2', 'Super Monja lying down into the spider (2nd half)', 0, 6),
 ]
 SINGLE_FRAME = set()
 STUB_NO_PIXELS = {'campanero'}
@@ -396,7 +401,7 @@ for var_name, folder, disp_name, def_spd, def_ticks in chars_meta:
                 shw, shh = int(sdata['shadowSize'][0]), int(sdata['shadowSize'][1])
     if folder.startswith('exvoto') and 'ticksPerFrame' in MANIFEST.get(folder, {}):
         ticks = int(MANIFEST[folder]['ticksPerFrame'])
-    if var_name.endswith('_arana_walk') or var_name.endswith('_arana_trans'):
+    if var_name.endswith('_arana_walk') or var_name.endswith('_arana_trans') or var_name.endswith('_arana_trans2'):
         spd, ticks = def_spd, def_ticks    # the staged settings carry the lab's duration, not the game's
     if var_name == 'charger':
         ticks = 8  # match 37.86 px stride at ENEMY_CHARGER_APPROACH_SPEED (150)

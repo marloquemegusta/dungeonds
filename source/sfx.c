@@ -84,6 +84,7 @@ static const mm_word s_mm_ids[SND_COUNT] = {
     [SND_CFX_GLASS_B]       = SFX_LAB_GLASS4,
     [SND_CAMPANERO_INTRO]   = SFX_CAMPANERO_INTRO,
     [SND_CAMPANERO_DEFEAT]  = SFX_CAMPANERO_DERROTA,
+    [SND_DIALOG_PIP]        = SFX_DIALOG_PIP,
 };
 #endif
 
@@ -135,6 +136,7 @@ static const SfxMixRule s_mix_rules[SND_COUNT] = {
     [SND_CFX_GLASS_B]       = { .volume = 210, .cooldown = 3, .jitter_pct = 6 },
     [SND_CAMPANERO_INTRO]   = { .volume = 255, .cooldown = 0, .jitter_pct = 0 },
     [SND_CAMPANERO_DEFEAT]  = { .volume = 255, .cooldown = 0, .jitter_pct = 0 },
+    [SND_DIALOG_PIP]        = { .volume = 150, .cooldown = 0, .jitter_pct = 3 },
 };
 
 static uint32_t next_rng(void) {

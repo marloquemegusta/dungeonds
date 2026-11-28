@@ -31,7 +31,8 @@ def main():
     src = ROOT / "source/player_sprite.c"
     text = src.read_bytes().decode("ascii")
     decls = [m for m in DECL.finditer(text)
-             if any(m.group(3).endswith(s) for s in SUF) and not m.group(3).startswith("g_character_")]
+             if any(m.group(3).endswith(s) for s in SUF) and not m.group(3).startswith("g_character_")
+             and "super_monja_arana_trans" not in m.group(3)]   # puente de Sor Leonor: cartucho propio, los paquetes de luz no lo llevan
     names = [m.group(3) for m in decls]
     packs = sorted(p for p in (ROOT / "nitrofiles/arpg_luz").glob("*.bin") if not p.stem.endswith(("_fix", "_verja")))
     maxl = None; max_tiles = 0; max_st = 0

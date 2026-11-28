@@ -26,6 +26,7 @@ typedef int encounters_act1_translation_unit_not_empty;
 #define HP_U8(v) ((uint8_t)((v) > 255 ? 255 : (v)))
 #include "hwshadow.h"
 #include "sfx.h"
+#include "dialog.h"
 #include "sfx_voice_len.h"
 #include "collision.h"
 #include "enemy_ai.h"
@@ -287,6 +288,9 @@ static EncRuntime s_rt[ENC_STAGES];
 // counted in EncStats.members_placed, s_slot_member the ordinal of the member living in each pool slot (0xFF: not a placed member).
 static uint16_t s_member_mask[ENC_STAGES], s_member_full[ENC_STAGES], s_member_seen[ENC_STAGES];
 static uint8_t s_slot_member[64];
+static void leo_reset(void);
+static int leo_room(void);
+static int s_leo_slot = -1;       // pool slot of Leonor once placed (for the scenarios' mailbox)
 static int s_exit_room = -1;                  // crossing requested by enc_update(), consumed by main.c
 static int s_victory;                         // never set: the dungeon has no victory (enc_victory stays for the HUD)
 // Reja (RoomDef.gate): cruza la sala de pared a pared en su ultimo bloque hasta que el heroe lleva lo que pide. La de la capilla
@@ -466,6 +470,7 @@ void enc_init(uint32_t seed) {
     memset(s_member_full, 0, sizeof(s_member_full));
     memset(s_member_seen, 0, sizeof(s_member_seen));
     memset(s_slot_member, 0xFF, sizeof(s_slot_member));
+    leo_reset();
     g_enc_stats.members_placed = 0;
     // Rooms have no gates (salas ARPG): both lifts start raised, so no rastrillo is drawn anywhere.
     for (int i = 0; i < ENC_STAGES; i++) { s_rt[i].back_lift = ENC_VERJA_H; s_rt[i].verja_lift = ENC_VERJA_H; }
@@ -1172,7 +1177,7 @@ static const GroupDef s_groups[G_COUNT] = {
     // Special encounters (the nuns come first: they take the back slots; the Parroco and the Monaguillos stand in front).
     [G_PARROQUIA]  = { "Parroquia",  99, 3, { { RK_EXVOTO_PRAY, 7 }, { RK_MONAGUILLO, 4 }, { RK_PARROCO, 1 } } },
     [G_MISA]       = { "La Misa",    99, 4, { { RK_EXVOTO, 4 }, { RK_MONAGUILLO, 3 }, { RK_PARROCO, 2 }, { RK_MONJA, 2 } } },
-    [G_MONJARANA]  = { "La monjaraña", 99, 5, { { RK_MONJA, 2 }, { RK_EXVOTO, 3 }, { RK_PARROCO, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 4 } } },
+    [G_MONJARANA]  = { "La monjaraña", 99, 5, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 4 }, { RK_PARROCO, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 4 } } },
     // Guardian of the Galeria del secreto: a peldaño 2 group fixed in place, the first Ojo of the way.
     [G_GUARDIA_SECRETO]  = { "Guardia del secreto", 99, 4, { { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 3 }, { RK_BEBE, 3 } } },
 };
@@ -1260,6 +1265,8 @@ static void room_art_prepare_current(void) {
     if (mask & (1u << CG_SMONJA)) {
         if (mask & (1u << CG_EXVOTO)) mask |= 1u << CG_ARANA_EXVOTO;
         if (mask & (1u << CG_MONAGUILLO)) mask |= 1u << CG_ARANA_MONA;
+        // Her kneeling prayer and getting-up clips: Leonor (Galeria de la monjaraña) never kneels, she stands, scuttles and bridges.
+        if (r->type != RT_MONJARANA) mask |= 1u << CG_SMONJA_POSES;
     }
     room_art_prepare(mask, campanero);
     room_kit_load(s_room);                      // the props only this room uses (nitrofiles/rooms/sala_NN.rmk) after its enemy art
@@ -1327,7 +1334,7 @@ static void place_room_enemy(Enemy *e, const RoomKind *kind, int x, int y, int o
     e->state = ENEMY_STATE_DORMANT;
     if (kind->guard == 2) {              // praying nun: the post is her pose, no home fields (the Exvoto dodge uses them)
         e->home_flags = ENEMY_HOME_GUARD;
-        enemy_exvoto_start_praying(e, ordinal & 1, (ordinal * 2) % 8);
+        enemy_exvoto_start_praying(e, leo_room() ? 0 : (ordinal & 1), (ordinal * 2) % 8);   // the nuns of Sor Leonor's gallery all pray standing: the husk is the one that kneels
     } else if (type == ENEMY_TYPE_SHOOTER || kind->guard) {
         // The Ojo is never garrison (it would hold its post until the hero is within GUARD_RELEASE_DIST): it keeps only its post leash.
         e->home_flags = ENEMY_HOME_SET | (kind->guard && type != ENEMY_TYPE_SHOOTER ? ENEMY_HOME_GUARD : 0);
@@ -1388,6 +1395,68 @@ static void member_note(int k, int i, int slot) {
     }
 }
 
+// ---- Sor Leonor, miniboss of the Galeria de la monjaraña (DESIGN-ARPG.md) --------------------------------------------------------
+// The one Super Monja of the group (RK_MONJA) is Leonor. Before her scene she is not placed at all (the scene brings her in the
+// blackout); once the scene has been seen (ARPG_TIP_LEONOR, saved) she stands behind the nun in the middle of the praying court, who
+// is a husk (cascaron). The nuns (RK_EXVOTO_PRAY) pray at fixed posts of this room; the second one is the middle one.
+#define LEO_BEHIND_PX 18          // ground px between the husk and Leonor, behind it (away from the hero)
+#define LEO_NUNS 4
+#define LEO_MID_NUN 1             // ordinal of the middle nun among the praying ones
+static const int16_t s_leo_nun_post[LEO_NUNS][2] = { { 38, 112 }, { 99, 108 }, { 158, 118 }, { 66, 142 } };   // floor x, y local to the block
+static int leo_room(void) { return room_def()->type == RT_MONJARANA; }
+static int leo_seen(void) { return (g_arpg.tips & ARPG_TIP_LEONOR) != 0; }
+// Member index (slot of the group grid) of the ordinal-th praying nun / of Leonor; -1 when absent.
+static int leo_nun_member(const int8_t *kinds, int ordinal) {
+    int n = 0;
+    for (int i = 0; i < 12; i++) if (kinds[i] == RK_EXVOTO_PRAY && n++ == ordinal) return i;
+    return -1;
+}
+static int leo_member(const int8_t *kinds) {
+    for (int i = 0; i < 12; i++) if (kinds[i] == RK_MONJA) return i;
+    return -1;
+}
+// Fixed posts of this gallery (floor px local to the block) for the praying nuns and for Leonor behind the middle one; 0 = use the grid.
+static int leo_post(const int8_t *kinds, int i, int *lx, int *ly) {
+    if (!leo_room()) return 0;
+    if (kinds[i] == RK_EXVOTO_PRAY) {
+        int n = 0;
+        for (int j = 0; j < i; j++) if (kinds[j] == RK_EXVOTO_PRAY) n++;
+        *lx = s_leo_nun_post[n % LEO_NUNS][0];
+        *ly = s_leo_nun_post[n % LEO_NUNS][1];
+        return 1;
+    }
+    if (kinds[i] == RK_MONJA) {
+        *lx = s_leo_nun_post[LEO_MID_NUN][0];
+        *ly = s_leo_nun_post[LEO_MID_NUN][1] - LEO_BEHIND_PX;
+        return 1;
+    }
+    return 0;
+}
+// Leonor before the fight: on her feet (her own standing pose); wake_owner puts her into her spider form when the room wakes.
+static void leo_stand(Enemy *e) {
+    e->char_id = exvoto_pose_char(e->type, EXVOTO_POSE_PRAY_STAND);
+    e->frame = 0;
+    e->anim_timer = 0;
+    e->dir = DIR_SOUTH;
+}
+// Turns a praying nun into the husk: kneeling on the last frame of the kneeling prayer, no life, no hit, no AI (state SUSPENDED is inert
+// for every system; the flag keeps enemy_suspend_update from ending it).
+static void leo_make_shell(Enemy *e) {
+    e->hp = 0;
+    e->state = ENEMY_STATE_SUSPENDED;
+    e->home_flags = ENEMY_HOME_SHELL;
+    e->kneel = 1;
+    e->char_id = exvoto_pose_char(e->type, EXVOTO_POSE_PRAY_KNEEL);
+    e->frame = PLAYER_NUM_FRAMES - 1;
+    e->anim_timer = 0;
+    e->dir = DIR_SOUTH;
+    e->gesture = 0;
+    e->hit_timer = e->stun_timer = 0;
+    e->suspend_req = 0;
+    e->suspend_timer = 0xFF;
+    e->burn_layers = 0;
+}
+
 static int spawn_layout_group(Enemy *enemies, int max_enemies, int k, const RoomLayout *lay, int py) {
     const int top = window_top(block_of_encounter(k));
     int active = active_enemies(enemies, max_enemies);
@@ -1445,13 +1514,20 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
     for (int i = 0; i < 12; i++) if (kinds[i] >= 0) s_member_full[k] |= (uint16_t)(1u << i);
     for (int i = 0; i < 12 && active + made < MAX_GAMEPLAY_ENEMIES; i++) {
         if (kinds[i] < 0 || ((s_member_mask[k] >> i) & 1u)) continue;
+        if (leo_room() && kinds[i] == RK_MONJA && !leo_seen()) continue;   // not seen yet: her entrance scene places her
         int slot = -1;
         for (int s = 0; s < max_enemies; s++) if (!enemies[s].active) { slot = s; break; }
         if (slot < 0) break;
         int x, y;
         room_group_slot(k, i, &x, &y);
+        {
+            int lx, ly;
+            if (leo_post(kinds, i, &lx, &ly)) { x = ENC_FLOOR_X + lx; y = window_top(block_of_encounter(k)) + ly; }
+        }
         if (!member_near(y, py)) continue;
+        RoomKind leo_kind;
         const RoomKind *kind = &s_room_kinds[kinds[i]];
+        if (leo_room() && kinds[i] == RK_MONJA) { leo_kind = *kind; leo_kind.guard = 0; kind = &leo_kind; }   // Leonor: no garrison post, she hunts when the room wakes
         const int tier2 = (kinds[i] == RK_OJO || kinds[i] == RK_CIRENEO) ? tier2_of(k, i) : 0;
         int placed = 0;
         for (int t = 0; t < 4 && !placed; t++) {           // nudge around a prop before giving up on the slot
@@ -1460,6 +1536,8 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
             if (position_is_free(TO_FIXED(tx), TO_FIXED(ty))) {
                 place_room_enemy(&enemies[slot], kind, tx, ty, i, k, 100, tier2);
                 rest_assign(slot, rest_mode_for(kind->enc_type, kind->guard), &enemies[slot]);
+                if (leo_room() && kinds[i] == RK_MONJA) { leo_stand(&enemies[slot]); s_leo_slot = slot; }          // on her feet, facing the way the hero comes from
+                if (leo_room() && kinds[i] == RK_EXVOTO_PRAY && i == leo_nun_member(kinds, LEO_MID_NUN) && leo_seen()) leo_make_shell(&enemies[slot]);
                 placed = 1;
             }
         }
@@ -1483,10 +1561,15 @@ static int alive_of(const Enemy *enemies, int max_enemies, int owner, int *hurt)
 static void wake_owner(Enemy *enemies, int max_enemies, int owner) {
     for (int i = 0; i < max_enemies; i++) {
         Enemy *e = &enemies[i];
-        if (!e->active || e->pack != owner || e->state != ENEMY_STATE_DORMANT) continue;
+        if (!e->active || e->pack != owner) continue;
+        // The other nuns of Leonor's gallery wake with the fight (DESIGN-ARPG.md, El apagon): the aura possesses them once they chase.
+        // The husk (state SUSPENDED, ENEMY_HOME_SHELL) stays as it is.
+        if (leo_room() && e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY && !(e->home_flags & ENEMY_HOME_SHELL)) { enemy_exvoto_wake(e); continue; }
+        if (e->state != ENEMY_STATE_DORMANT) continue;
         e->state = (e->home_flags & ENEMY_HOME_GUARD) ? ENEMY_STATE_GUARD : ENEMY_INITIAL_STATE(e->type);
         e->state_timer = 0;
         e->home_flags &= (uint8_t)~ENEMY_HOME_HIDDEN;
+        if (e->type == ENEMY_TYPE_MONJA && leo_room()) { e->char_id = CHAR_SMONJA_ARANA_TRANS; e->dir = DIR_SOUTH; e->frame = 0; e->anim_timer = 0; }   // Leonor arches into her spider form (enemy_ai.c plays the bridge once)
     }
 }
 
@@ -1494,6 +1577,156 @@ static void wake_owner(Enemy *enemies, int max_enemies, int owner) {
 // position the last enc_update saw.
 static Enemy *s_pool;
 static int s_pool_n, s_hero_px, s_hero_py;
+
+// Entrance scene of Sor Leonor. The first time (ARPG_TIP_LEONOR) the group of the gallery is held asleep: the nuns pray aloud with the
+// dialog box, the screen goes black (~1/6 s), in the dark the middle nun becomes a husk and Leonor appears behind her, the light comes
+// back slowly (~1/3 s) and Leonor speaks. Then the group wakes: the fight begins. The hero never moves meanwhile (the game is frozen).
+// When the group wakes, Leonor arches back into her spider form with her own bridge clip (CHAR_SMONJA_ARANA_TRANS, wake_owner +
+// enemy_ai.c) and keeps it for the fight.
+static const char *const s_leo_nuns[3] = { "Señor, que esta noche no me llame a mí.", "Que llame a otra. A otra, Señor.", "Leonor le dijo que no. Mira cómo acabó." };
+static const char *const s_leo_speech[4] = { "Rezabais para que eligiera a otra.", "Me eligió a mí. Y le dije que no.", "Dijeron que tenía el demonio dentro.", "Ahora el demonio soy yo. No me arrodillo." };
+enum { LS_IDLE = 0, LS_NUNS, LS_OUT, LS_BLACK, LS_IN, LS_LEO, LS_DONE, LS_LOOK };   // LS_LOOK: after her last line, before the bridge (frozen)
+#define LEO_OUT_FRAMES 10
+#define LEO_BLACK_FRAMES 60
+#define LEO_SWAP_FRAME 20         // in the black: the husk and Leonor appear, the bell tolls
+#define LEO_IN_FRAMES 20
+#define LEO_LOOK_FRAMES 64        // pause that takes the eyes up: arrow blinks 3 times below, camera slides to her, she beats twice
+#define LEO_BLINK_FRAMES 20       // arrow period (12 lit, 8 dark)
+#define LEO_BEAT1 24              // her two beats (14 frames each: it brightens and goes back), once the camera has mostly arrived
+#define LEO_BEAT2 46
+#define LEO_BEAT_FRAMES 14
+static uint8_t s_leo_st;
+static int s_leo_t;
+static int s_leo_fade = -1;
+volatile uint8_t g_leo_dbg[8];    // scenario mailbox: 0 scene state, 1 husk slot+1, 2 Leonor slot+1, 3 scene frames, 4 her char_id, 5 her frame, 6 her state
+
+static void leo_reset(void) {
+    s_leo_st = LS_IDLE;
+    s_leo_t = 0;
+    s_leo_fade = -1;
+    s_leo_slot = -1;
+    memset((void *)g_leo_dbg, 0, sizeof(g_leo_dbg));
+    if (dialog_active()) dialog_cancel();
+}
+
+// Wake gate of the gallery group: 1 = go ahead, 0 = hold it (scene in progress or about to begin).
+static int leo_wake_gate(void) {
+    if (!leo_room() || s_leo_st == LS_DONE) return 1;
+    if (s_leo_st == LS_IDLE) {
+        if (leo_seen()) return 1;
+        dialog_start("Monja de cera", s_leo_nuns, 3);
+        s_leo_st = LS_NUNS;
+    }
+    return 0;
+}
+
+// In the dark: the middle nun turns into the husk and Leonor stands behind her, facing the hero.
+static void leo_swap(void) {
+    const int k = room_def()->special_block;
+    int8_t kinds[12];
+    group_kinds(group_of_block(k), kinds);
+    const int nun_i = leo_nun_member(kinds, LEO_MID_NUN), leo_i = leo_member(kinds);
+    if (!s_pool || nun_i < 0 || leo_i < 0) return;
+    Enemy *nun = 0;
+    for (int s = 0; s < s_pool_n && s < (int)sizeof(s_slot_member); s++)
+        if (s_pool[s].active && s_pool[s].pack == k && s_slot_member[s] == nun_i && s_pool[s].hp > 0) { nun = &s_pool[s]; break; }
+    if (!nun) return;
+    int slot = -1;
+    for (int s = 0; s < s_pool_n; s++) if (!s_pool[s].active) { slot = s; break; }
+    if (slot < 0) return;
+    const int nx = TO_INT(nun->x), ny = TO_INT(nun->y);
+    int lx = nx, ly = ny - LEO_BEHIND_PX;
+    for (int t = 0; t < 4; t++) {
+        const int tx = nx + (t == 1 ? 10 : t == 2 ? -10 : 0), ty = ny - LEO_BEHIND_PX + (t == 3 ? 8 : 0);
+        if (position_is_free(TO_FIXED(tx), TO_FIXED(ty))) { lx = tx; ly = ty; break; }
+    }
+    RoomKind kind = s_room_kinds[RK_MONJA];
+    kind.guard = 0;
+    place_room_enemy(&s_pool[slot], &kind, lx, ly, leo_i, k, 100, 0);
+    rest_assign(slot, 0, &s_pool[slot]);
+    leo_stand(&s_pool[slot]);
+    s_pool[slot].dir = enemy_dir_from_vector(TO_FIXED(s_hero_px - lx), TO_FIXED(s_hero_py - ly));
+    member_note(k, leo_i, slot);
+    leo_make_shell(nun);
+    s_leo_slot = slot;
+    arpg_tip_take(ARPG_TIP_LEONOR);                      // seen: from now on the husk and Leonor are simply there
+    g_leo_dbg[1] = (uint8_t)(nun - s_pool + 1);          // pool slots (+1) of the husk and of Leonor, for the scenarios
+    g_leo_dbg[2] = (uint8_t)(slot + 1);
+}
+
+void enc_scene_tick(void) {
+    if (s_leo_slot >= 0 && s_pool) {                       // scenario mailbox: Leonor's clip and state, wherever she sits in the pool
+        g_leo_dbg[4] = (uint8_t)s_pool[s_leo_slot].char_id;
+        g_leo_dbg[5] = (uint8_t)s_pool[s_leo_slot].frame;
+        g_leo_dbg[6] = (uint8_t)s_pool[s_leo_slot].state;
+    }
+    if (s_leo_st == LS_IDLE || s_leo_st == LS_DONE) return;
+    g_leo_dbg[0] = s_leo_st;
+    if (g_leo_dbg[3] < 255) g_leo_dbg[3]++;
+    switch (s_leo_st) {
+    case LS_NUNS:
+        if (dialog_active()) break;
+        s_leo_st = LS_OUT;
+        s_leo_t = 0;
+        break;
+    case LS_OUT:
+        s_leo_t++;
+        s_leo_fade = s_leo_t * 16 / LEO_OUT_FRAMES;
+        if (s_leo_t >= LEO_OUT_FRAMES) {
+            s_leo_fade = 16;
+            s_leo_st = LS_BLACK;
+            s_leo_t = 0;
+            sfx_play(SND_REMATE_CERA, -1);               // the wax creaks and breaks
+        }
+        break;
+    case LS_BLACK:
+        s_leo_t++;
+        if (s_leo_t == LEO_SWAP_FRAME) {
+            leo_swap();
+            sfx_play(SND_CFX_BELL_LOW, -1);
+        }
+        if (s_leo_t >= LEO_BLACK_FRAMES) { s_leo_st = LS_IN; s_leo_t = 0; }
+        break;
+    case LS_IN:
+        s_leo_t++;
+        s_leo_fade = 16 - s_leo_t * 16 / LEO_IN_FRAMES;
+        if (s_leo_t >= LEO_IN_FRAMES) {
+            s_leo_fade = 0;
+            dialog_start("Sor Leonor", s_leo_speech, 4);
+            s_leo_st = LS_LEO;
+        }
+        break;
+    case LS_LEO:
+        if (dialog_active()) break;
+        s_leo_fade = -1;
+        s_leo_st = LS_LOOK;                               // the box closes; the eyes go up before she arches
+        s_leo_t = 0;
+        break;
+    case LS_LOOK:
+        s_leo_t++;
+        if (s_leo_t >= LEO_LOOK_FRAMES) {
+            s_leo_st = LS_DONE;                           // the group wakes on the next enc_update
+            g_leo_dbg[0] = LS_DONE;
+        }
+        break;
+    default: break;
+    }
+}
+int enc_scene_busy(void) { return s_leo_st == LS_OUT || s_leo_st == LS_BLACK || s_leo_st == LS_IN || s_leo_st == LS_LOOK; }
+int enc_scene_arrow(void) { return s_leo_st == LS_LOOK && (s_leo_t % LEO_BLINK_FRAMES) < 12; }
+int enc_scene_focus(int *x, int *y) {
+    if (s_leo_st != LS_LOOK || s_leo_slot < 0 || !s_pool) return 0;
+    *x = TO_INT(s_pool[s_leo_slot].x);
+    *y = TO_INT(s_pool[s_leo_slot].y);
+    return 1;
+}
+int enc_scene_pulse(int slot) {
+    if (s_leo_st != LS_LOOK || slot != s_leo_slot) return 0;
+    int p = s_leo_t - LEO_BEAT1;
+    if (p < 0 || p >= LEO_BEAT_FRAMES) { p = s_leo_t - LEO_BEAT2; if (p < 0 || p >= LEO_BEAT_FRAMES) return 0; }
+    return p < LEO_BEAT_FRAMES / 2 ? p : LEO_BEAT_FRAMES - 1 - p;   // triangle 0..6
+}
+int enc_scene_fade(void) { return s_leo_fade; }
 
 static void boss_spawn_escort(EnemyType type, int floor_x) {
     if (!s_pool) return;
@@ -1759,6 +1992,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
             for (int j = lo; j < hi; j++) if (s_rt[j].awake && !s_rt[j].cleared) awake++;
             if (awake >= ARPG_ROOM_MAX_AWAKE) continue;               // this group waits its turn
         }
+        if (k == room->special_block && !leo_wake_gate()) continue;   // the entrance scene of Sor Leonor holds the group asleep
         rt->awake = 1;
         if (s_room + 1 > g_arpg.deepest) g_arpg.deepest = (uint16_t)(s_room + 1);   // progress: the highest room reached
         wake_owner(enemies, max_enemies, k);

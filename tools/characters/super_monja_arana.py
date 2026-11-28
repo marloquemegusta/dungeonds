@@ -639,6 +639,14 @@ for k in range(nkeys):
         pb.keyframe_insert('location', frame=k); pb.keyframe_insert('rotation_quaternion', frame=k); pb.keyframe_insert('scale', frame=k)
 act.frame_range = (0, nkeys - 1)
 arm.scale = (1, 1, STRETCH_Z)
+# trans con SM_AR_STAND_SCALE=r: el personaje de pie se renderiza a r veces la escala de la hoja (r = 1/SM_AR_SCALE casa con su PRAY_STAND)
+# y crece hasta 1 al llegar a la arana (que va a escala completa): se anima la escala del objeto armadura, sin salto de tamano.
+if MODE == 'trans' and os.environ.get('SM_AR_STAND_SCALE'):
+    r_ = float(os.environ['SM_AR_STAND_SCALE'])
+    for k in range(nkeys):
+        t_ = min(k, NT - 1) / float(NT - 1); te_ = _smooth(t_) if os.environ.get('SM_AR_TEASE', '1') == '1' else t_
+        s_ = r_ + (1.0 - r_) * te_
+        arm.scale = (s_, s_, s_ * STRETCH_Z); arm.keyframe_insert('scale', frame=k)
 sc = bpy.context.scene; sc.name = PERS + '_' + os.environ.get('SM_AR_CLIP', 'walk'); sc.render.fps = 30; sc.frame_start = 0; sc.frame_end = nkeys - 1
 bpy.ops.object.mode_set(mode='OBJECT')
 bpy.ops.object.select_all(action='DESELECT')

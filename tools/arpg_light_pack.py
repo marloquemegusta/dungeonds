@@ -33,6 +33,9 @@ CLIP_OF_DIR = {"cireneo": "charger", "cireneo_charge": "charger_charge", "cirene
 REMATE_OF = {"monja": "exvoto", "bebe": "exvoto_bebe", "monaguillo": "monaguillo", "cireneo": "cireneo",
              "ojo": "ojo", "parroco": "parroco", "smonja": "smonja"}
 SMONJA_DIRS = ["exvoto_super_monja", "exvoto_super_monja_pray_stand", "exvoto_super_monja_pray_kneel", "exvoto_super_monja_stand_up"]
+# Formas araña de las poseidas (grupos CG_ARANA_*): sin entrada en characters.json (modelo horneado por tools/characters/arana_puente.py y
+# super_monja_arana.py, no hay lab rapido), asi que van con el mismo tinte medido sobre el heroe que los clips de la Super Monja.
+ARANA_DIRS = ["exvoto_arana_walk", "exvoto_arana_trans", "monaguillo_arana_walk", "monaguillo_arana_trans"]
 CHARS_DAY = ROOT / "assets/sprites/characters"
 
 
@@ -48,6 +51,8 @@ def parse_c_arrays(c_path):
     for m in ARRAY_RE.finditer(c_path.read_text(encoding="utf-8")):
         ctype, name, body = m.group(1), m.group(2), m.group(4)
         if not any(name.endswith(s) for s in MUTABLE_SUFFIXES) or name.startswith("g_character_"):
+            continue
+        if "super_monja_arana_trans" in name:     # puente de Sor Leonor: cartucho propio, fuera de las ranuras de luz (tools/room_light_slots.py)
             continue
         vals = [int(x, 0) for x in re.findall(r"0x[0-9a-fA-F]+|-?\d+", body)]
         out.append((name, np.array(vals, dtype={"uint8_t": np.uint8, "uint16_t": np.uint16, "uint32_t": np.uint32}[ctype]).tobytes()))
@@ -88,7 +93,7 @@ def stage_chars(light, base, types):
     ratio = mean_rgb(base / "chars/corazon/spritesheet.png") / mean_rgb(CHARS_DAY / "corazon/spritesheet.png")
     tint_dirs = []
     if "smonja" in types:
-        tint_dirs += SMONJA_DIRS
+        tint_dirs += SMONJA_DIRS + ARANA_DIRS
     for d in sorted(p.name for p in CHARS_DAY.iterdir() if p.is_dir()):
         if d in relit:
             junction(full / d, base / "chars" / d)

@@ -19,6 +19,8 @@ void enemy_ai_set_strip_mode(int enabled);
 // One of the 8 sprite directions (DIR_*) of a screen-space vector, the quantisation the AI uses to face things.
 int enemy_dir_from_vector(fixed dx, fixed dy);
 void enemy_exvoto_start_praying(Enemy *e, int kneel, int dir);
+// Wakes one praying Exvoto now (rises or walks, no longer a post); the nuns of Sor Leonor's gallery wake with the fight.
+void enemy_exvoto_wake(Enemy *e);
 
 // Level of detail: enemies outside the world window shown by the two screens (cam_x..cam_x+256 wide,
 // cam_top_y..cam_bottom_y tall, plus ENEMY_AI_VIEW_MARGIN) run their walking AI every 2nd frame with a doubled step.
