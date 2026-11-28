@@ -41,6 +41,7 @@ _Static_assert(offsetof(ArpgProgress, stash) == offsetof(ArpgProgress, dead_grou
 #define ARPG_TIP_GLIFO      0x04
 #define ARPG_TIP_DORMIR     0x08
 #define ARPG_TIP_INVENTARIO 0x10
+#define ARPG_TIP_LEVANTAR   0x20      // primer tambaleante con el tomo de Levantar puesto (DESIGN-ARPG.md 13)
 
 extern ArpgProgress g_arpg;
 

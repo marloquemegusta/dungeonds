@@ -1623,7 +1623,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (keysDown() & KEY_SELECT) g_relic_drop_debug = 1;
     }
 #endif
-    if (g_relic_drop_debug) {   // buzon de escenarios: 5 reliquias/tomos en fila sobre el heroe
+    if (g_relic_drop_debug) {   // buzon de escenarios: 5 reliquias/tomos en fila sobre el heroe, y una reliquia epica de Levantar
         static const uint8_t kind[5] = {ARPG_ITEM_RELIC, ARPG_ITEM_RELIC, ARPG_ITEM_RELIC, ARPG_ITEM_RELIC, ARPG_ITEM_TOME};
         static const uint8_t sch[5] = {ARPG_SCHOOL_PECHO, ARPG_SCHOOL_RAYO, ARPG_SCHOOL_EJECUCION, ARPG_SCHOOL_GLIFO, ARPG_SCHOOL_GLIFO};
         uint32_t rng = 7u;
@@ -1634,6 +1634,11 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
             it.school = sch[i];
             it.rarity = (uint8_t)(ARPG_RAR_COMMON + i);
             pickups_spawn_relic(TO_FIXED(px - 68 + i * 34), TO_FIXED(py - 30), &it);
+        }
+        {
+            ArpgInvItem lv;
+            arpg_relic_roll_school(&lv, ARPG_SCHOOL_LEVANTAR, 1, ARPG_RAR_EPIC, &rng);
+            pickups_spawn_relic(TO_FIXED(px - 68 + 5 * 34), TO_FIXED(py - 30), &lv);
         }
         g_relic_drop_debug = 0;
     }

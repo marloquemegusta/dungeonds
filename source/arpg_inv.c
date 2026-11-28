@@ -34,25 +34,28 @@ static const char *const s_mech_desc[] = {
     "Prende Quemado al esperar y detonar",
     "Aro de brasas a tus pies que quema",
     "Todo ardiente estalla al morir",
-    "Liturgia de los caídos en cera.",
-    "Paso lento mientras cargas la plegaria.",
-    "Letanía sellada.",
+    "Los caídos en cera se alzan a tu lado.",
+    "Duplica el séquito de levantados.",
+    "Al fundirse, el levantado revienta en cera hirviendo.",
     "Al abatir de cerca, restituye vida",
     "Al sufrir daño: onda y Rayo cargado",
     "Rematar a un ardiente lo hace estallar",
     "Media vida máx.; más daño por quinto herido",
     "Arrastra a todos hacia el centro",
     "Tras detonar, el sello se reabre una vez gratis.",
-    "", "", "", ""
+    "La cadena tensa quema a quien la cruza.",
+    "Los enemigos cercanos atacan al levantado.",
+    "Permite levantar Párrocos y Súper Monjas.",
+    "L sobre un levantado: lo despedaza y remata (x1,5)."
 };
 // Cifra propia del aura, en línea aparte: nombre de la línea y formato (%d = mech_val). NULL = sin cifra.
 static const char *const s_mech_stat_name[] = {
-    0, 0, 0, "Daño", "Quemadura", "Daño", "Daño", 0, "Quemadura", "Explosión", 0, 0, 0,
-    "Vida", "Onda", "Explosión", "Daño", 0, 0, 0, 0, 0, 0
+    0, 0, 0, "Daño", "Quemadura", "Daño", "Daño", 0, "Quemadura", "Explosión", 0, 0, "Explosión",
+    "Vida", "Onda", "Explosión", "Daño", 0, 0, "Daño", 0, 0, 0
 };
 static const char *const s_mech_stat_fmt[] = {
-    0, 0, 0, "+%d %%", "%d pts/s", "+%d %%", "+%d %%", 0, "%d pts/s", "%d pts", 0, 0, 0,
-    "+%d pts", "%d pts", "%d pts", "+%d %% por quinto", 0, 0, 0, 0, 0, 0
+    0, 0, 0, "+%d %%", "%d pts/s", "+%d %%", "+%d %%", 0, "%d pts/s", "%d pts", 0, 0, "%d pts",
+    "+%d pts", "%d pts", "%d pts", "+%d %% por quinto", 0, 0, "%d pts", 0, 0, 0
 };
 static const char *const s_line_name[ARPG_LINE_COUNT] = {
     "Daño", "Carga", "Alcance", "Quemadura", "Vida máx.", "Velocidad", "Maná máx.", "Regen. maná", "Cura remate", "Radio", "Espera", "Coste",
@@ -63,7 +66,9 @@ static const char *const s_legendary_name[] = {
     "Sello del Corazón Abierto",
     "Brasero de Pira",
     "Astilla del Estandarte",
-    "Ampolla del Santo Óleo"
+    "Ampolla del Santo Óleo",
+    "Cirio de la Procesión",
+    "Sello del Desacato"
 };
 // [TUNABLE-PLACEHOLDER] cera que da desguazar, por rareza.
 static const uint16_t s_wax_value[ARPG_RAR_COUNT] = { 2, 4, 8, 16, 32 };
@@ -224,31 +229,13 @@ void arpg_inv_socket_discard(int school, int socket) {
     if ((unsigned)school < ARPG_INV_SCHOOLS && (unsigned)socket < ARPG_INV_SOCKETS) item_clear(&g_arpg.inv.socket[school][socket]);
 }
 
-// Bolsa de ejemplo de la variante arpg-todo: reliquias de Rayo, Ejecución, Pecho y Glifo y los dos tomos.
+#if ARPG_ALL_UNLOCKED   // solo las variantes de prueba lo usan: fuera del juego por defecto (cada KB de código resta heap libre)
+// Bolsa de ejemplo de la variante arpg-todo (16 huecos): las reliquias de Rayo, Ejecución y Pecho que no están ya
+// engarzadas por arpg_inv_unlock_all y, sin engarzar para equiparlas a mano, todo lo de Levantar: una reliquia por
+// línea, una por aura, Procesión, Desacato y Sacrificio (Ejecución). Con el tomo de Levantar de la partida nueva son 16.
 static void add_sample_bag(void) {
     ArpgInventory *inv = &g_arpg.inv;
     ArpgInvItem it;
-
-    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_RAYO, ARPG_RAR_RARE, ARPG_MECH_LLAMA_VOTIVA);
-    it.mech_val = 24;
-    item_line(&it, ARPG_LINE_BURN, 12);
-    add_item(inv, &it);
-
-    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_RAYO, ARPG_RAR_COMMON, ARPG_MECH_NONE);
-    item_line(&it, ARPG_LINE_DAMAGE, 10);
-    add_item(inv, &it);
-
-    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_RAYO, ARPG_RAR_EPIC, ARPG_MECH_LANZA);
-    it.mech_val = 28;
-    item_line(&it, ARPG_LINE_CHARGE, 12);
-    item_line(&it, ARPG_LINE_RANGE, 16);
-    add_item(inv, &it);
-
-    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_RAYO, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
-    it.level = 10;
-    item_line(&it, ARPG_LINE_DAMAGE, 42);
-    item_line(&it, ARPG_LINE_CHARGE, 34);
-    add_item(inv, &it);
 
     item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_RAYO, ARPG_RAR_LEGENDARY, ARPG_MECH_AUTO_FE);
     it.mech_val = 120;
@@ -262,21 +249,11 @@ static void add_sample_bag(void) {
     item_line(&it, ARPG_LINE_DAMAGE, 14);
     add_item(inv, &it);
 
-    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_EJECUCION, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
-    it.level = 4;
-    item_line(&it, ARPG_LINE_DAMAGE, 24);
-    item_line(&it, ARPG_LINE_REMATE_HEAL, 16);
-    add_item(inv, &it);
-
     item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_EJECUCION, ARPG_RAR_LEGENDARY, ARPG_MECH_PIRA);
     it.mech_val = 115;
     it.name_id = 2;
     item_line(&it, ARPG_LINE_BURN, 20);
     item_line(&it, ARPG_LINE_RANGE, 18);
-    add_item(inv, &it);
-
-    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_EJECUCION, ARPG_RAR_COMMON, ARPG_MECH_NONE);
-    item_line(&it, ARPG_LINE_RANGE, 10);
     add_item(inv, &it);
 
     item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_PECHO, ARPG_RAR_EPIC, ARPG_MECH_CILICIO);
@@ -290,22 +267,47 @@ static void add_sample_bag(void) {
     item_line(&it, ARPG_LINE_MANA, 18);
     add_item(inv, &it);
 
-    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_PECHO, ARPG_RAR_COMMON, ARPG_MECH_NONE);
-    it.level = 10;
-    item_line(&it, ARPG_LINE_LIFE, 68);
+    // Ejecución: Sacrificio (Rara).
+    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_EJECUCION, ARPG_RAR_RARE, ARPG_MECH_SACRIFICIO);
+    item_line(&it, ARPG_LINE_REMATE_HEAL, 8);
     add_item(inv, &it);
 
-    // Tomo de Glifo (verde; el de Levantar ya lo trae la partida nueva): equipable para desbloquear hechizos.
-    item_make(&it, ARPG_ITEM_TOME, ARPG_SCHOOL_GLIFO, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
+    // Levantar: una reliquia por línea.
+    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
+    item_line(&it, ARPG_LINE_LEV_SEQUITO, 1);
+    add_item(inv, &it);
+    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
+    item_line(&it, ARPG_LINE_LEV_RADIO, 32);
+    add_item(inv, &it);
+    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
+    item_line(&it, ARPG_LINE_LEV_DURACION, 25);
+    add_item(inv, &it);
+    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
+    item_line(&it, ARPG_LINE_LEV_POTENCIA, 15);
     add_item(inv, &it);
 
-    // Reliquias de Glifo: auras Redil y Zarza Ardiente (Raras), con una línea del hechizo cada una.
-    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_GLIFO, ARPG_RAR_RARE, ARPG_MECH_REDIL);
-    item_line(&it, ARPG_LINE_RADIUS, 12);
+    // Levantar: las auras (Cadena de penitente y Velatorio Raras, Exvoto reventado Épica) y las legendarias.
+    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_RARE, ARPG_MECH_CADENA_PENITENTE);
+    it.mech_val = 20;
+    item_line(&it, ARPG_LINE_LEV_POTENCIA, 8);
     add_item(inv, &it);
-
-    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_GLIFO, ARPG_RAR_RARE, ARPG_MECH_ZARZA);
-    item_line(&it, ARPG_LINE_DAMAGE, 15);
+    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_RARE, ARPG_MECH_VELATORIO);
+    item_line(&it, ARPG_LINE_LEV_DURACION, 12);
+    add_item(inv, &it);
+    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_EPIC, ARPG_MECH_REVENTADO);
+    it.mech_val = 120;
+    item_line(&it, ARPG_LINE_LEV_RADIO, 24);
+    item_line(&it, ARPG_LINE_LEV_POTENCIA, 10);
+    add_item(inv, &it);
+    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_LEGENDARY, ARPG_MECH_PROCESION);
+    it.name_id = 5;
+    item_line(&it, ARPG_LINE_LEV_SEQUITO, 1);
+    item_line(&it, ARPG_LINE_LEV_DURACION, 20);
+    add_item(inv, &it);
+    item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_LEVANTAR, ARPG_RAR_LEGENDARY, ARPG_MECH_DESACATO);
+    it.name_id = 6;
+    item_line(&it, ARPG_LINE_LEV_POTENCIA, 15);
+    item_line(&it, ARPG_LINE_LEV_RADIO, 20);
     add_item(inv, &it);
 }
 
@@ -357,6 +359,9 @@ void arpg_inv_unlock_all(void) {
     item_line(&inv->socket[ARPG_SCHOOL_PECHO][1], ARPG_LINE_LIFE, 40);
     item_line(&inv->socket[ARPG_SCHOOL_PECHO][1], ARPG_LINE_MANA, 30);
 }
+#else
+void arpg_inv_unlock_all(void) {}
+#endif
 
 int arpg_inv_add(const ArpgInvItem *item) {
     if (!item || item->kind == ARPG_ITEM_EMPTY) return -1;
@@ -689,7 +694,7 @@ int arpg_inv_glifo_line(int kind) {
 // ---------------------------------------------------------------------------
 
 static void line_add(InvModDelta *d, const ArpgInvItem *it, int kind, int val) {
-    if (it->school == ARPG_SCHOOL_GLIFO) return;   // las líneas de Glifo se leen con arpg_inv_glifo_line()
+    if (it->school == ARPG_SCHOOL_GLIFO || it->school == ARPG_SCHOOL_LEVANTAR) return;   // se leen con arpg_inv_glifo_line() / lev_*()
     switch (kind) {
     case ARPG_LINE_DAMAGE:
         if (it->school == ARPG_SCHOOL_EJECUCION) d->damage_ejec += val;
@@ -887,6 +892,8 @@ static int default_mech_val(int mech) {
     case ARPG_MECH_MARTIRIO:     return 60;
     case ARPG_MECH_FLAGELADO:    return 100;
     case ARPG_MECH_VIATICO:      return 20;
+    case ARPG_MECH_CADENA_PENITENTE: return 20;
+    case ARPG_MECH_REVENTADO:    return 120;
     default:                     return 10;
     }
 }
@@ -934,22 +941,29 @@ int arpg_inv_line_is_pct(int kind) {
     case ARPG_LINE_RADIUS:
     case ARPG_LINE_WAIT:
     case ARPG_LINE_COST:
+    case ARPG_LINE_LEV_DURACION:
         return 1;
     default:
         return 0;
     }
 }
 
+// Sufijo de una línea: [0] tras el valor con signo, [1] tras el "antes->después".
+static int line_suffix(int kind) {
+    if (arpg_inv_line_is_pct(kind)) return 0;
+    return kind == ARPG_LINE_LEV_SEQUITO ? 1 : (kind == ARPG_LINE_LEV_RADIO ? 2 : 3);
+}
+static const char *const s_suffix_val[4] = { " %", "", " px", " pts" };
+static const char *const s_suffix_delta[4] = { "%", "", " px", " pts" };
+
 void arpg_inv_line_format(int kind, int val, char *buf, int n) {
     if (!buf || n <= 0) return;
-    if (arpg_inv_line_is_pct(kind)) snprintf(buf, (size_t)n, "%+d %%", val);
-    else snprintf(buf, (size_t)n, "%+d pts", val);
+    snprintf(buf, (size_t)n, "%+d%s", val, s_suffix_val[line_suffix(kind)]);
 }
 
 void arpg_inv_line_format_delta(int kind, int before, int after, char *buf, int n) {
     if (!buf || n <= 0) return;
-    if (arpg_inv_line_is_pct(kind)) snprintf(buf, (size_t)n, "%d->%d%%", before, after);
-    else snprintf(buf, (size_t)n, "%d->%d pts", before, after);
+    snprintf(buf, (size_t)n, "%d->%d%s", before, after, s_suffix_delta[line_suffix(kind)]);
 }
 
 // Base real de una línea porcentual en esa escuela (px, pts o décimas de segundo) para dar el valor real
@@ -969,6 +983,8 @@ static int line_real(int school, int kind, int val, int *unit) {
     } else if (school == ARPG_SCHOOL_GLIFO) {
         if (kind == ARPG_LINE_RADIUS) { *unit = 1; return (ARPG_GLIFO_RADIUS * val + 50) / 100; }
         if (kind == ARPG_LINE_DAMAGE) { *unit = 2; return (ARPG_GLIFO_DAMAGE * val + 50) / 100; }
+    } else if (school == ARPG_SCHOOL_LEVANTAR) {
+        if (kind == ARPG_LINE_LEV_DURACION) { *unit = 3; return 2 * val; }   // décimas de segundo sobre los 20 s de base
     }
     return 0;
 }
@@ -1085,6 +1101,7 @@ int arpg_inv_sheet(int school, ArpgSheetRow *rows, int max) {
         put_arrow(rows, &n, max, "Séquito", LEV_SEQUITO_BASE, lev_sequito(), "");
         put_secs(rows, &n, max, "Duración", tenths_of_frames(LEV_DURACION_BASE_FRAMES), tenths_of_frames(lev_duracion_frames()));
         put_arrow(rows, &n, max, "Potencia", LEV_POTENCIA_BASE_PCT, lev_potencia_pct(), "%");
+        put_arrow(rows, &n, max, "Radio", LEV_RADIO_BASE_PX, lev_radio_px(), "px");
         break;
     case ARPG_SCHOOL_PECHO: {
         int period = (BAL(mana_regen_frames, ARPG_MANA_REGEN_FRAMES) * 100) / (100 + g_mods.mana_regen_pct);
@@ -1142,27 +1159,23 @@ static int roll_range(uint32_t *rng, int lo, int hi) {
     return lo + (int)(roll_u32(rng) % (uint32_t)(hi - lo + 1));
 }
 
+// Rango base de cada línea (ARPG_LINE_*), antes de escalar por nivel y rareza. Las de Levantar (últimas cuatro) no escalan con el nivel
+// y su máximo es el tope del diseño (DESIGN-ARPG.md 13).
+static const uint8_t s_line_range[ARPG_LINE_COUNT][2] = {
+    {6, 12}, {6, 12}, {8, 16}, {6, 14}, {10, 20}, {3, 6}, {8, 16}, {10, 22}, {4, 10}, {6, 12}, {4, 9}, {4, 9},
+    {1, 2}, {16, 40}, {10, 40}, {5, 20}
+};
+
 static int16_t roll_line_value(int kind, int level, int rarity, uint32_t *rng) {
-    // Escalado entero por nivel (1..99) y rareza (0..4): sin float.
-    int lvl = level < 1 ? 1 : (level > 99 ? 99 : level);
-    int scale_pct = 100 + (lvl - 1) * 35 + rarity * 8;
-    int base = 5;
-    switch (kind) {
-    case ARPG_LINE_DAMAGE:      base = roll_range(rng, 6, 12);  break;
-    case ARPG_LINE_CHARGE:      base = roll_range(rng, 6, 12);  break;
-    case ARPG_LINE_RANGE:       base = roll_range(rng, 8, 16);  break;
-    case ARPG_LINE_BURN:        base = roll_range(rng, 6, 14);  break;
-    case ARPG_LINE_LIFE:        base = roll_range(rng, 10, 20); break;
-    case ARPG_LINE_SPEED:       base = roll_range(rng, 3, 6);   break;
-    case ARPG_LINE_MANA:        base = roll_range(rng, 8, 16);  break;
-    case ARPG_LINE_MANA_REGEN:  base = roll_range(rng, 10, 22); break;
-    case ARPG_LINE_REMATE_HEAL: base = roll_range(rng, 4, 10);  break;
-    case ARPG_LINE_RADIUS:      base = roll_range(rng, 6, 12);  break;
-    case ARPG_LINE_WAIT:        base = roll_range(rng, 4, 9);   break;
-    case ARPG_LINE_COST:        base = roll_range(rng, 4, 9);   break;
-    default: break;
+    const int base = roll_range(rng, s_line_range[kind][0], s_line_range[kind][1]);
+    if (kind >= ARPG_LINE_LEV_SEQUITO) {
+        if (kind == ARPG_LINE_LEV_SEQUITO) return (int16_t)base;                       // absoluto
+        const int v = (base * (100 + rarity * 8) + 50) / 100;                          // solo la escala por rareza
+        return (int16_t)(v > s_line_range[kind][1] ? s_line_range[kind][1] : v);
     }
-    int val = (base * scale_pct + 50) / 100;
+    // Escalado entero por nivel (1..99) y rareza (0..4): sin float.
+    const int lvl = level < 1 ? 1 : (level > 99 ? 99 : level);
+    int val = (base * (100 + (lvl - 1) * 35 + rarity * 8) + 50) / 100;
     if (kind == ARPG_LINE_CHARGE && val > 60) val = 60;
     if ((kind == ARPG_LINE_WAIT || kind == ARPG_LINE_COST) && val > 45) val = 45;
     if (val < 1) val = 1;
@@ -1174,12 +1187,14 @@ static int roll_line_for_school(int school, int level, int rarity, int exclude_k
     static const uint8_t ejec_lines[]  = { ARPG_LINE_DAMAGE, ARPG_LINE_RANGE, ARPG_LINE_BURN, ARPG_LINE_REMATE_HEAL };
     static const uint8_t pecho_lines[] = { ARPG_LINE_LIFE, ARPG_LINE_MANA, ARPG_LINE_MANA_REGEN, ARPG_LINE_SPEED };
     static const uint8_t glifo_lines[] = { ARPG_LINE_DAMAGE, ARPG_LINE_RADIUS, ARPG_LINE_WAIT, ARPG_LINE_COST };
+    static const uint8_t lev_lines[]   = { ARPG_LINE_LEV_SEQUITO, ARPG_LINE_LEV_RADIO, ARPG_LINE_LEV_DURACION, ARPG_LINE_LEV_POTENCIA };
 
     const uint8_t *pool = rayo_lines;
     int count = 4;
     if (school == ARPG_SCHOOL_EJECUCION) pool = ejec_lines;
     else if (school == ARPG_SCHOOL_PECHO) pool = pecho_lines;
     else if (school == ARPG_SCHOOL_GLIFO) pool = glifo_lines;
+    else if (school == ARPG_SCHOOL_LEVANTAR) pool = lev_lines;
 
     uint8_t kind = pool[roll_u32(rng) % (uint32_t)count];
     if (kind == exclude_kind) kind = pool[(roll_u32(rng) % (uint32_t)(count - 1) + 1) % (uint32_t)count];
@@ -1196,7 +1211,7 @@ void arpg_relic_roll_school(ArpgInvItem *out, int school, int floor, int min_rar
     if (!out) return;
     int lvl = floor < 1 ? 1 : (floor > 99 ? 99 : floor);
     if (school != ARPG_SCHOOL_RAYO && school != ARPG_SCHOOL_EJECUCION && school != ARPG_SCHOOL_PECHO &&
-        school != ARPG_SCHOOL_GLIFO)
+        school != ARPG_SCHOOL_GLIFO && school != ARPG_SCHOOL_LEVANTAR)
         school = ARPG_SCHOOL_RAYO;
 
     // Probabilidades base de rareza, desplazadas por profundidad.
@@ -1217,12 +1232,18 @@ void arpg_relic_roll_school(ArpgInvItem *out, int school, int floor, int min_rar
         if (school == ARPG_SCHOOL_RAYO) { mech = ARPG_MECH_AUTO_FE; name_id = 1; }
         else if (school == ARPG_SCHOOL_EJECUCION) { mech = ARPG_MECH_PIRA; name_id = 2; }
         else if (school == ARPG_SCHOOL_GLIFO) { mech = ARPG_MECH_DOBLE_SELLO; name_id = 4; }
+        else if (school == ARPG_SCHOOL_LEVANTAR) {
+            if (roll_u32(rng) & 1u) { mech = ARPG_MECH_PROCESION; name_id = 5; }
+            else { mech = ARPG_MECH_DESACATO; name_id = 6; }
+        }
         else { mech = ARPG_MECH_LLAGA; name_id = 3; }
     } else if (rarity >= ARPG_RAR_RARE) {
         if (school == ARPG_SCHOOL_RAYO)
             mech = (roll_u32(rng) & 1u) ? ARPG_MECH_LANZA : ARPG_MECH_LLAMA_VOTIVA;
         else if (school == ARPG_SCHOOL_EJECUCION)
-            mech = ARPG_MECH_PIRA;
+            mech = (rarity == ARPG_RAR_RARE && (roll_u32(rng) & 1u)) ? ARPG_MECH_SACRIFICIO : ARPG_MECH_PIRA;
+        else if (school == ARPG_SCHOOL_LEVANTAR)
+            mech = rarity == ARPG_RAR_EPIC ? ARPG_MECH_REVENTADO : ((roll_u32(rng) & 1u) ? ARPG_MECH_CADENA_PENITENTE : ARPG_MECH_VELATORIO);
         else if (school == ARPG_SCHOOL_GLIFO)
             mech = (roll_u32(rng) & 1u) ? ARPG_MECH_REDIL : ARPG_MECH_ZARZA;
         else
@@ -1241,6 +1262,8 @@ void arpg_relic_roll_school(ArpgInvItem *out, int school, int floor, int min_rar
             lo = 40; hi = 220;
             break;
         case ARPG_MECH_CILICIO:      base = roll_range(rng, 16, 28); lo = 12; hi = 140; break;
+        case ARPG_MECH_CADENA_PENITENTE: base = roll_range(rng, 15, 30); lo = 15; hi = 30; break;
+        case ARPG_MECH_REVENTADO:    base = roll_range(rng, 90, 150); lo = 90; hi = 150; break;
         case ARPG_MECH_LLAGA:
             base = (rarity == ARPG_RAR_LEGENDARY) ? roll_range(rng, 22, 30) : roll_range(rng, 15, 22);
             lo = 12; hi = 45;
@@ -1275,8 +1298,8 @@ void arpg_relic_roll_school(ArpgInvItem *out, int school, int floor, int min_rar
 }
 
 void arpg_relic_roll(ArpgInvItem *out, int floor, int min_rarity, uint32_t *rng) {
-    static const uint8_t active_schools[4] = { ARPG_SCHOOL_RAYO, ARPG_SCHOOL_EJECUCION, ARPG_SCHOOL_PECHO, ARPG_SCHOOL_GLIFO };
-    int school = active_schools[roll_u32(rng) % 4u];
+    static const uint8_t active_schools[5] = { ARPG_SCHOOL_RAYO, ARPG_SCHOOL_EJECUCION, ARPG_SCHOOL_PECHO, ARPG_SCHOOL_GLIFO, ARPG_SCHOOL_LEVANTAR };
+    int school = active_schools[roll_u32(rng) % 5u];
     arpg_relic_roll_school(out, school, floor, min_rarity, rng);
 }
 
@@ -1284,7 +1307,29 @@ void arpg_relic_roll(ArpgInvItem *out, int floor, int min_rarity, uint32_t *rng)
 // Levantar: lecturas de líneas
 // ---------------------------------------------------------------------------
 
-int lev_potencia_pct(void) { return LEV_POTENCIA_BASE_PCT; }
-int lev_sequito(void) { return LEV_SEQUITO_BASE < LEV_MAX ? LEV_SEQUITO_BASE : LEV_MAX; }
-int lev_duracion_frames(void) { return LEV_DURACION_BASE_FRAMES; }
-int lev_radio_px(void) { return LEV_RADIO_BASE_PX; }
+// Solo cuentan las reliquias engarzadas en el tomo de Levantar (como arpg_inv_glifo_line con Glifo).
+static int lev_line(int kind) {
+    int sum = 0;
+    for (int k = 0; k < ARPG_INV_SOCKETS; k++) {
+        const ArpgInvItem *it = &g_arpg.inv.socket[ARPG_SCHOOL_LEVANTAR][k];
+        if (it->kind == ARPG_ITEM_EMPTY) continue;
+        for (int i = 0; i < it->nlines && i < 2; i++)
+            if (it->line_kind[i] == kind) sum += it->line_val[i];
+    }
+    return sum;
+}
+
+int lev_potencia_pct(void) {
+    int v = LEV_POTENCIA_BASE_PCT + lev_line(ARPG_LINE_LEV_POTENCIA);
+    return v > 100 ? 100 : v;
+}
+int lev_sequito(void) {
+    int v = LEV_SEQUITO_BASE + lev_line(ARPG_LINE_LEV_SEQUITO);
+    if (arpg_inv_has_mechanic(ARPG_MECH_PROCESION)) v *= 2;
+    return v > LEV_MAX ? LEV_MAX : v;
+}
+int lev_duracion_frames(void) { return LEV_DURACION_BASE_FRAMES * (100 + lev_line(ARPG_LINE_LEV_DURACION)) / 100; }
+int lev_radio_px(void) {
+    int v = LEV_RADIO_BASE_PX + lev_line(ARPG_LINE_LEV_RADIO);
+    return v > 64 ? 64 : v;
+}

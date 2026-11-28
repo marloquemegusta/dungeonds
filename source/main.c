@@ -2933,10 +2933,15 @@ static void strip_enemies_update(void) {
 // Avisos de primera vez (DESIGN-ARPG 7): rotulo corto en la pantalla tactil, una sola vez por partida.
 static void arpg_tips_tick(void) {
     if (s_mana_flash > 0) s_mana_flash--;
-    if (!(g_arpg.tips & ARPG_TIP_REMATE) && remate_target_in_reach(g_enemies, MAX_ENEMIES, s_player.x, s_player.y)) {
+    if (!(g_arpg.tips & ARPG_TIP_LEVANTAR) && arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) &&
+        remate_target_in_reach(g_enemies, MAX_ENEMIES, s_player.x, s_player.y)) {
+        // The first reeling Exvoto with the tome of Levantar on: the warning names both choices (DESIGN-ARPG.md 13)
+        arpg_tip_take(ARPG_TIP_LEVANTAR);
         arpg_tip_take(ARPG_TIP_REMATE);
-        // With the tome of Levantar the same warning also names the stylus choice (DESIGN-ARPG.md 13)
-        pickups_toast(arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) ? "L: rematar · Lápiz: encadenar" : "L: rematar", 180);
+        pickups_toast("L: rematar · Lápiz: encadenar", 180);
+    } else if (!(g_arpg.tips & ARPG_TIP_REMATE) && remate_target_in_reach(g_enemies, MAX_ENEMIES, s_player.x, s_player.y)) {
+        arpg_tip_take(ARPG_TIP_REMATE);
+        pickups_toast("L: rematar", 180);
     } else if (!(g_arpg.tips & ARPG_TIP_GLIFO) && arpg_inv_has_spell(ARPG_SPELL_GLIFO)) {
         arpg_tip_take(ARPG_TIP_GLIFO);
         pickups_toast("Mantén L y toca el Glifo", 180);
