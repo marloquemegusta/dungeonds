@@ -63,7 +63,7 @@ Reglas vigentes del proyecto dungeonds (juego para Nintendo DS). Solo reglas; el
 - **Assets:** ciclo de vida en `assets/MANIFEST.md` §0. Originales finales en Git LFS; derivados sin versionar; lo descargado cae en `assets/inbox/`.
 - **SFX:** `@elevenlabs/cli` con `ELEVENLABS_API_KEY` del entorno (nunca en el repo), duración mínima necesaria, sin silencio inicial, horneado a 16.384 Hz mono 8-bit en `assets/sfx/baked/`.
 - **Vídeos de lore:** skill `codice-lore-video` (`.agents/skills/`). **Devlogs:** nunca mencionar la IA.
-- **graphify:** para dudas de arquitectura amplias (`graphify query "<pregunta>"`); si ya sabes el símbolo, `rg`. Ejecutable: `$env:GRAPHIFY_EXE` (PowerShell) o `"$GRAPHIFY_EXE"` (Bash).
+- **graphify:** para dudas de arquitectura amplias (`graphify query "<pregunta>"`); si ya sabes el símbolo, `rg`. Ejecutable: `$GRAPHIFY_EXE` si existe; si no, `C:/Users/malfonso/AppData/Local/Packages/PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0/LocalCache/local-packages/Python313/Scripts/graphify.exe`.
 
 ## 7. Dónde está cada cosa
 
