@@ -292,6 +292,7 @@ STREAMED = {
     'exvoto_super_monja_pray_kneel': 'CG_SMONJA', 'exvoto_super_monja_stand_up': 'CG_SMONJA',
     'exvoto_arana_walk': 'CG_ARANA_EXVOTO', 'exvoto_arana_trans': 'CG_ARANA_EXVOTO',
     'monaguillo_arana_walk': 'CG_ARANA_MONA', 'monaguillo_arana_trans': 'CG_ARANA_MONA',
+    'exvoto_parroco_guardia': 'CG_TOMAS', 'exvoto_parroco_mazazo': 'CG_TOMAS', 'exvoto_parroco_pray_kneel': 'CG_TOMAS', 'exvoto_parroco_stand_up': 'CG_TOMAS',
 }
 BINS = {}               # clip name -> {'frames': [uint16], 'runs': [uint16], 'masks': [uint8]}
 
@@ -336,7 +337,7 @@ chars_meta = [
     ('charger', 'cireneo', 'Enemy Charger (Knocker)', 310, 5),
     ('ojo', 'ojo', 'El Ojo del Tribunal', 110, 9),
     ('exvoto', 'exvoto', 'Exvoto Walker Enemy', 130, 8),
-    # Exvoto clips (DESIGN.md 6.10): each one is a character slot of its own, so the enemy swaps char_id
+    # Exvoto clips (DESIGN.md 17.2): each one is a character slot of its own, so the enemy swaps char_id
     # when its pose changes and the renderer needs no special case. Same 40x40 cell as the walk (and the
     # same world scale: characters.json scaleRef + normScale).
     ('exvoto_pray_stand', 'exvoto_pray_stand', 'Exvoto praying standing', 11, 24),
@@ -344,7 +345,7 @@ chars_meta = [
     ('exvoto_stand_up', 'exvoto_stand_up', 'Exvoto standing up', 0, 9),
     ('abanderado', 'abanderado', 'El Abanderado', 50, 14),
     ('monaguillo', 'monaguillo', 'Exvoto Monaguillo', 39, 22),
-    # Hero crouched walk (DESIGN.md 6.9): a slot of its own like the Exvoto clips; the still pose is one fixed frame of it.
+    # Hero crouched walk (DESIGN-ROGUELIKE.md 6.9): a slot of its own like the Exvoto clips; the still pose is one fixed frame of it.
     ('hero_crouch_walk', 'corazon_agachado_andar', 'Hero crouched walking', 0, 8),
     # Exvoto tier "Bebe" (v3 tiers, walkthroughs/arpg-predemo §10): a slot of its own like the Exvoto clips.
     ('exvoto_bebe', 'exvoto_bebe', 'Exvoto Bebe walking', 53, 8),
@@ -358,12 +359,18 @@ chars_meta = [
     ('exvoto_super_monja_pray_stand', 'exvoto_super_monja_pray_stand', 'Super Monja praying standing', 39, 24),
     ('exvoto_super_monja_pray_kneel', 'exvoto_super_monja_pray_kneel', 'Super Monja praying kneeling', 39, 14),
     ('exvoto_super_monja_stand_up', 'exvoto_super_monja_stand_up', 'Super Monja standing up', 39, 9),
-    # Possession by the Super Monja's aura (DESIGN-ARPG s5): the Exvoto and the Monaguillo lie down into the spider form
+    # Possession by the Super Monja's aura (DESIGN s5): the Exvoto and the Monaguillo lie down into the spider form
     # (trans: standing -> spider, played backwards to get up) and scuttle (walk: frames 0-5 burst, 6-7 pause). Groups CG_ARANA_EXVOTO / CG_ARANA_MONA.
     ('exvoto_arana_walk', 'exvoto_arana_walk', 'Exvoto spider walking', 39, 6),
     ('exvoto_arana_trans', 'exvoto_arana_trans', 'Exvoto lying down into the spider', 0, 3),
     ('monaguillo_arana_walk', 'monaguillo_arana_walk', 'Monaguillo spider walking', 39, 6),
     ('monaguillo_arana_trans', 'monaguillo_arana_trans', 'Monaguillo lying down into the spider', 0, 3),
+    # Don Tomas (miniboss of the Capilla del parroco; 48x48 cell, Parroco scale; group CG_TOMAS, only loaded in that room):
+    # walking in guard (forearms crossed), the smash (8 poses: warning 0-3, blow 4-5, open 6-7) and his own kneeling.
+    ('exvoto_parroco_guardia', 'exvoto_parroco_guardia', 'Exvoto Parroco guard walk', 0, 12),
+    ('exvoto_parroco_mazazo', 'exvoto_parroco_mazazo', 'Exvoto Parroco smash', 0, 10),
+    ('exvoto_parroco_pray_kneel', 'exvoto_parroco_pray_kneel', 'Exvoto Parroco kneeling', 0, 14),
+    ('exvoto_parroco_stand_up', 'exvoto_parroco_stand_up', 'Exvoto Parroco standing up', 0, 9),
 ]
 SINGLE_FRAME = set()
 STUB_NO_PIXELS = {'campanero'}
@@ -524,7 +531,7 @@ out_lines.append(tg_fr_bnds)
 out_lines.append('\n')
 emit_runs(out_lines, 'charger_telegraph', tg_run_offs, tg_runs, 'CHARGER_TELEGRAPH_NUM_FRAMES', 'Opaque runs of the charger telegraph keyframe')
 
-# Ojo del Tribunal clips (DESIGN.md 6.10): look (4 frames of the breathing loop) and sentence (6 frames of the
+# Ojo del Tribunal clips (DESIGN.md 17.2): look (4 frames of the breathing loop) and sentence (6 frames of the
 # gesture) at 40x40, with their own muzzle table. The walk is the CHAR_OJO slot (8 frames). Each clip is shifted so
 # its feet sit on the walk's ground row (walk_anchor - clip_anchor), like the charger clips.
 def filter_shadow_80(shb_body, mask_body, frame_indices):

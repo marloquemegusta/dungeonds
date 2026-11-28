@@ -8,7 +8,7 @@
 typedef struct Enemy Enemy;
 typedef struct PlayerState PlayerState;
 
-// DESIGN.md 6.5: one character = one weapon (El Corazon Abierto, sacred ray).
+// DESIGN-ROGUELIKE.md 6.5: one character = one weapon (El Corazon Abierto, sacred ray).
 typedef enum {
     WEAPON_SNIPER = 0,
     NUM_WEAPON_TYPES
@@ -33,12 +33,12 @@ typedef struct {
 
 extern const WeaponTuning g_weapon_tuning[NUM_WEAPON_TYPES];
 
-// Debug-only effects style (0 = A, 1 = B, 2 = C). The sacred ray always uses C (fuego, DESIGN.md 6.10).
+// Debug-only effects style (0 = A, 1 = B, 2 = C). The sacred ray always uses C (fuego, DESIGN.md 17.2).
 #define FX_STYLE_COUNT 3
 extern int g_fx_style;
 char weapons_fx_style_letter(void);
 
-// Sniper charge auras (DESIGN.md 4.9, 6.12.6, 6.12.8): a bitmask (1 << AURA_STYLE_*) that stacks. The relic ->
+// Sniper charge auras (DESIGN.md 16.2, DESIGN-ROGUELIKE.md 6.12.6, DESIGN-ROGUELIKE.md 6.12.8): a bitmask (1 << AURA_STYLE_*) that stacks. The relic ->
 // look mapping lives in relic_aura_mask() (weapons.c): E thorn ring (Aura de Cilicio), H ash (Sed de Ceniza),
 // G glow (Viatico), L flames (Corazon Flagelado, only while its instant charge is pending: g_aura_force_mask).
 // The sandbox forces one look through g_aura_debug_mask (flag bits 3-4).
@@ -46,6 +46,10 @@ char weapons_fx_style_letter(void);
 enum { AURA_STYLE_L = 0, AURA_STYLE_G = 1, AURA_STYLE_E = 2, AURA_STYLE_H = 3 };
 extern int g_aura_debug_mask;
 extern int g_aura_force_mask;   // gameplay bits raised by relics (Corazon Flagelado: AURA_STYLE_L while its instant charge is pending)
+#ifndef LASER_LOOK_TEST
+#define LASER_LOOK_TEST 0   // 1 = mini ROM "rayos-test": three laser shots, SELECT cycles them
+#endif
+extern volatile uint8_t g_laser_look;   // laser look: 3 = Gloria (default), 0 = old line, 1 = Saeta, 2 = Grieta (rayos-test only)
 char weapons_aura_style_letter(void);
 
 // One frame of touch / button state for the weapon system.
@@ -104,5 +108,7 @@ void weapons_last_shot_dir(fixed *dir_x, fixed *dir_y);
 void weapons_shake_offset(int *dx, int *dy);
 // Asks for a screen shake.
 void weapons_request_shake(int amp, int frames);
+// A blow that bounces off a guard (don Tomás): a short fan of sparks at (x, y), thrown toward the side (dx, dy) points to (any scale).
+void weapons_block_spark(int x, int y, int dx, int dy);
 
 #endif // WEAPONS_H

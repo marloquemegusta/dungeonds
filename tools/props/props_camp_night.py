@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Night camp props (DESIGN.md 7.5): re-renders the camp pieces lit by the bonfire.
+"""Night camp props (DESIGN.md 4): re-renders the camp pieces lit by the bonfire.
 
 usage: python tools/props/props_camp_night.py [--skip-lab] [piece ...]   (pieces: camp_n_* from props.json)
 
@@ -19,7 +19,7 @@ import prerender_props as pr          # noqa: E402
 import prop_shadows as ps             # noqa: E402
 import props_camp_light as cl         # noqa: E402
 
-# Muted palette (DESIGN.md 6.10): desaturated amber, never pure orange.
+# Muted palette (DESIGN.md 17.2): desaturated amber, never pure orange.
 AMBER = "#d9a468"
 MOON = "#8ea4d2"
 FILL = "#4f67a0"

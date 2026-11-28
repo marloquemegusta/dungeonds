@@ -29,7 +29,7 @@ def _osario():
 ADD = _osario()
 
 
-# Nave 3 junta dos amenazas por grupo (DESIGN-ARPG.md §10, §12). Sin luz: el miedo es no ver, pero cada escondite tiene su pista.
+# Nave 3 junta dos amenazas por grupo (DESIGN.md §10, §12). Sin luz: el miedo es no ver, pero cada escondite tiene su pista.
 # Franja libre entre estantes: y 56..190 de cada bloque (pasillo central x 48..160). Piezas altas para esconder: pila de calaveras
 # (k0 x168..207, y98..135; k1 x8..47, y98..135); un bebe con los pies ~18 px al norte de su base queda tapado entero.
 # Cofre de k2 (x72..136, y44..100) y entrada de k0 (y > 274) sin enemigos.

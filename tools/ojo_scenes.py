@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the headless scenarios of the Ojo del Tribunal collimated gaze (DESIGN.md 6.10 "Mirada colimada").
+"""Generates the headless scenarios of the Ojo del Tribunal collimated gaze (DESIGN.md 17.2 "Mirada colimada").
 
 They stage their scene through the sandbox mailbox (build variant "sandbox", see tools/sandbox_scenes.py) and
 read the player (g_player_state, g_nav_state) and the Ojo (g_enemies[0]) by symbol.

@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
-// Glifo look and arc (DESIGN.md 7.5-7.7). Colours are BGR555 without the alpha bit (put adds it).
+// Glifo look and arc (DESIGN.md 4-6). Colours are BGR555 without the alpha bit (put adds it).
 // Desaturated palette, same values as FX_SH_* in weapons.c (tests/test_guardrails.py watches this file).
 #define GL_IVORY   RGB15(29, 25, 19)
 #define GL_GOLD    RGB15(27, 20, 11)
@@ -39,7 +39,7 @@
 #define GLIFO_SIL_FRAMES 24     // silencing: green sweep 0..10, extinction sweep 4..14, motes and ash until 24
 #define GLIFO_BASE_R 40         // ground radius the baked rune was made for
 
-// The hero's prayer (DESIGN.md 7.7): the clip is nitrofiles/punch/pray_d<dir>.bin (same format as the punch clips). The
+// The hero's prayer (DESIGN.md 6): the clip is nitrofiles/punch/pray_d<dir>.bin (same format as the punch clips). The
 // seal appears at the touched point on the frame the hands close.
 #define GLIFO_PRAY_FRAMES 8     // frames of the clip (corazon_pray)
 #define GLIFO_PRAY_TICKS 4      // [TUNABLE-PLACEHOLDER] game frames per clip frame: the hands close at tick 5*4 = 20 (0,33 s)
@@ -434,7 +434,7 @@ void glifo_silence(int zone, int from_x, int from_y) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Render (DESIGN.md 7.7, variant A). Layers: [Redil: vortex under] -> crack (base or twisted mask) -> [Zarza tongues].
+// Render (DESIGN.md 6, variant A). Layers: [Redil: vortex under] -> crack (base or twisted mask) -> [Zarza tongues].
 // ---------------------------------------------------------------------------------------------------------------
 
 #ifndef GLEXP

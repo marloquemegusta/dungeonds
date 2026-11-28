@@ -1,7 +1,7 @@
 #ifndef CHAINS_H
 #define CHAINS_H
 
-// Chains of the raised allies (DESIGN-ARPG.md 13): iron chain with physics between Elias' hand and the neck of every ally.
+// Chains of the raised allies (DESIGN.md 18): iron chain with physics between Elias' hand and the neck of every ally.
 // Red-hot chain: 1 px line with a glow wave, embers and a glowing collar.
 #include "game.h"
 #include "gameplay.h"

@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-// Level-up card art (DESIGN.md 6.12.8): 76x76, 16-frame loops captured from the game itself by
+// Level-up card art (DESIGN-ROGUELIKE.md 6.12.8): 76x76, 16-frame loops captured from the game itself by
 // tools/levelup_cards/capture_cards.py into nitro:/levelup/<id>.bin and loaded on demand for the 3 offered cards only
 // (3 x ~91 KB, freed on close).
 #define LVC_SIZE   76

@@ -33,7 +33,7 @@
     boneMode: false,
     displace: 0,
     supersample: 4,
-    // Legibilidad del pre-render: 'anterior' (comportamiento historico) | 'c2' (ver DESIGN.md 6.9.1b).
+    // Legibilidad del pre-render: 'anterior' (comportamiento historico) | 'c2' (ver DESIGN.md 17.1).
     legibility: 'anterior',
     filterWidth: 1.5,
     neckPitch: 0,

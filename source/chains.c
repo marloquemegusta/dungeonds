@@ -7,7 +7,7 @@
 #include "enemy_ai.h"
 #include "player_sprite.h"
 
-// Chains of the raised allies (DESIGN-ARPG.md 13). Verlet in fixed point, no float. Units: 1/32 px ("U").
+// Chains of the raised allies (DESIGN.md 18). Verlet in fixed point, no float. Units: 1/32 px ("U").
 // One chain per raised ally (up to LEV_MAX). Nodes live in true-ground metric: X, Y = 2 * screen y (the floor is 2:1), Z = height
 // above the floor. Screen point of a node: (X, Y / 2 - Z). Gravity pulls Z; the floor (Z = 0) rubs hard; the distance constraints
 // (max and a soft min, so a slack chain bunches up) run a few times per frame with both ends pinned: the hand of Elias and the

@@ -6,7 +6,7 @@
 #include "groundfx.h"
 #include "gameplay.h"
 
-// Death of an Exvoto (DESIGN.md 6.10, "se derrite"): no 3D animation. The sprite sinks into the floor for
+// Death of an Exvoto (DESIGN.md 17.2, "se derrite"): no 3D animation. The sprite sinks into the floor for
 // EXVOTO_MELT_SINK_FRAMES while a wax puddle (2:1 ellipse, light with a dark rim, desaturated) spreads under
 // it; the puddle then lasts EXVOTO_MELT_POOL_FRAMES in all, fades out (dithered, then shrinking) and does
 // nothing. The pool is small and fixed: the cost per frame is bounded by EXVOTO_MELT_MAX discs per screen.
@@ -24,7 +24,7 @@ typedef struct {
     uint32_t seed;         // deterministic shape/texture variation per puddle
     int16_t life;          // corpse (Levantar): frames left on the floor
     int16_t orig_hp;       // corpse: max life of the enemy it was (the raised one takes a percentage of it)
-    uint8_t corpse;        // 1 = a body lying half sunk in its puddle (DESIGN-ARPG.md 13), waiting for the stylus
+    uint8_t corpse;        // 1 = a body lying half sunk in its puddle (DESIGN.md 18), waiting for the stylus
     uint8_t type;          // corpse: EnemyType it was
 } ExvotoMelt;
 
@@ -33,7 +33,7 @@ void exvoto_melt_reset(void);
 void exvoto_melt_spawn(const Enemy *e);
 // One simulated frame.
 void exvoto_melt_update(void);
-// Levantar puddle (DESIGN-ARPG.md 13): a fallen ally melts entirely (same animation as a dying Exvoto); its puddle then waits
+// Levantar puddle (DESIGN.md 18): a fallen ally melts entirely (same animation as a dying Exvoto); its puddle then waits
 // `life_frames` for the stylus to raise it again, then fades. Corpses share the pool with the melting Exvotos.
 void exvoto_corpse_spawn(int type, int orig_hp, int char_id, int dir, int frame, fixed x, fixed y, int life_frames);
 // Corpse under the touch point (world px, 12 px of tolerance around the body): its slot, or -1. Fills the fields it needs.

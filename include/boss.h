@@ -6,7 +6,7 @@
 #include "gameplay.h"
 #include "sfx.h"
 
-// Common boss mode (DESIGN.md 6.13.7): intro, life bar, phases with an invulnerable second, escort and victory.
+// Common boss mode (DESIGN.md 17.4.7): intro, life bar, phases with an invulnerable second, escort and victory.
 // A new boss is a BossDef (a const sheet) plus its AI; nothing here is specific to one boss.
 // Only exists in the build variant "encuentros" (ENCOUNTERS_PROTO=1).
 

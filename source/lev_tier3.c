@@ -9,7 +9,7 @@
 #include "player_sprite.h"
 #include <nds.h>
 
-// Levantar, tier 3 (DESIGN-ARPG.md 13, Legendarias): with Desacato a reeling Parroco or Super Monja can be chained.
+// Levantar, tier 3 (DESIGN.md 18, Legendarias): with Desacato a reeling Parroco or Super Monja can be chained.
 //   Parroco: the shield. Stands on the line of the Ojo's beam and the Charger's charge (allies.c, as the Monaguillo), the beam stops
 //     at him (allies_beam) and the enemies' attacks are drawn to him (lev_tier3_is_taunter).
 //   Super Monja: charges the nearest enemy (fast straight rush, a hit on arrival, a rest between) and her aura (64 px) speeds the

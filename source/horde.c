@@ -43,7 +43,7 @@ static const int16_t s_ring_sin[32] = {
     0, -50, -98, -142, -181, -213, -237, -251, -256, -251, -237, -213, -181, -142, -98, -50
 };
 
-// The devout piece the Exvotos of the current spawn burst pray to (DESIGN.md 6.10): picked by the first
+// The devout piece the Exvotos of the current spawn burst pray to (DESIGN.md 17.2): picked by the first
 // Exvoto of the burst, shared by the rest up to HORDE_EXVOTO_GROUP_MAX.
 static StripDevout s_group_piece;
 static int s_group_piece_valid;

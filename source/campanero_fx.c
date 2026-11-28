@@ -8,7 +8,7 @@
 #include <nds/arm9/math.h>
 #include <string.h>
 
-// Campanero de Animas rings (DESIGN-ARPG.md section 9). A ring is a 2:1 ground ellipse (x radius r, y radius r/2) that grows from the
+// Campanero de Animas rings (DESIGN.md section 9). A ring is a 2:1 ground ellipse (x radius r, y radius r/2) that grows from the
 // bell. TOQUE (major): wide cracked band with a fading trail, hurts, stopped by tall pieces: at birth the distance to the first tall
 // piece is measured once per angle bin and the ring is neither drawn nor harmful beyond it. TANIDO (minor): thin faint crack, ignores
 // pieces, silences the glyphs it crosses (glifo_silence).

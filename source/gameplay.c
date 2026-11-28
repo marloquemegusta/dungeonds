@@ -33,7 +33,7 @@ ENEMY_TUNING_CONST EnemyTuning g_enemy_tuning[NUM_ENEMY_TYPES] = {
         .charge_speed = 650,      // [TUNABLE-PLACEHOLDER] 8.8 fixed: ~2 x the hero (326), straight line
     },
     [ENEMY_TYPE_SHOOTER] = {
-        .max_hp = 300,            // [TUNABLE-PLACEHOLDER] Ojo del Tribunal (DESIGN.md 6.10), scale 100 = 1.0: two sniper hits (150 each)
+        .max_hp = 300,            // [TUNABLE-PLACEHOLDER] Ojo del Tribunal (DESIGN.md 17.2), scale 100 = 1.0: two sniper hits (150 each)
         .speed = 110,             // [TUNABLE-PLACEHOLDER] 8.8 fixed: about a third of the hero's 326
         .attack_cooldown = 90,    // [TUNABLE-PLACEHOLDER] frames of cooldown after the sentence, then it closes in again
     },
@@ -49,7 +49,7 @@ ENEMY_TUNING_CONST EnemyTuning g_enemy_tuning[NUM_ENEMY_TYPES] = {
         .attack_cooldown = ABANDERADO_SUMMON_FRAMES,
     },
     [ENEMY_TYPE_CAMPANERO] = {
-        .max_hp = 3000,           // [TUNABLE-PLACEHOLDER] DESIGN-ARPG.md 9: ~30 base rays
+        .max_hp = 3000,           // [TUNABLE-PLACEHOLDER] DESIGN.md 9: ~30 base rays
         .speed = 130,             // [TUNABLE-PLACEHOLDER] 8.8 fixed: the Exvoto's pace (phase III drags the bell)
         .attack_cooldown = 60,    // [TUNABLE-PLACEHOLDER] frames between minor tolls
     },
@@ -68,13 +68,13 @@ ENEMY_TUNING_CONST EnemyTuning g_enemy_tuning[NUM_ENEMY_TYPES] = {
         .preferred_dist_max = 14, // [TUNABLE-PLACEHOLDER] melee range (ground px)
     },
     [ENEMY_TYPE_PARROCO] = {
-        .max_hp = 1000,           // [TUNABLE-PLACEHOLDER] tank: a wall at level 1 (DESIGN-ARPG.md 10)
+        .max_hp = 1000,           // [TUNABLE-PLACEHOLDER] tank: a wall at level 1 (DESIGN.md 10)
         .speed = 105,             // [TUNABLE-PLACEHOLDER] heavier, below the Exvoto
         .attack_cooldown = 45,    // [TUNABLE-PLACEHOLDER] frames between blows (slower, harder hits)
         .preferred_dist_max = 20, // [TUNABLE-PLACEHOLDER] melee range (ground px), long arms
     },
     [ENEMY_TYPE_MONJA] = {
-        .max_hp = 600,            // [TUNABLE-PLACEHOLDER] Super Monja: a wall at level 1 (DESIGN-ARPG.md 10)
+        .max_hp = 600,            // [TUNABLE-PLACEHOLDER] Super Monja: a wall at level 1 (DESIGN.md 10)
         .speed = 105,             // [TUNABLE-PLACEHOLDER] 8.8 fixed: she walks only when the group closes in
         .attack_cooldown = 40,    // [TUNABLE-PLACEHOLDER] frames between bites when forced to fight
         .preferred_dist_max = 16, // [TUNABLE-PLACEHOLDER] melee range (ground px)
@@ -142,6 +142,9 @@ int arpg_enemy_damage(int enemy_type) {
 
 int arpg_enemy_damage_of(const Enemy *e) {
     int d = arpg_enemy_damage(e->type);
+#if ENCOUNTERS_PROTO
+    if (enc_is_tomas(e)) return ARPG_TOMAS_CONTACT_DMG;       // don Tomás: his contact hurts a lot (DESIGN.md)
+#endif
     if (e->home_flags & ENEMY_TIER2) d = d * BAL(tier2_dmg_pct, ARPG_TIER2_DAMAGE_PCT) / 100;
     return d;
 }
@@ -173,7 +176,7 @@ void player_state_init(PlayerState *player) {
     if (player->max_mana < 10) player->max_mana = 10;
     player->mana = player->max_mana;
     s_mana_regen_timer = 0;
-    player->current_weapon = WEAPON_SNIPER;  // the sacred ray is the hero's only weapon (DESIGN.md 6.9.1c)
+    player->current_weapon = WEAPON_SNIPER;  // the sacred ray is the hero's only weapon (DESIGN-ROGUELIKE.md 6.9.1c)
     player->is_dead = 0;
     player->invuln_timer = 0;
 }
@@ -264,11 +267,34 @@ static void wobble_cue_update(void) {
 }
 
 extern Enemy g_enemies[];   // main.c
+#if ENCOUNTERS_PROTO
+// Don Tomas (the Parroco of the Capilla del parroco). Enemy.kneel is his stage: 0 fighting, 1 kneeling, 2 got up after the lucid
+// scene (then he is a normal reeling enemy and the finisher kills him). Returns 1 when the blow is swallowed here.
+static int tomas_takes_blow(Enemy *e, int damage) {
+    if (!enc_is_tomas(e) || e->kneel >= 2) return 0;
+    if (e->state == ENEMY_STATE_KNEEL) return 1;                // kneeling: no blow lands, no damage, no hit sound
+    if (remate_killing() || (e->hp - damage) * 4 > e->max_hp) return 0;
+    // This blow takes him to the reel threshold (or to zero): he does not die, he kneels at a quarter of his life.
+    dmg_numbers_spawn(e->x, e->y - TO_FIXED(16), damage, DMG_NUM_NORMAL);
+    if (e->hp * 4 > e->max_hp) e->hp = e->max_hp / 4 > 0 ? e->max_hp / 4 : 1;
+    e->kneel = 1;
+    e->state = ENEMY_STATE_KNEEL;
+    e->state_timer = 0;
+    e->char_id = CHAR_PARROCO_KNEEL;                    // his own kneeling pose (exvoto_parroco_pray_kneel)
+    e->frame = 0;
+    e->anim_timer = 0;
+    e->hit_timer = 0;
+    e->aim_px = e->aim_py = 0;
+    sfx_play(SND_WOBBLE_CUE, TO_INT(e->x));
+    return 1;
+}
+#endif
 
 static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int quiet) {
     if (!e || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || e->state == ENEMY_STATE_REMATE) return;
 #if ENCOUNTERS_PROTO
-    if (boss_blocks_damage(e)) return;           // the invulnerable second of a phase change (DESIGN.md 6.13.7)
+    if (boss_blocks_damage(e)) return;           // the invulnerable second of a phase change (DESIGN.md 17.4.7)
+    if (tomas_takes_blow(e, damage)) return;     // don Tomas never dies in combat: he kneels at the reel threshold (DESIGN.md)
 #endif
     e->hp -= damage;
     dmg_numbers_spawn(e->x, e->y - TO_FIXED(16), damage, quiet ? DMG_NUM_DOT : DMG_NUM_NORMAL);
@@ -307,12 +333,12 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
         nocashMessage(msg);
 #endif
     } else {
-        // The praying nun (Monja de cera) is frail: any hit cuts the prayer and the heal and makes her reel (DESIGN-ARPG.md).
+        // The praying nun (Monja de cera) is frail: any hit cuts the prayer and the heal and makes her reel (DESIGN.md).
         const int nun_praying = !quiet && e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY && e->beam_len == 2;
         // Burn ticks, blasts and bites (quiet) also leave it reeling; an ally never reels (it is not a finisher target).
         const int slot = (int)(e - g_enemies);
         const int ally = slot >= 0 && slot < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[slot];
-        // Tambaleo solo por vida baja (DESIGN.md 7.2): ningun golpe lo provoca por si solo; el enemigo se
+        // Tambaleo solo por vida baja (DESIGN.md 2): ningun golpe lo provoca por si solo; el enemigo se
         // tambalea al quedarle un 25 % de vida o menos, le de lo que le de (rayo, punetazo, zona/quemadura).
         if ((e->type == ENEMY_TYPE_EXVOTO || e->type == ENEMY_TYPE_CHARGER || e->type == ENEMY_TYPE_SHOOTER ||
              e->type == ENEMY_TYPE_BEBE || e->type == ENEMY_TYPE_PARROCO ||
@@ -384,7 +410,7 @@ void enemy_expire(Enemy *e) {
 }
 
 // ---------------------------------------------------------------------------
-// Quemado (DESIGN.md 6.12.2, 6.12.10)
+// Quemado (DESIGN-ROGUELIKE.md 6.12.2, 6.12.10)
 // ---------------------------------------------------------------------------
 
 void burn_apply(Enemy *e, int layers) {

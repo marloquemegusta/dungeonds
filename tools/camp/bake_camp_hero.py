@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hornea el heroe (andar) del campamento con la luz de la hoguera desde 8 azimuts (DESIGN.md 7.5).
+"""Hornea el heroe (andar) del campamento con la luz de la hoguera desde 8 azimuts (DESIGN.md 4).
 
 Para cada azimut a (0..7 = S, SW, W, NW, N, NE, E, SE: donde esta el heroe RESPECTO al fuego) llama al lab rapido
 (tools/lab/fast/export_character_fast.cjs, --light camp-fire --lightAzimuth a) con los mismos parametros que

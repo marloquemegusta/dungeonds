@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera los bucles de video de las 3 tarjetas de introduccion del ARPG (DESIGN-ARPG.md 7, source/intro.c).
+"""Genera los bucles de video de las 3 tarjetas de introduccion del ARPG (DESIGN.md 7, source/intro.c).
 
 Cada clip es la pantalla inferior (256x192) de la ROM ARPG normal (variante por defecto), ~2 s a 30 imagenes por segundo
 (captura cada 2 frames de DeSmuME), guardada SIN PERDIDA en nitrofiles/intro/<nombre>.bin:

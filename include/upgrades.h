@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-// DESIGN.md 6.12: in-run upgrades of the Open Heart (Dones and Relics).
+// DESIGN-ROGUELIKE.md 6.12: in-run upgrades of the Open Heart (Dones and Relics).
 // 1 of 3 Dones (stackable stats, 7 ranks) or, on levels 4/8/12/16, 1 of 3 Reliquias (once per run).
 // Dones write into g_mods (modifiers.h); relics only set an owned bit that other modules read.
 
@@ -12,7 +12,7 @@
 #define UPG_RELIC_COUNT 10
 #define UPG_MAX_RANK    7
 
-// Archetype tags (DESIGN.md 6.12.3), used to keep relic offers "con cabeza" (6.12.4).
+// Archetype tags (DESIGN-ROGUELIKE.md 6.12.3), used to keep relic offers "con cabeza" (6.12.4).
 #define UPG_TAG_RAFAGA  1u
 #define UPG_TAG_VIGILIA 2u
 #define UPG_TAG_MARTIR  4u
@@ -25,7 +25,7 @@ enum {
     RELIC_PROCESION, RELIC_MARTIRIO, RELIC_FLAGELADO, RELIC_LLAGA, RELIC_VIATICO
 };
 
-// Capabilities an upgrade can require (DESIGN.md 6.12.4 "Requisitos"). Derived from the relics owned.
+// Capabilities an upgrade can require (DESIGN-ROGUELIKE.md 6.12.4 "Requisitos"). Derived from the relics owned.
 #define UPG_CAP_BURN_SOURCE 1u      // owns Llama Votiva, Aura de Cilicio or Coraz�n Flagelado
 
 enum { UPG_KIND_DON = 0, UPG_KIND_RELIC, UPG_KIND_CURA };
@@ -53,10 +53,10 @@ int upgrades_offer_is_relic(void);
 const UpgradeOffer *upgrades_offer(int i);  // i = 0..2
 void upgrades_choose(int i);
 
-// Skill tree (DESIGN.md 7.3): grant a Reliquia if not owned; raise a Don to `rank` (capped at UPG_MAX_RANK).
+// Skill tree (DESIGN-ARCHIVE.md 7.3): grant a Reliquia if not owned; raise a Don to `rank` (capped at UPG_MAX_RANK).
 void upgrades_grant_relic(int id);
 void upgrades_set_don_rank(int id, int rank);
-// Inventario (DESIGN.md 7.4): una reliquia desequipada deja de actuar. Solo revierte el bit.
+// Inventario (DESIGN.md 3): una reliquia desequipada deja de actuar. Solo revierte el bit.
 void upgrades_revoke_relic(int id);
 
 // Card text for an offer. The title carries the rank the Don would reach ("Fervor II").
@@ -66,7 +66,7 @@ int upgrades_offer_shape(const UpgradeOffer *o);        // placeholder icon shap
 uint16_t upgrades_offer_color(const UpgradeOffer *o);   // RGB15 | BIT(15)
 const char *upgrades_offer_art_id(const UpgradeOffer *o);   // file name of the card art (levelup_cards.h), NULL for the heal
 
-// Damage helpers (DESIGN.md 6.12.2): every beam and every fire damage goes through one of them, so the
+// Damage helpers (DESIGN-ROGUELIKE.md 6.12.2): every beam and every fire damage goes through one of them, so the
 // modifiers (Fervor, Brasa, Llaga Abierta later) live in one place. Both return at least 1.
 int upgrades_beam_damage(int base);
 int upgrades_fire_damage(int base);

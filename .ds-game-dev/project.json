@@ -69,11 +69,17 @@
         "arpg-campanero-perf": {
             "defines": ["ENC_START_CAMPANERO=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1", "PERF_PROFILE=1"]
         },
+        "arpg-tomas": {
+            "defines": ["ENC_START_TOMAS=1", "SKIP_TITLE=1", "PERF_PROFILE=1"]
+        },
         "cfx-test": {
             "defines": ["ARPG_LAB=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1", "CFX_TEST=1"]
         },
         "arpg-boxeo": {
             "defines": ["ARPG_LAB=1", "ARPG_BOXEO=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1"]
+        },
+        "rayos-test": {
+            "defines": ["ARPG_LAB=1", "ARPG_BOXEO=1", "LASER_LOOK_TEST=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1"]
         },
         "boxeo-duelo": {
             "defines": ["ARPG_LAB=1", "ARPG_BOXEO=1", "ARPG_BOXEO_DUELO=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1"]
@@ -109,6 +115,7 @@
             "defines": ["LEVANTAR_TEST=1", "LEVANTAR_SALA_B=1", "ARPG_REMATE_TEST=1", "SKIP_TITLE=1", "ARPG_ALL_UNLOCKED=1", "PERF_PROFILE=1", "ROOM_POOL_BYTES=1850000"]
         }
     },
+    "bootCheck": {"scenario": "scenarios/boot_check.json"},
     "hostTests": [
         "python.exe tests/test_arena_data.py",
         "python.exe tests/test_arena_export.py",

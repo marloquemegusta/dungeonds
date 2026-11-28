@@ -18,7 +18,7 @@
 #include <nds.h>
 #include <string.h>
 
-// Levantar (DESIGN-ARPG.md 13). Every ally does what it did as an enemy, in favour of the hero:
+// Levantar (DESIGN.md 18). Every ally does what it did as an enemy, in favour of the hero:
 //   Bebé: bites the nearest enemy; Monaguillo: bites too and stands in the line of an Ojo or a Charger that aims at the hero;
 //   Monja de cera (ENEMY_TYPE_EXVOTO): walks behind the hero praying and heals him and the other allies, never attacks.
 // While the chain is taut (chains.c) the chain commands; with slack, the role below. Life, damage and heal are a percentage
@@ -357,7 +357,7 @@ static int bite_damage(int type) {
     return d < 1 ? 1 : d;
 }
 
-// Monaguillo bodyguard (DESIGN-ARPG.md 13): an Ojo that aims at the hero (TRACK / LOCK / SENTENCE) or a Charger that warns or
+// Monaguillo bodyguard (DESIGN.md 18): an Ojo that aims at the hero (TRACK / LOCK / SENTENCE) or a Charger that warns or
 // charges at him (TELEGRAPH / CHARGE) -> it stands on the line between them: the beam is cut there (allies_beam) and the
 // charge hits it instead of the hero (update_charger, allies_melee_victim).
 int allies_shield_step(Enemy *a, Enemy *en, int max, int hx, int hy, fixed speed) {

@@ -30,6 +30,7 @@
 #include "sfx.h"
 #include "lab_tuning.h"
 #include "boxeo.h"
+#include "minirom.h"
 #include "exvoto_test.h"
 #include "remate_test.h"
 #include "ojo_test.h"
@@ -45,6 +46,7 @@
 #include "inventory.h"
 #include "encounters_act1.h"
 #include "boss.h"
+#include "dialog.h"
 #include "bestiary_font.h"
 #include "arpg.h"
 #include "arpg_progress.h"
@@ -179,7 +181,7 @@ static const int s_strip_mode = 1;
 static int s_draw_item_depth;
 #if ENCOUNTERS_PROTO
 #define ENC_AUTO_PICK() (g_enc_debug.auto_pick != 0)
-#define ENC_STOPPED() boss_frozen()          // the boss intro and the victory screen stop the simulation
+#define ENC_STOPPED() (boss_frozen() || dialog_active())   // the boss intro, the victory screen and a dialog box stop the simulation
 #define ENC_PICK() (g_enc_debug.auto_pick == 2 ? enc_pick_index() : 0)
 #else
 #define ENC_AUTO_PICK() 0
@@ -283,7 +285,7 @@ static void init_char_sprite_data(void) {
 #define SHOT_LAST_FRAME (PLAYER_NUM_FRAMES - 1)
 
 // ---------------------------------------------------------------------------
-// Crouching behind low cover (DESIGN.md 6.13.6, "Agacharse tras coberturas bajas"): no button. Hugging a bench or
+// Crouching behind low cover (DESIGN-ROGUELIKE.md 6.13.6, "Agacharse tras coberturas bajas"): no button. Hugging a bench or
 // sacks (grid value 2) and pushing the cross toward them crouches the hero (CHAR_HERO_CROUCH_WALK), who then walks
 // slower. Walking along them, or standing still, keeps him up. Touching stands him up on the same frame so the shot
 // is never delayed.
@@ -298,7 +300,7 @@ static int s_crouched = 0;               // crouched pose in use
 static int s_crouch_timer = 0;           // consecutive frames that want a different state than s_crouched
 int g_hero_crouched = 0;                 // read by enemy_ai.c: a crouched hero is covered from shots across low cover
 
-// Bench test ROM (variant "cobertura-prueba", DESIGN.md 6.13.6): no enemies, god mode, and the hero starts just below
+// Bench test ROM (variant "cobertura-prueba", DESIGN-ROGUELIKE.md 6.13.6): no enemies, god mode, and the hero starts just below
 // the bench nearest the strip start. The rest of the game (strip, bench collision, crouch rules) is the real one.
 #ifndef COBERTURA_PRUEBA
 #define COBERTURA_PRUEBA 0
@@ -466,7 +468,7 @@ static inline void blit_runs_span(uint16_t *drow, const uint16_t *srow,
     }
 }
 
-// Sprite tint (DESIGN.md 6.12.12): darkens and pushes the opaque pixels of a frame towards dried blood. Level 0..3 =
+// Sprite tint (DESIGN-ROGUELIKE.md 6.12.12): darkens and pushes the opaque pixels of a frame towards dried blood. Level 0..3 =
 // lightest, light, medium, strong (burning enemies: 1, 2, 3 and 4+ layers; the strongest is the cap). Table lookups per
 // channel, only the opaque runs are touched, the rest of the buffer is never read by the blit. Only tinted actors
 // pay this; the untinted blit path is unchanged.
@@ -500,7 +502,7 @@ static const uint16_t *sprite_tint(const uint16_t *src, const uint16_t *runs, in
     return s_tint_buf;
 }
 
-// Llaga Abierta B (DESIGN.md 6.12.12): the hero looks ascended, not hurt: a faint pale-gold brightening of the opaque pixels.
+// Llaga Abierta B (DESIGN-ROGUELIKE.md 6.12.12): the hero looks ascended, not hurt: a faint pale-gold brightening of the opaque pixels.
 // Level 1..4 = hearts missing: faint to clearly ascended. Same buffer and cost as the tint; only the hero with the relic pays it.
 static const uint16_t *sprite_glow(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh, int level) {
     if (pitch * bh > 64 * 64) return src;
@@ -522,7 +524,7 @@ static const uint16_t *sprite_glow(const uint16_t *src, const uint16_t *runs, in
     return s_tint_buf;
 }
 
-// Viatico (DESIGN.md 6.12.12): the suspended victim loses its colour while the thread leaves its body. strong = second half.
+// Viatico (DESIGN-ROGUELIKE.md 6.12.12): the suspended victim loses its colour while the thread leaves its body. strong = second half.
 static const uint16_t *sprite_fade(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh, int strong) {
     if (pitch * bh > 64 * 64) return src;
     for (int y = 0; y < bh; y++) {
@@ -542,7 +544,7 @@ static const uint16_t *sprite_fade(const uint16_t *src, const uint16_t *runs, in
     return s_tint_buf;
 }
 
-// Remate (DESIGN.md 6.13.8): an Exvoto reeling after a hit pulses a warm, muted tint (ivory-gold, never pure white).
+// Remate (DESIGN.md 17.4.8): an Exvoto reeling after a hit pulses a warm, muted tint (ivory-gold, never pure white).
 // level 0..4 = faint to strong; the pulse is a triangle wave of the wobble timer (see draw_enemy).
 static const uint16_t *sprite_wax_glow(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh, int level) {
     if (pitch * bh > 64 * 64) return src;
@@ -566,7 +568,7 @@ static const uint16_t *sprite_wax_glow(const uint16_t *src, const uint16_t *runs
     return s_tint_buf;
 }
 
-// Parroco flash when the Ray breaks on him (DESIGN-ARPG s5): the body goes wax-white (cream, 3/4 of the way to
+// Parroco flash when the Ray breaks on him (DESIGN s5): the body goes wax-white (cream, 3/4 of the way to
 // (30, 28, 24)), still keeping a hint of its own shading. Same buffer and limits as sprite_wax_glow.
 static const uint16_t *sprite_wax_flash(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh) {
     if (pitch * bh > 64 * 64) return src;
@@ -1153,7 +1155,7 @@ static void draw_jam_debris(uint16_t *buffer, int cx, int cy, int age, int aim_x
     }
 }
 
-// Single sober ember pulse behind the Cireneo cross when locking the charge direction (DESIGN.md 6.9.1).
+// Single sober ember pulse behind the Cireneo cross when locking the charge direction (DESIGN-ROGUELIKE.md 6.9.1).
 static void draw_telegraph_pulse(uint16_t *buffer, int cx, int cy, int state_timer, int cam_x, int cam_y) {
     if (state_timer < 10 || state_timer > 24) return;
     static const int8_t dirs[8][2] = {
@@ -1183,7 +1185,7 @@ static void draw_telegraph_pulse(uint16_t *buffer, int cx, int cy, int state_tim
     }
 }
 
-// ---- Levantar: how a raised ally is told apart from a live enemy (DESIGN-ARPG.md 13, option A: dead wax) ----
+// ---- Levantar: how a raised ally is told apart from a live enemy (DESIGN.md 18, option A: dead wax) ----
 // A � dead wax: the body goes to cold, dirty wax, an ash green-grey darker than the living one (shading kept through the luma).
 // dark: under the aura of a raised Super Monja the Monja de cera (no spider art) goes darker still (lev_tier3.c).
 static const uint16_t *sprite_wax_dead(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh, int dark) {
@@ -1364,7 +1366,7 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
         draw_hit_spark(buffer, px, py - ((e->type == ENEMY_TYPE_CAMPANERO ? 60 : sh) * 3) / 5, cam_x, cam_y, e->hit_timer);
 }
 
-// A dying Exvoto (DESIGN.md 6.10): the sprite it died with sinks into the floor, feet first. The lowest
+// A dying Exvoto (DESIGN.md 17.2): the sprite it died with sinks into the floor, feet first. The lowest
 // rows are cut as it goes down and the rest moves down with them, so it ends flush with the puddle.
 static void draw_melt(uint16_t *buffer, const ExvotoMelt *m, int cam_x, int cam_y) {
     if (!chars_ready(m->char_id)) return;
@@ -1853,7 +1855,7 @@ ITCM_CODE static void render_screen(uint16_t *buffer, DirtySpan *spans, int cam_
         if (!shadow_select(&items[i], &sel)) continue;
 #if HW_SHADOWS
         if (hw_shadows) {
-            // A shadow whose actor is behind a wall is hidden whole (DESIGN.md 3): test the foot point.
+            // A shadow whose actor is behind a wall is hidden whole (DESIGN.md 15): test the foot point.
             if (!occlusion_blocks_pixel(items[i].cx, items[i].cy, items[i].depth))
                 hwshadow_add(sub_screen, sel.mask, sel.bounds, sel.left - cam_x, sel.top - cam_y);
             continue;
@@ -2087,7 +2089,7 @@ static void hud_square(uint16_t *buffer, int x, int y, int size, uint16_t fill, 
     }
 }
 
-// Level / xp HUD (DESIGN.md 6.12.8), three looks selected by g_design_variant.
+// Level / xp HUD (DESIGN-ROGUELIKE.md 6.12.8), three looks selected by g_design_variant.
 #if !ENCOUNTERS_PROTO
 static void hud_rect(uint16_t *buffer, int x, int y, int w, int h, uint16_t c) {
     for (int row = 0; row < h; row++) {
@@ -2295,6 +2297,29 @@ static void draw_hud_chain(uint16_t *buffer, int x0, int y0, int w, int h, const
     }
 }
 
+#if ENCOUNTERS_PROTO
+// Dialog box (dialog.h): the name of who speaks and one line of text, at the foot of the touch screen (the hero and the speaker
+// stand above it); a small arrow blinks when
+// the line is whole and A goes on.
+static void draw_dialog_box(uint16_t *buffer) {
+    const int lh = bestiary_font_line_height();
+    const int x1 = SCREEN_W - 6, x0 = 6, y1 = SCREEN_H - 6, y0 = y1 - (2 * lh + 16);
+    const uint16_t fill = RGB15(3, 2, 3) | BIT(15), edge = RGB15(25, 19, 10) | BIT(15);
+    for (int y = y0; y <= y1; y++) {
+        dirty_row(y, x0, x1 + 1);
+        for (int x = x0; x <= x1; x++)
+            hud_px(buffer, x, y, (x == x0 || x == x1 || y == y0 || y == y1) ? edge : fill);
+    }
+    hud_text(buffer, x0 + 8, y0 + 5, dialog_name(), RGB15(27, 20, 11) | BIT(15));
+    hud_text(buffer, x0 + 8, y0 + 9 + lh, dialog_text(), RGB15(30, 29, 26) | BIT(15));
+    if (dialog_line_done() && ((s_frame_index >> 4) & 1)) {
+        const uint16_t ink = RGB15(27, 20, 11) | BIT(15);
+        for (int r = 0; r < 3; r++)
+            for (int x = x1 - 12 + r; x <= x1 - 6 - r; x++) hud_px(buffer, x, y1 - 7 + r, ink);
+    }
+}
+#endif
+
 static void draw_run_hud(uint16_t *buffer) {
     const uint16_t ink = RGB15(31, 31, 31) | BIT(15);
     const uint16_t dark = RGB15(5, 1, 1) | BIT(15);
@@ -2338,7 +2363,7 @@ static void draw_run_hud(uint16_t *buffer) {
         hud_text(buffer, 6, SCREEN_H - 16, line, ink);
 #endif
 
-        // Level and xp, top left (DESIGN.md 6.12.8). A: "NV n" + bar. B: a candle. C: rosary beads + roman numeral.
+        // Level and xp, top left (DESIGN-ROGUELIKE.md 6.12.8). A: "NV n" + bar. B: a candle. C: rosary beads + roman numeral.
 #if ENCOUNTERS_PROTO
         {   // The zone is 12 rooms: the label is the name of the room the hero is in.
             if (!boss_hud_active() && !boss_frozen()) {      // while the boss mode runs, its life bar takes this corner
@@ -2355,7 +2380,7 @@ static void draw_run_hud(uint16_t *buffer) {
 #endif
 #endif
 
-        // ARPG 3D vessels (DESIGN.md 7.2): Chalice (life) bottom-left, Reliquary (mana) bottom-right, numbers above.
+        // ARPG 3D vessels (DESIGN.md 2): Chalice (life) bottom-left, Reliquary (mana) bottom-right, numbers above.
         {
             const uint16_t num_ink = RGB15(27, 24, 18) | BIT(15);
             const int cal_x = 4, cal_y = SCREEN_H - HUD_CALIZ_H;
@@ -2409,8 +2434,9 @@ static void draw_run_hud(uint16_t *buffer) {
 #if ENCOUNTERS_PROTO
         {   // Short notices (first-time tips, key, relic picked up, full bag), centred near the top of the touch screen: clear of the hero, the orbs and their numbers.
             const char *toast = pickups_loot_toast();
-            if (toast) hud_text(buffer, (SCREEN_W - hud_text_width(toast)) / 2, 30, toast, RGB15(27, 24, 18) | BIT(15));
+            if (toast && !dialog_active()) hud_text(buffer, (SCREEN_W - hud_text_width(toast)) / 2, 30, toast, RGB15(27, 24, 18) | BIT(15));
         }
+        if (dialog_active()) draw_dialog_box(buffer);
         if (boss_hud_active()) boss_draw_hud(buffer, SCREEN_W - 6, hud_text);      // thin bar from the right edge, above the orbs
         radial_render(buffer);                                                      // spell radial while L is held; no-op closed
 #endif
@@ -2872,7 +2898,7 @@ static void enemies_update(void) {
 #if ENCOUNTERS_PROTO
 static void arpg_tips_tick(void);
 #endif
-// Strip mode (DESIGN.md 6.0): the horde from above replaces the v0.2 packs and modifiers.
+// Strip mode (DESIGN-ROGUELIKE.md 6.0): the horde from above replaces the v0.2 packs and modifiers.
 // Runs in the enemies slot of the frame so PERF_PROFILE charges it to `en`.
 static void strip_enemies_update(void) {
 #if CATHEDRAL_PLAYGROUND && CATHEDRAL_AI == 0
@@ -2888,13 +2914,13 @@ static void strip_enemies_update(void) {
     nav_update(NAV_BUDGET_PER_FRAME);
     CP_END(CP_EN_NAV);
 #if ENCOUNTERS_PROTO
-    // Encounters and corridors replace the horde, the tide, the gems and the hearts (DESIGN.md 6.13.6).
+    // Encounters and corridors replace the horde, the tide, the gems and the hearts (DESIGN-ROGUELIKE.md 6.13.6).
     enemy_ai_set_view(s_cam_x, s_cam_y - SCREEN_H, s_cam_y + SCREEN_H);
     CP_BEGIN(CP_EN_AI);
     enemy_ai_update(g_enemies, MAX_ENEMIES, s_player.x, s_player.y);
     CP_END(CP_EN_AI);
     CP_BEGIN(CP_EN_ENC);
-    // Resurreccion (allies.c) desenganchada: Levantar queda fuera de la protodemo (DESIGN-ARPG.md §5).
+    // Resurreccion (allies.c) desenganchada: Levantar queda fuera de la protodemo (DESIGN.md §5).
     enc_update(g_enemies, MAX_ENEMIES, TO_INT(s_player.x), TO_INT(s_player.y));
     CP_END(CP_EN_ENC);
 #if ARPG_BOXEO
@@ -2932,12 +2958,12 @@ static void strip_enemies_update(void) {
 }
 
 #if ENCOUNTERS_PROTO
-// Avisos de primera vez (DESIGN-ARPG 7): rotulo corto en la pantalla tactil, una sola vez por partida.
+// Avisos de primera vez (DESIGN 7): rotulo corto en la pantalla tactil, una sola vez por partida.
 static void arpg_tips_tick(void) {
     if (s_mana_flash > 0) s_mana_flash--;
     if (!(g_arpg.tips & ARPG_TIP_LEVANTAR) && arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) &&
         remate_target_in_reach(g_enemies, MAX_ENEMIES, s_player.x, s_player.y)) {
-        // The first reeling Exvoto with the tome of Levantar on: the warning names both choices (DESIGN-ARPG.md 13)
+        // The first reeling Exvoto with the tome of Levantar on: the warning names both choices (DESIGN.md 18)
         arpg_tip_take(ARPG_TIP_LEVANTAR);
         arpg_tip_take(ARPG_TIP_REMATE);
         pickups_toast("L: rematar · Lápiz: encadenar", 180);
@@ -2978,7 +3004,7 @@ static void player_init(void) {
     g_hero_crouched = 0;
 
     mods_reset();
-    upgrades_reset((uint32_t)cpuGetTiming() ^ s_frame_index ^ 0x55504752u);   // DESIGN.md 6.12: after mods_reset
+    upgrades_reset((uint32_t)cpuGetTiming() ^ s_frame_index ^ 0x55504752u);   // DESIGN-ROGUELIKE.md 6.12: after mods_reset
     player_state_init(&g_player_state);
     weapons_init();
 
@@ -3041,7 +3067,7 @@ static int cam_enemy_in_combat(const Enemy *e) {
     }
 }
 
-// Group camera (DESIGN.md 6.3): aim between the hero and the proximity-weighted centroid of the
+// Group camera (DESIGN-ROGUELIKE.md 6.3): aim between the hero and the proximity-weighted centroid of the
 // awake enemies. Returns 1 while it drives the anchor, 0 when there is no combat.
 static int update_camera_group(void) {
     int hx = player_screen_x(s_player.x, s_player.y);
@@ -3134,7 +3160,7 @@ static void update_camera(void) {
     if (y < min_y) y = min_y;
     if (y > max_y) y = max_y;
 #if ENCOUNTERS_PROTO
-    x = ENC_CAM_X;                    // one screen wide: the view never scrolls sideways (DESIGN.md 6.13.6)
+    x = ENC_CAM_X;                    // one screen wide: the view never scrolls sideways (DESIGN-ROGUELIKE.md 6.13.6)
     y -= g_enc_debug.cam_up;          // debug (the plant guide): look further up
     if (!camp_active()) {              // the room ends at its south edge (barrier): the view never shows floor beyond it
         const int max_south = enc_room_floor_bottom() - SCREEN_H;
@@ -3155,7 +3181,7 @@ static void camera_init(void) {
     update_camera();
 }
 
-// ARPG combo de punetazos (DESIGN.md 7.2, punch.h): L corto. Durante el golpe o en su ventana de encadenado
+// ARPG combo de punetazos (DESIGN.md 2, punch.h): L corto. Durante el golpe o en su ventana de encadenado
 // saca el siguiente; si no, empieza por el directo. Andando no hay soft-lock: el golpe va en la direccion de
 // movimiento (y solo alcanza el cono frontal), para no girarse hacia un enemigo que queda detras.
 static void arpg_punch(Enemy *enemies, int max_enemies) {
@@ -3195,7 +3221,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         s_player.char_id = CHAR_HERO;
         return;
     }
-    // Remate (DESIGN.md 6.13.8): the finisher owns the hero (invulnerable, no move, no shot) until it ends.
+    // Remate (DESIGN.md 17.4.8): the finisher owns the hero (invulnerable, no move, no shot) until it ends.
     {
         int dir = s_player.dir;
         remate_update(g_enemies, MAX_ENEMIES, &s_player.x, &s_player.y, &dir);
@@ -3342,7 +3368,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     }
     upgrades_debug_update();
 #if !ENCOUNTERS_PROTO
-    // DEBUG (playtest v0.4): X queues one level-up at once (DESIGN.md 6.12.10). Not in the encounters run:
+    // DEBUG (playtest v0.4): X queues one level-up at once (DESIGN-ROGUELIKE.md 6.12.10). Not in the encounters run:
     // there an offer only comes from a broken relicario or a beaten boss, never from a key with no cause.
     if ((keys_down & KEY_X) && !g_player_state.is_dead) upgrades_queue_levelup();
 #endif
@@ -3381,7 +3407,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         s_crouched = 0;                // the stylus (or the recovery of a shot) always keeps him standing
         s_crouch_timer = 0;
     } else {
-        // Crouch only while the cross pushes toward the cover (DESIGN.md 6.13.6): hugging it and walking along it stands.
+        // Crouch only while the cross pushes toward the cover (DESIGN-ROGUELIKE.md 6.13.6): hugging it and walking along it stands.
         const int push_x = ((keys & KEY_RIGHT) ? 1 : 0) - ((keys & KEY_LEFT) ? 1 : 0);
         const int push_y = ((keys & KEY_DOWN) ? 1 : 0) - ((keys & KEY_UP) ? 1 : 0);
         const int want = (push_x != 0 || push_y != 0) &&
@@ -3398,7 +3424,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     const int cur_char = CHAR_HERO;
     fixed current_speed = g_characters[cur_char].speed * g_mods.speed_pct / 100;
     if (s_crouched) current_speed = current_speed * CROUCH_SPEED_PCT / 100;
-    // Paso de Procesion (DESIGN.md 6.12.10): while charging the hero walks at 35 % of that speed.
+    // Paso de Procesion (DESIGN-ROGUELIKE.md 6.12.10): while charging the hero walks at 35 % of that speed.
     const int procession = s_rooted && upgrades_has_relic(RELIC_PROCESION);
     if (procession) current_speed = current_speed * 35 / 100;
     // Pegando andando el heroe avanza al PUNCH_WALK_SPEED_PCT %; la cadencia del andar se alarga en la misma
@@ -3525,7 +3551,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     player_muzzle(&in.muzzle_x, &in.muzzle_y, &in.muzzle_h);
 
 #if ENCOUNTERS_PROTO
-    // Levantar (DESIGN-ARPG.md 13): with the tome on, a stroke that starts on a reeling Exvoto or a puddle is Levantar's, whatever
+    // Levantar (DESIGN.md 18): with the tome on, a stroke that starts on a reeling Exvoto or a puddle is Levantar's, whatever
     // the active spell: it raises (or fails for lack of mana) and never fires, marks or roots. Anywhere else the stylus does its usual.
     // The decision is taken only on the press: a stroke that starts on bare floor never raises what the stylus later crosses.
     if (pressed) {
@@ -3547,7 +3573,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     if (s_lev_stroke) {
         result = 0;
     } else if (g_arpg.spell == 1 && arpg_inv_has_spell(ARPG_SPELL_GLIFO)) {
-        // Glifo (DESIGN.md 7.5): the stylus marks the target and the release casts it; the hero never stands still for it.
+        // Glifo (DESIGN.md 4): the stylus marks the target and the release casts it; the hero never stands still for it.
         glifo_input(&g_player_state, touch_down, pressed, in.touch_x, in.touch_y, s_player.x, s_player.y, s_player.dir);
         result = 0;
     } else
@@ -3622,7 +3648,7 @@ static void arena_restart(void) {
     mods_reset();                    // a new run: modifiers are lost (DESIGN.md 5)
     upgrades_reset((uint32_t)cpuGetTiming() ^ s_frame_index ^ 0x55504752u);   // xp, level, Dones and relics too
 #if ENCOUNTERS_PROTO
-    arpg_inv_apply();               // inventory stat lines and mechanics of the equipped relics (DESIGN.md 7.4)
+    arpg_inv_apply();               // inventory stat lines and mechanics of the equipped relics (DESIGN.md 3)
 #endif
     player_state_init(&g_player_state);
     g_player_state.god_mode = god;
@@ -3661,6 +3687,9 @@ static void arena_restart(void) {
 #endif
 #if SOUND_TEST
     sound_test_reset();
+#endif
+#if MINIROM
+    minirom_on_restart();
 #endif
     radial_close();
     s_pending_head = s_pending_count = 0;
@@ -3918,7 +3947,7 @@ static void run_to_camp(void) {
 }
 
 // Death (campaign): the xp stays, the carried object and half of the loot of this descent are lost, the cathedral refills.
-static void run_to_camp_after_death(void) {
+__attribute__((unused)) static void run_to_camp_after_death(void) {   // unused in a mini ROM
     const int floor_extra = pickups_bank_relics_death();    // what lay on the floor enters the bag first, so it counts as loot of this descent
     arpg_campaign_on_death(floor_extra);
     arpg_log_room(-1);
@@ -3934,8 +3963,8 @@ static void run_to_camp_retreat(void) {
     run_to_camp();
 }
 
-// End of the demo (DESIGN-ARPG.md 7): the full-screen card after the Cripta boss falls for the first time, then the camp.
-static void end_demo_card_then_camp(void) {
+// End of the demo (DESIGN.md 7): the full-screen card after the Cripta boss falls for the first time, then the camp.
+__attribute__((unused)) static void end_demo_card_then_camp(void) {   // unused in a mini ROM
 #if HW_SHADOWS
     hwshadow_regs_off();
 #endif
@@ -3964,6 +3993,16 @@ static void end_demo_card_then_camp(void) {
     run_to_camp();
     s_keys_down_latch = 0;
     touch_track(0, 0, 0);
+}
+#endif
+
+#if LASER_LOOK_TEST
+static int s_laser_name_frames = 240;   // the first name (Saeta) shows at boot
+static void draw_laser_name(uint16_t *buffer) {
+    static const char *const names[4] = { "", "SAETA", "GRIETA", "GLORIA" };
+    if (s_laser_name_frames <= 0 || g_laser_look < 1 || g_laser_look > 3) return;
+    const char *n = names[g_laser_look];
+    hud_text(buffer, (SCREEN_W - hud_text_width(n)) / 2, 24, n, RGB15(31, 27, 14) | BIT(15));
 }
 #endif
 
@@ -4093,11 +4132,23 @@ int main(void) {
     sfx_stop_bgm();
 #else
     s_run_started = 1;
+#if MINIROM
+    // Mini ROM: straight into the room of the JSON (normal load, light and arrival; no camp, title or map).
+    if (!minirom_boot()) {
+        hud_text(s_top_page, 8, 8, "MINIROM: la sala del JSON no existe", 0xFFFF);
+        while (1) swiWaitForVBlank();
+    }
+    arena_restart();
+    minirom_boot_done();
+#endif
 #endif
 
     render_screen(s_top_page, s_dirty_top, s_cam_x, s_cam_y - SCREEN_H, 1, NULL, NULL, NULL);
     render_screen(bot_page_ptr(s_bot_active_page), s_dirty[s_bot_active_page == 24], s_cam_x, s_cam_y, 0, NULL, NULL, NULL);
     if (s_run_started) draw_run_hud(bot_page_ptr(s_bot_active_page));
+#if LASER_LOOK_TEST
+    draw_laser_name(bot_page_ptr(s_bot_active_page));
+#endif
     if (menu_is_open()) menu_render_bottom(bot_page_ptr(s_bot_active_page));
     if (g_perf.show_hud != 0) draw_fps_hud(bot_page_ptr(s_bot_active_page));
     update_screen_hardware_bg(0, s_bot_map_ptr, s_cam_x, s_cam_y);
@@ -4119,6 +4170,15 @@ int main(void) {
         uint32_t keys_down = keysDown();
         touchPosition touch;
         touchRead(&touch);
+#if LASER_LOOK_TEST
+        // Variant rayos-test: SELECT cycles the three laser shots (Saeta, Grieta, Gloria) and shows the name for ~1.5 s.
+        if (keys_down & KEY_SELECT) {
+            g_laser_look = g_laser_look >= 3 ? 1 : (uint8_t)(g_laser_look + 1);
+            s_laser_name_frames = 90;
+            keys_down &= ~(uint32_t)KEY_SELECT;
+        }
+        if (s_laser_name_frames > 0) s_laser_name_frames--;
+#endif
 #if ARPG_LAB
         // Lab build: SELECT opens the tuning menu; while it is open the game neither simulates nor sees the keys.
         if (lab_tuning_update(keys_down, keys_held)) {
@@ -4185,6 +4245,12 @@ int main(void) {
             const int was_frozen = boss_frozen();
             if (!menu_is_open()) boss_tick(bdt, keys_down);
             if (was_frozen) keys_down &= ~KEY_START;
+        }
+        if (dialog_active()) {      // dialog box (dialog.h): A advances it; no other key reaches the frozen game meanwhile
+            if (!menu_is_open()) {
+                dialog_update((keys_down & KEY_A) != 0);
+                keys_down &= KEY_START;
+            }
         }
 #endif
         int touch_down = (keys_held & KEY_TOUCH) && touch.px < SCREEN_W && touch.py < SCREEN_H;
@@ -4315,7 +4381,7 @@ int main(void) {
                 s_menu_ignore_held_touch = touch_down;
                 touch_track(0, 0, 0);
             } else if (act == MENU_ACT_LEVELUP_PICK) {
-                // DESIGN.md 6.12.8: apply the card, resume; the next pending level opens on a following frame.
+                // DESIGN-ROGUELIKE.md 6.12.8: apply the card, resume; the next pending level opens on a following frame.
                 upgrades_choose(menu_levelup_pick());
                 menu_close();
                 s_keys_down_latch = 0;
@@ -4380,7 +4446,11 @@ int main(void) {
 #endif
 #if ENCOUNTERS_PROTO
         if (!menu_is_open() && s_strip_mode && !camp_active() && enc_end_demo_take()) {
+#if MINIROM
+            arena_restart();                // the boss fell: the same room starts again (no demo, no camp)
+#else
             end_demo_card_then_camp();
+#endif
             s_menu_ignore_held_touch = touch_down;
         }
         if (boss_frozen() && !menu_is_open()) {
@@ -4390,6 +4460,9 @@ int main(void) {
             boss_frozen_bottom(bot_page_ptr(s_bot_back_page));
             present_vblank_begin();
             boss_frozen_top(s_top_page);
+#if MINIROM
+            g_minirom_dbg.frozen = 1;           // the scenarios wait for the boss intro to end
+#endif
             if (!s_boss_frozen_on) boss_freeze_begin();         // the floor layers go off once the new pages are in
             continue;
         }
@@ -4397,6 +4470,12 @@ int main(void) {
 #endif
         int simulate = 0;
 #if CAMP_SCENE
+#if LASER_LOOK_TEST
+        {   // rayos-test: straight from the boot camp into the room with the targets (once; dying later goes to the camp as usual)
+            static int s_left_camp = 0;
+            if (camp_active() && !s_left_camp) { s_left_camp = 1; leave_camp_to_dungeon(); }
+        }
+#endif
         if (camp_active()) {
             // The camp: walk, focus a prop, interact. The dungeon systems stay off.
             camp_floor_light_tick((int)s_vblank_count);
@@ -4490,6 +4569,13 @@ int main(void) {
         PP_T0(pp_wp);
         if (simulate) weapons_and_effects_update();
         if (g_player_state.is_dead && !s_strip_mode) arena_restart();
+#if MINIROM
+        if (minirom_frame(TO_INT(s_player.x), TO_INT(s_player.y), g_enemies, MAX_ENEMIES)) arena_restart();
+        {
+            int tx, ty;
+            if (minirom_teleport(&tx, &ty)) { s_player.x = TO_FIXED(tx); s_player.y = TO_FIXED(ty); }   // scenarios: stand next to the boss
+        }
+#endif
         PP_ADD(PP_WEAPONS, pp_wp);
         CRASH_MARK(CL_WEAPONS_DONE, 0, 0);
         uint32_t logic_ticks = cpuGetTiming() - t0;
@@ -4522,6 +4608,9 @@ int main(void) {
         if (g_perf.show_hud != 0) {
             draw_fps_hud(bot_page_ptr(s_bot_back_page));
         }
+#if LASER_LOOK_TEST
+        draw_laser_name(bot_page_ptr(s_bot_back_page));
+#endif
         PP_ADD(PP_HUD, pp_hud);
         uint32_t bot_ticks = cpuGetTiming() - t2;
 
@@ -4641,7 +4730,7 @@ int main(void) {
                 if (!(keys_held & restart_keys) && !touch_down) s_death_restart_armed = 1;
                 if (s_death_screen_frames >= STRIP_DEATH_SCREEN_FRAMES && s_death_restart_armed &&
                     ((keys_down & restart_keys) || touch_pressed)) {
-#if ENCOUNTERS_PROTO
+#if ENCOUNTERS_PROTO && !MINIROM
                     run_to_camp_after_death();      // the death screen ends at the camp; the banked xp is kept
 #else
                     arena_restart();

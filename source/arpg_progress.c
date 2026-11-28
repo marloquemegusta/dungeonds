@@ -3,6 +3,7 @@
 #include "lab_tuning.h"
 #include "arpg_quest.h"
 #include "arpg_log.h"
+#include "perfprof.h"
 #include <fat.h>
 #include <stdio.h>
 #include <string.h>
@@ -25,7 +26,7 @@ static void arpg_unlock_for_tests(void) {
 #endif
 }
 
-// Curve x2 (DESIGN-ARPG.md 7, campaign): level 1 asks 60 and every level the double of the previous one, 60 * 2^(L-1) for
+// Curve x2 (DESIGN.md 7, campaign): level 1 asks 60 and every level the double of the previous one, 60 * 2^(L-1) for
 // levels 1..20 (the last is 31457280, still inside int32). Level 20 and up use the last value.
 #define ARPG_XP_TABLE_LEN 20
 static const int s_arpg_xp_needed[ARPG_XP_TABLE_LEN] = {
@@ -97,7 +98,7 @@ int arpg_enemy_xp(int enemy_type, int floor) {
     default:                    return 0;
     }
     const int lvl = floor < 1 ? 1 : floor;
-    (void)lvl;                      // flat per enemy: no scaling by room level (DESIGN-ARPG.md 10)
+    (void)lvl;                      // flat per enemy: no scaling by room level (DESIGN.md 10)
     return base;
 }
 
@@ -106,11 +107,13 @@ void arpg_world_rest(void) {
     g_arpg.boss_dead = 0;
 }
 
-/* ---- Save file (DESIGN.md 7.1: guardado en la tarjeta) ---- */
+/* ---- Save file (DESIGN.md 1: guardado en la tarjeta) ---- */
 
 #define ARPG_SAVE_MAGIC   0x41525047u
 #if ARPG_ALL_UNLOCKED
 #define ARPG_SAVE_NAME    "dungeonds_arpg_todo.sav"   // the test build never overwrites the player's save
+#elif MINIROM
+#define ARPG_SAVE_NAME    "dungeonds_arpg_mini.sav"    // a mini ROM never overwrites the player's save
 #else
 #define ARPG_SAVE_NAME    "dungeonds_arpg.sav"
 #endif
@@ -146,13 +149,29 @@ static int progress_save(int flush_log) {
     if (!arpg_fat_ready()) return 0;
     g_arpg.quest_delivered = g_quest.delivered;     // carrying and boss_tier are not saved: they are 0 after loading
     g_arpg.quest_offered = g_quest.offered;
+#if PERF_PROFILE
+    const uint32_t pp_t0 = cpuGetTiming();
+#endif
     for (int i = 0; i < 2; i++) {
         // libnds FAT only commits the file size on fclose, so write and close in one go.
-        FILE *f = fopen(s_arpg_save_paths[i], "wb");
+        // Rewrite in place when the file already has its size (no truncate and no new clusters: a "wb" costs ~4 frames on the SD).
+        FILE *f = fopen(s_arpg_save_paths[i], "r+b");
+        if (f) {
+            fseek(f, 0, SEEK_END);
+            if (ftell(f) != (long)sizeof(g_arpg)) { fclose(f); f = NULL; }
+            else rewind(f);
+        }
+        if (!f) f = fopen(s_arpg_save_paths[i], "wb");
         if (!f) continue;
         int ok = fwrite(&g_arpg, sizeof(g_arpg), 1, f) == 1;
         if (fclose(f) != 0) ok = 0;
-        if (ok) { if (flush_log) arpg_log_flush(); return 1; }
+        if (ok) {
+#if PERF_PROFILE
+            PP_NOTE("progress_save ticks=%lu", (unsigned long)(cpuGetTiming() - pp_t0));
+#endif
+            if (flush_log) arpg_log_flush();
+            return 1;
+        }
     }
     if (flush_log) arpg_log_flush();
     return 0;

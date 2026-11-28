@@ -1,7 +1,7 @@
 #ifndef PUNCH_H
 #define PUNCH_H
 
-// Combo de punetazos (DESIGN.md 7.2; walkthroughs/arpg-predemo/diseno_juego_final.md 10): L corto encadena
+// Combo de punetazos (DESIGN.md 2; walkthroughs/arpg-predemo/diseno_juego_final.md 10): L corto encadena
 // directo (punch_a) -> cruzado (punch_b) -> gancho. Un nuevo L durante el golpe o hasta PUNCH_CHAIN_FRAMES
 // despues saca el siguiente; si no, el combo vuelve a empezar por el directo. Los frames de cada golpe viven en
 // nitrofiles/punch/<golpe>_d<dir>.bin y se cargan al empezar (un buffer unico, como el remate): tres clips de

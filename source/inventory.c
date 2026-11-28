@@ -935,7 +935,7 @@ static void rot_step(void) {
     }
 }
 
-static int s_tip_card = 0;            // tarjeta de primera vez (DESIGN-ARPG 7) sobre el inventario
+static int s_tip_card = 0;            // tarjeta de primera vez (DESIGN 7) sobre el inventario
 
 void inventory_open(void) {
     s_mode = INV_MODE_ALL;
@@ -1563,7 +1563,7 @@ static void draw_hint(uint16_t *buf, const ArpgInvItem *view) {
     text_fit(buf, 56, 35, 140, h, tome_equipped(s_inv_tab) && !view ? INV_GOLD : INV_DIM);
 }
 
-// Ficha de la escuela (DESIGN-ARPG.md 3): totales con base y resultado, efectos de las auras equipadas y, en
+// Ficha de la escuela (DESIGN.md 3): totales con base y resultado, efectos de las auras equipadas y, en
 // pequeño, lo que aporta cada reliquia. Prioridad si no cabe: totales > efectos > aportes.
 static void render_ficha(uint16_t *buf) {
     ArpgSheetRow rows[8];

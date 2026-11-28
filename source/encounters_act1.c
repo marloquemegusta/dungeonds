@@ -3,6 +3,7 @@
 #include "allies.h"
 #include "lab_tuning.h"
 #include "sound_test.h"
+#include "minirom.h"
 
 // Translation unit never empty (ISO C) when ENCOUNTERS_PROTO=0.
 typedef int encounters_act1_translation_unit_not_empty;
@@ -15,6 +16,8 @@ typedef int encounters_act1_translation_unit_not_empty;
 #include "arpg_progress.h"
 #include "arpg_quest.h"
 #include "arpg_log.h"
+#include "dialog.h"
+#include "remate.h"
 #include "arpg_campaign.h"
 #include "boss.h"
 #include "chars_pool.h"
@@ -50,6 +53,8 @@ volatile EncDebug g_enc_debug = { .auto_pick = 2, .seed = 1,
 volatile EncDebug g_enc_debug = { .start_boss = 1 };   // console test build: every act (and every retry) starts at the boss
 #elif LEVANTAR_TEST
 volatile EncDebug g_enc_debug = { .god = 1, .restart = 1, .start_room = 1 };   // Levantar test build: boots straight into the test room, invulnerable
+#elif ENC_START_TOMAS
+volatile EncDebug g_enc_debug = { .start_room = 11, .restart = 1 };   // partial ROM: boots with a restart (proper arrival), every start/retry lands in the Capilla del parroco (room id 10)
 #else
 volatile EncDebug g_enc_debug;
 #endif
@@ -118,7 +123,7 @@ enum { G_REBANO = 0, G_PROCESION, G_CORRILLO,                 // Nave 1 (peldañ
 // Doors come in pairs (the arrival looks for the door that leads back). Doors that leave upwards have no pair below: the way down
 // is the foot of the room (down_exit: Nave 2 -> 1, 3 -> 2, 4 -> 3, Cripta -> Nave 4, which lands under the upper door), the lateral
 // doors (Enfermeria/Osario/Capilla, Claustros) or a one-way door (Capilla con llave -> Nave 1, Galeria de bajada -> Nave 3).
-// Map C (DESIGN-ARPG.md, campaign): Nave 1 branches to the Claustro bajo (right) and the Enfermeria (left) and climbs to Nave 2
+// Map C (DESIGN.md, campaign): Nave 1 branches to the Claustro bajo (right) and the Enfermeria (left) and climbs to Nave 2
 // behind the reja of the choir list; Nave 2 only climbs; Nave 3 has the Misa (left) and the Capilla con llave (right, reja of the
 // Misa's key, shortcut to Nave 1) and climbs to Nave 4; Nave 4 has the monjarana (right), the Galeria de bajada (left, the way back
 // down) and the Cripta behind the reja of Sor Leonor's denunciation.
@@ -165,6 +170,8 @@ static const RoomDef s_rooms[ENC_ROOM_COUNT] = {
 
 #if ENC_START_CAMPANERO
 static int s_room = ENC_ROOM_CRIPTA;          // test variant: the first strip is the boss room, no camp in between
+#elif ENC_START_TOMAS
+static int s_room = 10;                       // partial ROM: the first strip is the Capilla del parroco (room id 10)
 #else
 static int s_room;                            // room loaded now (enc_room_select before strip_start)
 #endif
@@ -259,7 +266,11 @@ static void quest_pick(const RoomDef *room, int k) {
     pickups_toast(s_quest_names[q], 180);
 }
 
-// Guaranteed rewards when a group, a miniboss or the boss of the room falls (DESIGN-ARPG.md 7). The relic drops a little above the hero.
+// Pending save of the progress after a room clear: written a moment later (or when leaving the room, on the loading screen).
+#define SAVE_DELAY_FRAMES 90
+static int s_save_delay;
+
+// Guaranteed rewards when a group, a miniboss or the boss of the room falls (DESIGN.md 7). The relic drops a little above the hero.
 static void clear_rewards(const RoomDef *room, int k, int first_time, int px, int py) {
     if (room->type == RT_PARROQUIA || is_special_stage(k)) arpg_add_xp(ARPG_XP_SPECIAL);   // a special encounter fell whole
     if (is_special_stage(k)) arpg_log_event(CLOG_MINIBOSS, room->type == RT_MISA ? "misa" : "leonor");
@@ -274,7 +285,7 @@ static void clear_rewards(const RoomDef *room, int k, int first_time, int px, in
         }
     }
     quest_pick(room, k);
-    if (room->type == RT_PARROQUIA) arpg_progress_save_quiet();
+    if (room->type == RT_PARROQUIA) s_save_delay = SAVE_DELAY_FRAMES;   // the SD write stalls ~4 frames: not on the frame the group falls
 }
 
 typedef struct {
@@ -301,7 +312,7 @@ static uint8_t s_down_armed;  // the foot exit only fires once the hero has been
 static uint8_t s_gate_lift, s_gate_opening, s_gate_open;
 static uint16_t s_gate_toast_cd;
 static int gate_local_y(void) { return room_def()->gate == GATE_CAPILLA ? ENC_GATE_LOCAL_Y : ENC_GATE_UP_LOCAL_Y; }
-// What the reja of this room asks for (DESIGN-ARPG.md, campaign): carrying counts, so the hero walks through with the object in hand.
+// What the reja of this room asks for (DESIGN.md, campaign): carrying counts, so the hero walks through with the object in hand.
 static int gate_satisfied(void) {
     switch (room_def()->gate) {
     case GATE_LISTA:   return arpg_quest_has(QUEST_TOMAS);
@@ -338,7 +349,7 @@ static uint32_t pick_hash(int slot, int salt) {
 static void boss_set_barriers(int closed);
 static void boss_spawn_escort(EnemyType type, int floor_x);
 
-// Sheet of the Abanderado (DESIGN.md 6.13.7). Floors 5 and 10 share the escort of the prototype: 2 Ojos and 1 Cireneo
+// Sheet of the Abanderado (DESIGN.md 17.4.7). Floors 5 and 10 share the escort of the prototype: 2 Ojos and 1 Cireneo
 // per phase, one that falls comes back from the top ~4 s later.
 static const BossEscortDef s_abanderado_escort[] = {
     { ENEMY_TYPE_SHOOTER, 2, 240, { 40, 168 } },
@@ -359,7 +370,7 @@ static const BossDef s_abanderado_def = {
     .n_escort = { 2, 2, 2 },
     .escort = { s_abanderado_escort, s_abanderado_escort, s_abanderado_escort },
 };
-// Sheet of the Campanero de Animas (DESIGN-ARPG.md 9). Posts in floor coordinates of the boss block (see s_campanero_pieces).
+// Sheet of the Campanero de Animas (DESIGN.md 9). Posts in floor coordinates of the boss block (see s_campanero_pieces).
 #define CAMP_BOSS_X 104                      // the bell hangs centre-up, in the open
 #define CAMP_BOSS_Y 70
 #define CAMP_OJO_X 20                        // fixed post of the Ojo, on the left side; he respawns here
@@ -428,13 +439,13 @@ static void room_art_prepare_current(void);
 void enc_init(uint32_t seed) {
     s_seed = seed ? seed : 1u;
     const RoomDef *room = room_def();
-    // Lives of the zone (DESIGN.md 6.13.6): two beams for an Exvoto, three for the Ojo and the Cireneo.
+    // Lives of the zone (DESIGN-ROGUELIKE.md 6.13.6): two beams for an Exvoto, three for the Ojo and the Cireneo.
     g_enemy_tuning[ENEMY_TYPE_EXVOTO].max_hp = ENC_HP_EXVOTO;
     g_enemy_tuning[ENEMY_TYPE_MONAGUILLO].max_hp = ENC_HP_MONAGUILLO;
     g_enemy_tuning[ENEMY_TYPE_CHARGER].max_hp = ENC_HP_CIRENEO;
     g_enemy_tuning[ENEMY_TYPE_SHOOTER].max_hp = ENC_HP_OJO;
     g_enemy_tuning[ENEMY_TYPE_ABANDERADO].max_hp = g_enc_debug.boss_hp ? g_enc_debug.boss_hp : ENC_HP_ABANDERADO;
-    g_enemy_tuning[ENEMY_TYPE_CAMPANERO].max_hp = g_enc_debug.boss_hp ? g_enc_debug.boss_hp : 3000;   // DESIGN-ARPG.md 9
+    g_enemy_tuning[ENEMY_TYPE_CAMPANERO].max_hp = g_enc_debug.boss_hp ? g_enc_debug.boss_hp : 3000;   // DESIGN.md 9
     // The Cireneo of v2: it chases below the hero's pace so the player can break away and charge the beam,
     // telegraphs 0.75 s and then charges very fast.
     g_enemy_tuning[ENEMY_TYPE_CHARGER].speed = 105;
@@ -674,7 +685,7 @@ int enc_block_rects(int32_t block, EncRect *out, int max) {
 }
 
 int enc_collision_value(uint8_t rect_kind) {
-    // 0 free, 1 bodies, 2 low cover, 3 bodies and bullets: sacos are low cover (the hero crouches behind them, DESIGN.md 6.9),
+    // 0 free, 1 bodies, 2 low cover, 3 bodies and bullets: sacos are low cover (the hero crouches behind them, DESIGN-ROGUELIKE.md 6.9),
     // the alambre stops bodies, the barrier stops bullets too
     return rect_kind == ENC_R_BARRERA ? 3 : rect_kind == ENC_R_SACOS ? 2 : 1;
 }
@@ -734,11 +745,14 @@ int enc_block_has_door(int32_t block) {
 
 int enc_room_top_block(void) { return s_first_block - (room_def()->blocks - 1); }
 
+static void tomas_reset(void);
 void enc_room_select(int room, int from_room) {
     pickups_bank_relics();           // a relic left on the floor must not be lost with the room
     s_room = (room >= 0 && room < ENC_ROOM_COUNT) ? room : 0;
     s_from_room = from_room;
+    if (s_save_delay > 0) { s_save_delay = 0; arpg_progress_save_quiet(); }     // loading screen: the stall is hidden
     s_world_bonus = arpg_quest_world_tier();      // the peldaño of this room's groups, fixed for the visit
+    tomas_reset();
     room_light_load(s_room);       // loading screen: the room's light pack (kit, hero, enemy tables); the clips and remates read from it
     if (!((g_arpg.rooms_seen >> s_room) & 1)) {      // first visit: the overlay map reveals it (kept in the save)
         g_arpg.rooms_seen |= (uint16_t)(1u << s_room);
@@ -813,6 +827,11 @@ int enc_map_hero(int px, int py, int *mx, int *my) {
 uint32_t enc_room_seed(int room) { return hash32(0x53414c41u + (uint32_t)room * 0x9e3779b9u) | 1u; }
 
 int enc_room_entry(void) {
+#if ENC_START_TOMAS
+    // partial ROM: the hero who really reaches the Capilla (DESIGN.md 7): level 2 (xp of the Nave 1 groups), only the Rayo
+    // (no relic is guaranteed before the first penance), no penance delivered. Death keeps the xp, so only raise, never lower.
+    if (g_arpg.level < 2) { g_arpg.level = 2; g_arpg_level = 2; }
+#endif
     if (g_enc_debug.start_boss) return ENC_ROOM_CRIPTA;
     if (g_enc_debug.start_room > 0 && g_enc_debug.start_room <= ENC_ROOM_COUNT) return g_enc_debug.start_room - 1;
     return g_arpg.last_altar < ENC_ROOM_COUNT ? g_arpg.last_altar : 0;
@@ -928,7 +947,7 @@ int enc_room_take_exit(int *out_room) {
 }
 
 // ---------------------------------------------------------------------------
-// Rest behaviours (DESIGN-ARPG.md 12): a sleeping enemy (ENEMY_STATE_DORMANT, the AI skips it) wanders around its post until its
+// Rest behaviours (DESIGN.md 12): a sleeping enemy (ENEMY_STATE_DORMANT, the AI skips it) wanders around its post until its
 // group wakes. The post is implicit: position minus offset (ox, oy), so the world shifting under the strip needs no fixing.
 // ---------------------------------------------------------------------------
 typedef struct { uint8_t mode, phase, aux; int16_t timer; fixed ox, oy; } RestRec;
@@ -1098,7 +1117,7 @@ static void place_enemy(Enemy *e, const EncEnemyDef *d, int x, int y, int ordina
     // v2: every enemy of an encounter is there from the start and waits still (asleep, untouchable) until the hero
     // crosses the bottom edge; then all wake at once (wake_owner). Only the boss escort reinforcements walk in awake.
     e->state = awake_now ? ENEMY_INITIAL_STATE(type) : ENEMY_STATE_DORMANT;
-    // Post of the Ojo (its leash) and of the garrison (DESIGN.md 6.13.9). Set after strafe_dir: the Ojo keeps its post there.
+    // Post of the Ojo (its leash) and of the garrison (DESIGN-ROGUELIKE.md 6.13.9). Set after strafe_dir: the Ojo keeps its post there.
     if (type == ENEMY_TYPE_SHOOTER || d->state == ENC_S_GUARD) {
         e->home_flags = ENEMY_HOME_SET | (d->state == ENC_S_GUARD ? ENEMY_HOME_GUARD : 0);
         *enemy_home_x(e) = x;
@@ -1136,7 +1155,7 @@ typedef struct {
 static const RoomKind s_room_kinds[RK_COUNT] = {
     [RK_BEBE]         = { ENC_E_BEBE, 0 },        // swarm, dies in one hit, a bit faster
     [RK_EXVOTO]       = { ENC_E_EXVOTO, 0 },      // the base Exvoto
-    [RK_EXVOTO_GUARD] = { ENC_E_EXVOTO, 1 },      // Exvoto of the garrison (DESIGN.md 6.13.9)
+    [RK_EXVOTO_GUARD] = { ENC_E_EXVOTO, 1 },      // Exvoto of the garrison (DESIGN-ROGUELIKE.md 6.13.9)
     [RK_EXVOTO_PRAY]  = { ENC_E_EXVOTO, 2 },      // Monja de cera praying at the back: heals those around her until the hero is on her
     [RK_MONAGUILLO]   = { ENC_E_MONAGUILLO, 0 },  // Exvoto branch "chico", tier 2 (walks in, no puddle)
     [RK_PARROCO]      = { ENC_E_PARROCO, 0 },     // Exvoto branch "chico", tier 3: tank, shoves the hero
@@ -1147,7 +1166,7 @@ static const RoomKind s_room_kinds[RK_COUNT] = {
 typedef struct { uint8_t kind, count; } GroupPart;
 typedef struct {
     const char *name;
-    uint8_t nave;       // the nave (1..4) whose rooms draw it; each nave has its own list (DESIGN-ARPG.md 10)
+    uint8_t nave;       // the nave (1..4) whose rooms draw it; each nave has its own list (DESIGN.md 10)
     uint8_t n_parts;
     GroupPart parts[5];
 } GroupDef;
@@ -1171,14 +1190,14 @@ static const GroupDef s_groups[G_COUNT] = {
     [G_CLAUSURA]      = { "Clausura",         5, 4, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 2 }, { RK_MONAGUILLO, 3 } } },
     [G_VIGILIA]       = { "Vigilia",          5, 4, { { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 1 }, { RK_CIRENEO, 2 }, { RK_MONAGUILLO, 2 } } },
     // Special encounters (the nuns come first: they take the back slots; the Parroco and the Monaguillos stand in front).
-    [G_PARROQUIA]  = { "Parroquia",  99, 3, { { RK_EXVOTO_PRAY, 7 }, { RK_MONAGUILLO, 4 }, { RK_PARROCO, 1 } } },
+    [G_PARROQUIA]  = { "Parroquia",  99, 3, { { RK_EXVOTO_PRAY, 4 }, { RK_MONAGUILLO, 4 }, { RK_PARROCO, 1 } } },   // miniboss don Tomas (DESIGN.md)
     [G_MISA]       = { "La Misa",    99, 4, { { RK_EXVOTO, 4 }, { RK_MONAGUILLO, 3 }, { RK_PARROCO, 2 }, { RK_MONJA, 2 } } },
     [G_MONJARANA]  = { "La monjaraña", 99, 5, { { RK_MONJA, 2 }, { RK_EXVOTO, 3 }, { RK_PARROCO, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 4 } } },
     // Guardian of the Galeria del secreto: a peldaño 2 group fixed in place, the first Ojo of the way.
     [G_GUARDIA_SECRETO]  = { "Guardia del secreto", 99, 4, { { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 3 }, { RK_BEBE, 3 } } },
 };
 
-// Peldaño of the groups of the current room (DESIGN-ARPG.md, campaign): the nave of the room plus the objects delivered plus one
+// Peldaño of the groups of the current room (DESIGN.md, campaign): the nave of the room plus the objects delivered plus one
 // while the hero carries a mission object, capped at 5. Taken when the room loads: what a room holds does not change while the hero is in it.
 // With nothing delivered or carried it is the nave itself and the poster's own groups stand (they are the lists of the naves).
 static int tier_step(void) { const int t = room_def()->nave + s_world_bonus; return t > 5 ? 5 : t; }
@@ -1206,7 +1225,7 @@ static int group_of_block(int k) {
 }
 
 // Poster population of block k: none. The poster's members were the same lists as the groups of the naves, but the campaign balance
-// (DESIGN-ARPG.md, campaign: fewer bodies, richer mix, peldaño by objects delivered) lives in s_groups, so groups populate every
+// (DESIGN.md, campaign: fewer bodies, richer mix, peldaño by objects delivered) lives in s_groups, so groups populate every
 // block; the poster keeps its props and rects (layout_of).
 static const RoomLayout *poster_pop(int k) { (void)k; return 0; }
 
@@ -1244,6 +1263,8 @@ static void room_art_prepare_current(void) {
             for (int i = 0; i < bd->n_escort[ph]; i++)
                 mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
     }
+    if (r->type == RT_PARROQUIA) mask |= 1u << CG_TOMAS;      // don Tomás: guard walk, smash and kneeling (miniboss of the room)
+    if (arpg_inv_has_mechanic(ARPG_MECH_LEVANTAR)) mask |= 1u << CG_EXVOTO;
     if (arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) mask |= 1u << CG_EXVOTO;   // the tome raises Exvotos
 #if ARPG_OJO_TEST
     mask |= 1u << CG_OJO;            // arpg-ojo: the only enemy is the Ojo (ojo_test.c)
@@ -1260,6 +1281,9 @@ static void room_art_prepare_current(void) {
 #if !LEVANTAR_TEST || LEVANTAR_SALA_B
     mask |= (1u << CG_PARROCO) | (1u << CG_SMONJA);
 #endif
+#endif
+#if MINIROM
+    mask |= minirom_art_mask();      // mini ROM: the art of the enemies listed in its JSON
 #endif
     // Implied art: the Párroco prays with the Exvoto poses; under a Súper Monja's aura the Exvotos and Monaguillos of the
     // room turn into spiders (their spider clips are only loaded in her rooms).
@@ -1299,7 +1323,7 @@ static int group_kinds(int g, int8_t *kinds) {
     return total;
 }
 
-// Tier of an Ojo / Cireneo: Parte 1 of the cathedral (this demo) has no tier 2 (DESIGN-ARPG.md 7); Parte 2 brings it back.
+// Tier of an Ojo / Cireneo: Parte 1 of the cathedral (this demo) has no tier 2 (DESIGN.md 7); Parte 2 brings it back.
 static int tier2_of(int k, int slot) { (void)k; (void)slot; return 0; }
 
 static void room_group_slot(int k, int i, int *out_x, int *out_y) {
@@ -1323,6 +1347,7 @@ static void place_room_enemy(Enemy *e, const RoomKind *kind, int x, int y, int o
     e->type = type;
     e->pack = owner;
     e->char_id = enemy_type_char_id(type);
+    if (enc_is_tomas(e)) e->char_id = CHAR_PARROCO_GUARDIA;     // don Tomás stands (and walks) with his forearms crossed
     // Same life in every room; then the tier (x2 life) and the miniboss multiplier.
     e->max_hp = g_enemy_tuning[type].max_hp * BAL_AT(hp_pct, type, 100) / 100;
     if (kind->guard == 2 && type == ENEMY_TYPE_EXVOTO) e->max_hp = ARPG_MONJA_HP * BAL_AT(hp_pct, type, 100) / 100;   // the praying nun has her own life
@@ -1497,6 +1522,84 @@ static void wake_owner(Enemy *enemies, int max_enemies, int owner) {
     }
 }
 
+// Miniboss don Tomas (DESIGN.md, Capilla del párroco): the Parroco of the room. The group waking is held until the entrance
+// scene is closed; with him kneeling and every Monaguillo down, the lucid scene plays and he gets up reeling (the finisher kills
+// him, and then the rest of the group falls). Enemy.kneel is his stage (gameplay.c tomas_takes_blow).
+static const char *const s_tomas_intro[4] = { "¿Otro más que viene a por ellos?", "Me planté en mi puerta y no los entregué.", "Mis muchachos... No os los llevaréis.", "Nadie volverá a tocar a mis niños." };
+static const char *const s_tomas_lucid[5] = { "Ya no rezan... Por fin descansan.", "Pedí que nada los alcanzara a través de mí.", "Y me encerré con ellos en esta cera.", "Por fin los has liberado.", "Libérame a mí también." };
+static const char *const s_tomas_plea[2] = { "No puedo más... Ya no puedo protegerlos.", "Perdonadme, muchachos." };
+enum { TOMAS_NONE = 0, TOMAS_TALKING, TOMAS_DONE };
+static uint8_t s_tomas_intro_st, s_tomas_lucid_st, s_tomas_plea_st;
+static uint8_t s_tomas_seen;       // the Parroco has been placed in this room: when he is gone he fell
+
+int enc_is_tomas(const Enemy *e) { return e->type == ENEMY_TYPE_PARROCO && room_def()->type == RT_PARROQUIA; }
+
+int enc_tomas_guarding(const Enemy *e) {
+    return enc_is_tomas(e) && e->kneel == 0 && e->state != ENEMY_STATE_TOMAS_ABIERTO && e->state != ENEMY_STATE_KNEEL;
+}
+
+int enc_tomas_scene_done(void) { return s_tomas_intro_st == TOMAS_DONE; }
+
+static void tomas_reset(void) {
+    s_tomas_intro_st = s_tomas_lucid_st = s_tomas_plea_st = TOMAS_NONE;
+    s_tomas_seen = 0;
+    dialog_cancel();
+}
+
+// Wake gate of the group (called when it is about to wake): 1 = go ahead, 0 = hold it this frame (scene in progress).
+static int tomas_wake_gate(void) {
+    if (room_def()->type != RT_PARROQUIA || s_tomas_intro_st == TOMAS_DONE) return 1;
+    if (s_tomas_intro_st == TOMAS_NONE) {
+        dialog_start("Don Tomás", s_tomas_intro, 4);
+        s_tomas_intro_st = TOMAS_TALKING;
+        return 0;
+    }
+    if (dialog_active()) return 0;
+    s_tomas_intro_st = TOMAS_DONE;
+    return 1;
+}
+
+// Once per frame for the group k of the Capilla: lucid scene and the fall of the group.
+static void tomas_update(Enemy *enemies, int max_enemies, int k) {
+    Enemy *t = 0;
+    int monaguillos = 0;
+    for (int i = 0; i < max_enemies; i++) {
+        Enemy *e = &enemies[i];
+        if (!e->active || e->pack != k || e->hp <= 0) continue;
+        if (e->type == ENEMY_TYPE_PARROCO) t = e;
+        else if (e->type == ENEMY_TYPE_MONAGUILLO) monaguillos++;
+    }
+    if (!t) {
+        if (!s_tomas_seen) return;
+        s_tomas_seen = 0;                                   // he fell: his group falls with him
+        for (int i = 0; i < max_enemies; i++)
+            if (enemies[i].active && enemies[i].hp > 0 && enemies[i].pack == k) enemy_hit(&enemies[i], 9999, 0, 0);
+        return;
+    }
+    s_tomas_seen = 1;
+    if (s_tomas_lucid_st == TOMAS_TALKING) {
+        if (dialog_active()) return;
+        s_tomas_lucid_st = TOMAS_DONE;                      // the scene is over: he gets up reeling, for the finisher
+        t->kneel = 2;
+        t->state = ENEMY_STATE_RISE;                        // his own getting-up clip; enemy_ai.c leaves him reeling when it ends
+        t->state_timer = EXVOTO_RISE_FRAMES;
+        t->char_id = CHAR_PARROCO_STAND_UP;
+        t->frame = 0;
+        t->anim_timer = 0;
+        return;
+    }
+    if (s_tomas_plea_st == TOMAS_TALKING && !dialog_active()) s_tomas_plea_st = TOMAS_DONE;   // Monaguillos go for the hero
+    if (s_tomas_plea_st == TOMAS_NONE && t->state == ENEMY_STATE_KNEEL && monaguillos > 0) {
+        dialog_start("Don Tomás", s_tomas_plea, 2);
+        s_tomas_plea_st = TOMAS_TALKING;
+        return;
+    }
+    if (s_tomas_lucid_st == TOMAS_NONE && t->state == ENEMY_STATE_KNEEL && monaguillos == 0) {
+        dialog_start("Don Tomás", s_tomas_lucid, 5);
+        s_tomas_lucid_st = TOMAS_TALKING;
+    }
+}
+
 // Escort and phases live in boss.c (BossDef above); these are the hooks it calls. They need the enemy pool and the hero
 // position the last enc_update saw.
 static Enemy *s_pool;
@@ -1620,6 +1723,7 @@ static void tier_debug_spawn(Enemy *enemies, int max_enemies, int px, int py) {
 
 void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
     volatile EncStats *st = &g_enc_stats;
+    if (s_save_delay > 0 && --s_save_delay == 0) arpg_progress_save_quiet();
     apply_debug();
     if (g_tier_debug.spawn) tier_debug_spawn(enemies, max_enemies, px, py);
 #if RELIC_SHOWCASE
@@ -1695,7 +1799,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (!e->active) { if (i < (int)sizeof(s_slot_member)) s_slot_member[i] = 0xFF; continue; }
         if (e->hp <= 0) continue;
         if (TO_INT(e->y) <= py + ARPG_ROOM_DESPAWN_BEHIND_PX) continue;
-        if (i < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[i]) continue;   // a raised ally follows the hero and expires by its own timer (DESIGN-ARPG.md 13)
+        if (i < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[i]) continue;   // a raised ally follows the hero and expires by its own timer (DESIGN.md 18)
         int pk = e->pack;
         e->active = 0;
         if (pk >= 0 && pk < nblocks && !is_boss_stage(pk) && !s_rt[pk].cleared) {
@@ -1710,6 +1814,9 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         EncRuntime *rt = &s_rt[k];
 #if ARPG_BOXEO || ARPG_EXVOTO_TEST || ARPG_REMATE_TEST || ARPG_OJO_TEST
         continue;               // boxeo: no room ever populates; the only enemy is the dummy of boxeo.c
+#endif
+#if MINIROM
+        if (minirom_skip_population()) continue;    // mini ROM: "pruebas" or an explicit list (minirom.c places it)
 #endif
 #if SOUND_TEST
         if (sound_test_rooms_empty()) continue;     // prueba-sonidos: a scene (1..7) owns the enemies; scene 0 is the normal map
@@ -1769,6 +1876,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
             for (int j = lo; j < hi; j++) if (s_rt[j].awake && !s_rt[j].cleared) awake++;
             if (awake >= ARPG_ROOM_MAX_AWAKE) continue;               // this group waits its turn
         }
+        if (!tomas_wake_gate()) continue;                          // the entrance scene of don Tomas holds the group asleep
         rt->awake = 1;
         if (s_room + 1 > g_arpg.deepest) g_arpg.deepest = (uint16_t)(s_room + 1);   // progress: the highest room reached
         wake_owner(enemies, max_enemies, k);
@@ -1782,6 +1890,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (!rt->spawned) continue;
         const int is_boss = is_boss_stage(k);
         int hurt;
+        if (rt->awake && room->type == RT_PARROQUIA) tomas_update(enemies, max_enemies, k);
         int alive = alive_of(enemies, max_enemies, k, &hurt);
         if (rt->awake) {
             if (k == cur && st->wake_frames < 0xFFFF) st->wake_frames++;
@@ -1979,7 +2088,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
 int enc_relic_target(int *x, int *y) { (void)x; (void)y; return 0; }
 void enc_relic_hit(int damage) { (void)damage; }
 
-// DESIGN.md 6.13.6: every enemy of an encounter that has not woken takes no damage (the ray goes through it), so the
+// DESIGN-ROGUELIKE.md 6.13.6: every enemy of an encounter that has not woken takes no damage (the ray goes through it), so the
 // corridor cannot hurt the next room before the hero steps in, whatever state the sleeper is in.
 int enc_untouchable(const Enemy *e) {
     int k = e->pack;
@@ -2550,4 +2659,28 @@ void arpg_bot_room(ArpgBotRoom *o) {
         }
     }
 }
+#endif
+
+#if MINIROM
+// Mini ROM (minirom.c): room lookup by name and the public face of place_enemy() for the enemies of its JSON.
+int enc_room_find(const char *name) {
+    for (int i = 0; i < ENC_ROOM_COUNT; i++)
+        if (strcmp(s_rooms[i].name, name) == 0) return i;
+    return -1;
+}
+
+// "awake": pack -1 (no wake-up logic of the room touches it); any other state sleeps in pack 0 and wakes with the room.
+int enc_minirom_place(Enemy *enemies, int max_enemies, const EncEnemyDef *d, int x, int y, int ordinal) {
+    int slot = -1;
+    for (int s = 0; s < max_enemies; s++) {
+        if (!enemies[s].active) { slot = s; break; }
+    }
+    if (slot < 0) return -1;
+    const int awake = d->state == ENC_S_AWAKE;
+    place_enemy(&enemies[slot], d, x, y, ordinal, awake ? -1 : 0, awake);
+    rest_assign(slot, awake ? 0 : d->state, &enemies[slot]);
+    return slot;
+}
+
+uint32_t enc_minirom_art(const EncEnemyDef *d) { return 1u << g_char_group[enemy_type_char_id(enemy_type_of(d->type))]; }
 #endif

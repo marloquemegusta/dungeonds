@@ -13,7 +13,7 @@
 #include "encounters_act1.h"
 #endif
 
-// The three auras of Levantar (DESIGN-ARPG.md 13):
+// The three auras of Levantar (DESIGN.md 18):
 //  - Cadena de penitente: the taut stretch of a chain hurts the enemy that crosses it (once per 30 frames each).
 //  - Exvoto reventado: an ally that ends bursts into boiling wax (damage in an area + Quemado); touching one bursts it at will.
 //  - Velatorio: an enemy near an ally goes for the nearest one instead of the hero (lev_taunt_target; the same mechanism as the

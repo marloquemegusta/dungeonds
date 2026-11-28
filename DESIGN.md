@@ -1,106 +1,380 @@
-# DESIGN.md - Documento de Diseño
+# DESIGN.md - Diseño del ARPG
 
-> La partida vigente es la de §6.13 (15 stages, 3 jefes, Dones y Reliquias por relicario). Historia y diseños superados: `DESIGN-ARCHIVE.md`.
+Diseño vigente del ARPG (juego principal). Lo exclusivo del roguelike congelado está en `DESIGN-ROGUELIKE.md`. Historia y diseños superados: `DESIGN-ARCHIVE.md`. El diseño objetivo del juego final se itera en `walkthroughs/arpg-predemo/diseno_juego_final.md` y manda sobre lo de aquí que lo contradiga.
 
-## 1. Visión y Alcance
-- **Concepto:** survivors de frente vertical para Nintendo DS, con apuntado manual y tono gótico/grimdark (el Corazón Abierto y otros futuros personajes contra los caídos de la Cruzada). Referencias: Halls of Torment y Vampire Survivors por el bucle; Diablo y Warhammer 40K: Inquisitor por lo que engancha (ir a la siguiente misión y mejorar); Isaac por la dificultad (lo normal es morir pronto hasta conocer las mejoras).
-- **Pilar:** combate de Doom en isométrico (cada personaje con un arma contundente y mucho *feel*, esquivar con strafe), contra enemigos colocados con intención en salas que hay que abrirse a tiros. Las dos pantallas forman un campo vertical: la superior es parte del combate (también te dispara) y se puede apuntar a ella.
-- **Bucle:** una subida de 15–18 min de 15 stages en tres actos, con jefe al final de cada uno (§6.13). Personaje = arma única. Hoy solo existe el Acto I y El Abanderado como jefe (repetido en los stages 10 y 15).
+Estructura: §1 a §12 y §18 (Levantar) son lo propio del ARPG; §13 a §17, lo común a los dos juegos (mundo, enemigos, remates, arte, efectos desaturados), con su número anterior entre paréntesis.
+
+Hasta el 2026-11-22 este texto era `DESIGN.md` §7 (el viejo `DESIGN.md` §7, no el actual); las referencias antiguas se traducen así: §7.1 → §1, §7.2 → §2, §7.4 → §3, §7.5 → §4, §7.6 → §5, §7.7 → §6 (§7.3, el árbol de habilidades, se retiró a `DESIGN-ARCHIVE.md`).
+
+Las cifras son `[TUNABLE-PLACEHOLDER]`. Lo retirado del primer prototipo (campamento de menú, mazmorra infinita, árbol de habilidades, Maldición, Resurrección, runas de experiencia) está en `DESIGN-ARCHIVE.md`.
+
+## 1. Bucle
+- **Campamento ↔ catedral.** El campamento es un escenario andable de noche (§4): jergón = dormir, arcón = inventario (§3), atril = Códice, mesa = Crisol de desguace y puerta = entrar en la catedral. Se vuelve a él al morir o con `Volver al campamento` en la pausa de la catedral; en los dos casos **se conserva toda la experiencia ganada**.
+- **El mapa de la catedral** es fijo y persistente (§7); su detalle (salas, puertas, altares, jefes y población) está en `walkthroughs/arpg-predemo/diseno_juego_final.md` §11.
+- **Experiencia directa al matar (decidido 2026-11-22):** no hay runas en el suelo; la experiencia se suma al instante al matar a cada enemigo (o abrir un cofre).
+- **Solo se sube de nivel al dormir.** La experiencia se acumula en la catedral; al dormir se convierten en niveles los que alcance (curva ×1,45 por nivel). El nivel da vida y maná (§2) y es el requisito para equipar reliquias (§5). No hay árbol de habilidades ni puntos: lo que cambia cómo juegas son las reliquias y los tomos del inventario.
+- **Escala de props del campamento (decidido 2026-11-21, aplicado):** jergón +50 % (ancho 36 → 54 px), mesa ×2,5 (26 → 65 px) y arcón ×2 (18 → 36 px; es su propia pieza `camp_arcon`, el cofre de la catedral no cambia). Los sprites del campamento se leen de NitroFS (`nitrofiles/camp/`) porque la EWRAM estática no admitía el aumento.
+- **Sin mercader** en esta versión.
+- **Guardado** en la tarjeta (`dungeonds_arpg.sav`): nivel, experiencia, inventario (reliquias, tomos, engarces y cera), altares tocados y hechizo activo.
+
+## 2. Personaje: vida, maná y controles
+- **Vida en puntos** (base 100, +80 por nivel) y **maná** (base 60, +10 por nivel), mostrados como **dos orbes tipo Diablo** en las esquinas inferiores de la pantalla táctil (vida a la izquierda, maná a la derecha), con colores apagados (§17.2). Cada enemigo quita su propio daño por golpe.
+- **Lápiz:** lanza el hechizo activo (Rayo o Glifo), que gasta maná. Sin maná no se lanza.
+- **`L` corto:** remate sobre un enemigo tambaleante (§17.4.8). Si no hay ninguno al alcance, **combo de puñetazos** (directo → cruzado → gancho, daño 10 · 10 · 18, 38 por combo). **El puñetazo es el último recurso, como en Doom (decidido 2026-11-26):** sirve para rematar y para desgastar a los enemigos más débiles; de base no basta para jugar solo a puños (un Monaguillo pide cinco combos para tambalear y siete para morir). Las mejoras de daño de Ejecución pueden volver viable esa partida. Un enemigo solo se tambalea al quedarle un 25 % de vida o menos. Tiene `34` px de alcance, ligero empuje en los dos primeros golpes (mayor en el gancho) y *hit-stun* durante `hit_timer` para evitar que los enemigos cuerpo a cuerpo muerdan al héroe mientras pega.
+- **Puñetazo andando (decidido 2026-11-22):** el héroe puede moverse mientras pega, al `65 %` de su velocidad. El clip del golpe pone el tren superior y el clip de andar pone las piernas en la dirección real de movimiento (composición en runtime con corte `8` px sobre los pies, por debajo de las manos del andar para que no asomen brazos de más); la cadencia del paseo se alarga al `65 %` para que la zancada cuadre con el avance y los pies no deslicen. Parado, el golpe se reproduce entero con los pies plantados. El objetivo se elige igual parado que andando: el enemigo más cercano dentro del alcance del puñetazo en cualquier dirección (autoapuntado); sin enemigo a tiro, el golpe sale hacia delante. La invulnerabilidad del remate no cambia: se pueden encadenar ejecuciones, y los enemigos fáciles se compensan con la composición de las oleadas.
+- **Golpe encadenado sin cortes (decidido 2026-11-22):** un `L` durante un golpe no lo corta: se guarda (hasta `2` pulsaciones, nunca más de las que quedan en el combo) y el siguiente golpe sale cuando el actual ya enseñó su fotograma de impacto y `1` fotograma de seguimiento, o al acabar la animación. El daño, el sonido del impacto, el parón y el temblor caen en el fotograma de impacto (brazo estirado: directo `7`, cruzado `5`, gancho `5`), no al pulsar; en ese momento se revalida el objetivo y, si ya no está al alcance, es un golpe al aire. Cada golpe arranca saltándose la guardia quieta (fotograma inicial: directo `4`, cruzado `2`, gancho `1`), así el directo impacta ~9 frames después de pulsar. El empuje y el *hit-stun* (`6` frames) se aplican de verdad a los enemigos que sobreviven al golpe.
+- **El remate restaura vida y maná al instante** con probabilidad (60 % vida +20, 75 % maná +25): sin orbes en el suelo. Al rematar, un destello pequeño y apagado viaja del enemigo al héroe, con el número `+N` (verde vida, azul maná), sin sonido propio: se oye solo el del remate. Con la vida al máximo, la parte de vida no tiene efecto. Es la forma principal de recuperarse; los orbes siguen existiendo solo en los cofres.
+- **Maná:** se regenera muy despacio.
+- **Menú radial de hechizos (decidido 2026-11-20, simplificado):** el viril del hechizo activo se queda abajo en la pantalla táctil, junto a la cadena de experiencia, solo como indicador. **Mantener L** abre un menú radial que sale de ese icono con los otros hechizos equipados (3 equipados en total: el activo más 2); se elige tocando uno con el lápiz y se cierra. El juego no se pausa. Implementado (`source/radial.c`): con un solo hechizo equipado no se abre. El Glifo solo aparece si su tomo está puesto (§3). **L hace las dos cosas (2026-11-22):** cada pulsación de L lanza el puñetazo como siempre, en el momento de pulsar; si la pulsación pasa de lo que dura un toque normal, además aparece el radial. Con el radial abierto los puñetazos siguen entrando, y al soltar L el radial se cierra.
+- **Números flotantes en combate (decidido 2026-11-20, rama `proto/arpg-hud`):** cifras bitmap de `3×5` px con contorno oscuro de 1 px (sin críticos). Color en paleta apagada (§17.2): marfil cálido (daño normal al enemigo), violeta-ceniza (daño periódico / maldición), carmesí (daño recibido por el héroe), verde salvia `+N` (curación) y azul pizarra `+N` (maná). Duración ~0,55 s (33 frames) con salto parabólico y desvío lateral aleatorio para golpes directos/curación/maná, y ~0,50 s (30 frames) en subida vertical lenta para daño periódico.
+- **Hechizos:**
+  - **Rayo** (de partida): el rayo cargado, con coste de maná (15) y daño 100.
+  - **Aspecto del Rayo (decidido 2026-11-27, aplicado):** la carga se señala con un **halo sobre la cabeza que se dibuja como un reloj** y, al estar cargado, suelta una **gloria de rayos** (señal C «Aureola»); no hay anillo en el suelo. El disparo es **«Gloria»**: haz ancho de rayos separados con lenguas de fuego, fogonazo en el pecho e impacto; las cruces de impacto genéricas no salen. **Por capas:** cada disparo se compone de capas independientes (rayos, llamas, impacto, fogonazo) para que una pasiva futura sustituya solo una capa en vez de apilar auras. Alcance sin cambios (elipse 2:1 de suelo, 110 px horizontal y 55 vertical, igual hacia arriba y abajo). Variantes descartadas: catálogo en §5.
+  - **Glifo** (§6): segundo hechizo; se tiene con su **tomo** puesto en el inventario (§3) y se elige en el menú radial (§2).
+  - **Ejecución** va fija en `L` (combo de puñetazos y remate); no es un hechizo, pero tiene sus propios engarces.
+  - **Levantar** (nigromancia de cera, §18): milagro de reacción; con su tomo puesto en cualquier hueco funciona siempre con el lápiz y **no sale en el radial** (elegirlo pedía L, que remata al tambaleante).
+  - **Nombre (decidido 2026-11-27):** Rayo, Glifo y Levantar son **milagros**, no hechizos ni magia. Los textos de la ROM y de los MDs se pasan a «milagro» en una tarea aparte.
+  - Lo que modifica cada hechizo son las reliquias engarzadas (§5), no un árbol.
+
+## 3. Inventario (decidido 2026-11-20; rediseño táctil B decidido 2026-11-21)
+- **Reparto entre pantallas (Propuesta B — Relicario Lateral, `walkthroughs/arpg-predemo/inventario_drag_ab.html` y `inventario_b_acabados.html`):**
+  - **Pantalla inferior táctil:** 5 pestañas arriba (**Rayo, Ejecución, Glifo, Levantar, Pecho**); columna izquierda con los **engarces de la escuela activa** en vertical (`34×34` px) y un **Crisol de Desguace** debajo; columna derecha con la **bolsa `4×4` exacta** (`16` huecos de `34×34` px).
+  - **Pantalla superior, 3 estados (decidido 2026-11-26):**
+    - **Ficha de la escuela** (al tocar o cambiar de pestaña, y siempre que la casilla elegida sea un hueco vacío, de la bolsa o un engarce): estadísticas **totales** en valores reales, con la base y el resultado (`Daño 100 → 123`, `Alcance 110 → 125 px`, `Carga 0,8 → 0,7 s`, `Maná 15`); debajo, solo los **nombres de las auras activas** («Lanza de Longinos», «Llama Votiva»); qué hace cada una se mira en la ficha de su reliquia. En la pestaña **Pecho**, la ficha es la **hoja de personaje** estilo Diablo: nivel, vida, maná, regeneración de maná y velocidad, y debajo, como en las demás pestañas, solo los nombres de las auras del pecho (las estadísticas de cada hechizo se ven en su pestaña). No hay pestaña de personaje aparte.
+    - **Ficha de la reliquia** (casilla elegida con una reliquia o tomo): como hasta ahora, la reliquia en grande con sus líneas.
+    - **Comparación** (al sujetar una reliquia sobre un engarce ocupado): lado a lado `EQUIPADA` vs `EN TU MANO` estilo Diablo con deltas `▲`/`▼`, como hasta ahora.
+  - **Interacción:** arrastrar con el lápiz desde la bolsa hasta un engarce (o al Crisol para desguazar por cera, que pide confirmación como Y: decidido 2026-11-22); al soltar sobre un hueco ocupado, se intercambian y la anterior vuelve a la bolsa. También se mantiene control por cruceta + A/B/Y.
+  - **Acabado:** fondo de la mazmorra/campamento congelado y oscurecido con **paneles ahumados semitransparentes**.
+- **Escuelas:** Rayo, Glifo y Levantar son hechizos, y **los hechizos son objetos de la bolsa** (tomos que caen en la mazmorra, de jefes, élites y secretos). Hay **3 huecos de hechizo equipado**: el activo más 2 que se despliegan en el menú radial (§2); **Ejecución va fija en L**, no ocupa hueco de hechizo pero tiene sus propios engarces; **Pecho** es el relicario con pasivas. Cada hechizo tiene hasta 3 engarces; el pecho, 2.
+- **Equipar un tomo (inventario, 2026-11-22):** A sobre el tomo lo pasa a un hueco de hechizo libre (si los 2 están llenos, sustituye al último y el desplazado vuelve a la bolsa) y abre su pestaña: el tomo desaparece de la bolsa, la pestaña lleva una raya dorada y pone «Tomo puesto». X en esa pestaña lo guarda de nuevo en la bolsa. El hechizo solo sale en el radial (L mantenido) con el tomo puesto. La pestaña Glifo tiene 3 engarces como las demás; Levantar queda fuera de la protodemo.
+- **Controles del inventario (2026-11-22):** cruceta mueve el cursor por la bolsa; **izquierda en la primera columna pasa a los engarces** de la pestaña (arriba/abajo eligen, derecha vuelve a la bolsa). **L/R** cambian de pestaña. **A** engarza la reliquia elegida en el primer engarce libre de su escuela (si están todos ocupados, en el engarce seleccionado; se intercambian) o, en los engarces, la **desengarza** a la bolsa; **X** desengarza el engarce elegido o, si no, guarda el tomo de la pestaña; **Y** funde (pide confirmar con Y/A; B cancela); **B** sale. Táctil: arrastrar bolsa→engarce, engarce→bolsa, bolsa→Crisol; un segundo toque sobre un engarce ya elegido lo desengarza. Con la bolsa llena avisa «Bolsa llena» y no hace nada; la ayuda de botones sale en la cabecera de la pantalla superior.
+- **Gráficos de reliquias y tomos (híbrido por arquetipos, decidido 2026-11-21):** **6 arquetipos 3D base** pre-renderizados en dos tamaños —suelo (24 px; ver «Reliquia en el suelo») e inventario (~28–30 px)—: **Tomo** (hechizos), **Lanza/Relicario** (Rayo), **Nudillera / puño americano gótico** (Ejecución), **Hostia consagrada** (Glifo; decidido 2026-11-23: lleva hendida una versión mínima de la runa —un anillo y el crismón grueso— para que icono y hechizo se lean como lo mismo; modelada por geometría, no con Tripo), **Cráneo votivo** (Levantar) y **Sagrado Corazón** (Pecho, reutilizando el modelo 3D ya existente `assets/models/hud/sacred_heart/`). La rareza se distingue por halo/marco y variantes de tono; las Legendarias/únicas podrán añadir 3D propios más adelante.
+- **Reliquia en el suelo (decidido 2026-11-22):** se ve su icono de arquetipo a **24 px** (el tamaño del inventario, un 50 % mayor que el primer intento de 16 px) y con **más contraste** que los props: es un objeto mágico y no tiene que compartir la luz apagada del escenario. La rareza se lee por un **halo semitransparente** del color de la rareza alrededor de la silueta (mezclado con el suelo, más opaco junto al objeto y que se desvanece hacia fuera en 2–3 px), como en Diablo; sin contorno duro ni trama. Debajo, una **sombra de verdad**: la silueta del objeto aplastada y proyectada sobre el suelo en la misma dirección y tono (suelo al 50 %) que las sombras de los personajes. La legendaria mantiene además su haz vertical. Alternativa reservada si el halo no se lee: cartel con el nombre en el color de la rareza.
+- **Acceso:** desde el arcón del campamento y desde la pausa de la mazmorra (botón Inventario, el juego queda congelado). En los dos sitios se puede engarzar, equipar y desguazar para hacer hueco.
+- **El árbol de habilidades desaparece** (sustituido por reliquias y este inventario).
+- **Tipografía del inventario (decidido 2026-11-23):** Palatino hinteado a **10 px** (fuente propia `inv_font`, generada con `tools/gen_bestiary_font.py --prefix inv --size 10 --line-height 12`) para etiquetas, cifras y descripciones; títulos de escuela en versalitas espaciadas. Probadas y descartadas a tamaño real: Book Antiqua, Garamond, Constantia, Goudy y Bell (cifras antiguas o separación irregular) y Corbel (ilegible a 9). Códice, menús y cartas siguen con Palatino 11.
+- **Maquetación del arcón con alijo (decidido 2026-11-24, aplicado):** pantalla táctil con alijo y bolsa en 4×4 de **casillas de 26 px alineadas arriba y abajo**, 1 px de separación y **margen uniforme de 5 px** al marco dorado y entre columnas; títulos «Alijo» y «Bolsa» en la misma línea y **fila inferior con la ayuda (`SEL: engarces`) a la izquierda y la cera a la derecha**; pestañas con hueco igual y centradas en la losa. En la pantalla superior, la cabecera de la pestaña muestra el **icono del viril de la escuela** (Rayo, Ejecución, Glifo, Levantar); el rombo de color queda solo para Pecho.
+
+## 4. Aspecto del campamento (decidido 2026-11-21)
+- **Siempre de noche, iluminado por la hoguera.** El campamento es un patio exterior en ruinas, claramente distinto de la catedral: bordes casi negros, azul frío de luna y un único pozo de luz cálida alrededor del fuego. En el campamento no hay ciclo día-noche. Opcional futuro: un breve amanecer al dormir y subir de nivel (no decidido). La mazmorra no cambia.
+- **Luz horneada, sin sombras dinámicas.** El campamento es una sala estática: la luz de la hoguera se calcula en el laboratorio y se hornea en suelo, props y fuego. Sin recálculo en la consola: solo un parpadeo suave de la luz cálida.
+- **Héroe: 8 posiciones de luz.** El héroe (andar) y su sombra se renderizan en el laboratorio con la hoguera en 8 direcciones (S, SW, W, NW, N, NE, E, SE respecto al fuego, misma numeración que los sprites). En el juego se elige el juego de sprites y sombras según dónde esté el héroe respecto al fuego. Los sprites viven en NitroFS (`nitrofiles/camp/`); el peso no importa. La sombra del héroe apunta siempre en sentido contrario al fuego.
+- **Excepción a la norma de sombras por código** (`TECHNICAL.md` §3): no aplica, porque las sombras del héroe también son máscaras horneadas en el laboratorio.
+- **Props:** se re-renderizan en el laboratorio con una luz cálida desde la dirección del fuego (su propio azimut) y un relleno azul frío; sus sombras apuntan en sentido contrario al fuego. La puerta, lejos del fuego, recibe solo luz fría de luna.
+- **Fuego:** sprite animado nuevo, mayor que el actual, con paleta apagada (§17.2). Desaparece el aura de puntos sobre el suelo.
+- **Suelo:** la losa de la catedral recoloreada a tierra y piedra cálida, con hierba y musgo hacia los bordes, grietas y un círculo de tierra quemada bajo el fuego; los muros pasan a muro de patio en ruinas. La luz cálida del fuego va horneada en el suelo por bandas de brillo.
+- **Muros del campamento = muros de la catedral con intemperie (decidido 2026-11-23, sustituye al kit de 3 piezas y a su escorzo, descartado):** el campamento se cierra con el mismo muro de la catedral, para que la perspectiva sea la del resto del juego: **muro norte** = el fondo con el pasaje en arco (el portón, punto de interacción en el hueco) y **laterales** = el muro lateral de la catedral con contrafuertes a intervalos. Para que se lea como patio exterior, los muros llevan **grietas finas y hiedra trepando desde la base**, más densas que en la catedral (se ven con más fuerza en los laterales y el pie del muro norte). Luna fría y oscura; solo lo cercano al fuego toma un baño cálido. El héroe y los props se pintan siempre delante del marco y no puede pasar por detrás. Ajustable si se quiere más o menos hiedra.
+- **Sin rótulos (decidido 2026-11-21) y señal de foco (decidido 2026-11-23, aplicado):** el campamento no muestra el nombre de ningún prop; todo es diegético. El objeto utilizable más cercano **respira un halo cálido** (contorno de 2 px en la rampa apagada del fuego, ~1 s por respiración); en el portón, brilla el umbral. El jergón, el arcón, la mesa, el atril y el portón lo muestran; la hoguera no es utilizable y no. Se usa con A o con un toque.
+- **Funciones del campamento:** jergón = dormir (la experiencia se convierte en nivel, único sitio donde se sube); arcón = inventario de reliquias (engarces, sin Crisol) **más un alijo de 16 huecos** (decidido 2026-11-23, aplicado): junto a la bolsa se guardan reliquias que no se quieren llevar ni fundir; se mueven con A, con un toque o arrastrando con el lápiz; se guarda en la partida; `SELECT` alterna la columna izquierda entre alijo y engarces; solo reliquias (no tomos); **mesa = Crisol de desguace** (decidido 2026-11-23, aplicado): abre la bolsa sin engarces; **A** o **Y** marca la reliquia elegida y pide confirmar con A/Y (B cancela) para fundirla por cera; arrastrar al Crisol también funciona. **La cera solo se acumula** (decidido 2026-11-23): no hay pociones ni se gasta; su uso queda abierto. El Crisol también sigue en la pausa de la catedral para hacer hueco. Atril = Códice; puerta = entrar en la catedral.
+
+## 5. Reliquias, auras y drops de la protodemo (decidido 2026-11-22)
+- **Alcance de escuelas en la protodemo:** **Rayo**, **Ejecución** y **Pecho**. **Glifo** entra como segundo hechizo equipable (§6). **Levantar** queda fuera de la protodemo.
+- **Auras por escuela (Rara / Épica, con cifra escalada por nivel/rareza que actúa en combate):**
+  - **Rayo:** *Lanza de Longinos* (atraviesa a todos, `+N%` de daño) y *Llama Votiva* (la mira al cargar prende con quemadura de `N pts/s`).
+  - **Ejecución (`L`):** *Pira* (al rematar a un enemigo ardiente, explota por `N pts` de daño de fuego y prende alrededor). Se reserva una 2.ª aura para enlazar con Levantar más adelante.
+  - **Glifo:** *Redil* (atracción) y *Zarza Ardiente* (fuego) (§6).
+  - **Pecho (pasivas):** *Aura de Cilicio* (aro continuo que quema a `N pts/s`) y *Llaga Abierta* (vida máx. a la mitad —se devuelve al desequiparla— y `+N%` de daño por cada quinto de vida herido).
+  - Si se equipan dos reliquias con la misma aura, actúa la cifra mayor.
+  - **Textos (decidido 2026-11-26):** el aura se escribe como efecto, sin cifras; su cifra va en una línea propia con su unidad, igual que las líneas de stat, para que se lea qué suma. Ejemplo, *Lanza de Longinos*: «Atraviesa a todos los enemigos» / «Daño +23 %» / «Alcance +14 % (+15 px)». Las líneas en `%` añaden entre paréntesis el valor real cuando hay una base conocida.
+- **Líneas (stats) por escuela y unidades explícitas:**
+  - **Rayo:** `Daño (+%)`, `Carga (+% de velocidad sobre 0,8 s)`, `Alcance (+% sobre 110 px)`, `Quemadura (+% de daño de fuego)`.
+  - **Ejecución:** `Daño (+% del combo de puñetazos)`, `Alcance (+% del puñetazo y del remate)`, `Quemadura (+% de daño de fuego; mientras esté equipada, cada golpe del combo aplica 1 capa de Quemado al enemigo alcanzado)`, `Cura de remate (+pts de vida y +N/2 pts de maná al rematar)`.
+  - **Glifo:** `Daño (+%)`, `Radio (+%)`, `Espera (-% de apertura y espera)`, `Coste de maná (-%)`; las tres últimas con tope del 45 % en espera y coste.
+  - **Pecho:** `Vida máx. (+pts, en vivo)`, `Maná máx. (+pts, en vivo)`, `Regen. maná (+%)`, `Velocidad (+%)` (sin armadura ni stats de daño directo).
+- **Rarezas y nivel de objeto:** Común (1 línea), Poco común (2 líneas), Rara (1 aura + 1 línea), Épica (1 aura + 2 líneas), Legendaria (nombre propio, efecto único fijo + 2 líneas). Cada reliquia lleva un **nivel** que escala sus valores (`+35 %` por nivel y `+8 %` por rareza en líneas de stat; `+25 %` por nivel y `+10 %` por rareza en auras) de modo que una pieza común o poco común de nivel alto supera en magnitud bruta a una rara/épica de nivel bajo. **Requisito de nivel:** se pueden recoger y desguazar reliquias de cualquier nivel, pero solo se pueden equipar o engarzar cuando `Nv. héroe >= Nv. reliquia`; las piezas bloqueadas muestran su icono atenuado y `Req. Nv.X` en rojo en la ficha y comparativa.
+- **Legendarias de Zona 1:** *Sello del Corazón Abierto* (Rayo: *Auto de Fe* — consume las llamas del enemigo con `+N%` de daño), *Brasero de Pira* (Ejecución: *Pira* de fuego con tirada superior), *Ampolla del Santo Óleo* (Glifo: *Doble Sello*), *Astilla del Estandarte* (Pecho: *Llaga Abierta* con tirada superior + `Vida máx.` y `Maná máx.` altos).
+- **Drops en el suelo:** enemigos y cofres sueltan reliquias de **nivel fijo según el ala y el escalón del enemigo** (sin auto-escalar con el nivel del héroe): la infantería base suelta el nivel de la sala/ala, los escalones 2 y 3 de los Exvotos (*Monaguillo*, *Monja*, *Párroco*, *Súper Monja*) y los especialistas (*Ojo*, *Cireneo*) sueltan `+1` sobre la sala y los jefes (*Abanderado*) `+2` sobre la sala (tope de zona, con Legendaria garantizada). Con destello y etiqueta por rareza (paleta desaturada, §17.2); al pasar por encima se recogen a la bolsa (si está llena, avisa sin borrarla).
+- **Escalones de enemigos y dirección de arte (etapas de corrupción, decidido 2026-11-22):**
+  - En un castillo continuo estilo *Castlevania / Diablo*, cada ala tiene población y nivel fijos (volver a una zona inicial mantiene sus enemigos y su botín de nivel bajo).
+  - **Familias y escalones (decidido 2026-11-22):** cuatro familias de enemigos, cada una con escalones; el *Abanderado* es el jefe (quizá con versiones élite más adelante).
+    - **Exvoto chico:** *Bebé* → *Monaguillo* → *Párroco*.
+    - **Exvoto chica:** *Bebé* → *Monja* (la monja de cera que el código llama «Exvoto») → *Súper Monja*.
+    - **Ojo y Cireneo:** el escalón 2 es el mismo enemigo con un aura o más grande; el 3, por definir.
+    - **Amenaza a igualdad de escalón:** Bebé < Exvoto chico ≈ Exvoto chica < Ojo ≈ Cireneo. El Ojo y el Cireneo matan; los Exvotos no matan solos, hacen más peligroso a su grupo.
+  - **Aviso del mordisco (decidido 2026-11-26):** los enemigos cuerpo a cuerpo (Exvoto, Bebé, Monaguillo; no el Párroco) avisan unos 14 fotogramas antes de morder (pose provisional: temblor). Golpearlos durante el aviso cancela el mordisco. Motivo: el mordisco instantáneo hacía que, al acercarse a dar puñetazos, el enemigo pegara primero. Descartados: el golpe rápido que interrumpe y la guardia al lanzar.
+  - **Roles de los Exvotos (decidido 2026-11-22):** el chico actúa sobre el héroe y la chica sobre su grupo.
+    - *Monaguillo* (guardaespaldas): va a por el héroe cuerpo a cuerpo y, mientras el héroe carga el Rayo, se interpone entre él y el aliado que protege para comerse el disparo: la Súper Monja si está viva y, si no, el Exvoto más cercano al héroe; nunca al Bebé (es de relleno) ni a otro guardaespaldas. Reacciona en cuanto el héroe empieza a cargar, sin espera entre carreras: corre a 6 veces su paso hasta la línea y, **ya en ella, avanza hacia el héroe a su paso normal sin salirse de la línea** (escudo que avanza, decidido 2026-11-27; antes se quedaba quieto). Mientras dure la carga, tapar va antes que pegar (deja la pausa tras morder para volver a la línea), salvo cuando llega al alcance del héroe: entonces muerde con su aviso de siempre, que lo deja dentro de la línea. Solo el aturdimiento de un golpe lo frena. El Rayo se para en el primero que toca; la *Lanza de Longinos* (atraviesa) lo salta.
+    - *Monja* (curandera, decidido 2026-11-24; sigue al grupo, 2026-11-26): en cuanto su grupo despierta, **camina despacio detrás de sus enemigos** (hacia el centro de los miembros vivos de su grupo, al 80 % del paso del Exvoto) y **reza mientras camina**: cura sin pararse. Cura **3 veces por segundo un 5 % de la vida máxima** (15 % por segundo; provisional) a la familia Exvoto en un radio de **160 px** de suelo (no a sí misma), con números verdes: a puñetazos no se mata a nada de su grupo sin matarla antes, pero el Rayo en ráfaga (4 disparos a nivel 1) mata a un Monaguillo aunque ella lo cure. **Vida 60** (solo ella; el Exvoto normal 250): 6 golpes de puño la matan (antes 12). **Frágil: cualquier golpe interrumpe su rezo** y la deja tambaleante (no reza ni cura a nadie) hasta que se remata o se levanta; también se tambalea con 25 % de vida o menos como los demás. Ya no despierta por cercanía ni por golpe. No se mete en melé: si el héroe se le acerca a menos de 60 px de suelo se aparta andando hasta 90 px, y no se acerca más al grupo si eso la deja a menos de 90 px del héroe (se queda quieta rezando). Siempre está de cara al héroe: al apartarse retrocede sin darle la espalda. Cuando es el último enemigo vivo de su grupo se levanta y pelea cuerpo a cuerpo como un Exvoto. Vale igual para la monja de la capilla. El jefe no se cura.
+    - *Párroco* (escudo contra el Rayo, decidido 2026-11-23): guardaespaldas como el Monaguillo, pero **inmune al Rayo**: el Rayo se para en él y no le hace daño (la *Lanza de Longinos* lo atraviesa sin dañarlo y sigue). Cuando el héroe carga el Rayo corre (animación de carrera de Mixamo) a ponerse en la línea de tiro entre el héroe y el aliado que protege: **el Monaguillo vivo más cercano al héroe** (protege a sus muchachos, decidido 2026-11-27) y, si no queda ninguno, el mismo criterio que el Monaguillo; si no, va a por el héroe cuerpo a cuerpo. Sin empuje (el del primer Párroco se retira). Cae a puñetazos, que le hacen ×5 de daño (solo a él: unos 12 golpes lo tambalean y unos 16 lo matan, lo mismo que antes de bajar el puño), y con el Glifo (el Redil lo saca de la línea). Más grande y con más vida que el Monaguillo. Efecto de inmunidad al chocar el Rayo: el rayo se rompe contra él en un abanico corto de chispas que rebotan (paleta `FX_SH_*`), su cuerpo destella un instante en blanco cera y sale un «0» de daño. Así, en el escalón 3 cada familia veta un ataque: la Súper Monja los puñetazos y el Párroco el Rayo. **Remate «derretirlo» (decidido 2026-11-23, `walkthroughs/remate-parroco/`):** el héroe, de pie y erguido, sin pose de combate (frío, con desdén: es una ejecución, no una pelea), extiende un solo brazo despacio y le atraviesa el pecho con la mano para sacarle el corazón (no es un puñetazo), y la deja dentro; del pecho sale un brillo cálido (paleta `FX_SH_*`) y el Párroco se derrite de abajo arriba: primero los pies y las piernas, de modo que el torso entero baja intacto con la mano dentro, y solo al final se funde el torso en el charco de cera; el héroe saca la mano al final y se queda de pie. Sin mecha ni llama en la cabeza. Distinto del remate de los Exvotos pequeños (partirlos en dos). 40 fotogramas × 4 ticks (~2,7 s), celda 96×96; restos: el charco.
+    - *Súper Monja* (emboscada, decidido 2026-11-22): la excepción de la familia chica; no reza ni cura, ataca. Ronda al héroe a media distancia a trompicones y, si él se le acerca para pegarle, retrocede rápido sin darle la espalda, así que a puñetazos es muy difícil de alcanzar. Cada cierto tiempo se para en seco, tiembla como aviso y embiste hacia el héroe corrigiendo el rumbo para seguirlo hasta tenerlo casi encima (a unos 40 px fija la dirección: solo se la esquiva apartándose a tiempo, no moviéndose un pelín); le da un cabezazo con algo de alcance extra, no lo atraviesa, y rebota hacia atrás rápido hasta su distancia de ronda. Hace daño solo con el cabezazo (sin animación de ataque: la embestida es su andar acelerado). Su momento débil es el instante del cabezazo, antes de rebotar; el Rayo la alcanza a distancia. Es el único Exvoto que esquiva el Glifo: al abrirse la grieta bajo ella se escabulle fuera antes de la detonación (el resto de Exvotos, Párroco incluido, no lo esquivan). Cifras de daño, aviso y frecuencia, a ajustar jugando. **Aura de posesión (decidido 2026-11-23):** la Súper Monja no cura; su aura posee a los Exvotos de escalón 2 que estén a su alrededor (Monja de cera y Monaguillo): se tumban en la misma forma araña (transición: media vuelta en el sitio y se echan hacia atrás hasta quedar en puente; al salir del aura, la misma al revés) y van más rápidos mientras dura. Poseídos conservan su papel salvo la Monja de cera, que deja de rezar y curar y va a por el héroe: un grupo con Súper Monja es más rápido y agresivo, pero no se cura. El Bebé queda fuera por tamaño y el Párroco no se posee. Un poseído que queda tambaleante se levanta (la misma transición al revés) y se tambalea de pie, así que su remate es el normal de su tipo; mientras esté tambaleante no vuelve a la forma araña. Radio y aceleración, a ajustar jugando. Se desplaza como una araña: tumbada bocarriba en postura de mesa (vientre al cielo, brazos y piernas abiertos como patas, la cabeza colgando invertida con la cara al frente), a arrancadas cortas y muy rápidas con paradas en seco y quiebros bruscos de dirección. Negra (sin tono de cera) y un 50 % mayor que el resto en pantalla. **Remate (decidido 2026-11-23, variante B elegida en GIF de la ROM):** el héroe agarra con los brazos estirados la cabeza, que cuelga invertida bajo el puente, se echa atrás girando el torso y la arranca en un arco amplio hacia atrás y arriba (el cuello se estira un instante antes de soltarse; el cuerpo se arrastra hacia él y, al soltarse, rebota hacia atrás). El cuerpo araña pierde el puente y se desploma inerte y espatarrado; la cabeza cae a la vista junto a los pies del héroe y quedan los dos como restos ~1 s. El corte y las gotas son cera oscura apagada (paleta `FX_SH_*`), no sangre roja. 18 fotogramas a 4 ticks (~1,2 s), celda 160×160. Mismas reglas que el resto de remates (§17.4.8). Detalle: `walkthroughs/remate-smonja/`.
+    - El *Abanderado* invocará Exvotos de las dos familias y de cualquier escalón, empezando por el 2 (lo cambia otra sesión); el Monaguillo deja de ser solo su invocación.
+  - **Muñecos:** Bebé, Monaguillo, Monja, Párroco (andar, carrera, escudo del Rayo y remate «derretirlo») y Súper Monja (araña, con remate propio) están en la ROM. Monja de cera y Monaguillo tienen además su forma araña de poseído.
+  - **Dirección artística de los escalones superiores (horror biológico/sobrenatural, no «especies distintas» ni «Hulk»):** subir de escalón no convierte al enemigo en otra especie (tipo Zerg) ni en una versión más grande/musculosa (se descarta el enfoque «Hulk» en las revisiones de arte). Cada escalón superior muestra una **etapa más avanzada de corrupción demoníaca/cósmica del mismo cuerpo** (referencias: *La Monja / Valak*, *The Ritual*, *Pennywise / IT*, *Skinwalker*): criaturas que fingían forma humana/litúrgica cuya anatomía real se traiciona biológicamente (rostro desencajado bajo el hábito, cabeza falsa que vence a un lado abriendo una boca vertical en las costillas, o extremidades desplegadas como cuadrúpedo o mantis con el torso humano colgando como señuelo). Se aplica tanto a la familia Exvoto como a las variantes terroríficas del Cireneo y el Ojo.
+- **Catálogo de efectos heredados del roguelike (2026-11-27, sin asignar):** los efectos finales del roguelike (auras de carga de llamas, gloria, corona de espinas y ceniza; rayo base; Llama Votiva B; quemado A y B; Auto de Fe A y C; Martirio A; Corazón Flagelado A; Llaga Abierta B; Viático A y C) se ven uno a uno en `walkthroughs/galeria-vfx/` (rama `roguelike`). Su código también está en `arpg`. Falta decidir qué mecánica del ARPG usa cada uno; hasta entonces no se tocan.
+- **Catálogo de efectos del Rayo cargado (2026-11-27, ronda 1 y 2 de A/B/C; evidencia en `walkthroughs/laser-gloria/`):**
+  - *Señal de carga, ronda 1.* **A «Llama que se cierra»** ([GIF](walkthroughs/laser-gloria/assets/laser_A.gif)) y **B «Latido»** ([GIF](walkthroughs/laser-gloria/assets/laser_B.gif)): descartadas; su código solo vive en las ramas `proto/laser-a` y `proto/laser-b` (`source/weapons.c`, bloque «Laser looks»). **C «Aureola»** ([GIF](walkthroughs/laser-gloria/assets/laser_C.gif)): **elegida**; integrada como `lk_halo` y `lk_glory` (llamadas desde `lk_aim`, `source/weapons.c`); rama de referencia `proto/laser-c`. Comparativa: [laser_abc.gif](walkthroughs/laser-gloria/assets/laser_abc.gif).
+  - *Disparo, ronda 2.* **Saeta** ([GIF](walkthroughs/laser-gloria/assets/laser_saeta.gif)): flecha de luz con estela; `lk_saeta_*`, look 1. **Grieta** ([GIF](walkthroughs/laser-gloria/assets/laser_grieta.gif)): fisura en zigzag con llamas; `lk_grieta_*`, look 2. **Gloria** ([GIF](walkthroughs/laser-gloria/assets/laser_gloria.gif)): **elegida**, look 3 por defecto; `lk_gl_rays`, `lk_gl_flames`, `lk_gl_impact` y `lk_gl_flash`. Saeta y Grieta siguen en el código y se ven con SELECT solo en la variante `rayos-test` (`LASER_LOOK_TEST=1`); fuera de ella, siempre Gloria.
+- **Pendiente próximo para la protodemo:**
+  1. **Glifo:** integrarlo en la ROM según §6.
+  2. **Grafo de Zona 1:** conectar salas reales (3 naves, 4 galerías, 2 capillas con reja, cripta, puerta con llave, atajo), persistencia de cofres/puertas/altares, viaje entre altares desde el campamento, santuarios (estatuas) y mapa en la pausa.
+  3. **Sonidos definitivos:** revisar sonido a sonido en una ROM de prueba cuáles chirrían (muchos de ElevenLabs, p. ej. el de ejecución; los gratuitos `lab_*` gustan más) y sustituirlos. **Sonido de remate por ejecución (decidido 2026-11-23):** cada animación de remate tiene su sonido, sincronizado con lo que se ve (suena en el fotograma del corte, el desgarro o el derretido, no al empezar la celda), en vez de un único `remate_exec` para todos. El sonido cubre toda la acción: si un remate tiene varios tiempos, suena uno en cada uno, y cada sonido dura lo que dura su tramo. Se comparte solo cuando la acción es la misma: Exvoto (Monja de cera), Monaguillo y Bebé, partidos en dos (cera que se raja); Súper Monja, tirón de la cabeza y caída del cuerpo; Cireneo, la viga que lo aplasta; Ojo, forcejeo (un gañido casi humano, que gusta) y vuelco contra el suelo; Párroco, la mano que se hunde en el pecho y el derretido hasta el charco.
+  4. **Validación en DS:** medición `perf` en hardware (campamento nocturno y salas con ~24 enemigos) y prueba de guardado en tarjeta real (`dungeonds_arpg.sav`).
+
+## 6. Glifo (decidido 2026-11-22)
+Propuesta, mockups y cuentas: `walkthroughs/glifo-diseno/`. Sustituye a la Maldición (retirada; historia en `DESIGN-ARCHIVE.md`) (de ella se conservan el lanzamiento con el lápiz y el tope de 3). Cifras iniciales, a ajustar jugando.
+- **Ciclo:** el lápiz toca el suelo y el héroe **junta las manos para rezar** (animación corta, sin proyectil; decidido 2026-11-22, sustituye al Vial lanzado en arco): al cerrarse las manos el sello aparece en el suelo, en el punto tocado, como una invocación. **Reza andando (2026-11-22):** el héroe se mueve mientras reza a su velocidad normal; el clip une las piernas del andar con el torso y los brazos del rezo. Entre el héroe y el sello no viaja nada. **Sin alcance ni previsualización (2026-11-22):** el lápiz puede tocar cualquier punto de la pantalla; no hay anillo de alcance alrededor del héroe. **Previsualización tenue (2026-11-22):** mientras el lápiz está apoyado sobre suelo se ve la runa completa, quieta y muy tenue (un tono fijo ~3/8 entre el marfil de la runa y el suelo, recortada en los muros), a su radio real y con el aspecto de sus auras, para leer el área; sobre un muro no se ve nada. Al soltar desaparece y empieza el rezo, y el héroe puede moverse también mientras mantiene el lápiz. **Solo suelo (2026-11-22):** el Glifo solo se lanza si el lápiz está sobre suelo transitable (sobre un muro, columna u obstáculo no pasa nada y no gasta maná); la runa, sus llamas y su pozo se recortan donde empieza el muro, nunca se pintan encima. Cuesta **30 de maná**. **Apertura 0,5 s** (la grieta traza la runa; no hace nada, es la telegrafía), **espera 1,5 s** (actúa el aura, si la hay), **detonación** de **80** a todo lo que está dentro y **cierre 0,5 s**. Radio **40 px de suelo** (elipse de 80×40); la runa se dibuja siempre al radio real del glifo (con la línea `Radio` el dibujo crece con la zona). Hasta **3 glifos** a la vez. Sonido: la grieta al abrirse y la detonación con sonidos del banco gratuito (`assets/sfx/baked/lab_*`).
+- **Por qué 80:** Exvoto y Bebé tienen 100 de vida y tambalean a ≤25 %; un Sello sin mejoras deja a la multitud **tambaleando** para la Ejecución. Con líneas de `Daño` pasa de 100 y mata del tirón.
+- **Auras (Rara / Épica):**
+  - **Redil:** durante la espera arrastra a los de dentro hacia el centro a **28 px/s** fijos, además de lo que anden. Los lentos (Abanderado, Párroco, Monja, Cireneo, Ojo) quedan clavados o van al centro; el Exvoto casi no avanza; el Bebé va muy frenado; lo que está quieto (rezando, apuntando, tambaleando) cruza el radio en la espera. Aspecto: pozo de luz que gira en el centro y motas que viajan en espiral hacia él.
+  - **Zarza Ardiente:** durante la espera, **1 capa de Quemado cada 0,5 s** a quien esté dentro, y **+2 capas** al detonar (llega al tope de 5 quien aguanta). Aspecto: lenguas de llama por las grietas y llamarada por toda la runa al detonar.
+  - Reservadas para después: *Juicio* (los de dentro reciben más daño) y *Marca* (el marcado estalla al morir).
+- **Líneas:** `Daño`, `Radio`, `Espera` (abre y detona antes), `Coste de maná`.
+- **Legendaria de Zona 1, Ampolla del Santo Óleo:** *Doble Sello*, tras detonar la runa se reabre una vez gratis en el mismo sitio, con su aura.
+- **Escuelas:** se puede jugar «main» de cualquiera, y juntas combinan mejor. Main Glifo juega a distancia y vive del maná (regeneración del Pecho, maná al rematar). Glifo + Ejecución es el bucle principal: el Sello deja tambaleando, `L` remata y cada remate da maná para el siguiente glifo; con Zarza, la Pira hace estallar a los quemados en cadena. Glifo + Rayo: el Redil apelotona para la Lanza y la Zarza quema para el Auto de Fe.
+- **Lenguaje visual:** la runa no se pinta: el suelo se agrieta siguiendo su trazo y por la grieta sale luz (fisura irregular de 1 px, núcleo marfil → oro → ámbar de la paleta `FX_SH_*`, motas que suben, los cuerpos tapan la runa). La grieta se abre trazando la runa (primero el anillo, luego el dibujo), respira durante la espera, destella al detonar y se cierra de fuera hacia dentro dejando una cicatriz que se apaga. Estilo elegido: **A, Sello litúrgico** (doble anillo con inscripción tallada, crismón en el centro, cruces en los cuatro puntos cardinales), frente a B (custodia solar) y C (laberinto chamánico). Las auras se **componen** (un glifo puede llevar ninguna, una o las dos): el Sello A es siempre la base; el **Redil transforma** esa misma runa (la retuerce en remolino hacia el centro, donde gira un pozo de luz); la **Zarza se añade** encima de la runa que haya, base o retorcida (llamas que salen de las propias grietas y llamarada al detonar). Combinaciones: Sello, Sello+Redil, Sello+Zarza y Sello+Redil+Zarza. Las auras futuras entran como otra transformación o como otra capa. Mockup de referencia (script, no ROM): `tools/glifo_mockup/glifo_mockup.py`.
+- **Assets:** la runa se hornea por script (sin modelo 3D), con el orden de encendido de cada píxel de la grieta; sin proyectil: el héroe reza (clip de Mixamo «pray standing» sobre el Corazón, como su combo de puñetazos); el icono de la reliquia del Glifo es la **hostia consagrada** con la runa mínima hendida (§ «Gráficos de reliquias y tomos»); dos SFX del banco (grieta y detonación). Las motas y llamas que suben se miden en la DS.
+
+## 7. Mapa de la zona 1 (decidido 2026-11-22; ampliado 2026-11-23)
+- **Alcance de la demo (2026-11-23):** la demo es ~1/10 del juego final: con 3 biomas, un tercio del primero (la catedral), y dura **al menos 1 h** la primera vez. Propuesta con mapa a escala y simulación de niveles: `walkthroughs/arpg-zona1-jugable/propuesta_zona1.html`.
+- **Mapa ampliado con ramas (2026-11-23, sustituye a la variante D de 12 salas):** 16 salas fijas, 70 pantallas: las 4 naves de 6 pantallas apiladas y la Cripta, más dos **rodeos con naves propias** que salen de una nave y vuelven a la siguiente: el **Claustro** (bajo y alto, de la Nave 1 a la Nave 2) y el **Hospital** (Enfermería y Osario, de la Nave 2 a la Nave 3). Como las naves solo se suben, toda sala a la que se llega por abajo tiene salida lateral. Tabla de salas, puertas, niveles y premios en `diseno_juego_final.md` §11. Se quitan la Galería del relicario y el atajo.
+- **Se puede bajar andando (2026-11-27):** el borde inferior de las Naves 2, 3 y 4 lleva a la nave de abajo y el de la Cripta a la Nave 4 (solo si no hay combate de jefe: la reja de abajo está cerrada); el héroe aparece bajo la puerta de arriba de esa sala, mirando al sur. Los grupos caídos siguen caídos. Así se puede volver al campamento sin la llave de la Misa. El borde inferior de la Nave 1 sigue llevando al campamento.
+- **Campaña de la demo (decidido 2026-11-26, versión B «Tres penitencias»; ver «Campaña» abajo).** La llave de la capilla ya no la suelta la Capilla del párroco: es el objeto de la Misa.
+- **Reja = hace falta llave:** todo lo que pida llave se separa con el rastrillo de hierro, de pared a pared, con el premio visible detrás. En la Capilla con llave cruza la sala delante del cofre: sin llave se lucha delante y no se pasa (aviso «Necesitas la llave de la capilla»); con ella, la reja sube al acercarse.
+- **Premios garantizados:** el cofre de la Capilla del párroco da rara; la Misa y la monjaraña dan épica al caer enteras; el jefe de la Cripta da legendaria la primera vez; la Capilla con llave guarda la legendaria fija de la zona.
+- **Fin de la demo:** al vencer al jefe de la Cripta por primera vez, tras su secuencia de victoria sale una tarjeta «Fin de la demo» (has vencido al Abanderado; gracias por jugar) y, con A o un toque, se vuelve al campamento. Las siguientes veces solo da botín y experiencia.
+- **Viaje entre altares:** la puerta del campamento abre una lista con los altares tocados (el último, preseleccionado), en paneles ahumados como la pausa; cruceta y A o toque para elegir, B cancela. Con un solo altar tocado se entra directamente.
+- **Experiencia por amenaza (2026-11-23):** cada enemigo da según lo peligroso que es: Bebé 1, Monaguillo 2, Monja de cera 3, Párroco 8, Ojo 8, Cireneo 10, Súper Monja 12, la misma en todas las salas (§10). El jefe da 250 y cada encuentro especial 60 de más al caer entero. El nivel 2 pide 110 (antes 25), con la misma subida ×1,45 por nivel: así se llega a cada nave con el nivel de la sala y la demo acaba en el nivel 6.
+- **Enemigos por parte de la catedral (2026-11-23, escalado espaciado como Diablo 2):** la catedral tiene 3 partes y la demo es la 1.
+  - **Parte 1 (la demo):** los grupos normales solo llevan Bebé, Monaguillo, Monja de cera, Ojo y Cireneo de escalón 1. El Párroco y la Súper Monja solo salen en encuentros especiales, sin versiones élite (no hay élites por ahora). Jefe: el Abanderado en la Cripta.
+  - **Parte 2:** el Párroco y la Súper Monja entran poco a poco en los grupos normales, llegan los escalones 2 de Ojo y Cireneo y el jefe es el Campanero.
+  - **Parte 3:** todo a tope (escalones máximos, Abanderados y Campaneros sueltos) y el jefe final.
+- **Encuentros especiales de la demo:**
+  - **Capilla del párroco — miniboss don Tomás (decidido 2026-11-27):** primer miniboss de la demo. Grupo: **don Tomás** (el Párroco), **3-4 Monjas de cera** rezando y curando y **3-4 Monaguillos**. El cofre da rara.
+    - **Dos capas de escudo:** los Monaguillos se ponen delante del Rayo para tapar a las Monjas, y don Tomás se pone delante para tapar a los Monaguillos (aquí protege a sus muchachos, no a las monjas; ver *Párroco*, §7). Como don Tomás es inmune al Rayo, el orden natural es: **Monjas a puñetazos** esquivando a los demás → **don Tomás a puñetazos** → **Monaguillos**.
+    - **Don Tomás no muere en combate:** al llegar al umbral de tambaleo (o a cero) **se arrodilla**: deja de moverse, de proteger y de hacer daño, no recibe golpes y no se le puede rematar. Se queda arrodillado hasta que caen todos los Monaguillos (si caen antes que él, la escena sale en cuanto se arrodilla).
+    - **Don Tomás en guardia (decidido 2026-11-27):** don Tomás no anda como un zombi: cuando va hacia el héroe avanza erguido y decidido **con los antebrazos cruzados delante de la cara** (escudo humano que para las balas ante los inocentes); si el héroe le dispara el Rayo, sigue andando contra él mientras se le rompe en chispas. En guardia **los puñetazos rebotan** (0 de daño, chispa de bloqueo) y **su contacto hace mucho daño** (45 a un héroe de 100 de vida, decidido 2026-11-27; antes 70): no se le puede pegar de frente sin más, hay que apartarse.
+    - **Mazazo y ventana (decidido 2026-11-27):** cuando tiene al héroe cerca (~40 px de suelo), se para, abre la guardia y alza los dos brazos (aviso ~0,6 s, con temblor) y descarga un **mazazo hacia abajo** con los dos puños juntos (daño 70, alcance algo mayor que el contacto). Después queda **abierto ~1 s** (jadeando, brazos caídos): solo entonces le entran los puñetazos (×5 de siempre) y **no lo empujan**, para que entre el combo entero (directo, cruzado y gancho, 190 en total). Pasada la ventana vuelve a la guardia. Es el «esquiva y castiga»: pegar, apartarse del aviso y entrar tras el golpe. Cifras a ajustar jugando. Arrodillado y en la escena de lucidez, como arriba.
+    - **Los muchachos se esconden tras él (decidido 2026-11-27):** en cuanto caen todas las Monjas, los Monaguillos dejan de atacar y de tapar el Rayo y corren a refugiarse junto al altar, al fondo de la Capilla: cada uno a un sitio fijo, en fila y separados entre sí, quietos y mirando al héroe; no muerden aunque el héroe pase cerca (sitio fijo y no detrás de don Tomás: detrás de él vibraban y se pisaban, decidido 2026-11-27). Don Tomás pelea solo: duelo de guardia, mazazo y ventana. Cuando se arrodilla con Monaguillos vivos, dice (diálogo, todo congelado): *«No puedo más... Ya no puedo protegerlos.»* / *«Perdonadme, muchachos.»*; al cerrarlo, los Monaguillos salen a por el héroe como siempre y se les mata con el Rayo (ya nadie los tapa). Motivo: con los Monaguillos encima, la ventana tras el mazazo era inalcanzable y solo quedaba matarlos a puñetazos.
+    - Guardia y mazazo son solo de don Tomás (el miniboss); los Párrocos de los grupos normales no cambian.
+    - **Animaciones propias del Párroco:** andar en guardia, mazazo (aviso, golpe y ventana abierta) su propia pose de rodillas (`exvoto_parroco_pray_kneel`, en vez de la de la Monja de cera) y su propio levantarse tras la lucidez (`exvoto_parroco_stand_up`), tras el que queda tambaleante con el sprite del Párroco.
+    - **Escena de entrada:** al acercarse el héroe por primera vez, el combate se congela y don Tomás habla con el sistema de diálogo (§ «Diálogo con texto», abajo): *«¿Otro más que viene a por ellos?»* / *«Me planté en mi puerta y no los entregué.»* / *«Mis muchachos... No os los llevaréis.»* / *«Nadie volverá a tocar a mis niños.»* Al cerrar el último texto, el grupo despierta.
+    - **Escena de lucidez:** con don Tomás arrodillado y los Monaguillos muertos, se congela todo y dice: *«Ya no rezan... Por fin descansan.»* / *«Pedí que nada los alcanzara a través de mí.»* / *«Y me encerré con ellos en esta cera.»* / *«Por fin los has liberado.»* / *«Libérame a mí también.»* Al cerrar el texto se pone de pie y queda **tambaleante**, y el héroe lo remata con `L` (su remate «derretirlo» de siempre). Al rematarlo cae el grupo y se cumple la penitencia.
+  - **Diálogo con texto (decidido 2026-11-27):** caja de texto de una línea (máx. ~46 caracteres, como los avisos de la hoguera) con el nombre de quien habla. El texto aparece letra a letra (~30 letras por segundo) con un *pip* fúnebre (campanita de misa amortiguada, grave y con eco corto) cada tres letras (sin pip en los espacios; un pip nuevo corta al anterior); `A` con el texto a medias lo completa y con el texto entero pasa al siguiente. Mientras dura, el combate está congelado (enemigos, héroe y proyectiles quietos). Sirve para cualquier personaje que hable; el primero es don Tomás.
+  - **Galería de la Misa:** una sala con todo, Monjas de cera, Monaguillos, Párrocos y Súper Monjas, en versión normal. Épica.
+  - **Galería de la monjaraña** (antes Galería del élite): la Súper Monja con la corte que posee (Monjas de cera y Monaguillos). Épica.
+  - Cada encuentro especial da 60 de experiencia de más al caer entero.
+- **Variante D «cuatro naves cortas» (base del mapa ampliado):** 4 naves de 3 bloques (6 pantallas) apiladas en vertical, galerías y capillas a los lados, y la Cripta encima de la Nave 4. Cada sala tiene nivel fijo (sin escalado) y sus grupos tipo.
+- **Espacio coherente:** cada sala se carga por separado con fundido a negro al cruzar la puerta del fondo o un hueco lateral; se llega junto al hueco opuesto de la sala destino, a la misma altura, o al pie de la nave siguiente. No hay puerta hacia abajo.
+- **La sala flota en el vacío** (como los escenarios de *Final Fantasy Tactics*): fuera de la sala, negro. La cámara nunca se bloquea en las salas (solo en el campamento).
+- **Muro del fondo:** módulos del mismo arco gótico de los laterales girados hacia la cámara (5 a lo ancho); el central es un arco pasante, con el interior en piedra y negro detrás, en las salas con salida arriba. Muros (fondo y laterales) a la mitad del grosor original.
+- **Huecos laterales:** se quitan dos módulos del muro lateral; se ve el canto del módulo norte, negro al fondo, y el módulo sur tapa al héroe y a los enemigos que pasan por detrás.
+- **Persistencia:** cofres abiertos, altares, jefes vencidos, la llave y salas vistas se guardan; al dormir reaparecen los grupos y jefes muertos. Se entra desde el campamento por el altar elegido.
+- **Mapa con SELECT:** superpuesto en la pantalla de arriba, sin pausar, isométrico al estilo del automapa de *Diablo* (contornos de tiza, girado 45° y aplastado 2:1); el escenario de detrás se oscurece. Solo salas vistas; marca héroe, altares, cofres y llave, y las puertas a salas no vistas como un trazo corto.
+- **El mapa se abre también en el campamento (decidido 2026-11-27).** SELECT lo abre en la pantalla de arriba allí igual que en la catedral (sin punto del héroe). Se ve siempre el objetivo actual: una **marca** (rombo ámbar que parpadea) sobre la sala objetivo y una **línea de misión** abajo («Trae la lista del coro»). El mapa **no se revela**: solo se dibujan la Nave 1 (la salida del campamento) y las salas ya visitadas; la marca flota en su posición aunque la sala no se haya pisado, así que hay que explorar para llegar. Con el objeto de la penitencia en la mano la marca pasa al pie de la Nave 1 y la línea dice «Vuelve al campamento». Leonor y la Misa dan dos marcas y dos líneas a la vez. Antes de rezar por primera vez no hay marca y la línea manda rezar en la hoguera.
+- **La misión se da clara (decidido 2026-11-27).** La hoguera (la voz) dice la penitencia entera, **en orden, un aviso por frase** (máx. ~46 caracteres, una línea): qué se pide, a quién, y **la ruta en texto** hasta la sala (p. ej. Don Tomás: «Sube a la Nave 1 y sal por la izquierda» / «Enfermería y Osario: siempre a la izquierda» / «La capilla del párroco está al fondo»). Cada aviso dura ~3,5 s y **A lo pasa al siguiente**. Leonor se da con la Misa (opcional) en la misma tanda; el Abanderado, con la Cripta ya abierta.
+### Campaña de la demo (decidido 2026-11-26)
+- **Ciclo de una misión:** en el campamento la hoguera (la voz) da la penitencia siguiente; se puede ignorar y explorar, las **rejas** no se saltan. Se mata y se recoge el objeto en su sala; **el objeto no se teletransporta**: hay que llegar a pie al campamento, donde se entrega solo (aviso y recompensa). Llevar el objeto en la mano ya abre la reja correspondiente. Se puede volver al campamento en cualquier momento; con el objeto encima, solo cuenta si llegas a pie.
+- **Tres penitencias, en orden (versión B):**
+  1. **Don Tomás** (obligatoria): *la lista del coro*, en la Capilla del párroco. Abre la reja de la Nave 1. Entrega: aura **Llama Votiva**.
+  2. **Sor Leonor** (obligatoria): *la denuncia de Sor Leonor* contra el padre Anselmo, al vencer su grupo en la Galería de la monjaraña. Abre la reja de la Nave 4 a la Cripta. Entrega: **Pira**. Se ofrece a la vez **la Misa** (opcional): *la llave de la capilla*, al vencer el grupo de la Galería de la Misa; abre la reja de la Capilla con llave (Llaga y atajo a la Nave 1). Entrega: **Lanza de Longinos**; la Misa conserva su premio fijo (Zarza).
+  3. **El Abanderado** (Cripta): fin de la demo.
+- **El Claustro es opcional:** Redil en la Galería del secreto y Cilicio en la del cofre, como premios fijos.
+- **Muerte:** experiencia intacta; se pierde la mitad de lo recogido en esa bajada que no esté equipado y el objeto de misión; el jefe revive. **Retirada** (volver desde el menú): se conserva todo menos el objeto. **Repoblación:** al entrar desde el campamento revive todo; dormir no repuebla.
+- **La catedral se endurece con cada robo:** peldaño de un grupo = nave de la sala + objetos entregados + 1 si llevas un objeto encima, tope 5; más cantidad y peor mezcla, nunca más vida ni daño por enemigo. Cireneo no sale antes de la Nave 3.
+- **Niveles:** curva ×2 (nivel 2 pide 60 y cada nivel el doble). Objetivo a ritmo normal: Tomás a nivel 2-3, la Misa 4, Sor Leonor 5 (abre el 2.º engarce), Abanderado pensado para 6. Jefes muy difíciles al primer intento; grindear se permite pero no renta.
+- **Registro de partida:** la ROM normal escribe `/dungeonds_campana.log` en la SD (una línea por evento con segundos y sala) para comparar el ritmo real con el simulador (`tools/campaign/`).
+- **Abiertos:** historia mínima de cada penitente contra `LORE.md`; la tabla minuto a minuto del reloj de novedades (una cada ~5 min); encajar los peldaños en los tramos del mapa C.
+- **Fuera de la demo:** dificultades (Pesadilla, Infierno), atajos y santuarios.
+
+## 8. Arranque, tutorial y menús (decidido 2026-11-22)
+Propuesta con capturas de la ROM: `walkthroughs/arpg-menus-inicio/`. Sustituye a la intro de 6 tarjetas del roguelike (rejas, coberturas, relicarios, Sagrados Corazones).
+- **Nueva partida → 3 tarjetas cortas → campamento.** Mismo formato que antes (vídeo en bucle de la ROM ARPG arriba, texto abajo, `< Ant` · `Saltar` · `Sig >`; START salta). Textos:
+  1. **Pelear:** la cruceta mueve. `L` da puñetazos (combo de 3). Cuando un enemigo se tambalea, `L` lo remata y suelta vida o maná.
+  2. **El lápiz:** toca la pantalla para lanzar tu hechizo: gasta maná, el orbe azul. Sin maná, a puñetazos, que es lento y solo desgasta a los débiles.
+  3. **El campamento:** si caes, vuelves aquí con tu experiencia. Duerme en el jergón para subir de nivel; el arcón guarda tus reliquias.
+- **Avisos de primera vez:** un rótulo corto en la pantalla táctil la primera vez que pasa cada cosa; se apuntan en la partida guardada y no se repiten (una partida nueva los vuelve a enseñar). Primer enemigo tambaleante: «L: rematar». Primera reliquia recogida: «Engárzala en el arcón o desde la pausa». Primer tomo de Glifo: «Mantén L y toca el Glifo». Primera vuelta al campamento con experiencia para subir: «Duerme para subir de nivel».
+- **Tarjeta del inventario:** la primera vez que se abre el inventario (arcón o pausa), una tarjeta encima: las reliquias se engarzan en un hechizo (Rayo, Ejecución, Glifo) o en el Pecho y lo mejoran; cada una pide un nivel; lo que no uses se funde y da cera. Se cierra con A, B o un toque.
+- **Controles:** pantalla en dos bloques, «En la catedral» y «En el campamento», con el Glifo y el mapa (SELECT).
+- **Pantalla de título (decidido 2026-11-23):** nombre provisional **EXVOTION** (el definitivo está por decidir). Pantalla de arriba: fondo casi negro, el nombre en versalitas espaciadas marfil a doble tamaño con un filete fino debajo, y una sola vela de cera con una llama que parpadea (paleta apagada, sin neón) y un halo tenue; sin imagen de juego ni héroe. Abajo, los botones sobre el mismo fondo casi negro (sin suelo de la catedral).
+
+## 9. El Campanero de Ánimas, jefe (decidido 2026-11-22)
+Sustituye para el ARPG la dirección inicial de `DESIGN-ROGUELIKE.md` §6.13.2 (reforzar a los de alrededor), que ya cubre la Monja. Aspecto y pacto: §17.2. Es el jefe que **obliga a usar el Rayo**: con el Rayo sin mejorar es una pelea larga y dura, y así enseña a cuidarlo aunque se juegue «main Glifo». Zona y sala exactas, por decidir al diseñar la zona 2. Cifras iniciales `[TUNABLE-PLACEHOLDER]`, a ajustar jugando.
+- **Encuentro sin equilibrar (2026-11-23):** el jefe está hecho (arte, ondas, escolta, rendimiento en la DS), pero la sala y las cifras no se han equilibrado y quedan para una sesión de balance. Problema visto jugando: las estatuas, que tapan de la onda, quedan más lejos del jefe que el alcance del Rayo (110 px), así que o estás a salvo o disparas; y los glifos no sirven (a propósito). Punto de partida propuesto, sin decidir: primer jefe de la zona 2, para nivel 6-7 con el Rayo con 1-2 mejoras, probado con ese equipo fijo.
+- **Tañido menor (anula el Glifo):** cada **1,0 s** (por debajo del Glifo más rápido: 2 s de apertura y espera, 1,1 s con `Espera` al tope) una vibración corta recorre **todo el suelo de la sala**, sin alcance límite y sin que la paren las columnas, y **apaga todos los glifos** que haya, se estén abriendo o esperando; el maná gastado se pierde. No hace daño. Aspecto: anillo fino y tenue que se aleja, sin brillo (la campana es la telegrafía, como el toque mayor). El jugador lo descubre solo: el glifo se apaga antes de detonar.
+- **Toque mayor (la onda):** la campana se levanta (**0,6 s** de telegrafía) y suena; nace un anillo en el suelo (elipse 2:1) que se expande a **~180 px/s** hasta el borde de la sala y quita **30** de vida al héroe si le alcanza (respeta los i-frames). **Las piezas altas (columnas y estatuas) paran la onda**, como paran los disparos: detrás de una, a la sombra del Campanero, no llega. Las coberturas bajas no la paran.
+- **Ventana:** tras cada toque mayor la campana vibra **1,0 s** y el Campanero no puede moverse ni tocar. Es el momento seguro para salir y disparar. Fuera de la ventana también recibe daño, pero el siguiente toque llega pronto.
+- **Daño por contacto:** **25**. Vida del jefe: **3000** (≈30 rayos sin mejorar; unos 2-3 min con el Rayo base).
+- **Fases** (100 %, 66 %, 33 %; cambio de fase común de §17.4.7):
+  1. **I:** quieto en el centro-arriba de la sala, en campo abierto; toque mayor cada **3,5 s**.
+  2. **II:** toque doble (dos ondas separadas **0,5 s**; hay que estar tapado durante las dos) cada **4,0 s**. Entra el Cireneo de la escolta.
+  3. **III:** **anda arrastrando la campana** hacia el héroe (velocidad del Exvoto) y toca cada **3,0 s**. Como el foco de la onda se mueve, la sombra de cada columna gira con él: hay que cambiar de refugio. Las columnas no se rompen (romperlas solo aquí sería una regla de mapa que no existe en el resto del juego).
+- **Sala:** cripta de 2 pantallas con **4-5 columnas al tresbolillo y 2 estatuas** a los lados: desde cualquier punto hay refugio a ~2 s de carrera. Columnas y estatuas son las piezas normales (indestructibles).
+- **Escolta (cada pieza saca al héroe de su refugio):**
+  - **Exvotos:** cada toque mayor levanta **2** de los que rezan en la sala o de charcos de cera junto a las columnas (tope **6** vivos). Caminan hacia el héroe y le empujan a salir.
+  - **1 Ojo del Tribunal en posición fija** en un lateral, colocado para que la columna que tapa de la onda deje al héroe en su línea: ningún refugio cubre de los dos. Al morir vuelve al mismo punto a los **12 s**.
+  - **1 Monja:** reza en campo abierto y **cura también al jefe** (su regla normal, 2 %/s de la vida máxima: ~60/s, más que el daño del Rayo base). Es objetivo prioritario. Vuelve a los **20 s** de morir.
+  - **1 Cireneo desde la fase II:** embiste y se clava en las columnas; si clava la tuya, te quedas sin refugio. Vuelve a los **15 s**.
+  - Los Exvotos y la escolta son la fuente de maná del combate (remates con `L`): el Rayo gasta más maná del que se regenera.
+- **Como élite (más adelante):** la misma pieza puede sustituir a un élite en salas normales: vida **1200**, sin fases ni escolta propia, toque mayor cada **4,5 s** y el mismo tañido. En un encuentro mixto anula los glifos de toda la sala mientras vive: quien juegue con glifos lo mata primero con el Rayo.
+- **Aspecto de las ondas (decidido 2026-11-22):** mismo lenguaje que el Glifo (§6), pero en la **rampa verde enemiga apagada** (hueso fosforescente, verdín, musgo, humo; §17.2): el suelo se agrieta en un anillo (elipse 2:1) que viaja desde la campana, con fisura irregular de 1 px, luz por la grieta, motas que suben y una estela que se apaga detrás. El **toque mayor** es una grieta ancha y brillante; donde una columna o estatua la para, el anillo **no se dibuja** detrás (corte limpio, sin rodear la pieza: la sombra protege entera; es solo la zona adonde no llega, no se pinta) y el corte **se marca**: la grieta rebota contra la pieza con un chasquido de chispas y un arco corto que vuelve hacia la campana, y los dos extremos del anillo en el borde de la sombra se rizan y echan chispas mientras pasa, para que se lea dónde empieza la zona segura. El **tañido menor** es solo un anillo fino discontinuo en **gris hueso apagado**, sin estela, motas ni chispas (decidido 2026-11-23): el verde queda para la onda que hace daño, así no se confunden. Como el tañido sale cada 1,0 s y viaja igual siempre, llega a cada punto cada 1,0 s: ningún glifo llega a detonar.
+- **Glifo acallado:** cuando el tañido alcanza un glifo, su luz pasa de oro a verde desde el lado por donde entra la onda, la runa parpadea y se apaga barriéndose, y las grietas sueltan esquirlas y motas que saltan y caen como ceniza (~0,4 s), con sonido de cristal roto.
+- **Sonido (banco gratuito, provisional):** tañido menor `lab_bell_h2`, toque mayor `lab_bong` (+ `lab_bell_h0`), levantar la campana `lab_creak`, glifo acallado `lab_glass1`/`lab_glass4`, la onda al golpear `player_hurt`, cambio de fase `boss_phase`. Sin voz: no tiene lengua; su intro y su derrota suenan a campana.
+- **Pendiente:** lore y ficha del Códice (`LORE.md` §9), modelo 3D, telegrafía exacta de la campana y SFX de los dos toques, y en qué zona va.
+
+## 10. Balance de la zona 1 (decidido 2026-11-23)
+Cifras iniciales del modelo; el bot de pruebas (variante `arpg-bot`, `tools/arpg_balance.py`) las ajusta y el registro queda en `walkthroughs/arpg-bot/balance_log.md`.
+- **Sin escalado por sala:** un enemigo tiene la misma vida, daño y experiencia en todas las salas. La dificultad sube con la cantidad, la composición de los grupos y el escalón, que se ven. Lo único que escala en silencio son los jefes, por su número (§7). El escalón 2 del Ojo y del Cireneo (hoy solo más vida y daño, sin cambio visible) se retira hasta que tenga aspecto propio.
+- **El progreso lo pone el héroe:** cada nivel da mucha vida (`+80`: 100 a nivel 1, 420 a nivel 5) y algo de maná (`+10`). El daño base no sube con el nivel: lo suben las reliquias, para que el escalón 2 siga cayendo en remate.
+- **Golpes por escalón, con el equipo inicial** (combo 10 · 10 · 18, Rayo 100, Glifo 80; un enemigo se tambalea al quedarle ≤25 %):
+  - **Daño al héroe:** Bebé 8, Monaguillo y Monja de cera 16, Ojo 30, Cireneo 36, Párroco 70 (don Tomás, el miniboss: 45 y mazazo 70), carga de la Súper Monja 30 (medido con el bot: con la mitad, el nivel 1 cruzaba la zona sin despeinarse).
+  - **Bebé:** muere de cualquier golpe y nunca se remata (50 de vida).
+  - **Escalón 2** (Monaguillo, Monja de cera): dos Rayos o tres Glifos lo dejan siempre tambaleante (a puñetazos, cinco combos); se remata con `L` (250 de vida). Las reliquias de daño lo matan sin remate solo por encima de ~+30 %.
+  - **Ojo y Cireneo:** se dejan tambaleantes con 3 y 4 Rayos (350 y 500 de vida); a puñetazos, unos 7 y 10 combos. Son los que matan en los grupos normales.
+  - **Escalón 3** (Párroco, Súper Monja): un muro a nivel 1, aunque esté solo: lo mata en 3-4 golpes; el Párroco es inmune al Rayo y solo cae a puñetazos (×5 contra él), Glifo o remate. A nivel 4-5 con equipo es duro, pero se gana. Además, cada uno veta un ataque (§7).
+- **Grupos mezclados por nave (sustituyen a los grupos de un solo tipo):** cada grupo mezcla Exvotos de los dos escalones y, desde la Nave 2, algún Ojo o Cireneo. Cada nave saca sus grupos solo de su lista, y las salas laterales usan la de su nave. Las cifras las afina el bot.
+  - **Peldaño 1 (Nave 1 y salas de su alrededor): sin Monaguillos; los Bebés son el primer peldaño** (decidido 2026-11-27: espaciar la aparición de enemigos nuevos; un grupo de una Monja y 3-4 Bebés ya es interesante). *Rebaño* (1 Monja de cera y 4 Bebés), *Procesión* (5 Bebés) y *Corrillo* (1 Monja y 3 Bebés). El Monaguillo entra en el peldaño 2.
+  - **Nave 2:** *Guardia de la monja* (1 Monja, 1 Ojo, 1 Monaguillo y 1 Bebé), *Puesto* (4 Bebés, 2 Monaguillos y 1 Ojo) y *Carga* (1 Monja, 2 Monaguillos y 2 Bebés). Dos Monjas con Monaguillos no salen antes del peldaño 3. Los grupos de la Misa y de la monjaraña no cambian.
+  - **Nave 3:** *Coro* (4 Bebés, 3 Monaguillos y 3 Monjas), *Tiradores* (4 Bebés, 2 Monaguillos, 1 Monja y 2 Ojos) y *Carga doble* (3 Bebés, 2 Monaguillos, 1 Monja y 2 Cireneos).
+  - **Nave 4:** *Guardia* (4 Bebés, 3 Monaguillos, 2 Monjas, 1 Ojo y 1 Cireneo), *Cortejo* (5 Bebés, 3 Monaguillos, 2 Monjas y 2 Ojos) y *Asalto* (4 Bebés, 3 Monaguillos, 2 Monjas, 1 Ojo y 2 Cireneos).
+  - El escalón 3 solo sale en los encuentros especiales (§7).
+- **La Monja de cera reza en todos los grupos:** se queda detrás, reza y cura a los de su alrededor como en la Capilla del párroco, y solo pelea cuando el héroe llega hasta ella. Los Monaguillos se interponen ante el Rayo para protegerla (§7).
+- **Objetivos que mide el bot:** la zona entera, la primera vez, entre 60 y 75 min con el perfil normal (§7: al menos 1 h); se llega a cada nave con el nivel de la sala y la demo acaba en el nivel 6; a nivel 1 se llega a la Nave 2 y no más allá; el perfil torpe acaba la zona en 1,5-2 veces el tiempo del normal.
+- **Engarces que se abren por nivel:** cada escuela (Rayo, Ejecución, Glifo y Pecho) empieza con **1 engarce**. El 2.º se abre a **nivel 5**, el nivel con el que se llega a la Cripta, justo antes del jefe de la demo. El 3.º se abrirá en la parte 2 de la catedral (nivel por decidir al diseñarla) y ahí se queda el tope; el Pecho, que tiene 2, se queda en 2. Los engarces cerrados se ven con candado y «Nv. X», y no admiten reliquias.
+
+## 11. Identidad visual por sala (decidido 2026-11-24; luz vigente decidida 2026-11-26)
+
+Cada sala cuenta lo que fue: su función decide qué props lleva, colocados en composición, y su luz y sombra la distingue de las demás. Colores apagados (§17.2).
+
+### Luz vigente: una luz principal por sala (decidido 2026-11-26)
+
+Cada sala tiene **una sola luz principal prerenderizada**, con su color, su intensidad y su dirección. **Todo lo de la sala se renderiza con ella**: suelo, muros, props, héroe, enemigos de la sala, remates y sombras. Es el mismo mecanismo que la demo del ciclo día/noche (rama `feat/lighting-modes`), pero con un modo por sala que se carga en la pantalla de carga. Las **sombras son duras** (la silueta proyectada sobre el suelo): sin sombras suaves, sin luz desde abajo y sin degradados por zonas. El espacio de cartucho no es un límite por ahora.
+
+Intensidad = potencia de la luz principal; «desde» = de dónde viene en pantalla (0 = arriba/pared del fondo, 90 = derecha, 180 = abajo/cámara, 270 = izquierda); «elev.» = altura de la luz sobre el suelo (las sombras son más largas cuanto más baja). Datos exactos en `tools/arpg_light_rooms.json`.
+
+| Luz | Salas | Color | Intens. | Desde | Elev. | Sombras |
+| :--- | :--- | :--- | ---: | ---: | ---: | :--- |
+| Nave 1 | 0 | gris azulado (ventanales altos) | 100 % | 305 | 48 | largas, en diagonal |
+| Nave 2 | 1 | ídem | 85 % | 305 | 48 | ídem |
+| Nave 3 | 2 | ídem | 70 % | 305 | 48 | ídem |
+| Nave 4 | 3 | ídem | 55 % | 305 | 48 | ídem |
+| Galerías | 4, 5 | polvo cálido | 60 % | 270 | 20 | muy largas, horizontales |
+| Claustros | 6, 7 | sol de día (la más clara y cálida de todas) | 100 % | 330 | 70 | cortas y duras |
+| Enfermería | 8 | ámbar suave | 70 % | 0 | 80 | cortas (casi vertical) |
+| Osario | 9 | frío (a nivel de la noche de la demo) | 28 % | 45 | 22 | largas, desde una esquina |
+| Capillas | 10, 11, 13 | ámbar | 60 % | 0 | 36 | hacia la cámara (luz desde el altar) |
+| Galería de bajada | 12 | verdoso oscuro (ventanuco alto lateral) | 32 % | 90 | 58 | un haz duro |
+| Monjaraña | 14 | verde enfermizo, muy oscuro (por debajo de la noche de la demo) | 20 % | 140 | 20 | largas, en diagonal sobre el suelo |
+| Cripta | 15 | brasa apagada, muy oscura (por debajo de la noche de la demo) | 22 % | 135 | 22 | largas, en diagonal sobre el suelo |
+
+- **Relación con el póster:** los tintes de referencia son los del póster v3 (`tools/poster/salas/sala_NN.py`, `AM` de `tools/poster/poster_arpg_v3.py`); el contraste se dramatiza respecto a él.
+- **Pipeline:** `tools/arpg_light_props.py`, `tools/arpg_light_chars.py` y `tools/arpg_light_pack.py <luz>` generan el paquete `nitrofiles/arpg_luz/<luz>.bin` (formato en `TECHNICAL.md` §5.7). Hojas de contacto en `walkthroughs/arpg-luz-sala/`.
+- **La reja** es un prop más: se ve con la luz de su sala (color y sombra proyectada al suelo, bajo los personajes) y la sombra sube con ella hasta desaparecer.
+- **Aproximaciones:** los remates (sin fuente 3D versionada) y los personajes sin modelo 3D utilizable (Super Monja, arañas) se oscurecen con el tinte de la luz; todo lo que tiene modelo se vuelve a renderizar con la luz.
+- **Personajes:** la intensidad escala todas sus luces (Nave 1 y Nave 4 se distinguen en el héroe y en los enemigos); el color de la sala llega a medias (mitad hacia el neutral del día) y el sombreado conserva la dirección del día, de modo que el peregrino se lee marrón como en la ROM en todas las salas. Solo la sombra de suelo usa la dirección de la sala. Las arañas no salen en ningún grupo de la monjaraña (sala 14), así que no entran en su pack.
+
+### Seis ambientes: objetivo, no vigente
+
+Dirección artística a la que se quiere llegar cuando la luz por sala se pueda enriquecer (halos, conos, luz de velas). **No es lo vigente:** lo vigente es la tabla de arriba. Seis ambientes, con contraste fuerte entre ellos.
+
+| Ambiente | Salas | Luz | Sombras | Motivo |
+| :--- | :--- | :--- | :--- | :--- |
+| **Cielo mudo** | Naves 1-4 | Gris apagada de ventanas altas; se apaga hacia el fondo (Nave 1 la más clara, Nave 4 notablemente más oscura) | Largas y suaves, todas en la misma dirección (luz alta en diagonal) | El cielo dejó de responder y la nave crece alejándose de la luz |
+| **Intemperie** | Claustros | Las únicas salas con cielo: día (sol) o noche (luna fría) | Día: cortas y duras. Noche: casi ninguna | Lo de fuera sigue su curso; lo de dentro no |
+| **Cera** | Capillas, Misa, Enfermería | Oscuridad cálida; solo se ve cerca de las velas | Cortas y tenues, se abren al alejarse de cada grupo de velas | Las velas son de Remedios la cerera |
+| **Faroles del Tribunal** | Galería de bajada, galerías del cofre y del secreto | Oscuro con conos de luz blanca y dura, de interrogatorio | Largas y duras, salen del farol | El Tribunal de la Luz juzga con lámparas |
+| **Sin luz** | Osario, Monjaraña | Casi negro y frío, sin fuente propia; solo un halo débil alrededor del héroe | Ninguna | Aquí rezar no salvó a nadie (osario y sacristía de Leonor) |
+| **Hogueras de la Columna** | Cripta | Técnica del campamento nocturno: negro alrededor de una hoguera | Las de la hoguera (cálidas, desde el fuego) | La Columna acampa dentro |
+
+- **Ciclo día/noche:** solo en los claustros. Dentro de la catedral el tiempo está parado, así que el resto de salas no cambia.
+- **Composición:** naves = filas simétricas de bancos que se rompen de la Nave 1 a la 4; claustros = arcada de columnas en los bordes y centro libre; capillas = altar al fondo, velas en semicírculo y reclinatorios; cripta = despejada, estatuas flanqueando al jefe. Se respetan puertas, pasillo, altar y cofre, y queda sitio para los enemigos.
+- **Piezas que faltan:** farol del Tribunal (hoy se usa la vela como sustituta), antorchas, y banco entero, banco volcado, santo y vela sin modelo 3D propio (el póster los aproxima sobre su sprite). Osario y enfermería siguen con props provisionales.
+- **Coste en DS:** la sombra con dirección por sala implica variantes de cada prop en el cartucho (una por dirección: centro, izquierda, derecha); la luz implica paletas horneadas por sala, como el campamento (8 variantes del héroe según la luz, bandas de luz sobre suelo y muros). Los halos y conos serían sprites o capas aparte.
+- **Luz de velas por paleta (aprobada como concepto, 2026-11-24):** la de la Capilla del párroco. Suelo, muros y props se hornean con la luz en su sitio; el héroe y los enemigos de la sala se iluminan por paleta, mezclando las dos velas más cercanas. Cabe en la memoria de la sala (≈1,44 de 1,70 MB); el número de velas no cuesta memoria. La prueba está guardada, sin mergear, en la rama `claude/luz-velas-caf7f2` (commit `42611f2b`, variante `luz-velas-multi`).
+  - **No va en todas las salas:** perdería fuerza. Pendiente, para más adelante: elegir 2 o 3 salas donde aplicarla (alguna puede ser muy oscura).
+  - **Pendiente de pulir:** la luz y la sombra de los personajes cambian a saltos bruscos; el suelo se ve a cuadritos en la luz intermedia; los remates no se iluminan; falta medir `perf` en la DS.
+- **Luz dinámica (probada y descartada, 2026-11-24):** que el láser, los efectos o el glifo iluminen las salas oscuras no alcanza la fidelidad de un render con la luz horneada. Prototipo en la rama `claude/luz-dinamica-b793e3`.
+- Detalle y parámetros por sala en `tools/poster/poster_arpg.json` (bloque `ambiente`) y `tools/poster/poster_arpg_v3.py` (tabla de ambientes); el póster v3 los muestra (`TECHNICAL.md` §5.6).
+
+### Composición preliminar de props por sala
+
+Props colocados en el póster (`walkthroughs/poster-mapa/`); la luz definitiva de cada sala y los enemigos están pendientes. El cofre fijo choca con un enemigo en las salas 5, 7 y 12 (pendiente de la revisión de enemigos).
+
+**Escala de los props (héroe 31 px = 2 m).** Los que usan los enemigos son de tamaño creíble: reclinatorio 28 px (madera oscura, cruz plateada, cojín carmesí), catre 48, palangana 24, cepo 40. Los exvotos siguen a 40 px pero **colgados en la pared del fondo** (pieza pintada con sombra de 2 px, sin sombra en el suelo). Osario: calaveras en pila 21, montón de huesos 34, estante 40 (sala 9: muro del fondo con 4 estantes cada 48 px). Las piezas grandes pueden ser dramáticas. El altar se queda a 16 px (pendiente).
+
+- **Naves 1-4 (salas 0-3):** filas simétricas de bancos a cada lado del pasillo, cada vez más rotos hacia el fondo.
+- **Galería del cofre (4):** cepos y sacos apilados junto al cofre.
+- **Cepo (decisión 2026-11-26, ronda A/B/C `walkthroughs/cepo-abc/`):** visto a 3/4 (de frente se ve plano y no se leen los agujeros), a 40 px y con contraste por material como el reclinatorio: madera oscura, herrajes claros hacia plata y sangre oscurecida, colores apagados.
+- **Galería del secreto (5):** capullos de araña, sacos y un cepo; el cofre fijo choca con un enemigo.
+- **Claustro bajo (6) y alto (7):** arcada de columnas enteras en los bordes, bancos rotos y una lápida; centro libre.
+- **Enfermería (8):** catres en dos filas, biombos, palangana, exvoto y candelabros de pie.
+- **Osario (9):** pilas de calaveras, montones de huesos y estantes osario a los lados.
+- **Capilla del párroco (10), Galería de la Misa (11) y Capilla con llave (13):** altar al fondo, reclinatorios, exvotos y candelabros de pie (la de la llave añade el relicario).
+- **Galería de bajada (12):** cepos, alambre y capullos; el cofre fijo choca con un enemigo.
+- **Galería de la Monjaraña (14):** capullos por todo el suelo, santos y columnas, calaveras y huesos.
+- **Cripta (15):** braseros, sarcófagos de frente y de lado, lápidas, calaveras y huesos; despejada para el jefe.
+
+## 12. Encuentros: grupos colocados, reposo y emboscadas (decidido 2026-11-24)
+Como en *Diablo*: cada sala tiene **grupos fijos colocados a mano** (mismo sitio y formación en cada partida), que deambulan cerca de su punto hasta que ven al héroe. No hay manadas que crucen el mapa. Las composiciones de cada nave son las de §10; esta sección añade formación, papel, reposo y progresión. Cifras `[TUNABLE-PLACEHOLDER]`, a ajustar jugando.
+- **Activación:** un grupo despierta entero cuando el héroe entra en su radio de aviso (200 px de suelo, unas tres cuartas partes del ancho de pantalla) de cualquiera de sus miembros o lo golpea; las emboscadas salen a 48 px; el jefe se activa al entrar en su sala; una vez despierto un grupo no vuelve a su sitio.
+- **Aparición por proximidad:** cada miembro de un grupo aparece cuando el héroe está a ~1,5 pantallas de su puesto y se retira cuando queda muy atrás (se vuelve a poner en su puesto si regresa); el jugador no ve nacer al grupo. Cifras en `TECHNICAL.md` §3.3.1.
+- **Reposo por papel (cada uno en un radio corto, ~40 px, de su punto):**
+  - **Bebé:** gatea en vueltas cortas y se para a ratos. Su andar es siempre a gatas (en reposo y persiguiendo; decidido 2026-11-27). El reposo del Bebé está activo en la ROM; el del resto de papeles, todavía no.
+  - **Monaguillo:** va y viene despacio en un tramo corto, cerca de la monja si la hay.
+  - **Monja de cera:** arrodillada rezando, quieta.
+  - **Ojo:** quieto, barre la sala con la mirada de un lado a otro.
+  - **Cireneo:** anda despacio de un lado a otro cargando la cruz, con pausas.
+  - **Párroco:** de pie ante el altar. **Súper Monja:** escondida (emboscada).
+- **Seis formaciones:**
+  1. **Enjambre:** bebés delante y una monja rezando detrás; enseña a matar primero a la que cura.
+  2. **Muralla:** monaguillos en fila delante de 2-3 monjas; el Rayo no pasa: rodear o Glifo detrás.
+  3. **Puesto de tiro:** un Ojo al fondo y bebés que obligan a acercarse bajo fuego.
+  4. **Embestida:** un Cireneo con bebés; se gana llevándolo contra una columna.
+  5. **Fuego cruzado:** dos Ojos a lados opuestos de un paso; ninguna columna tapa de los dos.
+  6. **Emboscada:** bebés o monaguillos quietos detrás de columnas, estatuas u otras piezas altas, en un punto que la pieza tapa entero; salen cuando el héroe pasa a su lado (~48 px) y ya puede recibir el golpe. Siempre con pista que se pueda aprender (ruido de cera, sombra que asoma o vela que tiembla): sorprende, pero no es trampa.
+- **Patrulla (excepción):** como mucho una o dos en la zona, por un recorrido fijo; p. ej. una procesión de monaguillos dando la vuelta al claustro.
+- **Reparto por ambiente (§11):** Naves, grupos abiertos (enjambre, embestida); Claustros, emboscadas tras la arcada y Ojos en los arcos; Enfermería, monjas curando; Osario (sin luz), sobre todo emboscadas, bebés entre los huesos; galerías del Tribunal, Ojos y fuego cruzado.
+- **Progresión (presentar, luego combinar):** Nave 1 enseña cada pieza sola (bebé, después monja, después monaguillo); Nave 2 presenta al Ojo y al Cireneo, cada uno con bebés; Nave 3 junta dos amenazas en un grupo; Nave 4 combina, mete emboscadas y deja menos respiro. La primera aparición de cada tipo es legible: pocos, en campo abierto.
+- **El Bebé dura toda la demo:** no se retira; cambia de papel, de amenaza al principio a ruido que distrae mientras dispara el Ojo o embiste el Cireneo.
+- **Diseño sala a sala:** cada sala lleva su lista de grupos con formación y posiciones a mano sobre la geometría real (columnas, estatuas, props y puertas); se revisa con capturas de la ROM.
+
+---
+
+## 13. Visión y Alcance (antes §1)
 - **Fantasía:** la Columna intentó llegar al Altar de una catedral que no termina y cayó por el camino; el jugador hace el mismo recorrido (`LORE.md`). Los personajes, enemigos y mapas actuales son una primera versión con la estética buena; el sistema debe aguantar cambiarlos.
-- **Fuera de la prueba, a propósito:** progresión entre partidas (equipo, desbloqueos), más de un personaje y más de un acto con contenido. La capa de equipo es el gancho a largo plazo (Diablo) y se diseña tras validar que una partida divierte.
-- El ARPG (rama `arpg`) tiene su diseño en `DESIGN-ARPG.md`.
 
-## 2. Dirección de Arte y Pipeline
+## 14. Dirección de Arte y Pipeline (antes §2)
 - **Técnica:** sprites 2D pre-renderizados a partir de modelos 3D con animación esquelética (FBX/GLB), **sin outline** en personajes, enemigos ni piezas de escenario.
 - **Proyección:** isométrica/dimétrica en 8 direcciones; mapa y personajes con la misma cámara e iluminación.
 - **Herramienta de render única:** el lab Three.js (`tools/lab/`), fuente de verdad visual para mapa y personajes. Detalle del pipeline en `TECHNICAL.md` §3.
 - **Regla de personaje:** **1 personaje = 1 arma**; cualquier selector de armas, auras o animaciones en la ROM jugable es solo herramienta de depuración.
-- **Personajes actuales:** héroe (El Corazón Abierto) y enemigos Exvoto, Cireneo v2, Ojo del Tribunal y Abanderado (§6.10).
+- **Personajes actuales:** héroe (El Corazón Abierto) y enemigos Exvoto, Cireneo v2, Ojo del Tribunal y Abanderado (§17.2).
 - **FX reutilizables:**
   - Lanza ósea: salva de cinco astillas estrechas y puntiagudas dibujadas proceduralmente, sin outline, con motas en tonos marfil/hueso.
   - Muerte del enemigo: la silueta se rompe en fragmentos extraídos de sus propios píxeles que salen según el impacto y caen con una parábola breve.
 
-## 3. Decisiones de plataforma
+## 15. Decisiones de plataforma (antes §3)
 - **Actores detrás de muros:** personaje y enemigos se ocultan según la profundidad horneada; no parpadean ni reciben transparencias, siluetas o marcas negras auxiliares cuando quedan detrás. La base caminable no se dibuja sobre el muro.
 - **Sombras de personajes:** la sombra de héroe y enemigos conserva la forma horneada del lab por dirección y frame y su tono (suelo al 50 %), pero la oscurece la propia consola en vez del procesador. Diferencias aceptadas: dos sombras solapadas se funden en un solo tono; si un enemigo queda detrás de una pieza o muro, su sombra se oculta entera en vez de recortarse; las marcas de suelo de las armas no quedan oscurecidas por las sombras. Mediciones: `walkthroughs/stress-enemies-profiling/`.
-- **Sonido:** SFX base del héroe y música de combate hechos (§6.10); los de mejoras, pendientes (§6.12.14).
-- **Por decidir:** lo de §6.13.4.
+- **Sonido:** SFX base del héroe y música de combate hechos (§17.2); los de mejoras, pendientes (`DESIGN-ROGUELIKE.md` §6.12.14).
 
 ---
 
-## 4. Game feel y efectos
+## 16. Game feel y efectos (antes §4)
 
-> Solo siguen vigentes el game feel (§4.7) y la regla de perspectiva del suelo (§4.9). Las armas y arenas de la v0.1 están en `DESIGN-ARCHIVE.md`.
+> Solo siguen vigentes el game feel (§16.1) y la regla de perspectiva del suelo (§16.2). Las armas y arenas de la v0.1 están en `DESIGN-ARCHIVE.md`.
 
-### 4.7 Game Feel
+### 16.1 Game Feel (antes §4.7)
 - **Al impactar:** hitstop de 2–4 frames y destello blanco del enemigo.
 - **Al disparar:** temblor de pantalla proporcional al disparo.
 - **Origen del disparo:** proyectiles, fogonazo y línea de mira salen de la boca del arma, no de los pies del personaje. El punto de boca por dirección lo exporta el lab junto al spritesheet.
 - **Aspecto del disparo:** procedural, en la línea de la lanza ósea: fogonazo de 2–3 frames en la boca y chispas de impacto como líneas que salen según la normal y se apagan.
 - **Ambas pantallas iguales:** la pantalla superior dibuja lo mismo que la inferior (suelo, actores, sombras, proyectiles enemigos y FX del disparo) desplazada una pantalla hacia arriba, para poder ver y apuntar a lo que queda fuera de la pantalla táctil. Solo la inferior lleva el HUD de depuración.
-- **Muerte:** fragmentos (FX de §2).
+- **Muerte:** fragmentos (FX de §14).
 - **Al recibir daño:** destello rojo e i-frames.
 
-### 4.9 Perspectiva del suelo y presupuesto de efectos
+### 16.2 Perspectiva del suelo y presupuesto de efectos (antes §4.9)
 - **Perspectiva del suelo:** todo lo que está *en el suelo* (marcador de apuntado, anillos de aviso, charcos, ondas de choque, el aro del Cilicio) es una elipse 2:1 en pantalla (semieje horizontal R, vertical R/2) y se pinta **en el suelo, bajo sombras y personajes** y respetando los muros. Lo que tiene volumen (fuego, escombros, humo, destellos) se dibuja encima.
 - **Oclusión por el personaje:** lo que nace en la mitad trasera de la elipse 2:1 se pinta antes del sprite y lo tapa el cuerpo; lo delantero, después.
 - **Sin transparencias:** los bordes suaves se hacen con tramado.
-- **Presupuesto:** ninguna variante puede bajar de 60 FPS en la DS (`AGENTS.md` regla 6). Se descarta la que no lo cumpla.
+- **Presupuesto:** ninguna variante puede bajar de 60 FPS en la DS (`AGENTS.md` §2, paso 7). Se descarta la que no lo cumpla.
 
 ---
 
-## 6. El juego: diseño vigente
+## 17. Personajes, enemigos y arte (antes §6)
 
-La partida es la de §6.13. Quiere la dificultad de Isaac (morir mucho hasta dominar las mejoras), el gancho de Diablo (siguiente misión, mejor equipo) y una fantasía clara con entorno que cambia.
-
-### 6.3 Cámara y pantallas
-- **Cámara hacia el grupo (en combate):** si hay enemigos vivos en la sala, el encuadre vertical apunta a un punto entre el héroe y el centro del grupo, pesando más los enemigos cercanos. Así se kitea hacia atrás sin perder de vista al grupo: manda dónde está el peligro, no hacia dónde anda el héroe.
-  - **Sin saltos:** la cámara se acerca a ese punto con suavidad (rápida si está lejos, frenando al llegar); cuando muere un enemigo o el grupo se mueve, el encuadre se recoloca sin tirones.
-  - **Límites:** el héroe nunca sale de una franja de la pantalla táctil (entre ~25 % y ~75 % de su altura) para que siempre se pueda apuntar a su alrededor; si el grupo queda más lejos, se ve solo la parte que cabe.
-- **Cámara con adelanto vertical (*look-ahead*, sin enemigos):** el encuadre se adelanta suavemente según el sentido de marcha vertical:
-  - **Al subir:** coloca al jugador en el tercio inferior (~69 %, ~132 px de vista delante y ~60 px detrás en la pantalla táctil).
-  - **Al bajar (retroceder):** desliza la vista hacia atrás hasta dejar al jugador en el tercio superior (~33 %, ~128 px de vista detrás).
-  - **Al parar o hacer *strafe* lateral:** la cámara mantiene el último encuadre, y requiere ~0,37 s (22 frames) de marcha vertical sostenida antes de empezar a deslizarse (a 2 px/frame) para que los esquives cortos no muevan el suelo bajo el stylus.
-- **La pantalla superior es la vanguardia, no un menú:** muestra la parte de arriba de la sala, con enemigos que también te disparan, y avisos del jefe. Se le puede disparar con el apuntado por vector (el lápiz apunta desde el personaje, aunque el objetivo quede fuera de la pantalla táctil).
-- Los menús, como la elección de Don, van en la pantalla inferior.
-- **Menú inicial y menú de pausa:** la pantalla superior muestra solo la catedral de fondo; la inferior (táctil) la muestra oscurecida con el menú encima: cajas oscuras semitransparentes con texto plano en la paleta `FX_SH_*` (marfil y oro/carmesí apagado para la opción activa, ceniza para las inactivas). Se navega con lápiz o con cruceta + `A` (confirmar) / `B` (volver o reanudar). `START` abre y cierra la pausa (tras morir conserva el reinicio).
-  - **Menú inicial:** `Nueva partida`, `Códice` y `Controles`. Solo las variantes de pruebas (`SKIP_TITLE`) arrancan directas.
-  - **Pausa:** `Continuar`, `Reiniciar`, `Códice` y `Controles`; congela combate y música. `SELECT` e `Y` (comparación de efectos) solo existen en las variantes de pruebas (§6.5).
-  - **Submenús:** `Códice` abre §6.11; `Controles` muestra los de §6.5 y un botón `Volver`.
-  - **Tarjetas de introducción:** al elegir `NUEVA PARTIDA` salen 6 tarjetas (no al reiniciar desde la pausa; no hay guardado, así que siempre salen). Fondo negro y borde gris de 1 px en ambas pantallas; arriba, un bucle de vídeo de la pantalla inferior del juego real (~2 s, 30 imágenes por segundo), abajo título y texto corto con la fuente del códice. Botones: `SALTAR` siempre visible (también `START`), `< ANT` y `SIG >` (lápiz, cruceta, `A`/`B`, `L`/`R`); en la última, `EMPEZAR`.
-    - **Tarjetas:** 1) La catedral. 2) Moverse y apuntar: la cruceta mueve; el lápiz apunta y mantenerlo carga el disparo. 3) Coberturas: agacharse tras bancos y sacos (§6.13.6). 4) Rematar: `L` sobre un enemigo tambaleante (§6.13.8), con las invulnerabilidades del remate y del golpe. 5) Relicarios: romperlos da un Don. 6) Vida: 5 Sagrados Corazones. El texto exacto vive en la ROM. Pendiente: la rotura del relicario se ve poco (la oferta de Don la tapa).
-
-### 6.5 Personaje y controles
-- **Personaje = arma única.** Cada personaje tiene su única arma fija: El Corazón Abierto, su rayo de fuego sagrado. Otra clase sería otro personaje. Hoy solo hay uno.
-- **Controles:**
-  - Cruceta: mover. Se agacha solo tras coberturas bajas (§6.13.6).
-  - Lápiz: apuntar por vector; mantenerlo pulsado carga el rayo y al soltar dispara. Al volver a pulsar, la carga empieza de cero al instante (§6.12.10).
-  - `L`: remate sobre el enemigo tambaleante más cercano (§6.13.8).
-  - `START`: pausa (§6.3).
-- **Controles de depuración (solo en variantes de pruebas, no son del juego):** `SELECT` (estilo de efectos A/B/C), `Y` (aura de carga L/G/E/H), el ciclo de armas de la v0.1 y los cambios de animación en vivo.
-- **Vida:** 5 golpes de partida más i-frames; el Don de Vida sube el tope. Los relicarios no curan.
-
-### 6.6 Mejoras
-- **Sin gemas ni experiencia.** Las mejoras salen de romper un relicario por pasillo, que abre la pantalla de elección de **1 de 3 Dones**; las Reliquias, del relicario dorado al vencer a cada jefe (§6.13.5).
-- **Dones** (estadísticas apilables) y **Reliquias** (únicas, cambian cómo se juega), diseñados por arquetipos en §6.12.
-- **Presentación:** cada mejora se muestra con icono, nombre y su efecto en una línea (los modificadores sin explicar parecían aleatorios).
-- **Cofres de élite:** descartados; el relicario ocupa ese lugar.
-
-### 6.9 Hoja de ruta por versiones
-Cada versión se construye en su sesión y su rama y se cierra con el cierre de `AGENTS.md`. Las que traen comportamiento nuevo empiezan con una sesión de diseño que lo deja escrito aquí (regla 9).
-
-| Versión | Contenido | Estado |
-| :--- | :--- | :--- |
-| **0.3.2 escenario** | Catedral: suelo en rombos, lápidas, muros, piezas 3D, godrays. | Hecha; las piezas del acto I son 3D (`walkthroughs/props-catedral-v2/`) y el escenario se organiza en las salas de §6.13.6 |
-| **0.3.3 personajes** | Corazón Abierto, Cireneo v2, Exvoto, Ojo del Tribunal, Abanderado y monaguillo. | Hecha; faltan el Campanero y El Paso |
-| **0.4 progresión** | Dones y Reliquias (§6.12). | Hecha; la fuente de mejoras son los relicarios (§6.13.6) |
-| **0.6 estructura** | La Subida de §6.13: tres actos con jefe. | **En curso:** Acto I por encuentros, modo jefe y remate integrados; faltan actos II y III y dos jefes |
-
-Escala de vida y daño en centésimas, 100 = 1,0 (sin `float`, `AGENTS.md` regla 2); las mejoras multiplican en porcentaje. Las vidas vigentes del acto I están en §6.11.1 y en `include/encounters_act1_hp.h`.
-
-#### 6.9.1b Dirección de arte: escenario y personajes
+### 17.1 Dirección de arte: escenario y personajes (antes §6.9.1b)
 No trae mecánicas nuevas. Compositor, tramos y presupuesto de tiles: `TECHNICAL.md`.
-- **Estilo:** tipo Trench Crusade o Warhammer 40k, pero más sucio y sombrío: metal oxidado y gastado, fe fanática, reliquias, desgaste. Hilo conductor: «la Cruzada que no terminó»; los enemigos son los caídos de esa cruzada, con ficha diegética en el Códice (§6.11).
+- **Estilo:** tipo Trench Crusade o Warhammer 40k, pero más sucio y sombrío: metal oxidado y gastado, fe fanática, reliquias, desgaste. Hilo conductor: «la Cruzada que no terminó»; los enemigos son los caídos de esa cruzada, con ficha diegética en el Códice (§17.3).
 - **Nivel 1: una catedral** gótica oscura (Warhammer 40k, Trench Crusade, Blasphemous). Se sube por una nave hacia un altar que se aleja; la guerra se metió dentro (bancos en barricada, sacos, alambre, cruzados muertos). El orden de los biomas posteriores sigue abierto.
 - **Coberturas bajas: bloquean el paso, no el fuego, y ocluyen.** Terreno (losas, alfombra, sangre, cera): solo decorativo. **Piezas altas:** columnas y estatuas (`santo`) paran todos los disparos, el rayo del jugador y cortan la visión y la sentencia del Ojo. Bancos, relicario y velas solo bloquean el paso.
 - **Color y legibilidad:** sin colores reservados; contraste de luminancia: suelo transitable tranquilo, de valores medios-bajos y poco contraste local; el detalle fuerte en bordes, muros y piezas.
@@ -108,22 +382,22 @@ No trae mecánicas nuevas. Compositor, tramos y presupuesto de tiles: `TECHNICAL
 - **Muros, perspectiva y luz:** todo se ve con la cámara del juego (ortográfica, 30°, mirando a lo largo de la nave); nada de alzados frontales pintados. Muros con el módulo 3D `gothic_arch` repetido; muros y columnas suben hasta un techo que no se dibuja. Las vidrieras y rosetones no se dibujan: se ven por su luz, que entra horizontal desde la cara interior del muro. Las piezas proyectan sombra horneada en sus tiles (las lápidas, planas, no). Piezas, suelo y personajes se renderizan con el preset «Neutra» (`tools/props/props_render_settings.json`), sin contorno; personajes con el pre-render «C2» (supersampling ×4, tono neutro, curva S suave, bordes al 30 % y enfoque suave; `walkthroughs/legibilidad-lab/`).
 - **Escala única:** el héroe mide 2 m y ocupa 31 px de alto, así que el mapa se dibuja a ~17,9 px/m y los enemigos de 1,5 a 3 m miden 23–46 px (el Abanderado, ~3 m, unos 54 px en celda de 60×60). Una baldosa de 32×16 px = 1,8 m.
 - **Método:** el suelo es un juego de tiles diseñado, no un render troceado. Las piezas siguen el flujo de los personajes: imagen de IA, 2D→3D (Tripo), render con la misma cámara y luz, estampa alineada a 8 px con su huella de colisión y profundidad de oclusión (`walkthroughs/v032-escenario/BIBLIA.md`).
-- **Cierre:** el escenario se ve bien en la ROM real y 60 FPS en la DS (regla 6).
+- **Cierre:** el escenario se ve bien en la ROM real y 60 FPS en la DS (`AGENTS.md` §2, paso 7).
 
-### 6.10 Reparto de la demo
-Aspecto y papel de cada personaje. Las mecánicas base y las cifras de cada enemigo están en §6.11.1, §6.13.6 y §6.13.9; aquí no se repiten.
+### 17.2 Reparto de la demo (antes §6.10)
+Aspecto y papel de cada personaje. Las mecánicas base y las cifras de cada enemigo están en `DESIGN-ROGUELIKE.md` §6.11.1, §6.13.6 y §6.13.9; aquí no se repiten.
 
-- **Personaje (clase láser): El Corazón Abierto:** pecho abierto con grapas de hierro y un sagrado corazón en llamas; carga con los brazos en cruz y el rayo sale del pecho (rayo que atraviesa filas, §6.12.2). El rayo no es un arma sino un milagro que consume el cuerpo: sale del propio personaje, que va quemado por usarlo y sigue vivo por fe. A 31 px el origen del rayo debe ser un punto de luz claro y la carga una pose que cambie la silueta. Las imágenes para 3D se generan en **T-pose, con las manos vacías**, y el arma en una imagen aparte (`walkthroughs/concepto-demo-personajes/`).
+- **Personaje (clase láser): El Corazón Abierto:** pecho abierto con grapas de hierro y un sagrado corazón en llamas; carga con los brazos en cruz y el rayo sale del pecho (rayo que atraviesa filas, `DESIGN-ROGUELIKE.md` §6.12.2). El rayo no es un arma sino un milagro que consume el cuerpo: sale del propio personaje, que va quemado por usarlo y sigue vivo por fe. A 31 px el origen del rayo debe ser un punto de luz claro y la carga una pose que cambie la silueta. Las imágenes para 3D se generan en **T-pose, con las manos vacías**, y el arma en una imagen aparte (`walkthroughs/concepto-demo-personajes/`).
 - **Color de personajes:** todos, protagonista y enemigos, llevan **acentos negros y rojos** por legibilidad; la base de cada uno (cera, piel, metal) y los brillos (dorado del corazón, verde de los caídos) se mantienen.
 - **Enemigos:** son los caídos de la Cruzada, gente cuya fe se pudrió. **Cada uno hizo un pacto:** entregó algo de sí mismo a cambio de un poder; el precio se ve en el cuerpo y es su debilidad en el juego; su luz es **verde enfermiza** frente al dorado anaranjado del Corazón Abierto.
   - **Masa → Los Exvotos:** devotos convertidos en figuras de cera de tamaño humano, en procesión lenta. Se derriten al morir. Monja de cera con velo negro y faja roja, con las **manos juntas rezando** (las velas son atrezo del mapa junto al que rezan; modelo en `assets/models/characters/exvoto/source/`). Clips: rezar de pie, rezar de rodillas, levantarse y andar rezando (procesión con los brazos fijos en la pose de rezo, cuerpo encorvado y cabeza baja).
-    - **En oración:** empiezan quietos rezando **de rodillas**, repartidos un poco al azar pero con sentido: junto a velas, frente a rosarios u otro atrezo devoto. Despiertan todos a la vez al cruzar el borde de abajo del encuentro (§6.13.6): la arrodillada se levanta (~70 frames, sin moverse) y anda; andan rezando hacia el héroe, con la esquiva del rayo de §6.13.6.
+    - **En oración:** empiezan quietos rezando **de rodillas**, repartidos un poco al azar pero con sentido: junto a velas, frente a rosarios u otro atrezo devoto. Despiertan todos a la vez al cruzar el borde de abajo del encuentro (`DESIGN-ROGUELIKE.md` §6.13.6): la arrodillada se levanta (~70 frames, sin moverse) y anda; andan rezando hacia el héroe, con la esquiva del rayo de `DESIGN-ROGUELIKE.md` §6.13.6.
     - **Muerte («se derrite»):** el sprite se hunde y se aplasta en ~20 frames y deja un **charco de cera** (elipse 2:1 clara con borde oscuro, colores desaturados) que dura ~90 frames, se desvanece y no hace nada.
-  - **Cargador → El Cireneo:** entregó sus brazos a cambio de la fuerza de la cruz. Gigante crucificado que camina: brazos clavados al travesaño (fijos en la pose del T-pose) y cruz atornillada a la espalda. Embiste encorvado con la cruz por delante y no puede girar; al chocar con una columna la cruz se clava y forcejea para sacarla (aturdimiento y marca visual). IA: §6.13.6.
+  - **Cargador → El Cireneo:** entregó sus brazos a cambio de la fuerza de la cruz. Gigante crucificado que camina: brazos clavados al travesaño (fijos en la pose del T-pose) y cruz atornillada a la espalda. Embiste encorvado con la cruz por delante y no puede girar; al chocar con una columna la cruz se clava y forcejea para sacarla (aturdimiento y marca visual). IA: `DESIGN-ROGUELIKE.md` §6.13.6.
   - **Tirador → El Ojo del Tribunal:** inquisidor con una linterna de vidrio verde enjaulada en lugar de ojos; su sentencia es su mirada escrita en el suelo (sigue, se fija, sentencia).
     - **Aspecto:** **bajo y gordo**, túnica **morada oscura** (no negra) con faja roja, pliego blanco y sello de lacre, para que no todos los caídos sean altos y delgados y el cuerpo se separe del suelo oscuro. Debe leerse visiblemente más grande que el protagonista (~+40 %, sprite de 56×56 px). Modelo en `assets/models/characters/ojo/source/`.
     - **Cabeza en la mano:** el **farol** ocupa su cabeza y vigila sin descanso; con el brazo extendido sostiene **su propia cabeza**, ciega (ojos cosidos) pero aún juzgadora. El farol mira y escribe la sentencia en el suelo; la cabeza solo la pronuncia (abre la boca con un destello y no dispara nada). Malla estática: el movimiento lo aporta el brazo.
-    - **Mecánica «Sentencia escrita en el suelo»** (cifras `[TUNABLE-PLACEHOLDER]`; papel y reglas de sala en §6.13.9): sin efectos mientras busca; al fichar al héroe se para y escribe en el suelo una grieta verde hueso/fósforo con ojos que llega hasta él; al fijarla la prolonga hasta el muro y cuenta atrás con sus ojos; al cerrarse, toda la línea arde a la vez. Se esquiva saliendo de la línea a tiempo.
+    - **Mecánica «Sentencia escrita en el suelo»** (cifras `[TUNABLE-PLACEHOLDER]`; papel y reglas de sala en `DESIGN-ROGUELIKE.md` §6.13.9): sin efectos mientras busca; al fichar al héroe se para y escribe en el suelo una grieta verde hueso/fósforo con ojos que llega hasta él; al fijarla la prolonga hasta el muro y cuenta atrás con sus ojos; al cerrarse, toda la línea arde a la vez. Se esquiva saliendo de la línea a tiempo.
       1. *Buscar (andar):* camina despacio (velocidad 110, ≈ un tercio del héroe) oscilando la cabeza a izquierda y derecha (~0,5 s por paso). El farol solo titila tenue; no hay nada en el suelo.
       2. *Fichar y seguir (~40 frames):* al ver al héroe (línea de visión, sin alcance máximo), se para; fogonazo con un anillo verde hueso alrededor del farol (~8 frames). Desde sus pies avanza por el suelo una **grieta verde hueso/fósforo con ojos de 7×3** (cerrados, como rendija) que llega al héroe en ~14 frames y lo **sigue**.
       3. *Fijar (~20 frames):* la grieta se **congela** y se prolonga hasta el primer muro o columna en la dirección fijada; el núcleo pasa a 2 px. Una luz corre del Ojo a la punta **abriendo cada ojo** (la cuenta atrás) y en los últimos ~10 frames pulsa. Es la ventana para salir de la línea.
@@ -131,10 +405,10 @@ Aspecto y papel de cada personaje. Las mecánicas base y las cifras de cada enem
       5. *Enfriamiento* ~90 frames y vuelve a buscar; queda una **cicatriz** en el suelo que se apaga en ~1 s.
       - Tope de 2 Ojos apuntando a la vez (legibilidad); el resto se acerca o espera.
       - Animaciones: andar, mirar (quieto, linterna adelantada, en bucle) y sentenciar (gesto corto de 4-6 frames al soltar el haz).
-- **Élites y jefes futuros** (sin cofres, §6.6). Hoy solo el Abanderado está programado, como jefe:
-  - **El Campanero de Ánimas** (jefe del acto II, §6.13.2): se arrancó la lengua para hacerla badajo de su campana, a cambio de que los muertos le oigan; boca vacía y cosida. Arrastra la campana rajada (va en la mano, como un arma); al tocarla brotan Exvotos en un círculo de cera en el suelo (elipse 2:1, §4.9). El toque es la telegrafía.
+- **Élites y jefes futuros** (sin cofres, `DESIGN-ROGUELIKE.md` §6.6). Hoy solo el Abanderado está programado, como jefe:
+  - **El Campanero de Ánimas** (jefe del acto II, `DESIGN-ROGUELIKE.md` §6.13.2): se arrancó la lengua para hacerla badajo de su campana, a cambio de que los muertos le oigan; boca vacía y cosida. Arrastra la campana rajada (va en la mano, como un arma); al tocarla brotan Exvotos en un círculo de cera en el suelo (elipse 2:1, §16.2). El toque es la telegrafía.
   - **Jefe final: El Paso.** Paso de Semana Santa con costaleros muertos fusionados a las vigas; arriba, una Dolorosa viva con siete puñales que disparan rayos verdes que siguen al jugador. Embiste en línea; al matar costaleros cojea, se inclina y se ralentiza. Se decide en su sesión si se trata como bloque rígido con costaleros sencillos.
-- **El Abanderado (jefe):** invocador que **no ataca**. El estandarte va **en la mano, como bastón**; ~54 px en celda de 60×60. Aparece en la sala del jefe de los stages 5, 10 y 15 (§6.13.1, §6.13.7); vida y disparos: §6.11.1, §6.13.6.
+- **El Abanderado (jefe):** invocador que **no ataca**. El estandarte va **en la mano, como bastón**; ~54 px en celda de 60×60. Aparece en la sala del jefe de los stages 5, 10 y 15 (`DESIGN-ROGUELIKE.md` §6.13.1, §6.13.7); vida y disparos: `DESIGN-ROGUELIKE.md` §6.11.1, §6.13.6.
   - **Patrulla** despacio y **cabizbajo**, apoyado en el estandarte (clip «Sad Walk» de Mixamo), entre puntos al azar de su sala.
   - **Te ve** a menos de ~1 pantalla y sin pared en medio: se para, **levanta la cabeza, te mira e inclina el estandarte hacia ti** (gesto generado por programa). Si te alejas o te escondes unos 2 s, baja la cabeza y vuelve a patrullar.
   - **Invoca** mientras te apunta: cada ~3 s aparece un **charco color crema** a medio camino entre él y tú, y de cada charco salen **2 Exvotos monaguillo** (tope de 8 vivos). El monaguillo emerge poco a poco (~0,5 s), **invulnerable, sin hacer daño ni moverse**, y el charco se seca al terminar.
@@ -146,11 +420,11 @@ Aspecto y papel de cada personaje. Las mecánicas base y las cifras de cada enem
   - **Origen:** el rayo sale del **centro del pecho** del frame que se muestra.
   - **Estilo «fuego sagrado»:** sin verde en el jugador (el verde es del láser enemigo). Rampa: rojo sangre → naranja brasa → oro → blanco. Chispas de impacto: oro → naranja → ceniza. **Haz «fuego»:** banda tramada rojo sangre/naranja que se cierra a 1 px y suelta brasas por el borde; listo: línea amarilla de 1 px; disparo: núcleo blanco con amarillo y naranja por fuera.
   - **Efectos desaturados en todos los personajes:** paleta `FX_SH_*` de `source/weapons.c` (marfil cálido, oro viejo, ámbar, terracota, carmesí y sangre oscura, sin primarios puros) para el héroe y **todos los enemigos**. El verde enemigo es una rampa apagada (hueso fosforescente, verdín, musgo, humo); nada de verde ni blanco puros. Lo comprueba `tests/test_guardrails.py`.
-  - **Auras de carga:** cada una es el aspecto de una reliquia (§6.12.8).
+  - **Auras de carga:** cada una es el aspecto de una reliquia (`DESIGN-ROGUELIKE.md` §6.12.8).
 - **SFX base del Corazón Abierto:** `heart_charge` (400 ms, ignición creciente; se corta si se dispara, cancela o muere), `heart_fire` (280 ms, descarga al soltar con el disparo armado; sin timbre al llegar a cruz), `enemy_hit` (95 ms, pitch ±12 %, cooldown 2 frames), `enemy_death` (250 ms, cooldown 3 frames) y `player_hurt` (420 ms, prioridad máxima). Panning estéreo horizontal según la X del evento respecto a la cámara. Formato: `TECHNICAL.md`.
 - **Música de combate:** `cathedral_battle_loop` (21,6 s, 12 compases sin letra ni drops bruscos: tecno industrial + coro grave) en bucle continuo al 42 % de amplitud para dejar espacio a los SFX. Pista de jefe (`nitro:/boss.raw`): se está rehaciendo.
 
-### 6.11 Bestiario / Códice
+### 17.3 Bestiario / Códice (antes §6.11)
 - **Lore:** los textos de las fichas siguen la biblia del mundo, `LORE.md` (fuente canónica de nombres, cronología y tono).
 - **Acceso y visibilidad:** las 5 fichas de la demo están visibles desde el principio, sin desbloqueo progresivo. Se entra desde el botón `CODICE` del menú inicial o de pausa y se vuelve con `B` o el botón táctil `Volver`.
 - **Maquetación minimalista:**
@@ -159,23 +433,7 @@ Aspecto y papel de cada personaje. Las mecánicas base y las cifras de cada enem
   - **Pantalla inferior (256×192):** ficha de texto a ancho completo (nombre sin etiquetas de rol, 1 línea de comportamiento, párrafo breve de lore y cita) con soporte completo de español (tildes y `ñ`), más navegación minimalista (`< Ant`, `Volver`, `Sig >`), controlable con táctil, cruceta o `L`/`R`/`B`.
 - **Fichas de la demo (5):** El Corazón Abierto, El Exvoto, El Cireneo, El Ojo del Tribunal y El Abanderado. Cada una lleva su animación en bucle (`corazon_disparo`, `exvoto_walk`, `cireneo_walk`, `ojo_walk_bestiary`, `abanderado_walk`), una línea de comportamiento, un párrafo de lore y una cita. El texto exacto vive en `source/bestiary.c` y se escribe contra `LORE.md`. Citas: Corazón *«No es mi corazón. Solo lo llevo.»*; Exvoto *«Pidieron no estar solos. Les fue concedido.»*; Cireneo *«Ayudó a cargar una cruz. Ahora la cruz le carga a él.»*; Ojo *«La linterna no ve culpables. Los fabrica.»*; Abanderado *«Mientras el asta siga en pie, nadie se retira.»*
 
-#### 6.11.1 Datos de juego en las fichas
-El Códice no es solo lore: cada ficha de **enemigo** enseña también cómo se comporta y cómo se le gana. Lo lleva todo enemigo nuevo como parte de su ficha.
-- **Maquetación (pantalla inferior, una sola página):** nombre; una fila con tres escalas de marcas, `VIDA`, `VELOC.` y `AMENAZA` (de 1 a 5, marcas llenas y vacías con los colores del Códice); `HACE:` (1-2 líneas); `TRUCO:` (1 línea); y debajo el lore y la cita de §6.11. Si no cabe, se acorta el texto de `HACE`/`TRUCO`, no el lore; si aun así no cabe, se vuelve a preguntar.
-- **Escalas derivadas de las tablas, no de memoria:** `VIDA` = vida entre la del Exvoto (hasta 1,25× es 1; hasta 2× 2; hasta 3× 3; hasta 5× 4; más 5); `VELOC.` = su velocidad más alta entre la del Exvoto al andar, con los mismos tramos (la embestida del Cireneo, 1000 frente a 130, es 5); `AMENAZA` = subjetiva, contra el Exvoto, que es el mínimo (1). Son rangos: ajustar un número del juego no obliga a reescribir fichas salvo que cambie de marca.
-- **Valores de partida** (vidas del acto I en `include/encounters_act1_hp.h`: Exvoto 250, monaguillo 100, Cireneo 600, Ojo 400, Abanderado 5500; velocidades en `g_enemy_tuning`):
-
-| Ficha | VIDA | VELOC. | AMENAZA | HACE | TRUCO |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| El Exvoto | 1 | 1 | 1 (alta en masa) | Te sigue sin parar y, si lo apuntas con el rayo cargado, se aparta a un lado. | Dispara justo tras su esquiva: tarda en repetirla. |
-| El Cireneo | 3 | 5 | 3 | Se agacha y embiste en línea recta; no gira durante la embestida. | Dispárale al recuperarse. |
-| El Ojo del Tribunal | 2 | 1 | 3 | Se para a distancia, escribe en el suelo una sentencia hacia ti y la ejecuta por la línea fijada. | La línea se congela antes de disparar: muévete. |
-| El Abanderado (jefe) | 5 | 1 | 5 | Al verte, invoca monaguillos lentos. | Úsale las columnas; limpia monaguillos. |
-- **El Corazón Abierto** (el héroe) no es enemigo: su ficha no lleva bloque de datos y mantiene su línea de comportamiento.
-- **El Monaguillo** no tiene ficha propia hasta que exista su lore (`LORE.md`); mientras tanto sus datos van en la del Abanderado.
-- **Texto fijo, no generado en ejecución:** los datos de cada ficha se escriben a mano en `source/bestiary.c`; si cambia una IA o una vida, se revisa la ficha en la misma entrega.
-
-#### 6.11.2 Tipografía del juego
+#### 17.3.2 Tipografía del juego (antes §6.11.2)
 Todo el texto que se lee usa **una sola fuente: Palatino de 11 px, con el trazado nítido (hinting) de la propia fuente**, con tildes y `ñ`. Detalle y rondas en `walkthroughs/tipografia/`.
 - **Dónde:** fichas del Códice, tarjetas de introducción, pantallas del jefe, título, pausa, controles, subida de nivel (nombres y efecto) y HUD de partida (`Enc. 1 de 15`, `Altura 0 m`, `Tiempo 0:00`, avisos).
 - **Mayúsculas:** las etiquetas pasan a minúscula inicial (`Nueva partida`, `Códice`, `Continuar`). Siguen en mayúsculas las etiquetas de datos del Códice (`VIDA`, `VELOC.`, `AMENAZA`, `HACE:`, `TRUCO:`) y el nombre grande del jefe.
@@ -183,326 +441,19 @@ Todo el texto que se lee usa **una sola fuente: Palatino de 11 px, con el trazad
 - **Fuera de alcance:** el contador de FPS y los datos de rendimiento (depuración) siguen en la fuente de 5×7.
 - **Aceptado con matices:** el HUD de partida sale más fino y se lee con menos fuerza sobre el suelo con textura; los botones inactivos y la fila de datos del Códice quedan algo tenues. Se pule si molesta en la DS.
 
-#### 6.11.3 Números de daño (decidido 2026-11-23, traído del ARPG)
-Cifras flotantes sobre el enemigo golpeado, las mismas del ARPG (`DESIGN-ARPG.md`, «Números flotantes en combate»): bitmap de 3×5 px con contorno oscuro de 1 px, sin críticos, en paleta apagada (§6.10).
-- **Daño del rayo y del fuego al enemigo:** marfil cálido, salto parabólico con desvío lateral aleatorio (~0,55 s).
-- **Quemado y daño periódico:** violeta-ceniza, subida vertical lenta (~0,50 s).
-- **Curación de un enemigo** (`+N`, verde salvia): solo cuando exista un enemigo que cure (Monja).
-- **Sin cifra sobre el héroe:** su vida son golpes y ya la enseñan los corazones del HUD. Sin maná en este modo.
+### 17.4 La Subida, solo lo común (antes §6.13)
 
-### 6.12 Sistema de mejoras del Corazón Abierto
-La demo tiene un solo personaje. Las cifras están en `[TUNABLE-PLACEHOLDER]` hasta la sesión de números (§6.12.10).
-
-#### 6.12.1 Filosofía
-- **Pool abierto, espíritu *The Binding of Isaac*.** Todas las mejoras conviven en el mismo pool, sin ramas excluyentes. Elegir bien rompe la partida; elegir sin criterio te deja sin nada. Con poco contenido ya tiene que divertir, y añadir mejoras no debe empeorarlo.
-- **Builds como en *League of Legends*.** Hay estadísticas que solo valen para unas builds, y la misma mejora vale oro en una partida y es basura en otra. Ejemplo: «carga más rápida» no le sirve de nada a quien juega a mantener el rayo cargado.
-- **La build cero crece sumando; las demás, multiplicando.** La Ráfaga (§6.12.3) es fiable desde el primer minuto y tiene techo. Las demás necesitan juntar varias piezas: con una sola están peor que antes (valle) y con tres se disparan. **Cuanto más rota es una build, peores son sus piezas por separado y más hondo es su valle.**
-- **Contrapartida solo cuando la mejora rompe una regla del personaje** (por ejemplo, moverse mientras carga). Las demás reliquias son ventaja pura o llevan un riesgo que depende de la habilidad.
-- **Frenarse cuesta.** No es un survivors abierto: no se puede uno plantar. Todo lo que frena al héroe es un coste real porque los enemigos te rodean y las salas se cierran.
-
-#### 6.12.2 Reglas comunes
-**El rayo base:**
-- **Atraviesa a quien mata y se detiene en el primero que sobrevive.** Con poco daño se queda en el primer enemigo duro; con mucho, limpia filas. Atravesar es la recompensa natural de subir el daño.
-- **Muros y columnas cortan el rayo y la línea de apuntado**, con chispas en el punto de impacto, como la sentencia del Ojo del Tribunal (§6.10). Lore: es fuego que sale de la carne, y la piedra lo detiene. Las columnas dan cobertura a los dos lados.
-- **Alcance base corto,** para que haya que acercarse a la vanguardia (cifra en §6.12.10).
-
-**Dos tipos de daño:**
-- **Daño del rayo:** solo el disparo.
-- **Daño de fuego:** todo lo demás (quemadura, explosiones, aro, ondas, línea de apuntado).
-
-**Un único estado en los enemigos, «Quemado».** Se acumula en capas. Cada capa hace daño de fuego por segundo y frena un poco al enemigo; seguir quemándolo renueva la duración. Hay un tope de capas. No existe un estado aparte de «ralentizado»: frenar va dentro de Quemado.
-
-**Vocabulario de las mejoras.** Toda mejora, presente o futura, se construye con estas piezas. Así las sinergias salen solas y no se diseñan de dos en dos:
-- **Momentos:** al cargar, mientras cargas, al disparar, al impactar, al matar y al recibir un golpe.
-- **Toda muerte cuenta como muerte,** también las de explosiones, quemaduras o aros. Así, por ejemplo, Martirio alimenta a Sed de Ceniza sin programarlo aparte.
-- **Todo fuego usa el daño de fuego, y todo rayo hereda los modificadores del rayo.**
-- **Topes visibles** de capas de quemadura y de explosiones encadenadas, para que una partida rota no baje de 60 FPS en la DS.
-
-**Texto de cada mejora:** icono, nombre y una línea que **empieza por el momento en que actúa** («Mientras cargas: …», «Al matar: …»). Permite aprender las builds leyendo.
-
-#### 6.12.3 Arquetipos
-Son una guía de diseño para dar variedad, no ramas ni clases. El jugador no los ve nombrados: los descubre combinando.
-
-| Arquetipo | Fantasía | Cómo mata | Piezas clave | Valle |
-|---|---|---|---|---|
-| **Ráfaga** (build cero) | La ametralladora: «pa, pa, pa», cada disparo limpia una fila | Daño del rayo y cadencia | Fervor, Prisa, Alcance, Sed de Ceniza, Lanza de Longinos | Ninguno. Es la opción segura cuando vas apurado; con ella se puede pasar el juego, pero tiene techo |
-| **Vigilia** | Cargar y no soltar: barrer la pantalla con la línea (de lejos) y quemar lo que se acerca con el aro (de cerca) | Capas de Quemado | Llama Votiva, Aura de Cilicio, Paso de Procesión, Brasa, Rescoldo, Paso | Hondo. Sin el Don de Paso, Procesión va tan lenta que los enemigos te rodean y hay que soltar; sin Brasa, la quemadura hace poco |
-| **Mártir** | Kamikaze: vivir a 1-2 corazones a cambio de mucho daño y curarse jugándosela | Todo su daño crece con la vida perdida; se cura matando de cerca | Llaga Abierta, Corazón Flagelado, Viático, Paso | El más hondo. Llaga sola solo quita vida |
-| **Puentes** | Mezclan arquetipos | — | Auto de Fe (rayo ↔ fuego), Martirio Contagioso (fuego para Vigilia y Mártir) | — |
-
-#### 6.12.4 Ritmo de la partida
-- **Cada relicario normal roto ofrece 1 de 3 Dones**, sin volver a tirar: uno por pasillo, **14 Dones por partida completa** (§6.13.5).
-- **3 Reliquias por partida** (1 de 3, pantalla de marco dorado, que se note como el momento especial): una al vencer a cada jefe, en el relicario dorado de su sala (§6.13.5).
-- **Ofertas con cabeza:** a partir de la segunda reliquia, al menos una de las tres opciones comparte arquetipo con alguna reliquia que ya tengas. No asegura la pieza que falta, solo que el camino sigue abierto; romper la partida sigue dependiendo de elegir bien y de algo de suerte.
-- **Requisitos:** una mejora solo se ofrece si ya tienes lo que la activa. Hoy: Brasa, Rescoldo, Auto de Fe y Martirio Contagioso necesitan una fuente de quemadura (Llama Votiva, Aura de Cilicio o Corazón Flagelado). La primera reliquia de fuego abre ese camino. Toda mejora futura declara su requisito.
-- Una reliquia cogida sale del pool. Un Don al máximo deja de ofrecerse; si no queda ninguno, la oferta es curar 1 corazón.
-
-#### 6.12.5 Dones (estadísticas apilables, 7 rangos)
-| Don | Qué sube | Le sirve a | Le estorba o no le sirve a |
-|---|---|---|---|
-| **Fervor** | Daño del rayo | Ráfaga, Auto de Fe | Fuego puro (no lo usa) |
-| **Prisa** | Velocidad de carga | Ráfaga | Vigilia (no suelta nunca: desperdiciado) |
-| **Alcance** | Largo del rayo y de la línea de apuntado | Ráfaga, Vigilia de lejos | — |
-| **Brasa** | Daño de fuego | Vigilia, Mártir (Flagelado), Martirio | Ráfaga pura (no lo usa) |
-| **Rescoldo** | Duración y tope de capas de Quemado | Vigilia | Ráfaga pura (no lo usa) |
-| **Paso** | Velocidad de movimiento (también con Procesión) | Vigilia, Mártir | — |
-| **Vida** | +1 corazón de tope y cura 1 | Cualquiera que vaya apurado | Mártir (le resta daño con Llaga) |
-
-#### 6.12.6 Reliquias (10, una vez por partida)
-| Reliquia | Línea de efecto | Arquetipo | Cómo se ve | Contrapartida |
-|---|---|---|---|---|
-| **Sed de Ceniza** | Al disparar: cada enemigo que matas acelera la siguiente carga; si no matas a nadie, va más lenta | Ráfaga | Aura H, ceniza, al cargar | Su propio riesgo |
-| **Lanza de Longinos** | Siempre: el rayo atraviesa a todos los enemigos, mueran o no | Todas | Sin efecto propio: se ve en que el rayo atraviesa a todos | Ninguna |
-| **Auto de Fe** | Al impactar: el rayo hace el doble a los quemados y consume sus capas | Puente rayo ↔ fuego | Láser: núcleo del disparo en hoguera; los quemados estallan en chispas al recibirlo | Ninguna |
-| **Llama Votiva** | Mientras cargas: la línea de apuntado aplica capas de Quemado a lo que toca | Vigilia de lejos | Láser: la línea de apuntado arde en llamas | Ninguna |
-| **Aura de Cilicio** | Mientras cargas: un aro de brasas a tus pies quema a quien entra; crece con la carga | Vigilia de cerca | Aura E, corona de espinas, en el suelo | Ninguna |
-| **Paso de Procesión** | Mientras cargas: puedes andar despacio | Vigilia | Cuerpo: anda en cruz mientras carga | Carga más lenta (rompe una regla) |
-| **Martirio Contagioso** | Al matar a un quemado: explota con daño de fuego y aplica Quemado alrededor | Puente de fuego | En los enemigos: explosiones | Ninguna; tope de cadena |
-| **Corazón Flagelado** | Al recibir un golpe: onda de fuego alrededor y siguiente disparo cargado al instante | Mártir | Onda de fuego al recibir el golpe; aura L, llamas, mientras espera el disparo instantáneo | Ninguna |
-| **Llaga Abierta** | Al cogerla: tu vida máxima baja a la mitad. Siempre: todo tu daño sube por cada corazón por debajo de 5 | Mártir | Sangre que gotea y aura pálida dorada: cuantos menos corazones, más gotea y más brilla (no rojo, §6.12.13) | Pierdes vida máxima |
-| **Viático** | Al matar con el rayo: probabilidad de robar 1 corazón al enemigo, el doble si estaba pegado a ti | Mártir | Sifón: la vida del enemigo viaja hasta el pecho del héroe; aura G, gloria, al cargar | Ninguna |
-
-**Detalles:**
-- **Llama Votiva** quema solo donde apuntas en ese momento; no deja rastro en el suelo (por coste y rendimiento).
-- **Aura de Cilicio:** el aro a carga completa es su tamaño máximo. Sin Procesión, mantenerlo te deja clavado y los enemigos te rodean.
-- **Paso de Procesión:** para la Ráfaga, la carga lenta es un castigo; para la Vigilia, que no suelta, no cuesta nada.
-- **Llaga Abierta:** el bonus de daño se cuenta **siempre respecto a los 5 corazones de partida**, no respecto al tope actual. Subir Vida te protege pero te quita daño.
-- **Martirio** solo explota con enemigos quemados: en una Ráfaga pura no hace nada.
-
-**Reserva para la segunda tanda (sin código en la demo):** Ascua Impaciente (soltar antes de tiempo dispara un rayo corto), Óleo Sagrado (disparo instantáneo periódico), Pilar Consagrador (rayo ancho que empuja), Tierra Quemada (la línea deja brasas persistentes; parches con tope) y Reflejo de Penitencia (el rayo rebota 1 vez en los muros). Descartado: Botafumeiro (incensario que gira), redundante con el Aura de Cilicio.
-
-#### 6.12.7 Ejemplos de builds
-- **Ráfaga limpia:** Fervor, Prisa y Alcance; Sed de Ceniza y Lanza de Longinos. Cada disparo mata a una fila y la siguiente carga llega casi al instante. Fuerte desde el principio y estable, pero sin explosiones ni cadenas: te lleva al final, no lo rompe.
-- **Procesión de fuego (Vigilia):** Llama Votiva, Aura de Cilicio y Paso de Procesión, con Brasa, Rescoldo y Paso. Avanzas con los brazos en cruz arrastrando la línea y con el aro al máximo. Valle: hasta juntar 2 rangos de Paso, los enemigos te rodean.
-- **Penitente kamikaze (Mártir):** Llaga Abierta, Corazón Flagelado y Viático, con Paso y Brasa. Vives a 1-2 corazones con el daño al máximo; cada golpe suelta una onda y un disparo instantáneo, y robas vida al matar. Valle: Llaga sola solo te deja con 3 corazones.
-
-#### 6.12.8 Presentación
-- **Cada reliquia se ve donde actúa:** los efectos pegados a personajes respetan la oclusión con sus cuerpos, como las auras. No todas son auras: unas son auras del cuerpo, otras cambian el láser o la línea de apuntado, y otras se ven en los enemigos o en el movimiento (columna «Cómo se ve» de §6.12.6). Las cuatro auras de carga son el aspecto de una reliquia cada una: E → Cilicio, H → Sed de Ceniza, G → Viático y L → Corazón Flagelado, y se apilan según lo que lleves. Sin reliquias, la carga muestra solo el rayo. Cada aura tiene un coste fijo por frame: con 3 o 4 apiladas se mide en la DS y, si se pasa, se dibujan las dos últimas cogidas. El selector `Y` solo existe en las variantes de pruebas.
-- **Enemigos quemados:** brasas procedurales sobre el cuerpo (más capas, más brasas subiendo) y una lengua de fuego sobre la cabeza al tope de capas; tope global de partículas. Descartados: sprites requemados (doblan el arte y la memoria) y teñir el sprite entero (encarece el paso de dibujo que más pesa). **Fuego en el suelo:** solo efectos breves: el aro del Cilicio y un anillo corto por explosión de Martirio.
-- **Pantalla de elección:** estilo Códice (§6.11: fondo negro, borde gris fino). Sobre el juego pausado y oscurecido aparecen **3 cartas en paralelo** en primer plano en la pantalla inferior; la seleccionada se ilumina (borde y brillo) y se adelanta un poco. Cada carta lleva su nombre y un **arte que es una vista previa del efecto tal como se ve en el juego**: una escena de la propia ROM (héroe, efecto y los enemigos que hagan falta, sobre fondo oscuro) capturada en bucle y ampliada 2×, enmarcada al estilo Códice. El efecto completo de la carta seleccionada se lee en una franja de texto. Las reliquias llevan marco dorado. El arte se captura de la ROM y se carga bajo demanda; se regenera cuando cambie un efecto.
-- **Ronda A/B/C:** cada elemento visual nuevo se presenta con tres variantes sacadas de la ROM y el usuario elige (formato en `AGENTS.md`). Resultado vigente: §6.12.13.
-
-#### 6.12.10 Cifras vigentes (provisionales)
-Se ajustan con la lista que salga de la partida de prueba en la DS. Frames a 60 FPS; distancias en píxeles de suelo; vida en la escala 100 = 1,0 (vidas del acto I: §6.11.1).
-
-**Rayo base:** daño 150 (`source/weapons.c`). **Carga 48 frames (0,8 s). Alcance 110.** Con el rayo inicial lento y corto las primeras salas empiezan justas y el poder se gana con los Dones. **No hay recuperación tras disparar:** al volver a pulsar, la carga empieza de cero al instante; el ritmo lo marca solo la carga. **Prisa llega rápido al tope y se acepta:** el techo es estilo metralleta (carga 8), el principio es lento.
-
-**Todo el haz visible daña** (decidido 2026-11-26): la longitud dibujada y la de daño son la misma (también con Alcance); el cuerpo del enemigo cuenta con su elipse, así que el daño nunca queda por debajo de lo que se ve. En vertical el haz dibuja la mitad de píxeles de pantalla que en horizontal (suelo 2:1).
-
-**Dones (7 rangos cada uno):** el efecto total se reparte en 7 pasos (`rank_step` en `source/upgrades.c`). Con 14 Dones por partida y 7 Dones de 7 rangos (49 plazas), no se pueden llevar todos al máximo. **Descartado: limitar a 4 el número de Dones distintos** (estilo Vampire Survivors): cualquier Don puede subirse. **Riesgo a vigilar jugando:** con ofertas aleatorias de igual peso los picks se reparten y las builds pueden quedar planas; palancas: pesos por Don, rechazar una carta o sesgar la oferta hacia lo que ya tienes.
-
-| Don | Por rango | Al máximo |
-|---|---|---|
-| Fervor | +14 % daño del rayo (15 o 14 según el rango) | +100 % (×2) |
-| Prisa | −6 frames de carga (−5 en el 4.º y el 7.º) | carga 8 |
-| Alcance | +37 de alcance del rayo y de la línea (36 y 37) | 366 |
-| Brasa | +14 % daño de fuego (15 o 14 según el rango) | ×2 |
-| Rescoldo | +1 capa de tope en 4 de los 7 rangos y +17 frames de duración (18 en el primero) | 9 capas, 240 frames |
-| Paso | +7 % velocidad (también con Procesión) | +48 % |
-| Vida | +1 corazón de tope en 4 de los 7 rangos; cada rango cura 1 | 9 corazones |
-
-**Quemado:** tope base 5 capas; duración base 120 frames, que se renueva al volver a aplicar. Cada 15 frames hace 3 de daño de fuego por capa (12 por capa y segundo). Frena un 10 % por capa, hasta un 50 %. Las muertes por fuego no congelan la imagen (sin *hitstop*).
-
-**Reliquias** (la línea de efecto está en §6.12.6):
-- **Sed de Ceniza:** cada muerte del disparo resta un 15 % a la siguiente carga (hasta −60 %); un disparo sin muertes suma un 30 %.
-- **Auto de Fe:** ×2 a los enemigos con al menos 1 capa y les quita todas.
-- **Llama Votiva:** 1 capa cada 8 frames de contacto.
-- **Aura de Cilicio:** radio de 12 + 28 × carga (de 12 a 40); 1 capa cada 10 frames a quien esté dentro.
-- **Paso de Procesión:** andar al 35 % de la velocidad mientras cargas; la carga dura un 50 % más.
-- **Martirio Contagioso:** al morir quemado, explosión de radio 32 con 60 de daño de fuego y 2 capas. Tope de 4 explosiones por frame (las demás esperan).
-- **Corazón Flagelado:** al recibir un golpe, onda de radio 48 con 100 de daño de fuego y 3 capas; la siguiente carga llega lista al instante.
-- **Llaga Abierta:** vida máxima a la mitad, redondeando hacia arriba (5 → 3); todo el daño (rayo y fuego) +20 % por cada corazón por debajo de 5.
-- **Viático:** cada muerte por el rayo tiene un 8 % de probabilidad de robar 1 corazón (16 % si el enemigo estaba a menos de 40 del héroe), sin pasar del tope.
-
-**Pendiente (sesión de números):** alcance base y máximo, tiempos de carga, daño del rayo y del fuego frente a las vidas del acto I, valor por rango de cada Don, capas y duración de Quemado, bonus de Llaga y probabilidad de Viático.
-
-#### 6.12.11 y 6.12.12 Rondas A/B/C (primera y segunda vuelta)
-Retiradas: ver `DESIGN-ARCHIVE.md`. Resultado vigente de las tres vueltas en §6.12.13.
-
-#### 6.12.13 Resultado vigente de la ronda A/B/C
-- **Enemigo quemado:** A (brasas y lenguas) y B (corona de llamas a los pies) gustan las dos; se decide jugando. El sprite se tiñe según las capas: claro con 1 capa y más rojo con cada una, hasta el tope a las 3–4 capas; se mide el coste en la DS.
-- **Llama Votiva:** B, chispas sueltas que giran de forma irregular y procedural (como manchas solares), no una hélice perfecta; se afina más adelante.
-- **Corazón Flagelado:** A, anillo grande. **Martirio Contagioso:** A, con el mismo lenguaje por consonancia.
-- **Auto de Fe:** A (chispas minimalistas al impactar) y C (la corona de llamas del quemado sube y se evapora al consumirse). Regla: todo efecto nace del mundo (del suelo, del cuerpo o del punto de impacto), nunca flota como un icono.
-- **Llaga Abierta:** B, sangre que gotea y aspecto de ascendido (aura pálida dorada); cuantos menos corazones, más gotea y más brilla. No es rojo: es un poder, no un castigo, y el rojo se confunde con el quemado.
-- **Viático:** A, hilo de sangre (C, alma pálida, queda como alternativa). Al robar vida, la víctima queda inerte y suspendida ~0,3 s mientras se le extrae el hilo, y luego muere con su animación normal.
-
-#### 6.12.14 Pendiente: efectos de sonido (sesión aparte)
-El sistema de mejoras no tiene sonido propio todavía. Faltan, como mínimo: romper un relicario; mover la selección y elegir carta (Don, y Reliquia más solemne); enemigo empezando a arder y tic de quemadura (discreto, con enfriamiento); explosión de Martirio Contagioso; onda de Corazón Flagelado; Auto de Fe al consumir la quemadura; Llama Votiva y Aura de Cilicio (bucles mientras se carga); robo de vida de Viático; Llaga Abierta (latido o goteo según la vida que falte). Se generan con el flujo de `AGENTS.md` (ElevenLabs CLI) en su propia sesión.
-
-
-### 6.13 Estructura de la partida: la Subida
-La catedral infinita no tenía intención; una partida con principio, mitad y final se entiende, se recuerda y encaja con el lore (`LORE.md`: la Columna intentó llegar al Altar y cayó por el camino; Elías hace el mismo recorrido).
-
-- **Duración objetivo: 15–18 min** hasta ganar al jefe final. Referencias: Isaac hasta Mom, 20–30 min en pisos de 3–5 min; Vampire Survivors y Halls of Torment, 30 min. Se queda por debajo porque es una portátil sin guardado a mitad de partida. Si se queda corta en la DS, se alarga cada acto sin cambiar el esqueleto.
-- **Columna vertebral: un Vía Crucis de 14 estaciones.** Cada estación es un hito visible en el muro con su número romano (la pieza exacta se decide en la sesión del escenario) y es ambientación: el jugador sabe dónde está y cuánto le falta sin barra de progreso, pero las estaciones no marcan dónde pasan las cosas (§6.13.6). La ROM juega 15 stages con 3 jefes (stages 5, 10 y 15).
-
-| Tramo | Estaciones | Tiempo | Final del tramo |
-| :--- | :--- | :--- | :--- |
-| **Pórtico** | — | ~0:30 | Entrada tranquila, último campamento de la Columna. |
-| **Acto I: la nave** | I–IV | ~5 min | **Jefe 1: El Abanderado** en la estación V. |
-| **Acto II: el coro** | VI–IX | ~5 min | **Jefe 2: El Campanero de Ánimas** en la estación X. |
-| **Acto III: el Calvario** | XI–XIII | ~5 min | **Jefe final: El Paso** en la estación XIV (el altar). Victoria. |
-
-- **Cada acto es como un piso de Isaac:** cadena de encuentros y pasillos → encuentro con el jefe → respiro y recompensa → el siguiente acto empieza con otro ambiente, más profanado que el anterior (§6.9.1b).
-- **Los enemigos entran por actos:** acto I, Exvotos y, en toda sala salvo el atrio, un Ojo; el Cireneo desde las salas medias (§6.13.9). Acto II, se suma el Abanderado como élite. Acto III, todos.
-- **Cada jefe vuelve después como enemigo normal (élite):** el Abanderado en los actos II y III; el Campanero en el acto III. El jugador reconoce al que ya venció y la partida tiene memoria. Su versión élite es más débil que la de jefe; las cifras se deciden en la sesión de cada jefe.
-- **El escenario se ordena por actos:** tramos hechos a mano para cada acto, en orden fijo y reconocible entre partidas; el azar solo elige variantes dentro de cada tramo. «La catedral que no termina» queda como lore (el altar se aleja), no como mapa infinito.
-- **Morir** reinicia la partida desde el pórtico.
-
-#### 6.13.1 Encuentros con jefe
-- **En el mismo pasillo, no en una sala aparte.** Al llegar a la estación del jefe:
-  1. **Presentación:** pantalla de intro del jefe con un zoom sobre él y su nombre (§6.13.7).
-  2. **Sala cerrada:** el jugador no puede avanzar ni retroceder fuera de la sala del jefe hasta que gane o muera. La cámara no se fija: sigue al héroe (§6.13.7).
-  3. **Solo el jefe y su escolta:** no aparece nada más en la sala.
-- **Encuentro coreografiado (por defecto):** el jefe llega con una escolta definida que se renueva desde arriba según la vas matando; por ejemplo, el Abanderado con varios Ojos y algún Cireneo. Qué escolta lleva cada jefe y a qué ritmo vuelve se decide en su sesión.
-- **Alternativa por jefe: el jefe solo,** reforzado para que sea interesante sin escolta. Se elige una u otra en la sesión de cada jefe.
-- **Al ganar:** en la propia sala del jefe aparece un **relicario dorado** que da una Reliquia al romperlo (§6.13.5), se abre la barrera superior y se avanza al pasillo siguiente (con relicario normal tras los jefes 1 y 2, o con el Altar tras el jefe 3).
-- **El Abanderado** es el jefe fijo del stage 5 y su invocación de monaguillos es la base de su encuentro; repite en los stages 10 y 15 hasta que existan el Campanero y El Paso.
-
-#### 6.13.2 El Campanero de Ánimas (jefe del acto II, dirección inicial)
-- **Poder (dirección del usuario, detalle por decidir):** refuerza a los enemigos que tiene alrededor: más fuertes o invulnerables mientras dura el efecto. El toque de campana es la telegrafía (§6.10). El combate pide romper su protección o separar a los enemigos de él antes de atacarlos.
-- Lore y ficha del Códice: pendientes (`LORE.md` §9, «Enemigos nuevos»).
-
-#### 6.13.3 Al ganar la partida
-- Tras vencer a El Paso aparecen **unas escaleras que bajan a las criptas**: el siguiente nivel. Encaja con `LORE.md` §5 («se puede salir, por abajo»).
-- **La partida sigue:** al bajar las escaleras se continúa en las criptas sin cortar la partida, con el mismo personaje y sus mejoras, como Isaac tras Mom. No hay desbloqueo ni guardado en la consola (§6.3). Ganar a El Paso es la victoria de la catedral; las criptas son contenido extra para quien llega.
-- **Pendiente:** qué hay en las criptas (estructura, enemigos y jefe), si tienen final propio y qué pasa mientras no existan (por ahora, pantalla de victoria al vencer a El Paso).
-
-#### 6.13.4 Pendiente
-1. Poder exacto del Campanero y escolta de cada jefe.
-2. Pieza visual de las estaciones y aspecto de cada acto (sesión del escenario).
-3. Qué es el Altar y qué encuentra Elías al llegar (`LORE.md` §9).
-
-#### 6.13.5 Ritmo de mejoras en la Subida
-- **3 reliquias por partida (una por jefe):** al vencer a cada jefe (stages 5, 10 y 15) aparece un **relicario dorado** en la propia sala del jefe. Al romperlo a tiros se abre la oferta de Reliquia con marco dorado (§6.12.4).
-- **Cada jefe es un punto de inflexión de la build.** Las reglas de oferta de §6.12.4 (arquetipo compartido, requisitos, una reliquia cogida sale del pool) valen igual.
-- **Dones:** salen de los relicarios normales de los 14 pasillos entre stages (§6.13.6): 14 por partida completa.
-- **Altar final:** en el pasillo posterior al último jefe (stage 15), en lugar de un relicario normal, está el Altar; al destruirlo termina la demo («Fin de la demo»).
-
-#### 6.13.6 Escenario por actos: encuentros y pasillos
-Los encuentros colocados a mano sustituyen a la marea y la horda aleatoria: el apuntado manual y las coberturas piden enemigos colocados con intención (ADN de *twin-stick*: Enter the Gungeon, Isaac), y se quiere premiar pensar el encuentro y desviarse al relicario.
-
-**Lo que juega la ROM:** 15 stages (encuentros y pasillos) con 3 jefes: El Abanderado en el 5, el 10 y el 15, más el pasillo final del Altar.
-
-**Qué es juego y qué es lore.** El juego se describe con cinco palabras: partida, acto, encuentro, pasillo, pieza. Nave, coro y Calvario son el lore de cada acto y deciden qué piezas usa; el Vía Crucis y sus estaciones son ambientación y no marcan dónde pasan cosas. El pórtico son las primeras pantallas despejadas del acto I.
-
-**Los actos (qué cuentan y cómo se nota).**
-| Acto | Capítulo | Sitio | Piezas propias |
-| :--- | :--- | :--- | :--- |
-| I | La guerra: donde cayó la Columna | La nave | Columna, estatua, bancos, relicario, velas, lápidas, sacos, banco volcado y roto, columna rota y **alambre de espino** (cierra el paso, deja pasar los disparos). Cadáveres de cruzado, más adelante. |
-| II | El juicio: el Tribunal y los monaguillos | El coro | Por decidir (candidatas: sillería, rejas, faroles, atril). |
-| III | La condena: las cruces de los penitentes | El Calvario | Por decidir (candidatas: cruces, cera derretida). |
-- Cada acto está más profanado que el anterior y tiene su propio juego de piezas, que se carga durante el respiro tras el jefe (cada acto tiene su propio presupuesto de tiles).
-- El jefe llega por distancia (al final del acto), no por tiempo.
-
-**Estructura de un acto: encuentro, barrera, pasillo.**
-- **Encuentro: 2 pantallas de alto** (384 px), diseñado a mano con piezas y enemigos colocados. Las dos pantallas de la DS forman parte del combate: lo de arriba no es «lo que viene», también te dispara.
-- **La cámara sigue siempre al héroe** (se apunta en la pantalla de abajo); no hay cámara fija, tampoco en el jefe (§6.13.7).
-- **Barrera en el borde de arriba del encuentro** (en el acto I, el rastrillo; en el II, la reja del coro): no se abre hasta matar a todos.
-- **Pasillo de ~2 pantallas** detrás de la barrera: colchón para que, estando arriba del encuentro, la pantalla superior no enseñe el siguiente. Al subir por él asoma la parte baja del siguiente encuentro con sus enemigos dormidos (aviso, no revelación).
-- **Un encuentro despierta al cruzar su borde de abajo.** Los enemigos despiertos te siguen a cualquier parte. Nada reaparece.
-- **Antes de despertar, los enemigos del encuentro no reciben daño** (el rayo los atraviesa), para que no se pueda vaciar un encuentro desde el pasillo sin riesgo.
-- **Catálogo:** diseños por acto, encadenados al azar y espejados (izquierda ↔ derecha); el catálogo vigente del acto I está abajo. Cada diseño enseña o examina una cosa.
-- **Reglas de oficio:** nunca hacer aparecer un enemigo encima del jugador; avisar de dónde sale cada uno; mezclar 1–2 que disparan con varios cuerpo a cuerpo; acto I con 3–6 enemigos por encuentro, subiendo poco a poco; nunca un hueco cerrado (siempre dos caminos hasta el héroe).
-- **Sensación:** como el primer piso de Isaac, fácil si lo entiendes, mortal si vas a lo loco. Encuentros con bastantes enemigos colocados con intención: unos esperan en su puesto (el Ojo y su guarnición) y otros van a por ti.
-
-**Las piezas tienen papel de combate.**
-- Columnas y estatuas paran los disparos de todos. Te protegen del Ojo.
-- Bancos y sacos paran cuerpos y cargas, no disparos. Los enemigos los rodean (campo de navegación), así que ordenan a la horda en hileras. Pendiente de comprobar: si el Cireneo queda aturdido al chocar con un banco como con un muro (si sí, el banco te protege del Cireneo).
-- Bancos destructibles: mecánica candidata, no ahora.
-- **Agacharse tras coberturas bajas.** Sin botón (la `L` es el remate, §6.13.8).
-  - **Se agacha solo, y solo mientras pulsa hacia la cobertura** (arriba, o arriba con izquierda/derecha si está encima; el lateral si está al lado). Estar pegado a un banco o a unos sacos no basta, así que andar en paralelo a un banco no agacha por accidente. Agachado **anda más lento**, también en diagonal y en paralelo; al dejar de pulsar hacia ella, o al separarse, se levanta.
-  - **No dispara agachado:** al tocar con el stylus se levanta y dispara (también mientras carga) y queda expuesto; al soltar, vuelve a agacharse si sigue pegado.
-  - **Protege por un solo lado:** un disparo enemigo le pasa por encima solo si cruza la cobertura antes de llegarle; desde su lado le da igual que de pie. Cubre también de la sentencia del Ojo. Los cuerpo a cuerpo le alcanzan igual: el precio es quedarse quieto mientras la horda rodea el banco. Las coberturas altas no cambian nada (ya paran los disparos).
-  - Cifras `[TUNABLE-PLACEHOLDER]`: «pegado» = a ≤ 4 px de la huella de la cobertura; velocidad agachado = 50 %; se levanta y se agacha en ~6 frames.
-  - Arte: clip «agachado» quieto y andando en 8 direcciones: cadera 15 u más baja y torso más inclinado que el clip de Mixamo (20,8 px de alto frente a 32,3 de pie).
-
-**Relicario en cada pasillo: mejora continua y periódica.**
-- Sin gemas ni experiencia. En cada uno de los 14 pasillos entre stages, a un lado, hay un **relicario normal**: al romperlo a tiros da **elegir un Don** (14 por partida completa; las cifras de los Dones se ajustan jugando). Los relicarios decorativos al azar desaparecen.
-- **Reliquias:** 3 por partida (§6.13.5), en un **relicario dorado** que aparece en la sala de cada jefe al derrotarlo.
-- **Altar:** en el pasillo posterior al último jefe (stage 15), en vez de un relicario normal; al destruirlo termina la demo.
-
-**Daño: varios disparos por enemigo** (vidas en §6.11.1).
-| Enemigo | Disparos con el rayo base |
-| :--- | :--- |
-| Exvoto | 2 |
-| Monaguillo | 1 |
-| Ojo | 3 |
-| Cireneo | 4 |
-| Abanderado (jefe) | ~37 |
-- **El rayo sigue solo con el daño que le sobra** al matar; si no mata, se para. Con el rayo base, poner a los enemigos en fila ayuda poco; con Fervor vuelve a barrer filas (el poder se gana). La Lanza de Longinos sigue atravesando a todos sin perder daño.
-
-**Enemigos por acto:** ver §6.13. La IA vigente y los papeles: §6.13.9.
-
-**Reglas de IA y colocación.**
-- **Todos los enemigos están en la sala desde el principio, como en Isaac,** y despiertan todos a la vez al cruzar el borde de abajo (también los que rezan). Los refuerzos desde arriba (segunda oleada) son un recurso ocasional de las poblaciones duras, no la norma.
-- **Más listos, no esponjas de balas.** La dificultad sale de la IA y de la colocación, no de subir la vida a secas. **El Exvoto esquiva el rayo:** si el héroe le está apuntando con el láser de carga, se aparta de la línea, y los de una fila se abren cada uno a un lado para romperla. No anda en línea recta hacia el héroe.
-- **El Cireneo, perseguidor que embiste:** anda siempre hacia el héroe a buen paso; cuando lo tiene alineado carga muy rápido y con poco aviso; si choca con una columna, estatua, saco o alambre queda aturdido un buen rato (la recompensa por usar el escenario).
-  - **Atasco en tres tiempos** (solo al chocar; el aturdimiento por disparo no cambia). Duración total igual que hoy (90 frames, `[TUNABLE-PLACEHOLDER]`), y es vulnerable y rematable en los tres:
-    1. **Impacto** (~10 frames): la cruz se clava, el cuerpo rebota un poco hacia atrás y vuelve; saltan astillas y polvo desde el punto de choque, con paleta apagada (§6.10).
-    2. **Forcejeo** (~65 frames): mirando a la pared, tira de la cruz a sacudidas lentas (alterna una pose de la carga y la de la telegrafía cada 8 frames).
-    3. **Liberación** (~15 frames): arranca la cruz de un tirón y retrocede un paso corto (~6 px) en sentido contrario a la carga; después vuelve a perseguir.
-    - Reutiliza poses de la carga, la telegrafía y el andar: no hay memoria de sala libre para poses propias (~28 KB por fotograma). Si se quieren, es decisión aparte.
-- **El Ojo** solo es difícil cuando hay más presión alrededor; subirle la vida no lo arregla. Diseño vigente: §6.13.9.
-- **Salas:** cada planta plantea una sola pregunta y sus tres poblaciones (ligera, media y dura) son versiones más duras de esa misma pregunta.
-
-**Ancho de la catedral: 256 px (una pantalla).** Sin desplazamiento lateral: el encuentro entero se ve y todo el ancho queda al alcance del lápiz; el escenario cuesta la mitad de tiles. Muros de ~24 px por lado (suelo útil ~208 px), columnas pegadas al muro como pilastras. Corte orientativo: paso lateral ~24 + bancos 64 + pasillo central 32–48 + bancos 64 + paso lateral ~24.
-
-**Dificultad: planta y población por separado (como Isaac y Hades).**
-- Cada diseño de encuentro es una **planta** (piezas y barrera) con **3 poblaciones**: ligera, media y dura.
-- El acto pide los encuentros **por tramos**: primer tercio en ligera, segundo en media, último en dura (acto I: ligera, solo Exvotos; media, se suman el Cireneo y algún Ojo suelto; dura, mezcla completa). El azar elige planta y espejo. Una planta no sale dos veces seguidas y como mucho dos veces por acto (en tramos distintos).
-- Cada acto empieza algo por encima de donde acabó el anterior, con su catálogo y sus enemigos nuevos. Último recurso si los Dones corren más que los encuentros: +25 % de vida enemiga por acto.
-- Se equilibra jugando la vara de cada población, para que la curva de los encuentros vaya un poco por delante de la del jugador y el jefe sea el examen.
-
-**Catálogo del acto I en la ROM (v2).** La propuesta v3 (7 plantas: el atrio, la procesión, la trinchera, el balcón, la pinza, el claro y la alambrada; la trinchera sustituye al embudo; esquemas en `walkthroughs/encuentros-tacticos/catalogo-salas-v3.html`) está pendiente de programar y se revisa con §6.13.9 y §6.13.10.
-| Planta | Piezas | Qué enseña |
-| :--- | :--- | :--- |
-| **La procesión** | Dos filas de bancos y pasillo central | Los bancos alinean a los Exvotos; cada uno pide dos disparos: retroceder disparando. |
-| **El embudo** | Sacos que cierran el centro, un solo paso | Leer y esquivar la carga del Cireneo; estrellarlo contra algo. |
-| **El balcón** | Dos columnas arriba (pantalla superior) | Mirar arriba y cubrirse del Ojo; en ligera, Exvotos rezando tras las columnas. |
-| **La pinza** | Centro abierto, piezas en los laterales | Dos frentes a la vez; no meterse en medio. |
-| **El claro** | Sin bancos, estatuas en las esquinas | Arena abierta para la multitud. |
-| **La alambrada** | Alambre de espino que cruza la nave | Los enemigos rodean y tú disparas a través. |
-- 6 plantas × 3 poblaciones = 18 encuentros (36 con espejo) para los encuentros de una partida. Ideal a medio plazo: 8 plantas.
-- Además: **pasillo** (con relicario a un lado, izquierda o derecha), **pasillo dorado** (el relicario de la primera reliquia), **inicio** (pantallas despejadas) y **pantalla del jefe** (Abanderado).
-- Piezas: columna, estatua, banco, sacos, relicario, velas, lápidas, alambre de espino y la barrera que se abre (rastrillo), todas en 3D (abajo).
-- **Piezas 3D de las salas** (`walkthroughs/props-catedral-v2/`):
-  - **Rastrillo (barrera):** reja de hierro negro que cae hasta el suelo, en el borde de arriba de cada sala y de la del jefe. Está bajado al acercarse; al matar al último enemigo **sube despacio (~0,9 s)** y abre el paso al terminar. La barrera trasera y la de abajo del jefe siguen como franja.
-  - **Sacos:** barricadas de tramos pegados que salen de una pared y acaban en un remate en escalón con un saco caído; los tramos alternan recto y con hueco. La colisión es la **huella de apoyo del render** (franja de 4 px donde apoyan los sacos), no la caja del sprite: el héroe se pega a la base por delante y por detrás.
-  - **Bancos:** una variante con el **banco roto** sustituye a uno de cada cuatro grupos de las salas, elegido por posición (estable).
-  - **Relicario** (templete dorado sobre base baja) en todo el juego. **Columna rota** en «el balcón» (una de las dos). **Alambre** a mitad de altura en «la alambrada».
-  - **Simetría izquierda/derecha:** toda pareja simétrica respecto al eje de la nave se coloca por el cuerpo del arte y hornea su fase exacta (`TECHNICAL.md`).
-
-#### 6.13.7 Modo jefe: lógica común
-Objetivo: que meter un jefe nuevo sea rellenar una ficha (nombre, retrato, vida, fases y escolta) y escribir su IA, sin tocar la intro, la barra, las fases ni la victoria.
-
-**Secuencia del encuentro.**
-1. **Sala del jefe:** un bloque de 2 pantallas (384 px), como un encuentro, con su barrera arriba.
-2. **Entrada:** al cruzar el borde de abajo se cierra una barrera también detrás del héroe y empieza la intro.
-3. **Intro:** el juego se congela y se presenta al jefe (abajo). Se salta con `START`. Al terminar, entra la música de jefe (§6.10).
-4. **Cámara libre:** la cámara sigue al héroe como en el resto del acto; solo se dispara desde la pantalla de abajo, así que fijarla no tiene sentido. El héroe se mueve por toda la sala. Por encima de la barrera de arriba la sala se cierra con una **reja** y, al otro lado, algo decorativo (que no se pueda tocar), para que la pantalla de arriba no quede vacía cuando el héroe sube al borde.
-5. **Combate por fases** (abajo).
-6. **Victoria:** el jefe muere; desaparecen su escolta e invocaciones; secuencia de victoria; pantalla de reliquia (marco dorado, §6.13.5); vuelve la música normal y se abren las dos barreras.
-7. **Morir** durante el jefe reinicia la partida, como en cualquier otro sitio.
+#### 17.4.7 Modo jefe: fases (lógica común)
+Parte del modo jefe que comparte el ARPG: las fases. La secuencia del encuentro y la presentación del jefe del roguelike están en `DESIGN-ROGUELIKE.md` §6.13.7.
 
 **Fases.**
 - Cada jefe declara de 1 a 3 fases con el umbral de vida en que empieza cada una (por ejemplo 100 %, 66 %, 33 %). La IA del jefe solo pregunta «¿en qué fase estoy?».
 - **Cambio de fase común a todos:** el jefe queda invulnerable ~1 s, se muestra una telegrafía (la misma para todos los jefes) y se renueva su escolta según la fase. Los disparos durante ese segundo no cuentan. La marca de la barra salta rota y aparece el número romano de la nueva fase sobre el jefe.
-- La escolta, si la hay, es una lista por fase: qué enemigos, cuántos a la vez y cada cuánto vuelve uno que cae. Con la lista vacía el jefe pelea solo (§6.13.1).
+- La escolta, si la hay, es una lista por fase: qué enemigos, cuántos a la vez y cada cuánto vuelve uno que cae. Con la lista vacía el jefe pelea solo (`DESIGN-ROGUELIKE.md` §6.13.1).
 
-**Presentación del jefe.**
-- **Intro:** el juego se congela y la cámara se acerca ×2 al jefe dentro de la sala, en la pantalla de arriba, con un foco que oscurece los bordes. Abajo, la escena a oscuras con su nombre, su título (del Códice) y su frase, que el jefe dice con su voz. Se salta con `START`.
-- **Voz del Abanderado:** la voz B de la ronda 2 (`walkthroughs/modo-jefe/assets/voz/`).
-- **Barra de vida:** barra fina en la fila de arriba de la pantalla de abajo, desde el borde izquierdo hasta los corazones, **centrada en vertical con los corazones**; el nombre del jefe, debajo. Una marca en cada umbral de fase. Colores de la paleta (§6.10), sin primarios puros. Sustituye a la barra flotante sobre el enemigo durante el modo jefe.
-- **Victoria:** la cámara se acerca de nuevo ×2 al jefe y las dos pantallas se destiñen a blanco; abajo, en el mismo sitio que en la intro, su nombre tachado en rojo y su frase de derrota (el Abanderado: «El asta ha caído.»), también con su voz. Después, la pantalla de reliquia.
-- **Ficha de cada jefe:** nombre, título, frase de entrada, frase de derrota, sus dos audios, vida, umbrales de fase y escolta por fase.
-- **Ritmo de la intro** (~9 s, `[TUNABLE-PLACEHOLDER]`; START la salta): se congela y se ve al jefe ~0,8 s; acercamiento lento ×1 → ×2 con frenada (~1,8 s) mientras se cierra el foco; pausa; aparece el nombre (fundido ~0,5 s) y ~0,4 s después el título; pausa; dice su frase y el texto aparece mientras la dice; ~1,2 s quieto; se aleja (~0,5 s) y vuelve el juego con la música. Cada cosa a su tiempo, con pausas.
-- **Ritmo de la victoria** (~8 s): congelado ~1 s; acercamiento lento (~1,5 s); se destiñe (~1,5 s); se tacha el nombre (~0,6 s); pausa; frase de derrota que se escribe; ~1,5 s quieto; reliquia.
-
-#### 6.13.8 Ejecuciones (remates / glory kills)
+#### 17.4.8 Ejecuciones (remates / glory kills)
 Mecánica de remate cuerpo a cuerpo para ritmo y recarga en combate:
-- **Disparador:** un golpe que no mata y deja al enemigo a **≤ 50 % de su vida máxima** lo deja tambaleándose durante 180 frames (~3 s), quieto y con un pulso cálido de luz marfil/ocre (sin efectos neón, §6.10). Con el rayo base (150 de daño), el Exvoto (250 HP) tambalea tras 1 disparo y el Cireneo (600 HP) tras 2.
+- **Disparador:** un golpe que no mata y deja al enemigo a **≤ 50 % de su vida máxima** lo deja tambaleándose durante 180 frames (~3 s), quieto y con un pulso cálido de luz marfil/ocre (sin efectos neón, §17.2). Con el rayo base (150 de daño), el Exvoto (250 HP) tambalea tras 1 disparo y el Cireneo (600 HP) tras 2.
 - **Activación:** pulsar `L` a media/corta distancia (≤ 96 px de suelo) sobre el enemigo tambaleante más cercano, ejecutando la animación desde la dirección de entrada del héroe (8 ángulos).
 - **Flujo:** el héroe queda invulnerable y bloqueado mientras transcurre la animación combinada (72 frames, ~1,2 s), la cámara acompaña suavemente hasta su posición final, y conserva 60 frames (~1 s) de invulnerabilidad con pulso marfil al terminar para reposicionarse. Al terminar, el enemigo muere de inmediato sin efectos estándar y el rayo del héroe queda recargado al instante (sin encender auras de reliquia que no se posean).
 - **Variantes:**
@@ -513,35 +464,43 @@ Mecánica de remate cuerpo a cuerpo para ritmo y recarga en combate:
 - **Cámara pegada al héroe durante el remate:** la cámara sigue los pies del héroe tal como aparecen en cada fotograma de la animación (interpolados entre fotogramas para que no dé tirones), en vez de deslizarse en línea recta del punto de partida al final.
 - **Pendiente de balance:** tunear el alcance de detección, la ventana de tambaleo, feedback y el equilibrio de la recarga instantánea.
 
-#### 6.13.9 Encuentros tácticos: papeles, Ojo sin alcance y remate
-Referencias: Doom 2016/Eternal, donde los enemigos débiles cuerpo a cuerpo no son la amenaza sino un recurso que se remata; Gears of War y XCOM, donde unos te clavan en la cobertura y otros te sacan de ella. Esperar abajo no debe salir gratis: la amenaza no llega toda por un lado ni la pelea acaba en la pantalla de abajo con la de arriba vacía.
-
-**Papeles de los enemigos.**
-| Papel | Quién | Qué hace en la sala |
-| :--- | :--- | :--- |
-| **Te clava** | Ojo | Desde su puesto controla la sala con su línea de visión. Mientras te apunta, cúbrete o muévete. |
-| **Te saca de la cobertura** | Exvoto | Viene a por ti en grupo y por los lados. Es también el recurso del remate. |
-| **Guarda al Ojo y rompe la cobertura** | Cireneo | Espera junto al Ojo y embiste cuando te acercas. Si se estrella contra una pieza queda aturdido y se puede rematar. |
-| **Ancla** | Ojo en el acto I; invocador desde el acto II | No baja: obliga a subir para abrir la barrera. |
-
-- **Ojo sin alcance máximo:** solo cuenta la línea de visión; las columnas y estatuas se la cortan. Es un **tirador táctico, no un cazador:** cubierto tras una cobertura baja espera sin moverse ni disparar y, al salir, arranca el ciclo normal de apuntado (el héroe puede esquivar). Tras columnas y estatuas te sigue manteniendo la línea: se recoloca (correa que crece hasta toda la sala). Solo dos apuntan a la vez. Su aviso largo y legible (la sentencia escrita en el suelo) es lo que hace justo no tener alcance máximo. **Palancas sin decidir:** velocidad de persecución y tiempo parado al apuntar (hoy anda a un tercio de la velocidad del héroe). Detalle y constantes: `walkthroughs/ojo-tactico/walkthrough.md`.
-- **Guarnición:** Exvotos (y Cireneo desde la media) despiertos que se quedan junto al Ojo hasta que te acercas, los dañas o muere su Ojo. El Cireneo guardián es de guardia, no solo escolta.
-- **Exvoto, flanqueo coordinado (sin programar):** se reúnen fuera del alcance del héroe y entran juntos; uno va de frente y los demás por los carriles laterales; si el héroe está agachado tras una cobertura baja, la rodean. Mantienen la esquiva del rayo.
-- **Invocador (sin programar):** es un **enemigo nuevo con silueta propia**, no un Exvoto rezando: con el mismo dibujo no se distinguiría a quién disparar primero. Idea: levanta a los caídos si nadie lo interrumpe. Se aplaza al acto II, junto al Campanero y al Abanderado élite. En el acto I el ancla es el Ojo.
-
-**Reglas de sala (se suman a las de §6.13.6).**
-1. **Desde el primer momento en que el héroe puede dar a un Exvoto, algún Ojo puede darle a él.** Los Exvotos se colocan entre el héroe y el Ojo, en su línea de tiro.
-2. **Los Ojos van en la mitad de arriba,** en su puesto. La cobertura buena (columnas y cobertura baja) va en medio y arriba; la entrada queda despejada.
-3. **Composición tipo:** Exvotos arriba que bajan a flanquear, Ojos al fondo y algún Cireneo guardándolos.
-4. Nada de embudos rectos hacia la entrada que pongan a la horda en fila delante del rayo.
-- **El Ojo en toda sala:** toda sala del acto I salvo el atrio lleva al menos un Ojo, porque es el ancla que obliga a subir. El Cireneo entra en media.
-- **El atrio, primer encuentro fijo del acto:** solo Exvotos y espacio abierto; enseña el remate antes de meter presión. Es la única sala sin Ojo. La mecánica de remate existe (§6.13.8); la sala atrio aún no está en la ROM.
-- **Sin programar:** flanqueo coordinado de los Exvotos, la sala atrio, el catálogo v3 (§6.13.6) y el invocador.
-
-#### 6.13.10 Método de diseño de salas: una a una
-Los sistemas (Ojo, flanqueo, Cireneo guardián, remate) se prueban **a través de salas concretas**, no en bloque: así el feedback es claro y la programación va atada a una prueba.
-- **Una sala, una pregunta.** Cada sala se juega unos minutos con una sola pregunta y acaba en un veredicto: se queda, se cambia o se descarta. El registro vive en `walkthroughs/sala-<nombre>/plan_pruebas.md`.
-- **Equipo de referencia fijo por sala** (la vara de medir, no todas las combinaciones): primera sala ligera, sin Dones; sala media, ~4 Dones de un equipo tipo; sala dura, ~8 (de 14 por partida completa; `[TUNABLE-PLACEHOLDER]`). El equipo tipo se elige una vez con el usuario y no se toca. Que un equipo muy fuerte arrase una sala no es fallo de la sala; los Dones que rompen todas se buscan con el bot (`encuentros-bot`).
-- **Orden por mecánica nueva:** 1) la procesión ligera (Ojo con puesto fijo, cobertura baja); 2) el balcón (columnas y flanqueo); 3) la primera sala media (Cireneo guardián); después el resto del catálogo v3. El atrio entra cuando se programe, sin prioridad: es un tutorial.
-- **Pasadas por sala:** como mucho dos (equipo de referencia; sin Dones en el atrio y la primera ligera). Un cambio por vuelta.
-- **Primera prueba: partida de referencia.** Antes de rediseñar nada se juega la ROM actual 10 min puntuando cada sala (tensión, decisión, ¿repetir?) para tener una línea base de diversión y saber qué sala rediseñar primero. Plan en `walkthroughs/sala-atrio/plan_pruebas.md`.
+## 18. Levantar (decidido 2026-11-27; en construcción en `feat/levantar-cadenas`)
+Cifras de base decididas (20 % de Potencia, séquito 3, ~20 s, 15 de maná); se retocan jugando. Misma estructura que las demás escuelas: un milagro base, líneas que suben sus estadísticas y auras que se aplican encima sin cambiar qué es.
+- **Base:** con el tomo puesto en cualquier hueco (sea cual sea el milagro activo; Levantar no se elige en el radial), el lápiz toca a un Exvoto **tambaleante** (a punto de remate) y, en vez de rematarlo, le pone el collar: queda **encadenado a Elías** y pelea a su lado. Cada tambaleo es una elección: `L` remata (maná y vida), el lápiz encadena (un esclavo, cuesta maná). El toque sobre un tambaleante o un charco de levantado es de Levantar; en el resto de sitios el lápiz hace lo de siempre. El remate destroza el cuerpo y no deja cadáver. Fantasía de **ejército**: de base hasta **3 a la vez**; se puede llegar a muchos. Cuesta **15 de maná** (rematar da +25 el 75 % de las veces: remate → levantar se sostiene solo, como Glifo + Ejecución; el tope del séquito lo frena). Dura **~20 s** o hasta que le quiten la vida; al acabarse **se funde entero en su charco**, con la misma animación que la muerte de un Exvoto (igual al morir o al ser relevado por uno nuevo con el séquito lleno).
+- **Potencia del levantado (estadística de la escuela):** cada levantado tiene un **porcentaje de las cifras del enemigo original**: vida, daño, curación de la Monja, etc. Empieza al **20 %** y lo suben las piezas. Ejemplo: un Exvoto de 100 de vida se levanta con 20; la Monja cura el 20 % de lo que curaba. (Los placeholders heredados del aliado del prototipo, 200 de vida y 40 por golpe, se retiran.)
+- **Aviso y respuesta (decidido 2026-11-28):** la primera vez que aparece un tambaleante con el tomo puesto, el aviso dice «L: rematar · Lápiz: encadenar». Tocar un tambaleante sin maná suficiente hace parpadear el cáliz de maná y suena un «no» corto; no se levanta ni se dispara nada.
+- **Solo cuenta dónde empieza el toque (2026-11-28):** encadena el toque que **empieza** sobre un tambaleante o un charco; un trazo que empieza en el suelo (Rayo, Glifo) y luego pasa por encima de un tambaleante no lo encadena.
+- **Gesto de Elías al encadenar (2026-11-28):** extiende la mano hacia el tambaleante y traza en el aire la señal de la cruz, breve y sin pararle el paso más de lo necesario. Se aprueba primero en GIF de una unidad. **Pendiente: sonido del alzamiento.**
+- **Los levantados no atacan a tambaleantes:** la decisión de rematar o encadenar es siempre del jugador.
+- **Tomo (de momento, 2026-11-28):** el tomo de Levantar está en la bolsa al empezar, también en partidas ya empezadas, como el Glifo. Dónde aparece de verdad en el juego, por decidir.
+- **Esclavo perpetuo:** al morir o fundirse, el levantado deja un charco de cera unos segundos; tocarlo con el lápiz lo vuelve a levantar, sin límite.
+- **Solo Exvotos** (nigromancia de cera): el Ojo y el Cireneo no se levantan. De base, escalones 1 y 2.
+- **Cada levantado hace lo mismo que hacía de enemigo, a favor de Elías:**
+  - *Bebé:* muerde al enemigo más cercano; carne de cañón.
+  - *Monaguillo:* guardaespaldas de Elías; se interpone en la línea del láser del Ojo y en la de la embestida del Charger que va a por él y pega cuerpo a cuerpo.
+  - *Monja:* camina rezando detrás de Elías y cura a Elías y a los levantados; no ataca.
+  - *Párroco* (escalón 3): escudo; ningún milagro enemigo le atraviesa, se pone delante de los disparos y los enemigos le pegan a él.
+  - *Súper Monja* (escalón 3): embiste a los enemigos y su aura posee a las Monjas y Monaguillos levantados (forma araña, más rápidos).
+  - Con la cadena floja, cada uno sigue su papel; la cadena solo manda mientras está tensa.
+- **Cadenas:** cada levantado va atado a Elías por el cuello, con un collar de hierro en la parte delantera. La cadena tiene física (cuelga, queda por el suelo con holgura y se tensa al alejarse). El **collar va en el cuello de cada tipo y postura** (altura y adelanto propios por dirección: el del Bebé, que va tumbado, bajo y adelantado). **Tensa, obliga al levantado a andar detrás de Elías**, más rápido que su paso e inclinado hacia delante, como tirado del cuello; al aflojarse se endereza y vuelve a su papel. Todas salen de Elías como un manojo de correas. Se ocultan tras cuerpos, columnas y muros como todo lo demás. **Aspecto (decidido 2026-11-28): cadena de fuego**, línea fina de 1 px al rojo con una onda de brillo que la recorre y brasas que caen; el collar va al rojo. Ronda en `walkthroughs/levantar-cadenas/`.
+- **Aspecto del levantado (decidido 2026-11-28):** el levantado se vuelve de **cera muerta**, gris verdosa, fría y sucia (recoloreado del sprite). Se distingue de los vivos (marfil y rosa) a tamaño real; sin marca sobre la cabeza.
+- **Gesto, pieza (2026-11-28):** clip de Mixamo «Standing 1H Magic Attack 03» recortado a ~0,5 s (mano extendida + cruz en el aire), en las 8 direcciones como `pray`. Sale al encadenar; frena a Elías como mucho lo que la recuperación del disparo del Rayo (nunca lo que su carga) y andar lo corta.
+- **Líneas (decidido 2026-11-28):** mismas rarezas y afijos que las demás escuelas; ruedan en reliquias de Levantar.
+  - `Séquito`: +1 o +2 levantados (absoluto).
+  - `Radio`: 16-40 px alrededor del toque (de base 0: solo el tocado). Encadena a todos los tambaleantes y charcos del círculo mientras haya maná (15 cada uno) y hueco en el séquito; el tocado va primero y es el único que releva al más viejo si el séquito está lleno.
+  - `Duración`: +10-40 % sobre 20 s.
+  - `Potencia`: +5-20 puntos sobre el 20 % base; tope 100 %.
+- **Auras (decidido 2026-11-28):**
+  - *Cadena de penitente* (Rara): el tramo **tenso** de una cadena hace **20** de daño (cifra de la pieza, 15-30) al enemigo que lo cruza, como mucho una vez cada **30 frames** por enemigo. Chispa del fuego de la cadena al cortar.
+  - *Exvoto reventado* (Épica): al morir o fundirse, el levantado revienta en cera hirviendo: **120** de daño (cifra de la pieza, 90-150) y **2 capas de Quemado** en **40 px**, como la detonación del Glifo; las mejoras de fuego lo suben como al resto del fuego. Tocar con el lápiz a un levantado propio lo revienta a voluntad (sin coste; queda su charco). Sin el aura, tocar a un levantado no hace nada.
+  - *Velatorio* (Rara, vigente): un enemigo a menos de **64 px** de un levantado va a por el levantado más cercano en vez de a por Elías (cuerpo a cuerpo le pega a él; el Ojo le apunta). Es el mismo mecanismo que el escudo del Párroco.
+  - Efectos con la paleta `FX_SH_*` del fuego de la cadena y la cera del Glifo; respetan la oclusión.
+- **Legendarias (decidido 2026-11-28):**
+  - *Procesión*: duplica el séquito (tras sumar las líneas), sin pasar del tope. Ya no toca el Rayo: el nombre venía de una reliquia del roguelike que frenaba la carga y esa conexión se retira.
+  - *Desacato*: permite levantar el escalón 3. Nombre: así condenaron a don Tomás, y resume a Sor Leonor, que denunció a su confesor; los dos se negaron al Tribunal (`LORE.md`). Sin ella, tocar a un Párroco o una Súper Monja tambaleantes no encadena (sale lo de siempre).
+    - *Párroco*: escudo. Los enemigos a 64 px van a por él aunque no haya Velatorio, se pone delante de los disparos y del láser como el Monaguillo, y ningún milagro enemigo lo atraviesa.
+    - *Súper Monja*: embiste al enemigo más cercano (arranque rápido en línea recta y golpe al llegar). Su aura (64 px) acelera un 50 % a las Monjas y Monaguillos levantados: el Monaguillo pasa a su forma araña (arte ya existente); la Monja de cera no tiene arte de araña y se marca con velocidad y un tinte más oscuro (**sin arte nuevo; pendiente si se quiere araña**).
+    - Los dos llevan collar por dirección y aspecto de cera muerta como los demás.
+- **Sacrificio (2.ª aura de Ejecución, Rara, decidido 2026-11-28):** `L` sobre un levantado propio a alcance de remate lo despedaza (animación de remate, sin charco) y da lo de un remate ×1,5: 60 % de 30 de vida y 75 % de 37 de maná, más los bonos de remate ×1,5. Si hay un tambaleante a alcance, `L` lo remata a él: solo elige a un levantado cuando no hay tambaleante cerca (así tener aliados cerca nunca quita un remate). Sin el aura, `L` no elige levantados.
+- **Tope de la DS (2026-11-28):** **8 levantados a la vez** (`LEV_MAX`); ni las líneas ni Procesión lo pasan. Se confirma en la consola solo si se mide el rendimiento.
+- **Botín y premios (2026-11-28):** las reliquias de Levantar ruedan en el botín aleatorio como las de las demás escuelas y salen en la bolsa con `ARPG_ALL_UNLOCKED`. No se ponen como premio fijo de sala ni de penitencia (como el tomo, por decidir dónde caen).

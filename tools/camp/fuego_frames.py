@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Animated bonfire flame of the night camp (DESIGN.md 7.5), precalculated offline: no float on the console.
+"""Animated bonfire flame of the night camp (DESIGN.md 4), precalculated offline: no float on the console.
 
 FRAMES frames of W x H RGB15 pixels (BIT(15) = opaque, 0 = transparent), stacked vertically in one strip
 (nitrofiles/camp/hoguera_fuego.bin, little endian uint16). The flame root is the bottom-centre of each frame
 (BASE_X, H-1). Colours are the muted FX_SH_* ramp of source/weapons.c (ivory, gold, amber, ember, crimson):
-no primaries, no neon (DESIGN.md 6.10). The sway is a closed loop (phase = t / FRAMES), so the strip tiles.
+no primaries, no neon (DESIGN.md 17.2). The sway is a closed loop (phase = t / FRAMES), so the strip tiles.
 usage: python tools/camp/fuego_frames.py [preview.png]   (also imported by generate_camp_gfx.py)
 """
 import sys

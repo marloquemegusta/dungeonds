@@ -1,6 +1,6 @@
 #ifndef ARPG_CAMPAIGN_H
 #define ARPG_CAMPAIGN_H
-// Camp side of the demo campaign (DESIGN-ARPG.md 7 and the campaign notes): penance texts, rewards, what is lost
+// Camp side of the demo campaign (DESIGN.md 7 and the campaign notes): penance texts, rewards, what is lost
 // on death or retreat, and the short notices the camp shows when the hero arrives.
 #include <stdint.h>
 

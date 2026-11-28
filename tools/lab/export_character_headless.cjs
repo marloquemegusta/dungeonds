@@ -18,7 +18,7 @@
 //                 pass the scale reference's normScale (settings.json / FIT line) so clips that start in another pose
 //                 (kneeling, bending) keep the same world size. Always written to settings.json as normScale.
 //   --resolution N override frameSize (e.g. 60 for 60x60).
-//   --legibility L  anterior (default: today's look, AgX tone mapping) or c2 (DESIGN.md 6.9.1b: supersample 4,
+//   --legibility L  anterior (default: today's look, AgX tone mapping) or c2 (DESIGN.md 17.1: supersample 4,
 //                   THREE.NeutralToneMapping, lab contrast 1.0, then soft S-curve + alpha-aware sharpen on all frames).
 //   --tone T        tone mapping override: agx or neutral. Default follows --legibility (c2 -> neutral).
 //   --supersample N / --contrast N  explicit overrides of the template's supersample / lab contrast

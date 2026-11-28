@@ -9,7 +9,7 @@ typedef enum {
     SND_ENEMY_HIT,
     SND_ENEMY_DEATH,
     SND_PLAYER_HURT,
-    SND_ABANDERADO_INTRO,    /* boss voices (DESIGN.md 6.13.7): played centred, one at a time */
+    SND_ABANDERADO_INTRO,    /* boss voices (DESIGN.md 17.4.7): played centred, one at a time */
     SND_ABANDERADO_DEFEAT,
     SND_PUNCH_WHOOSH,
     SND_PUNCH_HIT,
@@ -45,6 +45,7 @@ typedef enum {
     SND_CFX_GLASS_B,         /* ... alternate (lab_glass4) */
     SND_CAMPANERO_INTRO,     /* Campanero boss presentation (no voice: the bell) */
     SND_CAMPANERO_DEFEAT,
+    SND_DIALOG_PIP,          /* dialog box: funeral pip every three letters (dialog.c) */
     SND_COUNT
 } SfxId;
 
