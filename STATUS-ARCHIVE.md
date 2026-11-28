@@ -4,6 +4,8 @@ Registro histórico congelado. No se actualiza: las entregas nuevas van en `STAT
 
 ---
 
+- **Campaña B «Tres penitencias» (`feat/campana`, 2026-11-27, en `arpg`):** la campaña de la demo es jugable de punta a punta: Tomás (lista del coro) → Sor Leonor y la Misa → Abanderado, con rejas que piden su objeto (con luz de sala, sombra y oclusión por profundidad), bajar andando, pasillo libre al pie de las naves 1-4, misión clara en la hoguera con ruta y marca en el mapa de SELECT, Bebés que gatean, población inicial de Bebés y monja de cera con 60 de vida, y registro `/dungeonds_campana.log`. Verificado: compilación sin avisos, escenarios `arpg_campana_*` PASS y verificador aparte; fallos previos conocidos de `arpg_sala_limite_sur` y `arpg_reposos` (ya fallaban antes). FPS bien en la DS (comprobado por el usuario). **Aprobada y mergeada, pero la campaña sigue en pulido:** el usuario va arreglando cosas concretas en sesiones aparte, que parten de `arpg`. [Detalle](walkthroughs/arpg-campana-b/walkthrough.md).
+
 ## Sesión 01: Prototipo Jugable y Pipeline de Renderizado
 - [x] Repositorio inicializado, toolchain offline con Docker BlocksDS y DeSmuME headless.
 - [x] Proyección dimétrica: tiles de suelo en rombo 32×`FLOOR_TILE_H` con ordenación por profundidad `(col+row)`.
