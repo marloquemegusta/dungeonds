@@ -24,7 +24,7 @@ CLIPS = [('walk', 'corazon_walk', 2), ('disparo', 'corazon_disparo', 0),
          ('pray', 'corazon_pray', 1), ('levantar', 'corazon_levantar', 1)]
 # Clips cuya fuente de Mixamo vive fuera de animations/corazon/ (ruta relativa a la raiz del worktree).
 CLIP_SRC = {'pray': 'assets/models/animations/pray/pray_standing.fbx',
-            'levantar': 'assets/models/animations/levantar/levantar_gesto.fbx'}
+            'levantar': 'assets/models/animations/pray/pray_standing.fbx'}
 # Rezar (DESIGN.md 7.7, Glifo): el clip de Mixamo «pray standing» es un bucle con las manos ya juntas, sin el gesto de
 # juntarlas. Se construye un clip de 8 fotogramas que lleva al heroe de su pose de reposo (primer fotograma del andar) a la
 # pose del rezo: la rotacion en mundo de cada hueso se interpola (slerp) con una rampa suave que cierra las manos en el
@@ -36,8 +36,7 @@ PRAY_PLAN = [(1, 0.0), (1, 0.104), (1, 0.352), (1, 0.648), (1, 0.896), (1, 1.0),
 # primer fotograma del tramo, asi que el lab muestrea solo el golpe y no la pose de reposo de los extremos.
 TRIM = {'punch_a': (1, 20),   # F0-F19
         'punch_b': (3, 21),   # F2-F20
-        'gancho': (19, 43),
-        'levantar': (55, 70)}   # F54-F69: tramo de asentamiento del hechizo (cuerpo quieto); el trazo lo pone LEVANTAR_PATH   # F18-F42
+        'gancho': (19, 43)}   # F54-F69: tramo de asentamiento del hechizo (cuerpo quieto); el trazo lo pone LEVANTAR_PATH   # F18-F42
 # Retoque del andar agachado (procedural, tras el retarget): se baja la pelvis `drop` unidades del esqueleto (el modelo
 # mide ~82 u de alto), los pies se quedan donde estaban (IK analitica de pierna con el polo hacia delante, rodillas
 # hacia delante) y la espalda/cabeza se enderezan o inclinan: la inclinacion de Spine*, Neck y Head se multiplica por
@@ -81,15 +80,18 @@ def shift_fbx_times(path, dt):
 
 
 # Levantar (DESIGN.md, Elias encadena): «extiende la mano hacia el tambaleante y traza en el aire la senal de la cruz».
-# El clip de Mixamo «Standing 1H Magic Attack 03» es un lanzamiento por encima de la cabeza, no un trazo en cruz: se
-# aprovecha el cuerpo de su tramo final (TRIM) y el brazo derecho se lleva con IK de dos huesos por una trayectoria de la mano.
-# (clave del recorte, adelante, derecha, arriba) con la mano relativa al hombro y en fracciones del alcance del brazo;
-# None = mano de la fuente. El lab muestrea 8 fotogramas (claves ~0, 1.9, 3.75, 5.6, 7.5, 9.4, 11.25, 13.1): extender,
-# vertical (arriba, medio, abajo), horizontal (izquierda, centro, derecha), recoger.
-LEVANTAR_T0 = 55
-LEVANTAR_PATH = [(0.0, None), (1.9, (0.7, 0.05, 0.65)), (3.75, (0.7, 0.05, 0.15)), (5.6, (0.7, 0.05, -0.35)),
-                 (7.5, (0.7, -0.6, 0.2)), (9.4, (0.7, 0.0, 0.2)), (11.25, (0.7, 0.6, 0.2)),
-                 (13.1, (0.5, 0.15, 0.0)), (15.0, None)]
+# Cuerpo: la pose asentada de pray_standing (fotograma 16: erguido, piernas juntas), fija en los 16 fotogramas. El clip de
+# Mixamo «Standing 1H Magic Attack 03» (levantar_gesto.fbx) es un lanzamiento por encima de la cabeza y no se usa en el
+# clip final. Los dos brazos se llevan con IK de dos huesos: el izquierdo relajado junto al cuerpo y el derecho por la
+# trayectoria LEVANTAR_PATH. (clave, adelante, derecha, arriba) con la mano relativa al hombro, en fracciones del alcance.
+# El lab muestrea 8 fotogramas en las claves 0, 1.875, 3.75, ...: extender, arriba, abajo, centro-izquierda,
+# centro-derecha, sostener con la mano abierta, recoger x2.
+LEVANTAR_N = 16
+LEVANTAR_BODY_FRAME = 16
+LEVANTAR_PATH = [(0.0, (0.85, 0.3, 0.05)), (1.875, (0.25, 0.3, 0.96)), (3.75, (0.45, 0.3, -0.7)),
+                 (5.625, (0.55, -0.1, -0.2)), (7.5, (0.55, 0.75, -0.2)), (9.375, (0.9, 0.3, -0.1)),
+                 (11.25, (0.5, 0.2, -0.45)), (13.125, (0.2, 0.1, -0.8)), (15.0, (0.1, 0.05, -0.9))]
+LEVANTAR_LEFT = (0.0, -0.12, -0.95)   # brazo izquierdo relajado, pegado al cuerpo
 
 RETARGET = ('agachado_andar', 'punch_a', 'punch_b', 'gancho', 'pray', 'levantar')   # clips Mixamo con otra orientacion de ejes de hueso: se retargetean por orientacion en mundo
 
@@ -107,7 +109,7 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
     scene = bpy.context.scene
     act = sa.animation_data.action
     f0, f1 = int(round(act.frame_range[0])), int(round(act.frame_range[1]))
-    plan = [pf[0] for pf in PRAY_PLAN] if pray else list(range(f0, f1 + 1))
+    plan = [pf[0] for pf in PRAY_PLAN] if pray else ([LEVANTAR_BODY_FRAME] * LEVANTAR_N if aname == 'levantar' else list(range(f0, f1 + 1)))
     Rw = _rot3(sa.matrix_world)
     assert _rot3(arm.matrix_world).to_quaternion().angle < 1e-3, 'el modelo no esta alineado con el mundo'
     order = []
@@ -188,7 +190,7 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
                     T1[n] = T0[n]
         return T1, hips1
 
-    def levantar_yaw(T0):
+    def levantar_yaw(T0, k):
         """Quita el giro en vertical de la cadera respecto al reposo: el heroe mira siempre hacia delante (como en pray)."""
         f0 = rh[P + 'RightToeBase'] - rh[P + 'RightFoot']
         f0.z = 0.0
@@ -199,10 +201,16 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
         ang = f0.x * fc.y - f0.y * fc.x
         ang = math.atan2(ang, f0.dot(fc))
         Rz = Matrix.Rotation(-ang, 3, 'Z')
-        return {n: Rz @ m for n, m in T0.items()}
+        T1 = {n: Rz @ m for n, m in T0.items()}
+        # el lab inclina cuello y cabeza (neckPitchDegrees) sobre lo que escribe el mixer: si sus pistas son constantes, la
+        # inclinacion se acumula fotograma a fotograma; un temblor de 0.1 grados por clave las mantiene vivas
+        tr = Matrix.Rotation(0.0017 * (1 if int(k) % 2 else -1), 3, 'X')
+        for n in ('Neck', 'Head'):
+            T1[P + n] = tr @ T1[P + n]
+        return T1
 
     def levantar_arm(T0, hips0, k):
-        """Brazo derecho por IK hacia el punto de LEVANTAR_PATH en la clave k del recorte (el resto del cuerpo, tal cual)."""
+        """Brazo izquierdo relajado y brazo derecho por IK hacia el punto de LEVANTAR_PATH en la clave k."""
         basis = {}
         for b in order:
             n = b.name
@@ -210,7 +218,6 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
                 rest[n].inverted() @ rest[b.parent.name] @ T0[b.parent.name].inverted() @ T0[n])
         _, pos = fk(basis, hips0)
         T1 = dict(T0)
-        arm_n, fore_n, hand_n = P + 'RightArm', P + 'RightForeArm', P + 'RightHand'
         zax, yax = Vector((0.0, 0.0, 1.0)), Vector((0.0, 1.0, 0.0))
         f0 = rh[P + 'RightToeBase'] - rh[P + 'RightFoot']
         f0.z = 0.0
@@ -218,43 +225,35 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
         fwd_v.z = 0.0
         fwd_v.normalize()
         right_v = fwd_v.cross(zax)
-        S = pos[arm_n]
-        l1, l2 = (rh[fore_n] - rh[arm_n]).length, (rh[hand_n] - rh[fore_n]).length
-        reach = l1 + l2
         kk = min(max(k, 0.0), LEVANTAR_PATH[-1][0])
         for (ka, pa), (kb, pb_) in zip(LEVANTAR_PATH, LEVANTAR_PATH[1:]):
             if ka <= kk <= kb:
                 w = (kk - ka) / (kb - ka)
                 break
-        def pt(p):
-            return pos[hand_n] if p is None else S + (fwd_v * p[0] + right_v * p[1] + zax * p[2]) * reach
-        ta, tb = pt(pa), pt(pb_)
-        if pa is None and pb_ is None:
-            return T0
-        target = ta.lerp(tb, w)
-        dv = target - S
-        d = min(max(dv.length, abs(l1 - l2) + 1e-3), (l1 + l2) * 0.985)
-        u = dv.normalized()
-        a = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
-        h = max(l1 * l1 - a * a, 0.0) ** 0.5
-        pole = -zax * 0.8 + right_v * 0.5
-        pole = pole - u * pole.dot(u)
-        pole.normalize()
-        K = S + u * a + pole * h
-        desc = set()
-        for b in order:
-            if b.name == arm_n or (b.parent is not None and b.parent.name in desc):
-                desc.add(b.name)
-        diff = (T1[arm_n] @ yax).rotation_difference((K - S).normalized()).to_matrix()
-        for n in desc:
-            T1[n] = diff @ T1[n]
-        desc2 = set()
-        for b in order:
-            if b.name == fore_n or (b.parent is not None and b.parent.name in desc2):
-                desc2.add(b.name)
-        diff2 = (T1[fore_n] @ yax).rotation_difference((S + u * d - K).normalized()).to_matrix()
-        for n in desc2:
-            T1[n] = diff2 @ T1[n]
+        pr = (Vector(pa).lerp(Vector(pb_), w))
+        for side, rel, pole in (('Left', Vector(LEVANTAR_LEFT), -fwd_v * 0.6 - right_v * 0.3),
+                                ('Right', pr, -zax * 0.8 + right_v * 0.5)):
+            arm_n, fore_n, hand_n = P + side + 'Arm', P + side + 'ForeArm', P + side + 'Hand'
+            S = pos[arm_n]
+            l1, l2 = (rh[fore_n] - rh[arm_n]).length, (rh[hand_n] - rh[fore_n]).length
+            reach = l1 + l2
+            target = S + (fwd_v * rel.x + right_v * rel.y + zax * rel.z) * reach
+            dv = target - S
+            d = min(max(dv.length, abs(l1 - l2) + 1e-3), (l1 + l2) * 0.985)
+            u = dv.normalized()
+            a = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+            h = max(l1 * l1 - a * a, 0.0) ** 0.5
+            pole = pole - u * pole.dot(u)
+            pole.normalize()
+            K = S + u * a + pole * h
+            for root_n, aim in ((arm_n, K - S), (fore_n, S + u * d - K)):
+                desc = set()
+                for b in order:
+                    if b.name == root_n or (b.parent is not None and b.parent.name in desc):
+                        desc.add(b.name)
+                diff = (T1[root_n] @ yax).rotation_difference(aim.normalized()).to_matrix()
+                for n in desc:
+                    T1[n] = diff @ T1[n]
         return T1
 
     arm.animation_data_create()
@@ -275,8 +274,8 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
             d -= fwd * (d.dot(fwd) - drift[0].dot(fwd))
         hips_pos = rh[P + 'Hips'] + d * ratio
         if aname == 'levantar':
-            T = levantar_yaw(T)
-            T = levantar_arm(T, hips_pos, f - LEVANTAR_T0)
+            T = levantar_yaw(T, i)
+            T = levantar_arm(T, hips_pos, i)
         if pray:
             k = PRAY_PLAN[i][1]
             for b in order:
@@ -294,7 +293,7 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
             else:
                 basis = rest[n].inverted() @ rest[b.parent.name] @ T[b.parent.name].inverted() @ T[n]
             pb = arm.pose.bones[n]
-            kf = i + 1 if pray else f
+            kf = i + 1 if (pray or aname == 'levantar') else f
             pb.rotation_quaternion = basis.to_quaternion()
             pb.keyframe_insert('rotation_quaternion', frame=kf)
             if b.parent is None:

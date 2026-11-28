@@ -12,4 +12,4 @@ const uint8_t g_punch_ground_anchor[PUNCH_NUM_MOVES][PUNCH_NUM_DIRS] = {
 const uint8_t g_pray_ground_anchor[PUNCH_NUM_DIRS] = { 38, 38, 38, 38, 38, 38, 38, 38 };
 
 // Gesto de Elias al encadenar (corazon_levantar): fila de pies por direccion.
-const uint8_t g_levantar_ground_anchor[PUNCH_NUM_DIRS] = { 40, 40, 40, 40, 40, 40, 40, 40 };
+const uint8_t g_levantar_ground_anchor[PUNCH_NUM_DIRS] = { 41, 41, 41, 41, 41, 41, 41, 41 };
