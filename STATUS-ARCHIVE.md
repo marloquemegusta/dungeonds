@@ -4,6 +4,7 @@ Registro histórico congelado. No se actualiza: las entregas nuevas van en `STAT
 
 ---
 
+- **El Rayo ya no daña en área (`fix/rayo-perfora`, 2026-11-27, en `arpg` y `roguelike`):** sin la Lanza de Longinos, el Rayo solo daña al enemigo tocado más cercano en cada paso; antes, con enemigos pegados, sus zonas de impacto se solapaban y parecía daño en área. Matar sigue atravesando y la Lanza no cambia. Escenarios `sniper_packed_*` nuevos y `enemy_sniper_row_skeleton_dies_in_one_shot` reparado, PASS; no medido en la DS. [Walkthrough](walkthroughs/rayo-perfora/walkthrough.md).
 - **Campaña B «Tres penitencias» (`feat/campana`, 2026-11-27, en `arpg`):** la campaña de la demo es jugable de punta a punta: Tomás (lista del coro) → Sor Leonor y la Misa → Abanderado, con rejas que piden su objeto (con luz de sala, sombra y oclusión por profundidad), bajar andando, pasillo libre al pie de las naves 1-4, misión clara en la hoguera con ruta y marca en el mapa de SELECT, Bebés que gatean, población inicial de Bebés y monja de cera con 60 de vida, y registro `/dungeonds_campana.log`. Verificado: compilación sin avisos, escenarios `arpg_campana_*` PASS y verificador aparte; fallos previos conocidos de `arpg_sala_limite_sur` y `arpg_reposos` (ya fallaban antes). FPS bien en la DS (comprobado por el usuario). **Aprobada y mergeada, pero la campaña sigue en pulido:** el usuario va arreglando cosas concretas en sesiones aparte, que parten de `arpg`. [Detalle](walkthroughs/arpg-campana-b/walkthrough.md).
 
 ## Sesión 01: Prototipo Jugable y Pipeline de Renderizado
