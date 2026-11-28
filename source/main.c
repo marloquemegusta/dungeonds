@@ -58,6 +58,8 @@
 #include "cfxprof.h"
 #include "radial.h"
 #include "allies.h"
+#include "lev_auras.h"
+#include "lev_tier3.h"
 #include "camp.h"
 #include "camp_hero.h"
 #include "camp_floor_light.h"
@@ -1879,6 +1881,7 @@ ITCM_CODE static void render_screen(uint16_t *buffer, DirtySpan *spans, int cam_
     // are painted before it (it covers them), the nearer ones after it (they cover it).
     enemy_lasers_begin(g_enemies, MAX_ENEMIES, cam_x, cam_y);
     chains_begin(cam_x, cam_y);
+    lev_auras_draw();
     for (int i = 0; i < count; i++) {
         enemy_lasers_draw_before(buffer, items[i].depth);
         chains_draw_before(buffer, items[i].depth);
@@ -2802,6 +2805,8 @@ static void strip_shift_world_y(int dy_px) {
         s_pending_deaths[(s_pending_head + i) & (MAX_PENDING_DEATHS - 1)].y += shift;
     exvoto_melt_shift_y(dy_px);
     chains_shift_y(dy_px);
+    lev_auras_shift_y(dy_px);
+    lev_tier3_shift_y(dy_px);
     remate_shift_y(dy_px);
 #if SOUND_TEST
     sound_test_shift_y(dy_px);
@@ -3517,7 +3522,12 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     // the active spell: it raises (or fails for lack of mana) and never fires, marks or roots. Anywhere else the stylus does its usual.
     // The decision is taken only on the press: a stroke that starts on bare floor never raises what the stylus later crosses.
     if (pressed) {
-        const int cast = arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) ? allies_cast(&g_player_state, g_enemies, MAX_ENEMIES, in.touch_x, in.touch_y) : 0;
+        int cast = 0;
+        if (arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) {
+            const int ally_slot = allies_slot_at(g_enemies, MAX_ENEMIES, in.touch_x, in.touch_y);
+            if (ally_slot >= 0 && lev_auras_touch_ally(ally_slot)) cast = 3;   // a touch on one's own ally the aura consumes: Levantar's stroke, no blink
+        }
+        if (cast == 0) cast = arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) ? allies_cast(&g_player_state, g_enemies, MAX_ENEMIES, in.touch_x, in.touch_y) : 0;
         s_lev_stroke = cast != 0;                       // 3 (no room / sprites) is still Levantar's stroke: no shot, no blink
         if (cast == 2) {   // a target but no mana: the reliquary blinks and a short "no" sounds
             s_mana_flash = MANA_FLASH_FRAMES;

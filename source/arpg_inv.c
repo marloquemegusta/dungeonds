@@ -19,8 +19,9 @@ static const char *const s_school_name[] = { "Rayo", "Ejecución", "Glifo", "Lev
 // Índice = id de mecánica (ARPG_MECH_*).
 static const char *const s_mech_name[] = {
     "Glifo", "Prisa", "Sed de Ceniza", "Lanza de Longinos", "Llama Votiva", "Brasa", "Auto de Fe",
-    "Zarza Ardiente", "Aura de Cilicio", "Martirio Contagioso", "Levantar", "Paso de Procesión", "Ofrenda",
-    "Viático", "Corazón Flagelado", "Pira", "Llaga Abierta", "Redil", "Doble Sello"
+    "Zarza Ardiente", "Aura de Cilicio", "Martirio Contagioso", "Levantar", "Procesión", "Exvoto reventado",
+    "Viático", "Corazón Flagelado", "Pira", "Llaga Abierta", "Redil", "Doble Sello",
+    "Cadena de penitente", "Velatorio", "Desacato", "Sacrificio"
 };
 static const char *const s_mech_desc[] = {
     "Sello arcano: se abre, espera y detona.",
@@ -41,19 +42,21 @@ static const char *const s_mech_desc[] = {
     "Rematar a un ardiente lo hace estallar",
     "Media vida máx.; más daño por quinto herido",
     "Arrastra a todos hacia el centro",
-    "Tras detonar, el sello se reabre una vez gratis."
+    "Tras detonar, el sello se reabre una vez gratis.",
+    "", "", "", ""
 };
 // Cifra propia del aura, en línea aparte: nombre de la línea y formato (%d = mech_val). NULL = sin cifra.
 static const char *const s_mech_stat_name[] = {
     0, 0, 0, "Daño", "Quemadura", "Daño", "Daño", 0, "Quemadura", "Explosión", 0, 0, 0,
-    "Vida", "Onda", "Explosión", "Daño", 0, 0
+    "Vida", "Onda", "Explosión", "Daño", 0, 0, 0, 0, 0, 0
 };
 static const char *const s_mech_stat_fmt[] = {
     0, 0, 0, "+%d %%", "%d pts/s", "+%d %%", "+%d %%", 0, "%d pts/s", "%d pts", 0, 0, 0,
-    "+%d pts", "%d pts", "%d pts", "+%d %% por quinto", 0, 0
+    "+%d pts", "%d pts", "%d pts", "+%d %% por quinto", 0, 0, 0, 0, 0, 0
 };
 static const char *const s_line_name[ARPG_LINE_COUNT] = {
-    "Daño", "Carga", "Alcance", "Quemadura", "Vida máx.", "Velocidad", "Maná máx.", "Regen. maná", "Cura remate", "Radio", "Espera", "Coste"
+    "Daño", "Carga", "Alcance", "Quemadura", "Vida máx.", "Velocidad", "Maná máx.", "Regen. maná", "Cura remate", "Radio", "Espera", "Coste",
+    "Séquito", "Radio", "Duración", "Potencia"
 };
 static const char *const s_legendary_name[] = {
     "",
@@ -721,7 +724,6 @@ static int mech_relic_bit(int mech) {
     case ARPG_MECH_AUTO_FE:      return RELIC_AUTO_FE;
     case ARPG_MECH_CILICIO:      return RELIC_CILICIO;
     case ARPG_MECH_MARTIRIO:     return RELIC_MARTIRIO;
-    case ARPG_MECH_PROCESION:    return RELIC_PROCESION;
     case ARPG_MECH_VIATICO:      return RELIC_VIATICO;
     case ARPG_MECH_FLAGELADO:    return RELIC_FLAGELADO;
     case ARPG_MECH_LLAGA:        return RELIC_LLAGA;
@@ -1277,3 +1279,12 @@ void arpg_relic_roll(ArpgInvItem *out, int floor, int min_rarity, uint32_t *rng)
     int school = active_schools[roll_u32(rng) % 4u];
     arpg_relic_roll_school(out, school, floor, min_rarity, rng);
 }
+
+// ---------------------------------------------------------------------------
+// Levantar: lecturas de líneas
+// ---------------------------------------------------------------------------
+
+int lev_potencia_pct(void) { return LEV_POTENCIA_BASE_PCT; }
+int lev_sequito(void) { return LEV_SEQUITO_BASE < LEV_MAX ? LEV_SEQUITO_BASE : LEV_MAX; }
+int lev_duracion_frames(void) { return LEV_DURACION_BASE_FRAMES; }
+int lev_radio_px(void) { return LEV_RADIO_BASE_PX; }

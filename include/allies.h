@@ -19,10 +19,16 @@
 #define LEV_RISE_FRAMES 24              // [TUNABLE] the body comes up out of its puddle
 
 // The values the lines of the school will change (Potencia: + points; Séquito: + allies; Duración: + %; Radio: + px).
-static inline int lev_potencia_pct(void) { return LEV_POTENCIA_BASE_PCT; }
-static inline int lev_sequito(void) { return LEV_SEQUITO_BASE < LEV_MAX ? LEV_SEQUITO_BASE : LEV_MAX; }
-static inline int lev_duracion_frames(void) { return LEV_DURACION_BASE_FRAMES; }
-static inline int lev_radio_px(void) { return LEV_RADIO_BASE_PX; }
+// Defined at the end of arpg_inv.c ("Levantar: lecturas de líneas").
+int lev_potencia_pct(void);
+int lev_sequito(void);
+int lev_duracion_frames(void);
+int lev_radio_px(void);
+
+// Why an ally stops being one (lev_auras_on_ally_end).
+enum { LEV_END_MELT = 0, LEV_END_DIED, LEV_END_RELIEVED, LEV_END_SACRIFICE };
+// The ally slot (g_enemy_ally) whose body is under (touch_x, touch_y) world px, or -1.
+int allies_slot_at(const Enemy *enemies, int max_enemies, int touch_x, int touch_y);
 
 extern uint8_t g_enemy_ally[MAX_GAMEPLAY_ENEMIES];   // 1 = this slot is an ally
 extern uint16_t g_ally_timer[MAX_GAMEPLAY_ENEMIES];  // frames left before it melts and dies (0xFFFF = never: scenario stand-in)

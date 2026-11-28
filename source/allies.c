@@ -7,6 +7,8 @@
 #include "chars_pool.h"
 #include "dmg_numbers.h"
 #include "exvoto_melt.h"
+#include "lev_auras.h"
+#include "lev_tier3.h"
 #include "remate.h"
 #include "sfx.h"
 #include "upgrades.h"
@@ -32,11 +34,8 @@ static uint8_t s_heal_t[MAX_GAMEPLAY_ENEMIES];      // Monja: frames to her next
 static Enemy *s_en;                                  // the enemy array of the last update (for the enemy hooks)
 static int s_n_allies;                               // live allies at the last update: 0 makes the enemy hooks free
 
-// Blasts are queued and run from allies_update, not inside the death hook: a blast from inside the hook would
-// damage other enemies while the first death is still being processed.
-#define ALLY_BLAST_QUEUE 4
-static int s_blast_x[ALLY_BLAST_QUEUE], s_blast_y[ALLY_BLAST_QUEUE];
-static int s_blast_count;
+// Why the ally that is being expired ends (read by the death hook; a real death is LEV_END_DIED).
+static int s_end_reason = LEV_END_DIED;
 
 void allies_reset(void) {
     memset(g_enemy_ally, 0, sizeof(g_enemy_ally));
@@ -44,7 +43,6 @@ void allies_reset(void) {
     memset(s_rise, 0, sizeof(s_rise));
     memset(s_inv, 0, sizeof(s_inv));
     memset(s_heal_t, 0, sizeof(s_heal_t));
-    s_blast_count = 0;
     s_n_allies = 0;
 }
 
@@ -64,20 +62,8 @@ int allies_hidden_rows(int slot, int bh) {
 }
 
 static int eligible_corpse(int type) {
-    return type == ENEMY_TYPE_EXVOTO || type == ENEMY_TYPE_BEBE || type == ENEMY_TYPE_MONAGUILLO;
-}
-
-static void ally_blast(int bx, int by, Enemy *enemies, int max_enemies) {
-    const int r2 = ARPG_ALLY_BLAST_RADIUS * ARPG_ALLY_BLAST_RADIUS;
-    for (int i = 0; i < max_enemies; i++) {
-        if (i < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[i]) continue;   // allies never hurt allies
-        Enemy *e = &enemies[i];
-        if (!e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE) continue;
-        int dx = TO_INT(e->x) - bx, dy = TO_INT(e->y) - by;
-        if (dx * dx + GROUND_DY2(dy) > r2) continue;
-        burn_apply(e, 2);
-        enemy_hit(e, upgrades_fire_damage(ARPG_ALLY_BLAST_DAMAGE), 0, 0);
-    }
+    if (type == ENEMY_TYPE_EXVOTO || type == ENEMY_TYPE_BEBE || type == ENEMY_TYPE_MONAGUILLO) return 1;
+    return lev_tier3_eligible(type);
 }
 
 void allies_on_enemy_death(const Enemy *dead, Enemy *enemies, int max_enemies) {
@@ -91,11 +77,7 @@ void allies_on_enemy_death(const Enemy *dead, Enemy *enemies, int max_enemies) {
         if (eligible_corpse(dead->type))
             exvoto_corpse_spawn(dead->type, s_orig_hp[slot] > 0 ? s_orig_hp[slot] : dead->max_hp, dead->char_id, dead->dir,
                                 dead->frame, dead->x, dead->y, LEV_CORPSE_FRAMES);
-        if (arpg_inv_has_mechanic(ARPG_MECH_OFRENDA) && s_blast_count < ALLY_BLAST_QUEUE) {
-            s_blast_x[s_blast_count] = TO_INT(dead->x);
-            s_blast_y[s_blast_count] = TO_INT(dead->y);
-            s_blast_count++;
-        }
+        lev_auras_on_ally_end(slot, TO_INT(dead->x), TO_INT(dead->y), s_end_reason);
         return;
     }
 }
@@ -119,7 +101,9 @@ static void make_room(Enemy *en, int max) {
             if (t != 0xFFFF && t < oldest_t) { oldest_t = t; oldest = i; }
         }
         if (n < lev_sequito() || oldest < 0) return;
+        s_end_reason = LEV_END_RELIEVED;
         enemy_expire(&en[oldest]);
+        s_end_reason = LEV_END_DIED;
     }
 }
 
@@ -412,9 +396,7 @@ void allies_update(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y) 
     s_en = enemies;
     if (max_enemies > MAX_GAMEPLAY_ENEMIES) max_enemies = MAX_GAMEPLAY_ENEMIES;
 
-    int blasts = s_blast_count;
-    s_blast_count = 0;
-    for (int b = 0; b < blasts; b++) ally_blast(s_blast_x[b], s_blast_y[b], enemies, max_enemies);
+    lev_auras_update();
 
 
     const int hx = TO_INT(hero_x), hy = TO_INT(hero_y);
@@ -426,7 +408,7 @@ void allies_update(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y) 
 
         if (g_ally_timer[i] != 0xFFFF) {
             if (g_ally_timer[i] > 0) g_ally_timer[i]--;
-            if (g_ally_timer[i] == 0) { enemy_expire(a); continue; }       // time is up: it lies down as a corpse again
+            if (g_ally_timer[i] == 0) { s_end_reason = LEV_END_MELT; enemy_expire(a); s_end_reason = LEV_END_DIED; continue; }       // time is up: it lies down as a corpse again
         }
         s_n_allies++;
         if (s_inv[i] > 0) s_inv[i]--;
@@ -441,6 +423,7 @@ void allies_update(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y) 
         a->stun_timer = 0;
         a->gesture = 0;
 
+        if (lev_tier3_step(i)) continue;
         if (a->type == ENEMY_TYPE_EXVOTO) monja_step(a, i, enemies, max_enemies, hero_x, hero_y);
         else fighter_step(a, i, enemies, max_enemies, hx, hy);
     }
@@ -449,6 +432,20 @@ void allies_update(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y) 
 // ---------------------------------------------------------------------------
 // Enemies against allies
 // ---------------------------------------------------------------------------
+
+int allies_slot_at(const Enemy *en, int max, int tx, int ty) {
+    if (max > MAX_GAMEPLAY_ENEMIES) max = MAX_GAMEPLAY_ENEMIES;
+    int best = -1, best_d2 = 0x7FFFFFFF;
+    for (int i = 0; i < max; i++) {
+        const Enemy *e = &en[i];
+        if (!g_enemy_ally[i] || !e->active || e->hp <= 0) continue;
+        const int dx = tx - TO_INT(e->x), dy = ty - TO_INT(e->y);
+        if (dx < -LEV_TOUCH_TOL || dx > LEV_TOUCH_TOL || dy > LEV_TOUCH_TOL || dy < -40) continue;   // the body: wide at the feet, tall upward
+        const int d2 = dx * dx + dy * dy;
+        if (d2 < best_d2) { best_d2 = d2; best = i; }
+    }
+    return best;
+}
 
 Enemy *allies_melee_victim(const Enemy *e, int range, int hero_d2) {
     if (!s_en || s_n_allies == 0) return NULL;

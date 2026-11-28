@@ -9,6 +9,7 @@
 #include "sfx.h"
 #include "pickups.h"
 #include "allies.h"
+#include "lev_tier3.h"
 #include "arpg_inv.h"
 #include "modifiers.h"
 #include <stdio.h>
@@ -274,6 +275,10 @@ int remate_start(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y, in
         int dx = TO_INT(e->x) - hx, dy = TO_INT(e->y) - hy;
         int d2 = dx * dx + GROUND_DY2(dy);
         if (d2 < best_d2) { best_d2 = d2; best = i; }
+    }
+    {
+        const int sac = lev_sacrificio_pick(hx, hy, range);
+        if (sac >= 0) { lev_sacrificio_do(sac); return 1; }
     }
     if (best < 0) return 0;
 

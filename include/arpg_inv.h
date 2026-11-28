@@ -49,6 +49,10 @@ enum {
     ARPG_LINE_RADIUS,             // Glifo: radio (%)
     ARPG_LINE_WAIT,               // Glifo: acorta apertura+espera (%)
     ARPG_LINE_COST,               // Glifo: coste de mana (%)
+    ARPG_LINE_LEV_SEQUITO,        // Levantar: s閝uito (aliados a la vez)
+    ARPG_LINE_LEV_RADIO,          // Levantar: radio al levantar
+    ARPG_LINE_LEV_DURACION,       // Levantar: duraci髇 (%)
+    ARPG_LINE_LEV_POTENCIA,       // Levantar: potencia (puntos %)
     ARPG_LINE_COUNT
 };
 
@@ -67,14 +71,18 @@ enum {
 #define ARPG_MECH_MARTIRIO  9
 #define ARPG_MECH_LEVANTAR  10           // Levantar: sin contenido
 #define ARPG_MECH_PROCESION 11           // Levantar: sin contenido
-#define ARPG_MECH_OFRENDA   12           // Levantar: sin contenido
+#define ARPG_MECH_REVENTADO 12           // Levantar: Exvoto reventado (antes Ofrenda; mismo id)
 #define ARPG_MECH_VIATICO   13           // Ejecuci贸n: robo de vida al ejecutar (RELIC_VIATICO)
 #define ARPG_MECH_FLAGELADO 14           // Ejecuci贸n: Coraz贸n Flagelado (RELIC_FLAGELADO)
 #define ARPG_MECH_PIRA      15           // Ejecuci贸n: Pira (al ejecutar quemado, explota y propaga)
 #define ARPG_MECH_LLAGA     16           // Pecho: Llaga Abierta (m谩s da帽o cuanta menos vida tienes)
 #define ARPG_MECH_REDIL     17           // Glifo: aura Redil
 #define ARPG_MECH_DOBLE_SELLO 18         // Glifo legendaria (Ampolla del Santo 脫leo): el sello se reabre una vez
-#define ARPG_MECH_COUNT     19
+#define ARPG_MECH_CADENA_PENITENTE 19    // Levantar
+#define ARPG_MECH_VELATORIO 20           // Levantar
+#define ARPG_MECH_DESACATO  21           // Levantar
+#define ARPG_MECH_SACRIFICIO 22          // Levantar
+#define ARPG_MECH_COUNT     23
 
 // Bit 7 de ArpgInvItem.level: premio fijo o de penitencia; no se pierde al morir. El nivel es level & MASK.
 #define ARPG_ITEM_FIXED      0x80
