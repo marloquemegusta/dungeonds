@@ -40,6 +40,14 @@ archivo: punch/pray_d4.bin
 archivo: punch/pray_d5.bin
 archivo: punch/pray_d6.bin
 archivo: punch/pray_d7.bin
+archivo: punch/levantar_d0.bin
+archivo: punch/levantar_d1.bin
+archivo: punch/levantar_d2.bin
+archivo: punch/levantar_d3.bin
+archivo: punch/levantar_d4.bin
+archivo: punch/levantar_d5.bin
+archivo: punch/levantar_d6.bin
+archivo: punch/levantar_d7.bin
 archivo: punch/punch_a_d0.bin
 archivo: punch/punch_a_d1.bin
 archivo: punch/punch_a_d2.bin
