@@ -10,7 +10,6 @@ y los mismos tamaños (`PH_<NAME>_W` / `_H` en `include/placeholders_gfx.h`).
 | `orbe_vida` | Orbe de vida en el suelo (cubo) | 12x12 | rojo sangre seca |
 | `orbe_mana` | Orbe de maná en el suelo (cubo) | 12x12 | azul pizarra |
 | `maldicion` | Proyectil de maldición lanzado (cubo girado 45° en dos ejes) | 12x12 | violeta ceniza |
-| `aliado_marca` | Marca sobre enemigos resucitados (placa plana) | 8x8 | verde hueso grisáceo |
 
 ## Regenerar
 

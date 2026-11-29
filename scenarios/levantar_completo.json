@@ -1,0 +1,2089 @@
+{
+ "name": "levantar_completo",
+ "description": "Levantar full round (levantar-prueba-perf ROM): the warning names the stylus; no mana = blink, no rise; the Monaguillo cuts the Ojo's beam and takes the Charger's charge; Bebe bites; Monja heals; the 4th raised melts the oldest whole and its puddle is raised again; a stroke that starts on bare floor never raises. The Ray's burning aim line leaves a half-dead Exvoto reeling; the stylus then chains it.",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-levantar-prueba-perf.elf",
+  "symbols": {
+   "dbg": "g_enc_debug",
+   "pl": "s_player",
+   "gps": "g_player_state",
+   "arpg": "g_arpg",
+   "en": "g_enemies",
+   "ally": "g_enemy_ally",
+   "alt": "g_ally_timer",
+   "melt": "s_melt",
+   "rt": "s_rooted",
+   "mf": "s_mana_flash",
+   "rtd": "s_dead"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "hp": {
+    "symbol": "gps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "maxhp": {
+    "symbol": "gps",
+    "offset": 4,
+    "type": "s32"
+   },
+   "god": {
+    "symbol": "gps",
+    "offset": 20,
+    "type": "s32"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "tips": {
+    "symbol": "arpg",
+    "offset": 14,
+    "type": "u16"
+   },
+   "spell": {
+    "symbol": "arpg",
+    "offset": 18,
+    "type": "u16"
+   },
+   "rooted": {
+    "symbol": "rt",
+    "offset": 0,
+    "type": "s32"
+   },
+   "mflash": {
+    "symbol": "mf",
+    "offset": 0,
+    "type": "s32"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "e0_x": {
+    "symbol": "en",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e0_y": {
+    "symbol": "en",
+    "offset": 4,
+    "type": "s32"
+   },
+   "e0_act": {
+    "symbol": "en",
+    "offset": 24,
+    "type": "s32"
+   },
+   "e0_hp": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "e0_ty": {
+    "symbol": "en",
+    "offset": 40,
+    "type": "u8"
+   },
+   "e0_st": {
+    "symbol": "en",
+    "offset": 41,
+    "type": "u8"
+   },
+   "e0_stt": {
+    "symbol": "en",
+    "offset": 44,
+    "type": "s32"
+   },
+   "al0": {
+    "symbol": "ally",
+    "offset": 0,
+    "type": "u8"
+   },
+   "alt0": {
+    "symbol": "alt",
+    "offset": 0,
+    "type": "u16"
+   },
+   "e1_x": {
+    "symbol": "en",
+    "offset": 124,
+    "type": "s32"
+   },
+   "e1_y": {
+    "symbol": "en",
+    "offset": 128,
+    "type": "s32"
+   },
+   "e1_act": {
+    "symbol": "en",
+    "offset": 148,
+    "type": "s32"
+   },
+   "e1_hp": {
+    "symbol": "en",
+    "offset": 152,
+    "type": "s32"
+   },
+   "e1_ty": {
+    "symbol": "en",
+    "offset": 164,
+    "type": "u8"
+   },
+   "e1_st": {
+    "symbol": "en",
+    "offset": 165,
+    "type": "u8"
+   },
+   "e1_stt": {
+    "symbol": "en",
+    "offset": 168,
+    "type": "s32"
+   },
+   "al1": {
+    "symbol": "ally",
+    "offset": 1,
+    "type": "u8"
+   },
+   "alt1": {
+    "symbol": "alt",
+    "offset": 2,
+    "type": "u16"
+   },
+   "e2_x": {
+    "symbol": "en",
+    "offset": 248,
+    "type": "s32"
+   },
+   "e2_y": {
+    "symbol": "en",
+    "offset": 252,
+    "type": "s32"
+   },
+   "e2_act": {
+    "symbol": "en",
+    "offset": 272,
+    "type": "s32"
+   },
+   "e2_hp": {
+    "symbol": "en",
+    "offset": 276,
+    "type": "s32"
+   },
+   "e2_ty": {
+    "symbol": "en",
+    "offset": 288,
+    "type": "u8"
+   },
+   "e2_st": {
+    "symbol": "en",
+    "offset": 289,
+    "type": "u8"
+   },
+   "e2_stt": {
+    "symbol": "en",
+    "offset": 292,
+    "type": "s32"
+   },
+   "al2": {
+    "symbol": "ally",
+    "offset": 2,
+    "type": "u8"
+   },
+   "alt2": {
+    "symbol": "alt",
+    "offset": 4,
+    "type": "u16"
+   },
+   "e3_x": {
+    "symbol": "en",
+    "offset": 372,
+    "type": "s32"
+   },
+   "e3_y": {
+    "symbol": "en",
+    "offset": 376,
+    "type": "s32"
+   },
+   "e3_act": {
+    "symbol": "en",
+    "offset": 396,
+    "type": "s32"
+   },
+   "e3_hp": {
+    "symbol": "en",
+    "offset": 400,
+    "type": "s32"
+   },
+   "e3_ty": {
+    "symbol": "en",
+    "offset": 412,
+    "type": "u8"
+   },
+   "e3_st": {
+    "symbol": "en",
+    "offset": 413,
+    "type": "u8"
+   },
+   "e3_stt": {
+    "symbol": "en",
+    "offset": 416,
+    "type": "s32"
+   },
+   "al3": {
+    "symbol": "ally",
+    "offset": 3,
+    "type": "u8"
+   },
+   "alt3": {
+    "symbol": "alt",
+    "offset": 6,
+    "type": "u16"
+   },
+   "e4_x": {
+    "symbol": "en",
+    "offset": 496,
+    "type": "s32"
+   },
+   "e4_y": {
+    "symbol": "en",
+    "offset": 500,
+    "type": "s32"
+   },
+   "e4_act": {
+    "symbol": "en",
+    "offset": 520,
+    "type": "s32"
+   },
+   "e4_hp": {
+    "symbol": "en",
+    "offset": 524,
+    "type": "s32"
+   },
+   "e4_ty": {
+    "symbol": "en",
+    "offset": 536,
+    "type": "u8"
+   },
+   "e4_st": {
+    "symbol": "en",
+    "offset": 537,
+    "type": "u8"
+   },
+   "e4_stt": {
+    "symbol": "en",
+    "offset": 540,
+    "type": "s32"
+   },
+   "al4": {
+    "symbol": "ally",
+    "offset": 4,
+    "type": "u8"
+   },
+   "alt4": {
+    "symbol": "alt",
+    "offset": 8,
+    "type": "u16"
+   },
+   "e5_x": {
+    "symbol": "en",
+    "offset": 620,
+    "type": "s32"
+   },
+   "e5_y": {
+    "symbol": "en",
+    "offset": 624,
+    "type": "s32"
+   },
+   "e5_act": {
+    "symbol": "en",
+    "offset": 644,
+    "type": "s32"
+   },
+   "e5_hp": {
+    "symbol": "en",
+    "offset": 648,
+    "type": "s32"
+   },
+   "e5_ty": {
+    "symbol": "en",
+    "offset": 660,
+    "type": "u8"
+   },
+   "e5_st": {
+    "symbol": "en",
+    "offset": 661,
+    "type": "u8"
+   },
+   "e5_stt": {
+    "symbol": "en",
+    "offset": 664,
+    "type": "s32"
+   },
+   "al5": {
+    "symbol": "ally",
+    "offset": 5,
+    "type": "u8"
+   },
+   "alt5": {
+    "symbol": "alt",
+    "offset": 10,
+    "type": "u16"
+   },
+   "e6_x": {
+    "symbol": "en",
+    "offset": 744,
+    "type": "s32"
+   },
+   "e6_y": {
+    "symbol": "en",
+    "offset": 748,
+    "type": "s32"
+   },
+   "e6_act": {
+    "symbol": "en",
+    "offset": 768,
+    "type": "s32"
+   },
+   "e6_hp": {
+    "symbol": "en",
+    "offset": 772,
+    "type": "s32"
+   },
+   "e6_ty": {
+    "symbol": "en",
+    "offset": 784,
+    "type": "u8"
+   },
+   "e6_st": {
+    "symbol": "en",
+    "offset": 785,
+    "type": "u8"
+   },
+   "e6_stt": {
+    "symbol": "en",
+    "offset": 788,
+    "type": "s32"
+   },
+   "al6": {
+    "symbol": "ally",
+    "offset": 6,
+    "type": "u8"
+   },
+   "alt6": {
+    "symbol": "alt",
+    "offset": 12,
+    "type": "u16"
+   },
+   "e23_x": {
+    "symbol": "en",
+    "offset": 2852,
+    "type": "s32"
+   },
+   "e23_y": {
+    "symbol": "en",
+    "offset": 2856,
+    "type": "s32"
+   },
+   "e23_act": {
+    "symbol": "en",
+    "offset": 2876,
+    "type": "s32"
+   },
+   "e23_hp": {
+    "symbol": "en",
+    "offset": 2880,
+    "type": "s32"
+   },
+   "e23_ty": {
+    "symbol": "en",
+    "offset": 2892,
+    "type": "u8"
+   },
+   "e23_st": {
+    "symbol": "en",
+    "offset": 2893,
+    "type": "u8"
+   },
+   "e23_stt": {
+    "symbol": "en",
+    "offset": 2896,
+    "type": "s32"
+   },
+   "al23": {
+    "symbol": "ally",
+    "offset": 23,
+    "type": "u8"
+   },
+   "alt23": {
+    "symbol": "alt",
+    "offset": 46,
+    "type": "u16"
+   },
+   "rtd3": {
+    "symbol": "rtd",
+    "offset": 12,
+    "type": "s32"
+   },
+   "rtd4": {
+    "symbol": "rtd",
+    "offset": 16,
+    "type": "s32"
+   },
+   "rtd5": {
+    "symbol": "rtd",
+    "offset": 20,
+    "type": "s32"
+   },
+   "rtd6": {
+    "symbol": "rtd",
+    "offset": 24,
+    "type": "s32"
+   },
+   "e5_homex": {
+    "symbol": "en",
+    "offset": 668,
+    "type": "s32"
+   },
+   "e5_homey": {
+    "symbol": "en",
+    "offset": 680,
+    "type": "s32"
+   },
+   "c0_x": {
+    "symbol": "melt",
+    "offset": 0,
+    "type": "s32"
+   },
+   "c0_y": {
+    "symbol": "melt",
+    "offset": 4,
+    "type": "s32"
+   },
+   "c0_age": {
+    "symbol": "melt",
+    "offset": 8,
+    "type": "s32"
+   },
+   "c0_life": {
+    "symbol": "melt",
+    "offset": 28,
+    "type": "s16"
+   },
+   "c0_corpse": {
+    "symbol": "melt",
+    "offset": 32,
+    "type": "u8"
+   },
+   "c1_x": {
+    "symbol": "melt",
+    "offset": 36,
+    "type": "s32"
+   },
+   "c1_y": {
+    "symbol": "melt",
+    "offset": 40,
+    "type": "s32"
+   },
+   "c1_age": {
+    "symbol": "melt",
+    "offset": 44,
+    "type": "s32"
+   },
+   "c1_life": {
+    "symbol": "melt",
+    "offset": 64,
+    "type": "s16"
+   },
+   "c1_corpse": {
+    "symbol": "melt",
+    "offset": 68,
+    "type": "u8"
+   },
+   "c2_x": {
+    "symbol": "melt",
+    "offset": 72,
+    "type": "s32"
+   },
+   "c2_y": {
+    "symbol": "melt",
+    "offset": 76,
+    "type": "s32"
+   },
+   "c2_age": {
+    "symbol": "melt",
+    "offset": 80,
+    "type": "s32"
+   },
+   "c2_life": {
+    "symbol": "melt",
+    "offset": 100,
+    "type": "s16"
+   },
+   "c2_corpse": {
+    "symbol": "melt",
+    "offset": 104,
+    "type": "u8"
+   },
+   "c3_x": {
+    "symbol": "melt",
+    "offset": 108,
+    "type": "s32"
+   },
+   "c3_y": {
+    "symbol": "melt",
+    "offset": 112,
+    "type": "s32"
+   },
+   "c3_age": {
+    "symbol": "melt",
+    "offset": 116,
+    "type": "s32"
+   },
+   "c3_life": {
+    "symbol": "melt",
+    "offset": 136,
+    "type": "s16"
+   },
+   "c3_corpse": {
+    "symbol": "melt",
+    "offset": 140,
+    "type": "u8"
+   },
+   "c4_x": {
+    "symbol": "melt",
+    "offset": 144,
+    "type": "s32"
+   },
+   "c4_y": {
+    "symbol": "melt",
+    "offset": 148,
+    "type": "s32"
+   },
+   "c4_age": {
+    "symbol": "melt",
+    "offset": 152,
+    "type": "s32"
+   },
+   "c4_life": {
+    "symbol": "melt",
+    "offset": 172,
+    "type": "s16"
+   },
+   "c4_corpse": {
+    "symbol": "melt",
+    "offset": 176,
+    "type": "u8"
+   },
+   "c5_x": {
+    "symbol": "melt",
+    "offset": 180,
+    "type": "s32"
+   },
+   "c5_y": {
+    "symbol": "melt",
+    "offset": 184,
+    "type": "s32"
+   },
+   "c5_age": {
+    "symbol": "melt",
+    "offset": 188,
+    "type": "s32"
+   },
+   "c5_life": {
+    "symbol": "melt",
+    "offset": 208,
+    "type": "s16"
+   },
+   "c5_corpse": {
+    "symbol": "melt",
+    "offset": 212,
+    "type": "u8"
+   },
+   "e0_max": {
+    "symbol": "en",
+    "offset": 32,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 300,
+   "capture": "boot_sala",
+   "state_capture": "boot"
+  },
+  {
+   "poke": [
+    {
+     "field": "e3_act",
+     "value": 0
+    },
+    {
+     "field": "rtd3",
+     "value": -1000000
+    },
+    {
+     "field": "e4_act",
+     "value": 0
+    },
+    {
+     "field": "rtd4",
+     "value": -1000000
+    },
+    {
+     "field": "e5_act",
+     "value": 0
+    },
+    {
+     "field": "rtd5",
+     "value": -1000000
+    },
+    {
+     "field": "e6_act",
+     "value": 0
+    },
+    {
+     "field": "rtd6",
+     "value": -1000000
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 4
+  },
+  {
+   "button_down": "L",
+   "frames": 14,
+   "capture": "radial"
+  },
+  {
+   "button_up": "L",
+   "frames": 10,
+   "state_capture": "picked"
+  },
+  {
+   "poke": [
+    {
+     "field": "e0_x",
+     "value": 62464
+    },
+    {
+     "field": "e0_y",
+     "value": 379904
+    },
+    {
+     "field": "e0_hp",
+     "value": 50
+    },
+    {
+     "field": "e0_st",
+     "value": 18
+    },
+    {
+     "field": "e0_stt",
+     "value": 3000
+    },
+    {
+     "field": "e0_act",
+     "value": 1
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 20,
+   "capture": "a_aviso",
+   "state_capture": "a_aviso"
+  },
+  {
+   "poke": [
+    {
+     "field": "e0_x",
+     "value": 62464
+    },
+    {
+     "field": "e0_y",
+     "value": 379904
+    },
+    {
+     "field": "e0_hp",
+     "value": 50
+    },
+    {
+     "field": "e0_st",
+     "value": 18
+    },
+    {
+     "field": "e0_stt",
+     "value": 3000
+    },
+    {
+     "field": "e0_act",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 5
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 2,
+   "state_capture": "b_pre"
+  },
+  {
+   "tap": {
+    "x": 116,
+    "y": 131
+   },
+   "frames": 3,
+   "state_capture": "b_tap"
+  },
+  {
+   "frames": 12,
+   "capture": "b_parpadeo",
+   "state_capture": "b_flash"
+  },
+  {
+   "release": true,
+   "frames": 40,
+   "state_capture": "b_up"
+  },
+  {
+   "poke": [
+    {
+     "field": "e0_act",
+     "value": 0
+    },
+    {
+     "field": "e5_x",
+     "value": 65536
+    },
+    {
+     "field": "e5_y",
+     "value": 363520
+    },
+    {
+     "field": "e5_hp",
+     "value": 900
+    },
+    {
+     "field": "e5_st",
+     "value": 0
+    },
+    {
+     "field": "e5_stt",
+     "value": 0
+    },
+    {
+     "field": "e5_act",
+     "value": 1
+    },
+    {
+     "field": "e5_homex",
+     "value": 65536
+    },
+    {
+     "field": "e5_homey",
+     "value": 363520
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "god",
+     "value": 0
+    },
+    {
+     "field": "dbg_god",
+     "value": 0
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 2,
+   "state_capture": "d_ojo0_pre"
+  },
+  {
+   "frames": 240,
+   "capture": "d_ojo_sin",
+   "state_capture": "d_ojo0_post"
+  },
+  {
+   "poke": [
+    {
+     "field": "e5_act",
+     "value": 0
+    },
+    {
+     "field": "e6_x",
+     "value": 43520
+    },
+    {
+     "field": "e6_y",
+     "value": 382976
+    },
+    {
+     "field": "e6_hp",
+     "value": 900
+    },
+    {
+     "field": "e6_st",
+     "value": 0
+    },
+    {
+     "field": "e6_stt",
+     "value": 0
+    },
+    {
+     "field": "e6_act",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "god",
+     "value": 0
+    },
+    {
+     "field": "dbg_god",
+     "value": 0
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 2,
+   "state_capture": "d_ch0_pre"
+  },
+  {
+   "frames": 240,
+   "capture": "d_ch_sin",
+   "state_capture": "d_ch0_post"
+  },
+  {
+   "poke": [
+    {
+     "field": "e5_act",
+     "value": 0
+    },
+    {
+     "field": "e6_act",
+     "value": 0
+    },
+    {
+     "field": "e1_x",
+     "value": 72192
+    },
+    {
+     "field": "e1_y",
+     "value": 375808
+    },
+    {
+     "field": "e1_hp",
+     "value": 50
+    },
+    {
+     "field": "e1_st",
+     "value": 18
+    },
+    {
+     "field": "e1_stt",
+     "value": 3000
+    },
+    {
+     "field": "e1_act",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 4,
+   "state_capture": "d_mon_pre"
+  },
+  {
+   "tap": {
+    "x": 154,
+    "y": 115
+   },
+   "frames": 3,
+   "state_capture": "d_mon_tap"
+  },
+  {
+   "release": true,
+   "frames": 40,
+   "state_capture": "d_mon_up"
+  },
+  {
+   "poke": [
+    {
+     "field": "e5_x",
+     "value": 65536
+    },
+    {
+     "field": "e5_y",
+     "value": 363520
+    },
+    {
+     "field": "e5_hp",
+     "value": 900
+    },
+    {
+     "field": "e5_st",
+     "value": 0
+    },
+    {
+     "field": "e5_stt",
+     "value": 0
+    },
+    {
+     "field": "e5_act",
+     "value": 1
+    },
+    {
+     "field": "e5_homex",
+     "value": 65536
+    },
+    {
+     "field": "e5_homey",
+     "value": 363520
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "god",
+     "value": 0
+    },
+    {
+     "field": "dbg_god",
+     "value": 0
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "e1_hp",
+     "value": 300
+    }
+   ],
+   "frames": 2,
+   "state_capture": "d_ojo1_pre"
+  },
+  {
+   "frames": 240,
+   "capture_sequence": "g_ojo",
+   "capture_every": 3,
+   "state_capture": "d_ojo1_post"
+  },
+  {
+   "poke": [
+    {
+     "field": "e5_act",
+     "value": 0
+    },
+    {
+     "field": "e6_x",
+     "value": 43520
+    },
+    {
+     "field": "e6_y",
+     "value": 382976
+    },
+    {
+     "field": "e6_hp",
+     "value": 900
+    },
+    {
+     "field": "e6_st",
+     "value": 0
+    },
+    {
+     "field": "e6_stt",
+     "value": 0
+    },
+    {
+     "field": "e6_act",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "god",
+     "value": 0
+    },
+    {
+     "field": "dbg_god",
+     "value": 0
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "e1_hp",
+     "value": 300
+    }
+   ],
+   "frames": 2,
+   "state_capture": "d_ch1_pre"
+  },
+  {
+   "frames": 240,
+   "capture_sequence": "g_ch",
+   "capture_every": 3,
+   "state_capture": "d_ch1_post"
+  },
+  {
+   "poke": [
+    {
+     "field": "e5_act",
+     "value": 0
+    },
+    {
+     "field": "e6_act",
+     "value": 0
+    },
+    {
+     "field": "e2_x",
+     "value": 54784
+    },
+    {
+     "field": "e2_y",
+     "value": 383488
+    },
+    {
+     "field": "e2_hp",
+     "value": 50
+    },
+    {
+     "field": "e2_st",
+     "value": 18
+    },
+    {
+     "field": "e2_stt",
+     "value": 3000
+    },
+    {
+     "field": "e2_act",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 4,
+   "state_capture": "c_pre"
+  },
+  {
+   "tap": {
+    "x": 86,
+    "y": 145
+   },
+   "frames": 3,
+   "state_capture": "c_tap"
+  },
+  {
+   "release": true,
+   "frames": 20,
+   "state_capture": "c_up"
+  },
+  {
+   "poke": [
+    {
+     "field": "e3_x",
+     "value": 46080
+    },
+    {
+     "field": "e3_y",
+     "value": 383488
+    },
+    {
+     "field": "e3_hp",
+     "value": 900
+    },
+    {
+     "field": "e3_st",
+     "value": 0
+    },
+    {
+     "field": "e3_stt",
+     "value": 0
+    },
+    {
+     "field": "e3_act",
+     "value": 1
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 2,
+   "state_capture": "c_bite_pre"
+  },
+  {
+   "frames": 150,
+   "capture": "c_muerde",
+   "state_capture": "c_bite_post"
+  },
+  {
+   "poke": [
+    {
+     "field": "e3_act",
+     "value": 0
+    },
+    {
+     "field": "e0_x",
+     "value": 62464
+    },
+    {
+     "field": "e0_y",
+     "value": 379904
+    },
+    {
+     "field": "e0_hp",
+     "value": 50
+    },
+    {
+     "field": "e0_st",
+     "value": 18
+    },
+    {
+     "field": "e0_stt",
+     "value": 3000
+    },
+    {
+     "field": "e0_act",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 4,
+   "state_capture": "e_pre"
+  },
+  {
+   "tap": {
+    "x": 116,
+    "y": 131
+   },
+   "frames": 3,
+   "state_capture": "e_tap"
+  },
+  {
+   "release": true,
+   "frames": 10,
+   "state_capture": "e_up"
+  },
+  {
+   "poke": [
+    {
+     "field": "hp",
+     "value": 100
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 2,
+   "state_capture": "e_hurt"
+  },
+  {
+   "frames": 300,
+   "capture": "e_cura",
+   "state_capture": "e_heal"
+  },
+  {
+   "poke": [
+    {
+     "field": "e3_x",
+     "value": 62464
+    },
+    {
+     "field": "e3_y",
+     "value": 379904
+    },
+    {
+     "field": "e3_hp",
+     "value": 50
+    },
+    {
+     "field": "e3_st",
+     "value": 18
+    },
+    {
+     "field": "e3_stt",
+     "value": 3000
+    },
+    {
+     "field": "e3_act",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "e1_x",
+     "value": 54784
+    },
+    {
+     "field": "e1_y",
+     "value": 383488
+    }
+   ],
+   "frames": 1,
+   "state_capture": "f_pre"
+  },
+  {
+   "tap": {
+    "x": 116,
+    "y": 131
+   },
+   "frames": 44,
+   "capture_sequence": "g_fundido",
+   "capture_every": 2,
+   "state_capture": "f_tap"
+  },
+  {
+   "release": true,
+   "frames": 6,
+   "state_capture": "f_up"
+  },
+  {
+   "poke": [
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 30,
+   "state_capture": "f_charco"
+  },
+  {
+   "tap": {
+    "x": 86,
+    "y": 145
+   },
+   "frames": 3,
+   "state_capture": "f_reraise_tap"
+  },
+  {
+   "release": true,
+   "frames": 40,
+   "capture": "f_relevantado",
+   "state_capture": "f_reraise_up"
+  },
+  {
+   "poke": [
+    {
+     "field": "alt3",
+     "value": 3
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "c0_age",
+     "value": -1
+    },
+    {
+     "field": "c0_corpse",
+     "value": 0
+    },
+    {
+     "field": "c1_age",
+     "value": -1
+    },
+    {
+     "field": "c1_corpse",
+     "value": 0
+    },
+    {
+     "field": "c2_age",
+     "value": -1
+    },
+    {
+     "field": "c2_corpse",
+     "value": 0
+    },
+    {
+     "field": "c3_age",
+     "value": -1
+    },
+    {
+     "field": "c3_corpse",
+     "value": 0
+    },
+    {
+     "field": "c4_age",
+     "value": -1
+    },
+    {
+     "field": "c4_corpse",
+     "value": 0
+    },
+    {
+     "field": "c5_age",
+     "value": -1
+    },
+    {
+     "field": "c5_corpse",
+     "value": 0
+    }
+   ],
+   "frames": 40,
+   "capture_sequence": "g_fin",
+   "capture_every": 4,
+   "state_capture": "f_fin"
+  },
+  {
+   "poke": [
+    {
+     "field": "e4_x",
+     "value": 62464
+    },
+    {
+     "field": "e4_y",
+     "value": 379904
+    },
+    {
+     "field": "e4_hp",
+     "value": 50
+    },
+    {
+     "field": "e4_st",
+     "value": 18
+    },
+    {
+     "field": "e4_stt",
+     "value": 3000
+    },
+    {
+     "field": "e4_act",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 4,
+   "state_capture": "h_pre"
+  },
+  {
+   "tap": {
+    "x": 40,
+    "y": 131
+   },
+   "frames": 2,
+   "state_capture": "h_press"
+  },
+  {
+   "drag": {
+    "from": {
+     "x": 40,
+     "y": 131
+    },
+    "to": {
+     "x": 116,
+     "y": 131
+    }
+   },
+   "frames": 30,
+   "state_capture": "h_cruza"
+  },
+  {
+   "frames": 15,
+   "state_capture": "h_sobre"
+  },
+  {
+   "release": true,
+   "frames": 10,
+   "state_capture": "h_up"
+  },
+  {
+   "frames": 30,
+   "state_capture": "h_despues"
+  },
+  {
+   "poke": [
+    {
+     "field": "e1_act",
+     "value": 0
+    },
+    {
+     "field": "e2_act",
+     "value": 0
+    },
+    {
+     "field": "e3_act",
+     "value": 0
+    },
+    {
+     "field": "e4_act",
+     "value": 0
+    },
+    {
+     "field": "e5_act",
+     "value": 0
+    },
+    {
+     "field": "e6_act",
+     "value": 0
+    },
+    {
+     "field": "al0",
+     "value": 0
+    },
+    {
+     "field": "e0_x",
+     "value": 50176
+    },
+    {
+     "field": "e0_y",
+     "value": 375296
+    },
+    {
+     "field": "e0_hp",
+     "value": 130
+    },
+    {
+     "field": "e0_max",
+     "value": 400
+    },
+    {
+     "field": "e0_ty",
+     "value": 3
+    },
+    {
+     "field": "e0_st",
+     "value": 0
+    },
+    {
+     "field": "e0_stt",
+     "value": 0
+    },
+    {
+     "field": "e0_act",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 2,
+   "state_capture": "j_pre"
+  },
+  {
+   "tap": {
+    "x": 70,
+    "y": 106
+   },
+   "frames": 44,
+   "capture": "j_rayo_carga",
+   "state_capture": "j_rayo"
+  },
+  {
+   "release": true,
+   "frames": 4,
+   "capture": "j_tambalea",
+   "state_capture": "j_up"
+  },
+  {
+   "tap": {
+    "x": 68,
+    "y": 113
+   },
+   "frames": 3,
+   "state_capture": "j_tap"
+  },
+  {
+   "release": true,
+   "frames": 30,
+   "capture": "j_encadenado",
+   "state_capture": "j_enc"
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "boot",
+    "field": "dbg_start_room",
+    "equals": 1
+   },
+   {
+    "at": "picked",
+    "field": "spell",
+    "equals": 0
+   },
+   {
+    "at": "boot",
+    "field": "tips",
+    "equals": 4
+   },
+   {
+    "at": "a_aviso",
+    "field": "tips",
+    "equals": 37
+   },
+   {
+    "at": "b_pre",
+    "field": "e0_st",
+    "equals": 18
+   },
+   {
+    "at": "b_pre",
+    "field": "al0",
+    "equals": 0
+   },
+   {
+    "to": "b_tap",
+    "field": "mana",
+    "min_delta": 0,
+    "max_delta": 1,
+    "from": "b_pre"
+   },
+   {
+    "at": "b_tap",
+    "field": "al0",
+    "equals": 0
+   },
+   {
+    "at": "b_tap",
+    "field": "mflash",
+    "min_value": 20
+   },
+   {
+    "at": "b_flash",
+    "field": "mflash",
+    "min_value": 1
+   },
+   {
+    "at": "b_up",
+    "field": "mflash",
+    "equals": 0
+   },
+   {
+    "at": "b_up",
+    "field": "al0",
+    "equals": 0
+   },
+   {
+    "at": "b_tap",
+    "field": "e0_st",
+    "equals": 18
+   },
+   {
+    "to": "d_ojo0_post",
+    "field": "hp",
+    "max_delta": -1,
+    "from": "d_ojo0_pre"
+   },
+   {
+    "to": "d_ch0_post",
+    "field": "hp",
+    "max_delta": -1,
+    "from": "d_ch0_pre"
+   },
+   {
+    "at": "d_mon_pre",
+    "field": "al1",
+    "equals": 0
+   },
+   {
+    "at": "d_mon_tap",
+    "field": "al1",
+    "equals": 1
+   },
+   {
+    "at": "d_mon_up",
+    "field": "e1_ty",
+    "equals": 5
+   },
+   {
+    "to": "d_ojo1_post",
+    "field": "hp",
+    "min_delta": 0,
+    "from": "d_ojo1_pre"
+   },
+   {
+    "to": "d_ojo1_post",
+    "field": "e1_hp",
+    "max_delta": -1,
+    "from": "d_ojo1_pre"
+   },
+   {
+    "to": "d_ch1_post",
+    "field": "hp",
+    "min_delta": 0,
+    "from": "d_ch1_pre"
+   },
+   {
+    "to": "d_ch1_post",
+    "field": "e1_hp",
+    "max_delta": -1,
+    "from": "d_ch1_pre"
+   },
+   {
+    "at": "d_ch1_post",
+    "field": "al1",
+    "equals": 1
+   },
+   {
+    "at": "c_pre",
+    "field": "al2",
+    "equals": 0
+   },
+   {
+    "at": "c_tap",
+    "field": "al2",
+    "equals": 1
+   },
+   {
+    "at": "c_up",
+    "field": "e2_ty",
+    "equals": 6
+   },
+   {
+    "at": "c_bite_pre",
+    "field": "e3_hp",
+    "min_value": 900
+   },
+   {
+    "to": "c_bite_post",
+    "field": "e3_hp",
+    "max_delta": -1,
+    "from": "c_bite_pre"
+   },
+   {
+    "at": "c_bite_post",
+    "field": "al2",
+    "equals": 1
+   },
+   {
+    "at": "e_tap",
+    "field": "al0",
+    "equals": 1
+   },
+   {
+    "at": "e_up",
+    "field": "e0_ty",
+    "equals": 3
+   },
+   {
+    "to": "e_heal",
+    "field": "hp",
+    "min_delta": 1,
+    "from": "e_hurt"
+   },
+   {
+    "at": "f_pre",
+    "field": "al1",
+    "equals": 1
+   },
+   {
+    "at": "f_pre",
+    "field": "al0",
+    "equals": 1
+   },
+   {
+    "at": "f_pre",
+    "field": "al2",
+    "equals": 1
+   },
+   {
+    "at": "f_tap",
+    "field": "al3",
+    "equals": 1
+   },
+   {
+    "at": "f_tap",
+    "field": "al1",
+    "equals": 0
+   },
+   {
+    "at": "f_tap",
+    "field": "c0_corpse",
+    "equals": 1
+   },
+   {
+    "at": "f_tap",
+    "field": "c0_age",
+    "min_value": 20
+   },
+   {
+    "at": "f_charco",
+    "field": "c0_corpse",
+    "equals": 1
+   },
+   {
+    "at": "f_reraise_tap",
+    "field": "al23",
+    "equals": 1
+   },
+   {
+    "at": "f_reraise_up",
+    "field": "e23_ty",
+    "equals": 5
+   },
+   {
+    "at": "f_reraise_up",
+    "field": "c0_corpse",
+    "equals": 0
+   },
+   {
+    "at": "f_reraise_tap",
+    "field": "al2",
+    "equals": 0
+   },
+   {
+    "at": "f_reraise_tap",
+    "field": "c1_corpse",
+    "equals": 1
+   },
+   {
+    "at": "f_fin",
+    "field": "al3",
+    "equals": 0
+   },
+   {
+    "at": "f_fin",
+    "field": "c0_corpse",
+    "equals": 1
+   },
+   {
+    "at": "h_pre",
+    "field": "e4_st",
+    "equals": 18
+   },
+   {
+    "at": "h_press",
+    "field": "al4",
+    "equals": 0
+   },
+   {
+    "at": "h_sobre",
+    "field": "al4",
+    "equals": 0
+   },
+   {
+    "at": "h_up",
+    "field": "al4",
+    "equals": 0
+   },
+   {
+    "at": "h_despues",
+    "field": "al4",
+    "equals": 0
+   },
+   {
+    "at": "h_sobre",
+    "field": "rooted",
+    "equals": 1
+   },
+   {
+    "to": "h_up",
+    "field": "mana",
+    "min_delta": -16,
+    "max_delta": 1,
+    "from": "h_pre"
+   },
+   {
+    "at": "j_pre",
+    "field": "e0_st",
+    "equals": 0
+   },
+   {
+    "at": "j_pre",
+    "field": "e0_hp",
+    "min_value": 101
+   },
+   {
+    "at": "j_up",
+    "field": "e0_st",
+    "equals": 18
+   },
+   {
+    "at": "j_tap",
+    "field": "al0",
+    "equals": 1
+   },
+   {
+    "at": "j_enc",
+    "field": "al0",
+    "equals": 1
+   },
+   {
+    "at": "j_up",
+    "field": "e0_hp",
+    "min_value": 1
+   },
+   {
+    "to": "j_up",
+    "field": "e0_hp",
+    "max_delta": -1,
+    "from": "j_pre"
+   }
+  ]
+ }
+}

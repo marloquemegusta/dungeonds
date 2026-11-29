@@ -3,6 +3,7 @@
   "conceptos": {
     "golpes":     { "archivos": ["punch/gancho_*", "punch/punch_*"] },
     "glifo":      { "archivos": ["punch/pray_*"] },
+    "levantar":   { "archivos": ["punch/levantar_*"] },
     "remates":    { "archivos": [] },
     "salas":      { "archivos": ["rooms/"] },
     "musica":     { "archivos": ["bgm.raw", "boss.raw"] },

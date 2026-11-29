@@ -29,7 +29,7 @@ static int build_entries(void) {
     int avail[RADIAL_MAX], n = 0, m = 0;
     for (int i = 0; i < ARPG_INV_SPELLS; i++) {
         int sp = arpg_inv_equipped_spell(i);
-        if (sp < 0) continue;
+        if (sp < 0 || sp == ARPG_SPELL_LEVANTAR) continue;   // Levantar is never picked: the tome acts on its own targets
         int dup = 0;
         for (int k = 0; k < n; k++) if (avail[k] == sp) dup = 1;
         if (!dup) avail[n++] = sp;
@@ -42,7 +42,6 @@ static int build_entries(void) {
 
 static const uint16_t *spell_icon(int spell) {
     if (spell == ARPG_SPELL_GLIFO) return g_hud_viril_glifo;
-    if (spell == ARPG_SPELL_LEVANTAR) return g_hud_viril_levantar;
     return g_hud_viril_rayo;
 }
 

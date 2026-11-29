@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 SPR = ROOT / "assets" / "sprites" / "placeholders"
 OUT = ROOT / "walkthroughs" / "arpg-predemo" / "assets" / "placeholders_4x.png"
-NAMES = ["runa_xp", "orbe_vida", "orbe_mana", "maldicion", "aliado_marca"]
+NAMES = ["runa_xp", "orbe_vida", "orbe_mana", "maldicion"]
 ZOOM = 4
 CELL = 96
 PAD = 24

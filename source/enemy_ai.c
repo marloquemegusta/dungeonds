@@ -13,7 +13,9 @@
 #include "sandbox.h"
 #include "arpg.h"
 #include "dmg_numbers.h"
+#include "lev_auras.h"
 #include "allies.h"
+#include "remate_test.h"
 #include "glifo.h"
 #include "sfx.h"
 #include "campanero_fx.h"
@@ -215,13 +217,17 @@ static int aim_vector(int ox, int oy, int tx, int ty, int *dx, int *dy) {
 // otherwise down the distance field (it walks around walls); with no field value, straight.
 // Shared by the skeleton and the charger's approach.
 #if ENCOUNTERS_PROTO
-static int s_chase_bias_x, s_chase_bias_y;    // v2: lateral offset of the walking target (world px), set by the Exvoto and cleared here
+static int s_chase_bias_x, s_chase_bias_y;
+static int s_chase_taunt;                     // set by a caller whose target is an ally (Velatorio / Desacato): walk straight at it, not down the hero's field    // v2: lateral offset of the walking target (world px), set by the Exvoto and cleared here
 #endif
 static void chase_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, fixed speed,
                        int wx, int wy, int px, int py, int ground_dist_sq) {
     speed = burn_slow(e, haste_speed(e, speed));   // Quemado frena (DESIGN-ROGUELIKE.md 6.12.2); Super Monja acelera
     int target_x = px, target_y = py;
     int direct = (e->has_los & VIEW_DIRECT) && ground_dist_sq <= CHASE_DIRECT_RANGE * CHASE_DIRECT_RANGE;
+#if ENCOUNTERS_PROTO
+    if (s_chase_taunt) { direct = 1; s_chase_taunt = 0; }   // nav_next_step leads to the hero, not to the ally
+#endif
     if (!direct) {
         int step_x, step_y;
         if (nav_next_step(wx, wy, &step_x, &step_y)) {
@@ -561,6 +567,21 @@ static int monja_pack_view(const Enemy *m, const Enemy *enemies, int num_enemies
 }
 #endif
 
+// Velatorio / Desacato (lev_auras.c): an awake enemy near a raised ally goes for it instead of the hero. Returns the ally slot (and
+// puts its position in x, y) or -1. Kept out of line: the callers sit next to the ITCM.
+// kind 3: the Super Monja while she circles / charges.
+// kind 0: melee types (not the bodyguards, which defend the hero); 1: the Ojo while it looks; 2: the Charger while it walks.
+__attribute__((noinline)) static int taunt_retarget(const Enemy *e, int idx, int kind, fixed *x, fixed *y) {
+    const int st = e->state;
+    if (kind == 0 && !((st == ENEMY_STATE_CHASE || st == ENEMY_STATE_ATTACK) && e->type != ENEMY_TYPE_PARROCO && e->type != ENEMY_TYPE_MONAGUILLO)) return -1;
+    if (kind == 1 && st != ENEMY_STATE_CHASE && st != ENEMY_STATE_POSITION && st != ENEMY_STATE_TRACK && st != ENEMY_STATE_LOCK) return -1;
+    if (kind == 2 && st != ENEMY_STATE_CHASE) return -1;
+    if (kind == 3 && st != ENEMY_STATE_POSITION) return -1;   // the Super Monja scuttling about
+    int tx, ty;
+    const int s = lev_taunt_target(idx, &tx, &ty);
+    if (s >= 0) { *x = TO_FIXED(tx); *y = TO_FIXED(ty); }
+    return s;
+}
 #if ENCOUNTERS_PROTO
 // Don Tomás (DESIGN.md «Mazazo y ventana»): ABIERTO is the open window after the smash. Its clock runs even while a punch
 // staggers him (enemy_ai_update calls this from the stagger branch too), so the window is the same length however many punches land.
@@ -578,7 +599,9 @@ static void tomas_open_tick(Enemy *e) {
 #endif
 
 static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
-                          fixed player_x, fixed player_y, const EnemyTuning *tuning) {
+                          fixed hero_x, fixed hero_y, const EnemyTuning *tuning) {
+    fixed player_x = hero_x, player_y = hero_y;                 // the target: the hero, or the ally that draws the enemy (tslot)
+    const int tslot = taunt_retarget(e, idx, 0, &player_x, &player_y);
     if (e->type == ENEMY_TYPE_PARROCO && e->gesture > 0) e->gesture--;      // wax-white flash timer (set when the Ray breaks on it)
     if (e->state == ENEMY_STATE_EMERGE) {
         e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
@@ -815,8 +838,12 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 
             // Bite when in melee range and nothing solid is in between.
             int melee_range = tuning->preferred_dist_max;
-            if (ground_dist_sq <= melee_range * melee_range &&
-                los_has_line_of_sight(wx, wy, px, py, 0) && line_is_walkable(wx, wy, px, py)) {
+            // Levantar: a raised ally closer than the hero and within reach is bitten instead of him.
+            Enemy *victim = allies_melee_victim(e, melee_range, ground_dist_sq);
+            if (tslot >= 0 && !victim && ground_dist_sq <= melee_range * melee_range) victim = &enemies[tslot];   // the ally it goes for
+            if (victim ||
+                (tslot < 0 && ground_dist_sq <= melee_range * melee_range &&
+                los_has_line_of_sight(wx, wy, px, py, 0) && line_is_walkable(wx, wy, px, py))) {
                 if (e->type != ENEMY_TYPE_PARROCO) {
                     if (e->gesture == 0) e->gesture = ARPG_BITE_WARN_FRAMES + 1;
                     if (--e->gesture > 0) {              // warning: stops and trembles before the bite; a hit cancels it
@@ -826,10 +853,15 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                         break;
                     }
                 }
-                player_take_damage(&g_player_state, arpg_enemy_damage_of(e));
+                if (victim) {
+                    enemy_hit_quiet(victim, arpg_enemy_damage_of(e));
+                    e->dir = dir_from_vector(victim->x - e->x, victim->y - e->y);
+                } else {
+                    player_take_damage(&g_player_state, arpg_enemy_damage_of(e));
+                    e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
+                }
                 e->state = ENEMY_STATE_ATTACK;
                 e->state_timer = tuning->attack_cooldown;
-                e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
                 update_animation(e, 0);
                 break;
             }
@@ -851,9 +883,12 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
             refresh_view(e, idx, wx, wy, px, py, ground_dist_sq, CHASE_DIRECT_RANGE);
 #if ENCOUNTERS_PROTO
             if (e->type == ENEMY_TYPE_EXVOTO || e->type == ENEMY_TYPE_PARROCO) {
-                if (e->type == ENEMY_TYPE_EXVOTO && exvoto_dodge(e, wx, wy, ground_dist_sq, tuning->speed)) break;
+                if (e->type == ENEMY_TYPE_EXVOTO && tslot < 0 && exvoto_dodge(e, wx, wy, ground_dist_sq, tuning->speed)) break;
                 exvoto_weave(e, idx, dx, dy);
             }
+#endif
+#if ENCOUNTERS_PROTO
+            s_chase_taunt = tslot >= 0;
 #endif
             chase_step(e, enemies, num_enemies, idx, tuning->speed, wx, wy, px, py, ground_dist_sq);
             break;
@@ -866,8 +901,10 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 // A wall or column in the way of the charge, or a ray hit during TELEGRAPH / CHARGE, leaves it STUNNED.
 // noinline: the charger body stays out of the ITCM so enemy_ai_update fits in its 32 KB.
 __attribute__((noinline)) static void update_charger(Enemy *e, Enemy *enemies, int num_enemies, int idx,
-                           fixed player_x, fixed player_y) {
+                           fixed hero_x, fixed hero_y) {
     const EnemyTuning *tuning = &g_enemy_tuning[ENEMY_TYPE_CHARGER];
+    fixed player_x = hero_x, player_y = hero_y;                 // the target: the hero, or the ally that draws it (Velatorio / Desacato)
+    const int tslot = taunt_retarget(e, idx, 2, &player_x, &player_y);
 
     if (g_player_state.is_dead) {
         update_animation(e, 0);
@@ -927,9 +964,15 @@ __attribute__((noinline)) static void update_charger(Enemy *e, Enemy *enemies, i
                 e->frame = (e->frame + 1) & 3;
             }
             if (!e->charge_hit) {
-                int hx = TO_INT(player_x - e->x);
-                int hy = TO_INT(player_y - e->y);
-                if (hx * hx + GROUND_DY2(hy) <= CHARGER_HIT_RADIUS * CHARGER_HIT_RADIUS) {
+                int hx = TO_INT(hero_x - e->x);                // the hit lands on whoever is in the way, not on the target
+                int hy = TO_INT(hero_y - e->y);
+                const int hd2 = hx * hx + GROUND_DY2(hy);
+                // Levantar: a raised ally in the way (the Monaguillo bodyguard) takes the hit instead of the hero.
+                Enemy *shield = allies_melee_victim(e, CHARGER_HIT_RADIUS, hd2);
+                if (shield) {
+                    enemy_hit_quiet(shield, arpg_enemy_damage_of(e));
+                    e->charge_hit = 1;
+                } else if (hd2 <= CHARGER_HIT_RADIUS * CHARGER_HIT_RADIUS) {
                     player_take_damage(&g_player_state, arpg_enemy_damage_of(e));          // one hit per charge; i-frames may absorb it
                     e->charge_hit = 1;
                 }
@@ -996,6 +1039,9 @@ __attribute__((noinline)) static void update_charger(Enemy *e, Enemy *enemies, i
                 e->anim_timer = 0;
                 break;
             }
+#if ENCOUNTERS_PROTO
+            s_chase_taunt = tslot >= 0;
+#endif
             chase_step(e, enemies, num_enemies, idx, tuning->speed, wx, wy, px, py, ground_dist_sq);
             break;
         }
@@ -1058,13 +1104,16 @@ static int ojo_hero_covered(Enemy *e, fixed player_x, fixed player_y) {
 // The damage line is a temporary wall: while the sentence hurts (impact + flare) a hero within OJO_HIT_HALF_WIDTH ground px of
 // the crack, from the Ojo's feet to the first wall or column in the direction fixed in LOCK, takes a hit (player_take_hit's
 // i-frames cap it at one). The same line is what enemy_laser.c paints. Once per frame per Ojo.
-static void ojo_beam_hurts(const Enemy *e, fixed player_x, fixed player_y) {
+static void ojo_beam_hurts(Enemy *e, fixed player_x, fixed player_y) {
     int rx = TO_INT(player_x) - e->beam_mx;
     int ry2 = 2 * (TO_INT(player_y) - e->beam_my);
     int along = (rx * e->beam_ux + ry2 * e->beam_uy) >> 8;
     int cross = (rx * e->beam_uy - ry2 * e->beam_ux) >> 8;
     if (cross < 0) cross = -cross;
-    if (along >= 0 && along <= e->beam_len && cross <= OJO_HIT_HALF_WIDTH) {
+    // Levantar: the raised allies on the line are hurt too; a Monaguillo between the Ojo and the hero shields him.
+    const int shield = allies_beam(e->beam_mx, e->beam_my, e->beam_ux, e->beam_uy, e->beam_len, OJO_HIT_HALF_WIDTH, arpg_enemy_damage_of(e));
+    if (shield < e->beam_len) e->beam_len = shield > 0 ? shield : 1;          // latch per shot: the cut stays if the shield dies (ojo_fire measures it afresh)
+    if (along >= 0 && along <= e->beam_len && cross <= OJO_HIT_HALF_WIDTH && along < shield) {
         // Low cover (DESIGN-ROGUELIKE.md 6.9): a crouched hero is safe when the line from the Ojo's feet to him crosses a bench or
         // sacks before reaching him. The crack is still drawn over the cover; only the hit is cancelled.
         if (ojo_cover_shields(e->beam_mx, e->beam_my, TO_INT(player_x), TO_INT(player_y))) return;
@@ -1243,8 +1292,10 @@ static int ojo_wants_to_move(Enemy *e, int idx, int wx, int wy, int px, int py) 
 #endif
 
 static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
-                           fixed player_x, fixed player_y) {
+                           fixed hero_x, fixed hero_y) {
     const EnemyTuning *tuning = &g_enemy_tuning[ENEMY_TYPE_SHOOTER];
+    fixed player_x = hero_x, player_y = hero_y;                 // what it aims at: the hero, or the ally that draws it (tslot)
+    const int tslot = taunt_retarget(e, idx, 1, &player_x, &player_y);
 
     if (g_player_state.is_dead) {
         if (e->state == ENEMY_STATE_TRACK || e->state == ENEMY_STATE_LOCK) e->state = ENEMY_STATE_CHASE;
@@ -1263,7 +1314,7 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 
     switch (e->state) {
         case ENEMY_STATE_TRACK: {
-            if (ojo_hero_covered(e, player_x, player_y)) {
+            if (tslot < 0 && ojo_hero_covered(e, hero_x, hero_y)) {
                 // Hero behind low cover: no beam against a bench. The cycle waits at its start (eyes on him); when he is exposed the
                 // whole TRACK -> LOCK -> SENTENCE runs with its normal times. Covering again mid-cycle sends it back here.
                 if (ground_dist <= OJO_SIGHT_RANGE + OJO_RANGE_MARGIN && los_has_line_of_sight(wx, wy, px, py, 0)) {
@@ -1291,7 +1342,7 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
         }
 
         case ENEMY_STATE_LOCK: {
-            if (ojo_hero_covered(e, player_x, player_y)) {      // covered again mid-cycle: back to the start of the aim
+            if (tslot < 0 && ojo_hero_covered(e, hero_x, hero_y)) {      // covered again mid-cycle: back to the start of the aim
                 e->state = ENEMY_STATE_TRACK;
                 e->state_timer = OJO_TRACK_FRAMES;
                 ojo_look_anim(e);
@@ -1304,7 +1355,7 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                 e->state_timer = OJO_BEAM_FRAMES;
                 e->frame = 0;
                 e->gesture = 1;
-                ojo_fire(e, player_x, player_y);
+                ojo_fire(e, hero_x, hero_y);
                 sfx_play(SND_OJO_FIRE, TO_INT(e->x));
             }
             break;
@@ -1312,7 +1363,7 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 
         case ENEMY_STATE_SENTENCE: {
             ojo_gesture_tick(e);
-            if (OJO_BEAM_FRAMES - e->state_timer < OJO_BEAM_HIT_FRAMES) ojo_beam_hurts(e, player_x, player_y);   // impact + flare, not dissipation
+            if (OJO_BEAM_FRAMES - e->state_timer < OJO_BEAM_HIT_FRAMES) ojo_beam_hurts(e, hero_x, hero_y);   // impact + flare, not dissipation
             if (--e->state_timer <= 0) {
                 e->state = ENEMY_STATE_COOLDOWN;
                 e->state_timer = tuning->attack_cooldown;
@@ -1383,6 +1434,9 @@ static void update_shooter(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                 e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
                 update_animation(e, 0);
             } else {
+#if ENCOUNTERS_PROTO
+                s_chase_taunt = tslot >= 0;
+#endif
                 chase_step(e, enemies, num_enemies, idx, tuning->speed, wx, wy, px, py, ground_dist_sq);
                 // Search: sweep head/facing slowly left and right while walking; no light, no mark.
                 static const int8_t s_search_sweep[4] = { 0, 1, 0, -1 };
@@ -1629,7 +1683,7 @@ static int smonja_glifo_dodge(Enemy *e, int wx, int wy, fixed player_x, fixed pl
     return 1;
 }
 static void smonja_update(Enemy *e, Enemy *enemies, int num_enemies, int idx, int wx, int wy, int px, int py,
-                          int ground_dist_sq, fixed player_x, fixed player_y) {
+                          int ground_dist_sq, fixed player_x, fixed player_y, int tslot) {
     switch (e->beam_my) {
         case SM_WARN: {
             e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
@@ -1672,7 +1726,8 @@ static void smonja_update(Enemy *e, Enemy *enemies, int num_enemies, int idx, in
             int hit = ground_dist_sq <= ARPG_SMONJA_HIT_RADIUS * ARPG_SMONJA_HIT_RADIUS;
             if (hit && !e->charge_hit) {
                 e->charge_hit = 1;                            // the headbutt: one hit per charge, and she stops dead
-                player_take_damage(&g_player_state, ARPG_SMONJA_CHARGE_DAMAGE);
+                if (tslot >= 0) enemy_hit_quiet(&enemies[tslot], ARPG_SMONJA_CHARGE_DAMAGE);   // she was after an ally
+                else player_take_damage(&g_player_state, ARPG_SMONJA_CHARGE_DAMAGE);
             }
             if (hit || !moved || --e->state_timer <= 0) {
                 e->beam_my = SM_RECOVER;
@@ -1721,6 +1776,19 @@ static void smonja_update(Enemy *e, Enemy *enemies, int num_enemies, int idx, in
              : ground_dist_sq > ARPG_SMONJA_RING_FAR * ARPG_SMONJA_RING_FAR ? 1 : 0;
     monja_walk(e, enemies, num_enemies, idx, wx, wy, px, py, walk, 0);
 }
+// Velatorio / Desacato: a raised ally draws the Super Monja; she faces it, charges it and the headbutt lands on it. Out of line (next to the ITCM).
+__attribute__((noinline)) static void smonja_update_taunt(Enemy *e, Enemy *enemies, int num_enemies, int idx, int wx, int wy,
+                                                          int px, int py, int ground_dist_sq, fixed player_x, fixed player_y) {
+    fixed tx = player_x, ty = player_y;
+    const int ts = taunt_retarget(e, idx, 3, &tx, &ty);
+    if (ts >= 0) {
+        player_x = tx; player_y = ty;
+        px = TO_INT(tx); py = TO_INT(ty);
+        const int dx = px - wx, dy = py - wy;
+        ground_dist_sq = dx * dx + GROUND_DY2(dy);
+    }
+    smonja_update(e, enemies, num_enemies, idx, wx, wy, px, py, ground_dist_sq, player_x, player_y, ts);
+}
 #endif
 
 static void update_monja(Enemy *e, Enemy *enemies, int num_enemies, int idx,
@@ -1758,7 +1826,7 @@ static void update_monja(Enemy *e, Enemy *enemies, int num_enemies, int idx,
     if (e->state == ENEMY_STATE_PRAY || e->state == ENEMY_STATE_DORMANT) monja_rest(e);
     if (e->state == ENEMY_STATE_POSITION && smonja_glifo_dodge(e, wx, wy, player_x, player_y)) return;
     if (e->state == ENEMY_STATE_POSITION) {
-        smonja_update(e, enemies, num_enemies, idx, wx, wy, px, py, ground_dist_sq, player_x, player_y);
+        smonja_update_taunt(e, enemies, num_enemies, idx, wx, wy, px, py, ground_dist_sq, player_x, player_y);
         return;
     }
 #else
@@ -1878,7 +1946,7 @@ void enemy_puddles_render(uint16_t *buffer, int cam_x, int cam_y) {
 static int count_live_monaguillos(const Enemy *enemies, int num_enemies) {
     int n = 0;
     for (int i = 0; i < num_enemies; i++) {
-        if (enemies[i].active && enemies[i].type == ENEMY_TYPE_MONAGUILLO) n++;
+        if (enemies[i].active && enemies[i].type == ENEMY_TYPE_MONAGUILLO && !g_enemy_ally[i]) n++;
     }
     return n;
 }
@@ -2176,7 +2244,7 @@ static void camp_raise_exvotos(Enemy *boss, Enemy *enemies, int num_enemies) {
     CP_BEGIN(CP_RAISE);
     int live = 0;
     for (int i = 0; i < num_enemies; i++)
-        if (enemies[i].active && enemies[i].hp > 0 && enemies[i].type == ENEMY_TYPE_EXVOTO) live++;
+        if (enemies[i].active && enemies[i].hp > 0 && enemies[i].type == ENEMY_TYPE_EXVOTO && !g_enemy_ally[i]) live++;
     for (int k = 0; k < CAMP_EXVOTOS_PER_TOQUE && live < CAMP_EXVOTO_CAP; k++) {
         int sx = 0, sy = 0, ok = 0;
         CP_BEGIN(CP_SPOT);
@@ -2361,7 +2429,18 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
         if (g_sandbox_freeze_ai) continue;                 // sandbox: stand still, no move and no attack
 #if ARPG_REMATE_TEST
         if (possess_phase(e) == 1 && possession_step(e)) continue;   // remate room: frozen, but the possessed still lie down
+#if LEVANTAR_TEST
+        {   // the crossers walk between two waypoints (remate_test.c) with the normal walk of the Bebe
+            fixed wx, wy;
+            if (e->pack == RT_PACK_WALK && remate_test_walk_target(e, enemies, &wx, &wy)) {
+                update_exvoto(e, enemies, num_enemies, i, wx, wy, &g_enemy_tuning[e->type]);
+                continue;
+            }
+        }
+        if (e->type != ENEMY_TYPE_SHOOTER && e->type != ENEMY_TYPE_CHARGER) continue;   // Levantar room: only the Ojo and the Charger act (to try the bodyguard); the rest only reel
+#else
         continue;                                          // no walking, no attack, no guard, no dodge: they only reel from hits
+#endif
 #endif
 #if SOUND_TEST
         if (sound_test_freeze()) continue;                 // prueba-sonidos: scenes 1, 2 and 5 hold their enemies still (they only reel from hits)

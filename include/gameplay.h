@@ -304,6 +304,8 @@ extern int g_enemy_hit_silent;   // 1 around a ray hit: enemy_hit skips SND_ENEM
 void enemy_hit(Enemy *e, int damage, fixed hit_vx, fixed hit_vy);
 // Fire damage (burn ticks, explosions): same kill path and death hook, but no hit stop, flash or sounds.
 void enemy_hit_quiet(Enemy *e, int damage);
+// The time of a raised ally (Levantar) is up: it dies at once with no damage number, the death hook still runs.
+void enemy_expire(Enemy *e);
 
 // Presentation hook called by enemy_hit() when an enemy dies (e.g. death chunks).
 // The renderer owns the visuals; gameplay code never depends on it directly.

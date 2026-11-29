@@ -1,0 +1,421 @@
+{
+ "name": "levantar2_gesto",
+ "description": "Elias's chaining gesture (DESIGN.md 18): a touch on a reeling Exvoto chains it and the gesture starts (active, facing it, frame advancing, 3 ticks per photo); the pad cuts it on that very frame and the hero walks.",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-levantar-prueba-perf.elf",
+  "symbols": {
+   "dbg": "g_enc_debug",
+   "pl": "s_player",
+   "gps": "g_player_state",
+   "arpg": "g_arpg",
+   "en": "g_enemies",
+   "ally": "g_enemy_ally",
+   "alt": "g_ally_timer",
+   "melt": "s_melt",
+   "rt": "s_rooted",
+   "mf": "s_mana_flash",
+   "rtd": "s_dead",
+   "lev": "g_lev_state",
+   "cmdb": "g_lev_cmd",
+   "itab": "s_inv_tab",
+   "ifocus": "s_inv_focus",
+   "isel": "s_inv_sel",
+   "iconf": "s_confirm"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "hp": {
+    "symbol": "gps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "god": {
+    "symbol": "gps",
+    "offset": 20,
+    "type": "s32"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "spell": {
+    "symbol": "arpg",
+    "offset": 18,
+    "type": "u16"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "allies": {
+    "symbol": "lev",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e0_x": {
+    "symbol": "en",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e0_y": {
+    "symbol": "en",
+    "offset": 4,
+    "type": "s32"
+   },
+   "e0_act": {
+    "symbol": "en",
+    "offset": 24,
+    "type": "s32"
+   },
+   "e0_hp": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "e0_max": {
+    "symbol": "en",
+    "offset": 32,
+    "type": "s32"
+   },
+   "e0_ty": {
+    "symbol": "en",
+    "offset": 40,
+    "type": "u8"
+   },
+   "e0_st": {
+    "symbol": "en",
+    "offset": 41,
+    "type": "u8"
+   },
+   "e0_stt": {
+    "symbol": "en",
+    "offset": 44,
+    "type": "s32"
+   },
+   "e0_burn": {
+    "symbol": "en",
+    "offset": 116,
+    "type": "u8"
+   },
+   "e0_pack": {
+    "symbol": "en",
+    "offset": 80,
+    "type": "s32"
+   },
+   "al0": {
+    "symbol": "ally",
+    "offset": 0,
+    "type": "u8"
+   },
+   "rtd0": {
+    "symbol": "rtd",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e1_x": {
+    "symbol": "en",
+    "offset": 124,
+    "type": "s32"
+   },
+   "e1_y": {
+    "symbol": "en",
+    "offset": 128,
+    "type": "s32"
+   },
+   "e1_act": {
+    "symbol": "en",
+    "offset": 148,
+    "type": "s32"
+   },
+   "e1_hp": {
+    "symbol": "en",
+    "offset": 152,
+    "type": "s32"
+   },
+   "e1_max": {
+    "symbol": "en",
+    "offset": 156,
+    "type": "s32"
+   },
+   "e1_ty": {
+    "symbol": "en",
+    "offset": 164,
+    "type": "u8"
+   },
+   "e1_st": {
+    "symbol": "en",
+    "offset": 165,
+    "type": "u8"
+   },
+   "e1_stt": {
+    "symbol": "en",
+    "offset": 168,
+    "type": "s32"
+   },
+   "e1_burn": {
+    "symbol": "en",
+    "offset": 240,
+    "type": "u8"
+   },
+   "e1_pack": {
+    "symbol": "en",
+    "offset": 204,
+    "type": "s32"
+   },
+   "al1": {
+    "symbol": "ally",
+    "offset": 1,
+    "type": "u8"
+   },
+   "rtd1": {
+    "symbol": "rtd",
+    "offset": 4,
+    "type": "s32"
+   },
+   "al10": {
+    "symbol": "ally",
+    "offset": 10,
+    "type": "u8"
+   },
+   "rtd10": {
+    "symbol": "rtd",
+    "offset": 40,
+    "type": "s32"
+   },
+   "al11": {
+    "symbol": "ally",
+    "offset": 11,
+    "type": "u8"
+   },
+   "rtd11": {
+    "symbol": "rtd",
+    "offset": 44,
+    "type": "s32"
+   },
+   "al12": {
+    "symbol": "ally",
+    "offset": 12,
+    "type": "u8"
+   },
+   "rtd12": {
+    "symbol": "rtd",
+    "offset": 48,
+    "type": "s32"
+   },
+   "al13": {
+    "symbol": "ally",
+    "offset": 13,
+    "type": "u8"
+   },
+   "rtd13": {
+    "symbol": "rtd",
+    "offset": 52,
+    "type": "s32"
+   },
+   "al14": {
+    "symbol": "ally",
+    "offset": 14,
+    "type": "u8"
+   },
+   "rtd14": {
+    "symbol": "rtd",
+    "offset": 56,
+    "type": "s32"
+   },
+   "ges_on": {
+    "symbol": "lev",
+    "offset": 144,
+    "type": "s32"
+   },
+   "ges_frame": {
+    "symbol": "lev",
+    "offset": 148,
+    "type": "s32"
+   },
+   "ges_dir": {
+    "symbol": "lev",
+    "offset": 152,
+    "type": "s32"
+   },
+   "ges_starts": {
+    "symbol": "lev",
+    "offset": 156,
+    "type": "s32"
+   },
+   "sbrk": {
+    "symbol": "lev",
+    "offset": 160,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 200,
+   "state_capture": "boot"
+  },
+  {
+   "poke": [
+    {
+     "field": "e0_x",
+     "value": 59392
+    },
+    {
+     "field": "e0_y",
+     "value": 375296
+    },
+    {
+     "field": "e0_hp",
+     "value": 50
+    },
+    {
+     "field": "e0_st",
+     "value": 18
+    },
+    {
+     "field": "e0_stt",
+     "value": 3000
+    },
+    {
+     "field": "e0_act",
+     "value": 1
+    },
+    {
+     "field": "rtd0",
+     "value": -1000000
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 300
+    }
+   ],
+   "frames": 2,
+   "state_capture": "pre"
+  },
+  {
+   "tap": {
+    "x": 104,
+    "y": 113
+   },
+   "frames": 3,
+   "state_capture": "g1"
+  },
+  {
+   "release": true,
+   "frames": 12,
+   "state_capture": "g2"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 1,
+   "state_capture": "w1"
+  },
+  {
+   "frames": 8,
+   "state_capture": "w2"
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 2
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "boot",
+    "field": "dbg_start_room",
+    "equals": 1
+   },
+   {
+    "at": "pre",
+    "field": "ges_on",
+    "equals": 0
+   },
+   {
+    "at": "g1",
+    "field": "ges_on",
+    "equals": 1
+   },
+   {
+    "at": "g1",
+    "field": "ges_starts",
+    "equals": 1
+   },
+   {
+    "at": "g1",
+    "field": "allies",
+    "min_value": 1
+   },
+   {
+    "at": "g2",
+    "field": "ges_on",
+    "equals": 1
+   },
+   {
+    "from": "g1",
+    "to": "g2",
+    "field": "ges_frame",
+    "min_delta": 2
+   },
+   {
+    "at": "w1",
+    "field": "ges_on",
+    "equals": 0
+   },
+   {
+    "from": "g2",
+    "to": "w1",
+    "field": "px",
+    "min_abs_delta": 50
+   },
+   {
+    "from": "w1",
+    "to": "w2",
+    "field": "px",
+    "min_abs_delta": 500
+   },
+   {
+    "at": "w2",
+    "field": "ges_on",
+    "equals": 0
+   }
+  ]
+ }
+}

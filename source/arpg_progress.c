@@ -1,5 +1,6 @@
 #include "arpg_progress.h"
 #include "arpg.h"
+#include "lab_tuning.h"
 #include "arpg_quest.h"
 #include "arpg_log.h"
 #include "perfprof.h"
@@ -251,6 +252,7 @@ int arpg_progress_load(void) {
             g_quest.offered = g_arpg.quest_offered > QUEST_COUNT ? QUEST_COUNT : g_arpg.quest_offered;
             arpg_inv_sanitize();
             if (old3) arpg_inv_migrate_glifo();
+            arpg_inv_migrate_levantar();
             g_arpg_level = g_arpg.level;
             arpg_unlock_for_tests();
             return 1;

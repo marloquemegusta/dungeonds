@@ -52,6 +52,8 @@ volatile EncDebug g_enc_debug = { .auto_pick = 2, .seed = 1,
                                   .bot_reaction = 15, .bot_aim_err = 6, .bot_ojo_delay = 20 };   // human-like bot, cards at random, seed 1
 #elif ENC_START_BOSS || ENC_START_CAMPANERO
 volatile EncDebug g_enc_debug = { .start_boss = 1 };   // console test build: every act (and every retry) starts at the boss
+#elif LEVANTAR_TEST
+volatile EncDebug g_enc_debug = { .god = 1, .restart = 1, .start_room = 1 };   // Levantar test build: boots straight into the test room, invulnerable
 #elif ENC_START_TOMAS
 volatile EncDebug g_enc_debug = { .start_room = 11, .restart = 1 };   // partial ROM: boots with a restart (proper arrival), every start/retry lands in the Capilla del parroco (room id 10)
 #else
@@ -1424,13 +1426,22 @@ static void room_art_prepare_current(void) {
                 mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
     }
     if (r->type == RT_PARROQUIA) mask |= 1u << CG_TOMAS;      // don Tomás: guard walk, smash and kneeling (miniboss of the room)
-    if (arpg_inv_has_mechanic(ARPG_MECH_LEVANTAR)) mask |= 1u << CG_EXVOTO;
+    if (arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) mask |= 1u << CG_EXVOTO;   // the tome raises Exvotos
 #if ARPG_OJO_TEST
     mask |= 1u << CG_OJO;            // arpg-ojo: the only enemy is the Ojo (ojo_test.c)
 #endif
+#if LEVANTAR_TEST
+    mask |= 1u << CG_OJO;                          // arpg-levantar-prueba: the Ojo and the Charger try the Monaguillo bodyguard (remate_test.c)
+#if !LEVANTAR_SALA_B
+    mask |= 1u << CG_CHARGER;
+#endif
+#endif
 #if ARPG_EXVOTO_TEST || ARPG_REMATE_TEST
     // Test variants: the rooms are empty and the test code spawns the whole Exvoto family around the hero.
-    mask |= (1u << CG_EXVOTO) | (1u << CG_MONAGUILLO) | (1u << CG_PARROCO) | (1u << CG_SMONJA);
+    mask |= (1u << CG_EXVOTO) | (1u << CG_MONAGUILLO);
+#if !LEVANTAR_TEST || LEVANTAR_SALA_B
+    mask |= (1u << CG_PARROCO) | (1u << CG_SMONJA);
+#endif
 #endif
 #if MINIROM
     mask |= minirom_art_mask();      // mini ROM: the art of the enemies listed in its JSON
@@ -1760,7 +1771,9 @@ enum { TOMAS_NONE = 0, TOMAS_TALKING, TOMAS_DONE };
 static uint8_t s_tomas_intro_st, s_tomas_lucid_st, s_tomas_plea_st;
 static uint8_t s_tomas_seen;       // the Parroco has been placed in this room: when he is gone he fell
 
-int enc_is_tomas(const Enemy *e) { return e->type == ENEMY_TYPE_PARROCO && room_def()->type == RT_PARROQUIA; }
+extern Enemy g_enemies[];   // main.c
+// An allied Parroco (Levantar) is not don Tomas, whatever the room.
+int enc_is_tomas(const Enemy *e) { return e->type == ENEMY_TYPE_PARROCO && room_def()->type == RT_PARROQUIA && !allies_is_ally(e, g_enemies); }
 
 int enc_tomas_guarding(const Enemy *e) {
     return enc_is_tomas(e) && e->kneel == 0 && e->state != ENEMY_STATE_TOMAS_ABIERTO && e->state != ENEMY_STATE_KNEEL;
@@ -2119,7 +2132,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (keysDown() & KEY_SELECT) g_relic_drop_debug = 1;
     }
 #endif
-    if (g_relic_drop_debug) {   // buzon de escenarios: 5 reliquias/tomos en fila sobre el heroe
+    if (g_relic_drop_debug) {   // buzon de escenarios: 5 reliquias/tomos en fila sobre el heroe, y una reliquia epica de Levantar
         static const uint8_t kind[5] = {ARPG_ITEM_RELIC, ARPG_ITEM_RELIC, ARPG_ITEM_RELIC, ARPG_ITEM_RELIC, ARPG_ITEM_TOME};
         static const uint8_t sch[5] = {ARPG_SCHOOL_PECHO, ARPG_SCHOOL_RAYO, ARPG_SCHOOL_EJECUCION, ARPG_SCHOOL_GLIFO, ARPG_SCHOOL_GLIFO};
         uint32_t rng = 7u;
@@ -2130,6 +2143,11 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
             it.school = sch[i];
             it.rarity = (uint8_t)(ARPG_RAR_COMMON + i);
             pickups_spawn_relic(TO_FIXED(px - 68 + i * 34), TO_FIXED(py - 30), &it);
+        }
+        {
+            ArpgInvItem lv;
+            arpg_relic_roll_school(&lv, ARPG_SCHOOL_LEVANTAR, 1, ARPG_RAR_EPIC, &rng);
+            pickups_spawn_relic(TO_FIXED(px - 68 + 5 * 34), TO_FIXED(py - 30), &lv);
         }
         g_relic_drop_debug = 0;
     }
@@ -2180,6 +2198,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (!e->active) { if (i < (int)sizeof(s_slot_member)) s_slot_member[i] = 0xFF; continue; }
         if (e->hp <= 0) continue;
         if (TO_INT(e->y) <= py + ARPG_ROOM_DESPAWN_BEHIND_PX) continue;
+        if (i < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[i]) continue;   // a raised ally follows the hero and expires by its own timer (DESIGN.md 18)
         int pk = e->pack;
         e->active = 0;
         if (pk >= 0 && pk < nblocks && !is_boss_stage(pk) && !s_rt[pk].cleared) {

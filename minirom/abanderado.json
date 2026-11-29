@@ -6,5 +6,5 @@
   "pruebas": { "invulnerable": false, "enemigos_inmortales": false, "reaparecen": false, "vida_jefe": 0 },
   "depuracion": [],
   "animaciones": "auto",
-  "extra_archivos": []
+  "extra_archivos": ["remate/monaguillo_*"]
 }

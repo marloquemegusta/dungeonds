@@ -2,7 +2,7 @@
 
 Diseño vigente del ARPG (juego principal). Lo exclusivo del roguelike congelado está en `DESIGN-ROGUELIKE.md`. Historia y diseños superados: `DESIGN-ARCHIVE.md`. El diseño objetivo del juego final se itera en `walkthroughs/arpg-predemo/diseno_juego_final.md` y manda sobre lo de aquí que lo contradiga.
 
-Estructura: §1 a §12 son lo propio del ARPG; §13 en adelante, lo común a los dos juegos (mundo, enemigos, remates, arte, efectos desaturados), con su número anterior entre paréntesis.
+Estructura: §1 a §12 y §18 (Levantar) son lo propio del ARPG; §13 a §17, lo común a los dos juegos (mundo, enemigos, remates, arte, efectos desaturados), con su número anterior entre paréntesis.
 
 Hasta el 2026-11-22 este texto era `DESIGN.md` §7 (el viejo `DESIGN.md` §7, no el actual); las referencias antiguas se traducen así: §7.1 → §1, §7.2 → §2, §7.4 → §3, §7.5 → §4, §7.6 → §5, §7.7 → §6 (§7.3, el árbol de habilidades, se retiró a `DESIGN-ARCHIVE.md`).
 
@@ -32,7 +32,8 @@ Las cifras son `[TUNABLE-PLACEHOLDER]`. Lo retirado del primer prototipo (campam
   - **Aspecto del Rayo (decidido 2026-11-27, aplicado):** la carga se señala con un **halo sobre la cabeza que se dibuja como un reloj** y, al estar cargado, suelta una **gloria de rayos** (señal C «Aureola»); no hay anillo en el suelo. El disparo es **«Gloria»**: haz ancho de rayos separados con lenguas de fuego, fogonazo en el pecho e impacto; las cruces de impacto genéricas no salen. **Por capas:** cada disparo se compone de capas independientes (rayos, llamas, impacto, fogonazo) para que una pasiva futura sustituya solo una capa en vez de apilar auras. Alcance sin cambios (elipse 2:1 de suelo, 110 px horizontal y 55 vertical, igual hacia arriba y abajo). Variantes descartadas: catálogo en §5.
   - **Glifo** (§6): segundo hechizo; se tiene con su **tomo** puesto en el inventario (§3) y se elige en el menú radial (§2).
   - **Ejecución** va fija en `L` (combo de puñetazos y remate); no es un hechizo, pero tiene sus propios engarces.
-  - **Levantar** (nigromancia de cera) queda fuera de la protodemo: su tomo existe en el inventario como «Sin definir» y la Resurrección del primer prototipo está desenganchada.
+  - **Levantar** (nigromancia de cera, §18): milagro de reacción; con su tomo puesto en cualquier hueco funciona siempre con el lápiz y **no sale en el radial** (elegirlo pedía L, que remata al tambaleante).
+  - **Nombre (decidido 2026-11-27):** Rayo, Glifo y Levantar son **milagros**, no hechizos ni magia. Los textos de la ROM y de los MDs se pasan a «milagro» en una tarea aparte.
   - Lo que modifica cada hechizo son las reliquias engarzadas (§5), no un árbol.
 
 ## 3. Inventario (decidido 2026-11-20; rediseño táctil B decidido 2026-11-21)
@@ -489,3 +490,43 @@ Mecánica de remate cuerpo a cuerpo para ritmo y recarga en combate:
 - **Cámara pegada al héroe durante el remate:** la cámara sigue los pies del héroe tal como aparecen en cada fotograma de la animación (interpolados entre fotogramas para que no dé tirones), en vez de deslizarse en línea recta del punto de partida al final.
 - **Pendiente de balance:** tunear el alcance de detección, la ventana de tambaleo, feedback y el equilibrio de la recarga instantánea.
 
+## 18. Levantar (decidido 2026-11-27; en construcción en `feat/levantar-cadenas`)
+Cifras de base decididas (20 % de Potencia, séquito 3, ~20 s, 15 de maná); se retocan jugando. Misma estructura que las demás escuelas: un milagro base, líneas que suben sus estadísticas y auras que se aplican encima sin cambiar qué es.
+- **Base:** con el tomo puesto en cualquier hueco (sea cual sea el milagro activo; Levantar no se elige en el radial), el lápiz toca a un Exvoto **tambaleante** (a punto de remate) y, en vez de rematarlo, le pone el collar: queda **encadenado a Elías** y pelea a su lado. Cada tambaleo es una elección: `L` remata (maná y vida), el lápiz encadena (un esclavo, cuesta maná). El toque sobre un tambaleante o un charco de levantado es de Levantar; en el resto de sitios el lápiz hace lo de siempre. El remate destroza el cuerpo y no deja cadáver. Fantasía de **ejército**: de base hasta **3 a la vez**; se puede llegar a muchos. Cuesta **15 de maná** (rematar da +25 el 75 % de las veces: remate → levantar se sostiene solo, como Glifo + Ejecución; el tope del séquito lo frena). Dura **~20 s** o hasta que le quiten la vida; al acabarse **se funde entero en su charco**, con la misma animación que la muerte de un Exvoto (igual al morir o al ser relevado por uno nuevo con el séquito lleno).
+- **Potencia del levantado (estadística de la escuela):** cada levantado tiene un **porcentaje de las cifras del enemigo original**: vida, daño, curación de la Monja, etc. Empieza al **20 %** y lo suben las piezas. Ejemplo: un Exvoto de 100 de vida se levanta con 20; la Monja cura el 20 % de lo que curaba. (Los placeholders heredados del aliado del prototipo, 200 de vida y 40 por golpe, se retiran.)
+- **Aviso y respuesta (decidido 2026-11-28):** la primera vez que aparece un tambaleante con el tomo puesto, el aviso dice «L: rematar · Lápiz: encadenar». Tocar un tambaleante sin maná suficiente hace parpadear el cáliz de maná y suena un «no» corto; no se levanta ni se dispara nada.
+- **Solo cuenta dónde empieza el toque (2026-11-28):** encadena el toque que **empieza** sobre un tambaleante o un charco; un trazo que empieza en el suelo (Rayo, Glifo) y luego pasa por encima de un tambaleante no lo encadena.
+- **Gesto de Elías al encadenar:** ver «Gesto, pieza» más abajo. **Pendiente: sonido del alzamiento.**
+- **Los levantados no atacan a tambaleantes:** la decisión de rematar o encadenar es siempre del jugador.
+- **Tomo (de momento, 2026-11-28):** el tomo de Levantar está en la bolsa al empezar, también en partidas ya empezadas, como el Glifo. Dónde aparece de verdad en el juego, por decidir.
+- **Esclavo perpetuo:** al morir o fundirse, el levantado deja un charco de cera unos segundos; tocarlo con el lápiz lo vuelve a levantar, sin límite.
+- **Solo Exvotos** (nigromancia de cera): el Ojo y el Cireneo no se levantan. De base, escalones 1 y 2.
+- **Cada levantado hace lo mismo que hacía de enemigo, a favor de Elías:**
+  - *Bebé:* muerde al enemigo más cercano; carne de cañón.
+  - *Monaguillo:* guardaespaldas de Elías; se interpone en la línea del láser del Ojo y en la de la embestida del Charger que va a por él y pega cuerpo a cuerpo.
+  - *Monja:* camina rezando detrás de Elías y cura a Elías y a los levantados; no ataca.
+  - *Párroco* (escalón 3): escudo; ningún milagro enemigo le atraviesa, se pone delante de los disparos y los enemigos le pegan a él.
+  - *Súper Monja* (escalón 3): embiste a los enemigos y su aura posee a las Monjas y Monaguillos levantados (forma araña, más rápidos).
+  - Con la cadena floja, cada uno sigue su papel; la cadena solo manda mientras está tensa.
+- **Cadenas:** cada levantado va atado a Elías por el cuello, con un collar de hierro en la parte delantera. La cadena tiene física (cuelga, queda por el suelo con holgura y se tensa al alejarse). El **collar va en el cuello de cada tipo y postura** (altura y adelanto propios por dirección: el del Bebé, que va tumbado, bajo y adelantado). **Tensa, obliga al levantado a andar detrás de Elías**, más rápido que su paso e inclinado hacia delante, como tirado del cuello; al aflojarse se endereza y vuelve a su papel. Todas salen de Elías como un manojo de correas. Se ocultan tras cuerpos, columnas y muros como todo lo demás. **Aspecto (decidido 2026-11-28): cadena de fuego**, línea fina de 1 px al rojo con una onda de brillo que la recorre y brasas que caen; el collar va al rojo. Ronda en `walkthroughs/levantar-cadenas/`.
+- **Aspecto del levantado (decidido 2026-11-28):** el levantado se vuelve de **cera muerta**, gris verdosa, fría y sucia (recoloreado del sprite). Se distingue de los vivos (marfil y rosa) a tamaño real; sin marca sobre la cabeza.
+- **Gesto, pieza (2026-11-28):** la animación de Mixamo «Standing 1H Magic Attack 03» **entera** (cuerpo y brazos, sus 28 fotos), acelerada a 1,4 s (3 ticks por foto; el usuario la eligió frente a 2,3 s y 1,9 s), en las 8 direcciones. Sale al encadenar; andar la corta en cualquier momento, como la recuperación del disparo del Rayo.
+- **Líneas (decidido 2026-11-28):** mismas rarezas y afijos que las demás escuelas; ruedan en reliquias de Levantar. Son tres: Levantar no tiene Radio; cada encadenado es un toque (decidido por el usuario, 2026-11-28).
+  - `Séquito`: +1 o +2 levantados (absoluto).
+  - `Duración`: +10-40 % sobre 20 s.
+  - `Potencia`: +5-20 puntos sobre el 20 % base; tope 100 %.
+  - Las cifras de las auras (Cadena de penitente, Exvoto reventado) escalan con el nivel y la rareza de la pieza como las de las demás escuelas, dentro de su horquilla.
+- **Auras (decidido 2026-11-28):**
+  - *Cadena de penitente* (Rara): el tramo **tenso** de una cadena hace **20** de daño (cifra de la pieza, 15-30) al enemigo que lo cruza, como mucho una vez cada **30 frames** por enemigo. Chispa del fuego de la cadena al cortar.
+  - *Exvoto reventado* (Épica): al morir o fundirse, el levantado revienta en cera hirviendo: **120** de daño (cifra de la pieza, 90-150) y **2 capas de Quemado** en **40 px**, como la detonación del Glifo; las mejoras de fuego lo suben como al resto del fuego. Tocar con el lápiz a un levantado propio lo revienta a voluntad (sin coste; queda su charco). Solo revienta si el toque empieza dentro del cuerpo del levantado; si el toque cae sobre un tambaleante o un charco, encadenar va primero (2026-11-29, el usuario reventaba aliados al encadenar a su lado). Sin el aura, tocar a un levantado no hace nada.
+  - *Velatorio* (Rara, vigente): un enemigo a menos de **64 px** de un levantado va a por el levantado más cercano en vez de a por Elías (cuerpo a cuerpo le pega a él; el Ojo le apunta). Es el mismo mecanismo que el escudo del Párroco. Los guardaespaldas enemigos (Párroco y Monaguillo) no caen en él: siguen con su papel de escolta.
+  - Efectos con la paleta `FX_SH_*` del fuego de la cadena y la cera del Glifo; respetan la oclusión.
+- **Legendarias (decidido 2026-11-28):**
+  - *Procesión*: duplica el séquito (tras sumar las líneas), sin pasar del tope. Ya no toca el Rayo: el nombre venía de una reliquia del roguelike que frenaba la carga y esa conexión se retira.
+  - *Desacato*: permite levantar el escalón 3. Nombre: así condenaron a don Tomás, y resume a Sor Leonor, que denunció a su confesor; los dos se negaron al Tribunal (`LORE.md`). Sin ella, tocar a un Párroco o una Súper Monja tambaleantes no encadena (sale lo de siempre). Don Tomás (minijefe, un Párroco) nunca se encadena: su final es su remate.
+    - *Párroco*: escudo. Los enemigos a 64 px van a por él aunque no haya Velatorio, se pone delante de los disparos y del láser como el Monaguillo, y ningún milagro enemigo lo atraviesa. Las ondas de campana del Campanero son de área y no se cortan.
+    - *Súper Monja*: embiste al enemigo más cercano (arranque rápido en línea recta y golpe al llegar). Su aura (64 px) acelera un 50 % a las Monjas y Monaguillos levantados: el Monaguillo pasa a su forma araña (arte ya existente); la Monja de cera no tiene arte de araña y se marca con velocidad y un tinte más oscuro (**sin arte nuevo; pendiente si se quiere araña**).
+    - Los dos llevan collar por dirección y aspecto de cera muerta como los demás.
+- **Sacrificio (2.ª aura de Ejecución, Rara, decidido 2026-11-28):** `L` sobre un levantado propio a alcance de remate lo despedaza (animación de remate, sin charco) y da lo de un remate ×1,5: 60 % de 30 de vida y 75 % de 37 de maná, más los bonos de remate ×1,5. Si hay un tambaleante a alcance, `L` lo remata a él: solo elige a un levantado cuando no hay tambaleante cerca (así tener aliados cerca nunca quita un remate). Sin el aura, `L` no elige levantados.
+- **Tope de la DS (2026-11-28):** **8 levantados a la vez** (`LEV_MAX`); ni las líneas ni Procesión lo pasan. Se confirma en la consola solo si se mide el rendimiento.
+- **Botín y premios (2026-11-28):** las reliquias de Levantar ruedan en el botín aleatorio como las de las demás escuelas y salen en la bolsa con `ARPG_ALL_UNLOCKED`. No se ponen como premio fijo de sala ni de penitencia (como el tomo, por decidir dónde caen).

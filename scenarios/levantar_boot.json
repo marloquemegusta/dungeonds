@@ -1,0 +1,1148 @@
+{
+ "name": "levantar_boot",
+ "suite": false,
+ "description": "Levantar test ROM boots with no input straight into the test room, then base route.: With the Levantar tome equipped and the Rayo active, a tap on a reeling (WOBBLE) Exvoto touched with the stylus: mana, in-place ally, chain of 3, melt, puddle, re-raise; a plain finisher leaves no corpse. The tap never fires the Rayo (s_rooted stays 0); a tap on bare floor does (s_rooted 1).",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-levantar-prueba-perf.elf",
+  "symbols": {
+   "dbg": "g_enc_debug",
+   "pl": "s_player",
+   "gps": "g_player_state",
+   "arpg": "g_arpg",
+   "en": "g_enemies",
+   "ally": "g_enemy_ally",
+   "alt": "g_ally_timer",
+   "melt": "s_melt",
+   "rt": "s_rooted"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "hp": {
+    "symbol": "gps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "maxhp": {
+    "symbol": "gps",
+    "offset": 4,
+    "type": "s32"
+   },
+   "god": {
+    "symbol": "gps",
+    "offset": 20,
+    "type": "s32"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "spell": {
+    "symbol": "arpg",
+    "offset": 18,
+    "type": "u16"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dbg_restart": {
+    "symbol": "dbg",
+    "offset": 12,
+    "type": "u8"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   },
+   "e0_x": {
+    "symbol": "en",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e0_y": {
+    "symbol": "en",
+    "offset": 4,
+    "type": "s32"
+   },
+   "e0_act": {
+    "symbol": "en",
+    "offset": 24,
+    "type": "s32"
+   },
+   "e0_hp": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "e0_ty": {
+    "symbol": "en",
+    "offset": 40,
+    "type": "u8"
+   },
+   "e0_st": {
+    "symbol": "en",
+    "offset": 41,
+    "type": "u8"
+   },
+   "e0_stt": {
+    "symbol": "en",
+    "offset": 44,
+    "type": "s32"
+   },
+   "e0_char": {
+    "symbol": "en",
+    "offset": 20,
+    "type": "s32"
+   },
+   "al0": {
+    "symbol": "ally",
+    "offset": 0,
+    "type": "u8"
+   },
+   "alt0": {
+    "symbol": "alt",
+    "offset": 0,
+    "type": "u16"
+   },
+   "e1_x": {
+    "symbol": "en",
+    "offset": 124,
+    "type": "s32"
+   },
+   "e1_y": {
+    "symbol": "en",
+    "offset": 128,
+    "type": "s32"
+   },
+   "e1_act": {
+    "symbol": "en",
+    "offset": 148,
+    "type": "s32"
+   },
+   "e1_hp": {
+    "symbol": "en",
+    "offset": 152,
+    "type": "s32"
+   },
+   "e1_ty": {
+    "symbol": "en",
+    "offset": 164,
+    "type": "u8"
+   },
+   "e1_st": {
+    "symbol": "en",
+    "offset": 165,
+    "type": "u8"
+   },
+   "e1_stt": {
+    "symbol": "en",
+    "offset": 168,
+    "type": "s32"
+   },
+   "e1_char": {
+    "symbol": "en",
+    "offset": 144,
+    "type": "s32"
+   },
+   "al1": {
+    "symbol": "ally",
+    "offset": 1,
+    "type": "u8"
+   },
+   "alt1": {
+    "symbol": "alt",
+    "offset": 2,
+    "type": "u16"
+   },
+   "e2_x": {
+    "symbol": "en",
+    "offset": 248,
+    "type": "s32"
+   },
+   "e2_y": {
+    "symbol": "en",
+    "offset": 252,
+    "type": "s32"
+   },
+   "e2_act": {
+    "symbol": "en",
+    "offset": 272,
+    "type": "s32"
+   },
+   "e2_hp": {
+    "symbol": "en",
+    "offset": 276,
+    "type": "s32"
+   },
+   "e2_ty": {
+    "symbol": "en",
+    "offset": 288,
+    "type": "u8"
+   },
+   "e2_st": {
+    "symbol": "en",
+    "offset": 289,
+    "type": "u8"
+   },
+   "e2_stt": {
+    "symbol": "en",
+    "offset": 292,
+    "type": "s32"
+   },
+   "e2_char": {
+    "symbol": "en",
+    "offset": 268,
+    "type": "s32"
+   },
+   "al2": {
+    "symbol": "ally",
+    "offset": 2,
+    "type": "u8"
+   },
+   "alt2": {
+    "symbol": "alt",
+    "offset": 4,
+    "type": "u16"
+   },
+   "e3_x": {
+    "symbol": "en",
+    "offset": 372,
+    "type": "s32"
+   },
+   "e3_y": {
+    "symbol": "en",
+    "offset": 376,
+    "type": "s32"
+   },
+   "e3_act": {
+    "symbol": "en",
+    "offset": 396,
+    "type": "s32"
+   },
+   "e3_hp": {
+    "symbol": "en",
+    "offset": 400,
+    "type": "s32"
+   },
+   "e3_ty": {
+    "symbol": "en",
+    "offset": 412,
+    "type": "u8"
+   },
+   "e3_st": {
+    "symbol": "en",
+    "offset": 413,
+    "type": "u8"
+   },
+   "e3_stt": {
+    "symbol": "en",
+    "offset": 416,
+    "type": "s32"
+   },
+   "e3_char": {
+    "symbol": "en",
+    "offset": 392,
+    "type": "s32"
+   },
+   "al3": {
+    "symbol": "ally",
+    "offset": 3,
+    "type": "u8"
+   },
+   "alt3": {
+    "symbol": "alt",
+    "offset": 6,
+    "type": "u16"
+   },
+   "e4_x": {
+    "symbol": "en",
+    "offset": 496,
+    "type": "s32"
+   },
+   "e4_y": {
+    "symbol": "en",
+    "offset": 500,
+    "type": "s32"
+   },
+   "e4_act": {
+    "symbol": "en",
+    "offset": 520,
+    "type": "s32"
+   },
+   "e4_hp": {
+    "symbol": "en",
+    "offset": 524,
+    "type": "s32"
+   },
+   "e4_ty": {
+    "symbol": "en",
+    "offset": 536,
+    "type": "u8"
+   },
+   "e4_st": {
+    "symbol": "en",
+    "offset": 537,
+    "type": "u8"
+   },
+   "e4_stt": {
+    "symbol": "en",
+    "offset": 540,
+    "type": "s32"
+   },
+   "e4_char": {
+    "symbol": "en",
+    "offset": 516,
+    "type": "s32"
+   },
+   "al4": {
+    "symbol": "ally",
+    "offset": 4,
+    "type": "u8"
+   },
+   "alt4": {
+    "symbol": "alt",
+    "offset": 8,
+    "type": "u16"
+   },
+   "e20_x": {
+    "symbol": "en",
+    "offset": 2480,
+    "type": "s32"
+   },
+   "e20_y": {
+    "symbol": "en",
+    "offset": 2484,
+    "type": "s32"
+   },
+   "e20_act": {
+    "symbol": "en",
+    "offset": 2504,
+    "type": "s32"
+   },
+   "e20_hp": {
+    "symbol": "en",
+    "offset": 2508,
+    "type": "s32"
+   },
+   "e20_ty": {
+    "symbol": "en",
+    "offset": 2520,
+    "type": "u8"
+   },
+   "e20_st": {
+    "symbol": "en",
+    "offset": 2521,
+    "type": "u8"
+   },
+   "e20_stt": {
+    "symbol": "en",
+    "offset": 2524,
+    "type": "s32"
+   },
+   "e20_char": {
+    "symbol": "en",
+    "offset": 2500,
+    "type": "s32"
+   },
+   "al20": {
+    "symbol": "ally",
+    "offset": 20,
+    "type": "u8"
+   },
+   "alt20": {
+    "symbol": "alt",
+    "offset": 40,
+    "type": "u16"
+   },
+   "e21_x": {
+    "symbol": "en",
+    "offset": 2604,
+    "type": "s32"
+   },
+   "e21_y": {
+    "symbol": "en",
+    "offset": 2608,
+    "type": "s32"
+   },
+   "e21_act": {
+    "symbol": "en",
+    "offset": 2628,
+    "type": "s32"
+   },
+   "e21_hp": {
+    "symbol": "en",
+    "offset": 2632,
+    "type": "s32"
+   },
+   "e21_ty": {
+    "symbol": "en",
+    "offset": 2644,
+    "type": "u8"
+   },
+   "e21_st": {
+    "symbol": "en",
+    "offset": 2645,
+    "type": "u8"
+   },
+   "e21_stt": {
+    "symbol": "en",
+    "offset": 2648,
+    "type": "s32"
+   },
+   "e21_char": {
+    "symbol": "en",
+    "offset": 2624,
+    "type": "s32"
+   },
+   "al21": {
+    "symbol": "ally",
+    "offset": 21,
+    "type": "u8"
+   },
+   "alt21": {
+    "symbol": "alt",
+    "offset": 42,
+    "type": "u16"
+   },
+   "e22_x": {
+    "symbol": "en",
+    "offset": 2728,
+    "type": "s32"
+   },
+   "e22_y": {
+    "symbol": "en",
+    "offset": 2732,
+    "type": "s32"
+   },
+   "e22_act": {
+    "symbol": "en",
+    "offset": 2752,
+    "type": "s32"
+   },
+   "e22_hp": {
+    "symbol": "en",
+    "offset": 2756,
+    "type": "s32"
+   },
+   "e22_ty": {
+    "symbol": "en",
+    "offset": 2768,
+    "type": "u8"
+   },
+   "e22_st": {
+    "symbol": "en",
+    "offset": 2769,
+    "type": "u8"
+   },
+   "e22_stt": {
+    "symbol": "en",
+    "offset": 2772,
+    "type": "s32"
+   },
+   "e22_char": {
+    "symbol": "en",
+    "offset": 2748,
+    "type": "s32"
+   },
+   "al22": {
+    "symbol": "ally",
+    "offset": 22,
+    "type": "u8"
+   },
+   "alt22": {
+    "symbol": "alt",
+    "offset": 44,
+    "type": "u16"
+   },
+   "e23_x": {
+    "symbol": "en",
+    "offset": 2852,
+    "type": "s32"
+   },
+   "e23_y": {
+    "symbol": "en",
+    "offset": 2856,
+    "type": "s32"
+   },
+   "e23_act": {
+    "symbol": "en",
+    "offset": 2876,
+    "type": "s32"
+   },
+   "e23_hp": {
+    "symbol": "en",
+    "offset": 2880,
+    "type": "s32"
+   },
+   "e23_ty": {
+    "symbol": "en",
+    "offset": 2892,
+    "type": "u8"
+   },
+   "e23_st": {
+    "symbol": "en",
+    "offset": 2893,
+    "type": "u8"
+   },
+   "e23_stt": {
+    "symbol": "en",
+    "offset": 2896,
+    "type": "s32"
+   },
+   "e23_char": {
+    "symbol": "en",
+    "offset": 2872,
+    "type": "s32"
+   },
+   "al23": {
+    "symbol": "ally",
+    "offset": 23,
+    "type": "u8"
+   },
+   "alt23": {
+    "symbol": "alt",
+    "offset": 46,
+    "type": "u16"
+   },
+   "c0_age": {
+    "symbol": "melt",
+    "offset": 8,
+    "type": "s32"
+   },
+   "c0_life": {
+    "symbol": "melt",
+    "offset": 28,
+    "type": "s16"
+   },
+   "c0_corpse": {
+    "symbol": "melt",
+    "offset": 32,
+    "type": "u8"
+   },
+   "c1_age": {
+    "symbol": "melt",
+    "offset": 44,
+    "type": "s32"
+   },
+   "c1_life": {
+    "symbol": "melt",
+    "offset": 64,
+    "type": "s16"
+   },
+   "c1_corpse": {
+    "symbol": "melt",
+    "offset": 68,
+    "type": "u8"
+   },
+   "c2_age": {
+    "symbol": "melt",
+    "offset": 80,
+    "type": "s32"
+   },
+   "c2_life": {
+    "symbol": "melt",
+    "offset": 100,
+    "type": "s16"
+   },
+   "c2_corpse": {
+    "symbol": "melt",
+    "offset": 104,
+    "type": "u8"
+   },
+   "c3_age": {
+    "symbol": "melt",
+    "offset": 116,
+    "type": "s32"
+   },
+   "c3_life": {
+    "symbol": "melt",
+    "offset": 136,
+    "type": "s16"
+   },
+   "c3_corpse": {
+    "symbol": "melt",
+    "offset": 140,
+    "type": "u8"
+   },
+   "c4_age": {
+    "symbol": "melt",
+    "offset": 152,
+    "type": "s32"
+   },
+   "c4_life": {
+    "symbol": "melt",
+    "offset": 172,
+    "type": "s16"
+   },
+   "c4_corpse": {
+    "symbol": "melt",
+    "offset": 176,
+    "type": "u8"
+   },
+   "c5_age": {
+    "symbol": "melt",
+    "offset": 188,
+    "type": "s32"
+   },
+   "c5_life": {
+    "symbol": "melt",
+    "offset": 208,
+    "type": "s16"
+   },
+   "c5_corpse": {
+    "symbol": "melt",
+    "offset": 212,
+    "type": "u8"
+   },
+   "rooted": {
+    "symbol": "rt",
+    "offset": 0,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 300,
+   "capture": "boot_sala",
+   "state_capture": "boot"
+  },
+  {
+   "poke": [
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 200
+    }
+   ],
+   "frames": 1
+  },
+  {
+   "button_down": "L",
+   "frames": 14,
+   "capture": "a1_radial",
+   "state_capture": "radial"
+  },
+  {
+   "button_up": "L",
+   "frames": 10,
+   "capture": "a2_picked",
+   "state_capture": "picked"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "e4_x",
+     "value": 62464
+    },
+    {
+     "field": "e4_y",
+     "value": 379904
+    },
+    {
+     "field": "e4_hp",
+     "value": 50
+    },
+    {
+     "field": "e4_st",
+     "value": 18
+    },
+    {
+     "field": "e4_stt",
+     "value": 3000
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 200
+    }
+   ],
+   "frames": 3
+  },
+  {
+   "button_down": "L",
+   "frames": 3
+  },
+  {
+   "button_up": "L",
+   "frames": 98,
+   "state_capture": "rem_cell"
+  },
+  {
+   "frames": 60,
+   "capture": "rem_after",
+   "state_capture": "rem_after"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 200
+    }
+   ],
+   "frames": 3
+  },
+  {
+   "tap": {
+    "x": 40,
+    "y": 60
+   },
+   "frames": 4,
+   "state_capture": "empty_tap"
+  },
+  {
+   "release": true,
+   "frames": 6,
+   "state_capture": "empty_up"
+  },
+  {
+   "poke": [
+    {
+     "field": "e0_x",
+     "value": 62464
+    },
+    {
+     "field": "e0_y",
+     "value": 379904
+    },
+    {
+     "field": "e0_hp",
+     "value": 50
+    },
+    {
+     "field": "e0_st",
+     "value": 18
+    },
+    {
+     "field": "e0_stt",
+     "value": 3000
+    },
+    {
+     "field": "e1_x",
+     "value": 72192
+    },
+    {
+     "field": "e1_y",
+     "value": 375808
+    },
+    {
+     "field": "e1_hp",
+     "value": 50
+    },
+    {
+     "field": "e1_st",
+     "value": 18
+    },
+    {
+     "field": "e1_stt",
+     "value": 3000
+    },
+    {
+     "field": "e2_x",
+     "value": 54784
+    },
+    {
+     "field": "e2_y",
+     "value": 383488
+    },
+    {
+     "field": "e2_hp",
+     "value": 50
+    },
+    {
+     "field": "e2_st",
+     "value": 18
+    },
+    {
+     "field": "e2_stt",
+     "value": 3000
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 200
+    },
+    {
+     "field": "e0_act",
+     "value": 1
+    },
+    {
+     "field": "e1_act",
+     "value": 1
+    },
+    {
+     "field": "e2_act",
+     "value": 1
+    }
+   ],
+   "frames": 4,
+   "capture": "tambaleo_antes",
+   "state_capture": "wob3"
+  },
+  {
+   "tap": {
+    "x": 116,
+    "y": 131
+   },
+   "frames": 3,
+   "capture": "tambaleo_toque",
+   "state_capture": "k0_tap"
+  },
+  {
+   "release": true,
+   "frames": 3,
+   "capture": "tambaleo_collar1",
+   "state_capture": "k0_up"
+  },
+  {
+   "frames": 30,
+   "capture": "tambaleo_collar2",
+   "state_capture": "k0_later"
+  },
+  {
+   "tap": {
+    "x": 86,
+    "y": 145
+   },
+   "frames": 3,
+   "state_capture": "k2_tap"
+  },
+  {
+   "release": true,
+   "frames": 10,
+   "state_capture": "k2_up"
+  },
+  {
+   "tap": {
+    "x": 154,
+    "y": 115
+   },
+   "frames": 3,
+   "state_capture": "k1_tap"
+  },
+  {
+   "release": true,
+   "frames": 30,
+   "capture": "tambaleo_tres",
+   "state_capture": "k1_up"
+  },
+  {
+   "poke": [
+    {
+     "field": "e3_x",
+     "value": 62464
+    },
+    {
+     "field": "e3_y",
+     "value": 379904
+    },
+    {
+     "field": "e3_hp",
+     "value": 50
+    },
+    {
+     "field": "e3_st",
+     "value": 18
+    },
+    {
+     "field": "e3_stt",
+     "value": 3000
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 200
+    }
+   ],
+   "frames": 3,
+   "state_capture": "wob4"
+  },
+  {
+   "tap": {
+    "x": 116,
+    "y": 131
+   },
+   "frames": 3,
+   "state_capture": "k3_tap"
+  },
+  {
+   "release": true,
+   "frames": 10,
+   "state_capture": "k3_up"
+  },
+  {
+   "frames": 60,
+   "capture_sequence": "e_melt",
+   "capture_every": 20,
+   "state_capture": "melting"
+  },
+  {
+   "frames": 10,
+   "state_capture": "melted"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "alt1",
+     "value": 3
+    },
+    {
+     "field": "e1_x",
+     "value": 62464
+    },
+    {
+     "field": "e1_y",
+     "value": 379904
+    }
+   ],
+   "frames": 20,
+   "capture": "g1_puddle",
+   "state_capture": "died"
+  },
+  {
+   "tap": {
+    "x": 116,
+    "y": 137
+   },
+   "frames": 3,
+   "state_capture": "k4_tap"
+  },
+  {
+   "release": true,
+   "frames": 60,
+   "capture": "g_reraise",
+   "state_capture": "k4_up"
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "boot",
+    "field": "dbg_start_room",
+    "equals": 1
+   },
+   {
+    "at": "boot",
+    "field": "god",
+    "equals": 1
+   },
+   {
+    "at": "picked",
+    "field": "spell",
+    "equals": 0
+   },
+   {
+    "at": "rem_cell",
+    "field": "e4_st",
+    "min_value": 0
+   },
+   {
+    "at": "rem_after",
+    "field": "c0_corpse",
+    "equals": 0
+   },
+   {
+    "at": "rem_after",
+    "field": "c1_corpse",
+    "equals": 0
+   },
+   {
+    "at": "rem_after",
+    "field": "c2_corpse",
+    "equals": 0
+   },
+   {
+    "at": "rem_after",
+    "field": "c3_corpse",
+    "equals": 0
+   },
+   {
+    "at": "rem_after",
+    "field": "c4_corpse",
+    "equals": 0
+   },
+   {
+    "at": "rem_after",
+    "field": "c5_corpse",
+    "equals": 0
+   },
+   {
+    "from": "empty_tap",
+    "to": "empty_up",
+    "field": "mana",
+    "min_delta": -16,
+    "max_delta": -14
+   },
+   {
+    "at": "wob3",
+    "field": "e0_st",
+    "equals": 18
+   },
+   {
+    "at": "wob3",
+    "field": "al0",
+    "equals": 0
+   },
+   {
+    "from": "wob3",
+    "to": "k0_tap",
+    "field": "mana",
+    "min_delta": -16,
+    "max_delta": -14
+   },
+   {
+    "at": "k0_tap",
+    "field": "al0",
+    "equals": 1
+   },
+   {
+    "at": "k0_up",
+    "field": "e0_act",
+    "equals": 1
+   },
+   {
+    "at": "k0_later",
+    "field": "e0_st",
+    "equals": 0
+   },
+   {
+    "at": "k2_tap",
+    "field": "al2",
+    "equals": 1
+   },
+   {
+    "at": "k1_tap",
+    "field": "al1",
+    "equals": 1
+   },
+   {
+    "at": "k1_up",
+    "field": "c0_corpse",
+    "equals": 0
+   },
+   {
+    "at": "k1_up",
+    "field": "c1_corpse",
+    "equals": 0
+   },
+   {
+    "at": "k3_tap",
+    "field": "al3",
+    "equals": 1
+   },
+   {
+    "at": "melting",
+    "field": "alt0",
+    "max_value": 125
+   },
+   {
+    "at": "melted",
+    "field": "al0",
+    "equals": 0
+   },
+   {
+    "at": "melted",
+    "field": "c1_corpse",
+    "equals": 1
+   },
+   {
+    "at": "died",
+    "field": "al1",
+    "equals": 0
+   },
+   {
+    "at": "k4_tap",
+    "field": "al23",
+    "equals": 1
+   },
+   {
+    "at": "empty_tap",
+    "field": "rooted",
+    "equals": 1
+   },
+   {
+    "at": "k0_tap",
+    "field": "rooted",
+    "equals": 0
+   },
+   {
+    "at": "k2_tap",
+    "field": "rooted",
+    "equals": 0
+   }
+  ]
+ }
+}

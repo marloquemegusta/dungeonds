@@ -49,11 +49,15 @@ enum {
     ARPG_LINE_RADIUS,             // Glifo: radio (%)
     ARPG_LINE_WAIT,               // Glifo: acorta apertura+espera (%)
     ARPG_LINE_COST,               // Glifo: coste de mana (%)
+    ARPG_LINE_LEV_SEQUITO,        // Levantar: s閝uito (aliados a la vez)
+    ARPG_LINE_LEV_RADIO,          // Levantar: RETIRADA (id reservado, sin uso: no renumerar; las partidas viejas la descartan al cargar)
+    ARPG_LINE_LEV_DURACION,       // Levantar: duraci髇 (%)
+    ARPG_LINE_LEV_POTENCIA,       // Levantar: potencia (puntos %)
     ARPG_LINE_COUNT
 };
 
 // Mec谩nicas (= ids de nodos antiguos, m谩s las de Ejecuci贸n). Solo Rayo y Ejecuci贸n est谩n definidos:
-// Glifo y Levantar quedan sin mec谩nicas (sus pesta帽as muestran "Sin definir").
+// Glifo y Levantar tienen las mecanicas de sus reliquias (DESIGN.md 18).
 #define ARPG_MECH_NONE      0xFF
 #define ARPG_MECH_GLIFO     0            // nodo 0: s贸lo con el tomo de Glifo equipado (sin contenido)
 #define ARPG_MECH_PRISA     1
@@ -65,16 +69,20 @@ enum {
 #define ARPG_MECH_ZARZA     7            // Glifo: aura Zarza Ardiente (antes Miasma, sin contenido)
 #define ARPG_MECH_CILICIO   8
 #define ARPG_MECH_MARTIRIO  9
-#define ARPG_MECH_LEVANTAR  10           // Levantar: sin contenido
-#define ARPG_MECH_PROCESION 11           // Levantar: sin contenido
-#define ARPG_MECH_OFRENDA   12           // Levantar: sin contenido
+#define ARPG_MECH_LEVANTAR  10           // Levantar: id sin uso (no se genera ni se lee; el tomo es el interruptor)
+#define ARPG_MECH_PROCESION 11           // Levantar: legendaria Procesion (mas sequito)
+#define ARPG_MECH_REVENTADO 12           // Levantar: Exvoto reventado (antes Ofrenda; mismo id)
 #define ARPG_MECH_VIATICO   13           // Ejecuci贸n: robo de vida al ejecutar (RELIC_VIATICO)
 #define ARPG_MECH_FLAGELADO 14           // Ejecuci贸n: Coraz贸n Flagelado (RELIC_FLAGELADO)
 #define ARPG_MECH_PIRA      15           // Ejecuci贸n: Pira (al ejecutar quemado, explota y propaga)
 #define ARPG_MECH_LLAGA     16           // Pecho: Llaga Abierta (m谩s da帽o cuanta menos vida tienes)
 #define ARPG_MECH_REDIL     17           // Glifo: aura Redil
 #define ARPG_MECH_DOBLE_SELLO 18         // Glifo legendaria (Ampolla del Santo 脫leo): el sello se reabre una vez
-#define ARPG_MECH_COUNT     19
+#define ARPG_MECH_CADENA_PENITENTE 19    // Levantar
+#define ARPG_MECH_VELATORIO 20           // Levantar
+#define ARPG_MECH_DESACATO  21           // Levantar
+#define ARPG_MECH_SACRIFICIO 22          // Ejecucion: Sacrificio (L sobre un levantado propio)
+#define ARPG_MECH_COUNT     23
 
 // Bit 7 de ArpgInvItem.level: premio fijo o de penitencia; no se pierde al morir. El nivel es level & MASK.
 #define ARPG_ITEM_FIXED      0x80
@@ -157,6 +165,7 @@ int  arpg_inv_has_mechanic(int mech);
 int  arpg_inv_glifo_line(int kind);
 // Guardados v3 -> v4: asegura el Tomo de Glifo y las reliquias Redil y Zarza (en la bolsa si faltan).
 void arpg_inv_migrate_glifo(void);
+void arpg_inv_migrate_levantar(void);
 // Tras cargar un guardado: descarta objetos con valores fuera de rango y fija el hueco 0 como Rayo.
 void arpg_inv_sanitize(void);
 

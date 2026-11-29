@@ -27,7 +27,14 @@
 #define STRIP_WALL_L_CELLS STRIP_WALL_CELLS
 #define STRIP_WALL_R_FROM (STRIP_COLLISION_W - STRIP_WALL_CELLS)
 #endif
+#if ENCOUNTERS_PROTO
+// ARPG rooms: the strip never advances (strip_prepare_step) and a room always fits its first window. The busiest of the 16 rooms
+// has 7738 runs (measured at the end of strip_start), so 16384 is 2.1x the worst case; the two 8-byte arrays (live and
+// sort scratch / reserve) go from 512 KB to 256 KB of .bss, and that 256 KB is heap (it holds the sound effects and fopen).
+#define STRIP_OCCLUSION_CAPACITY 16384
+#else
 #define STRIP_OCCLUSION_CAPACITY 32768
+#endif
 #define STRIP_START_CLEAR_BANDS 4
 // Compositor v2 (DESIGN-ARCHIVE.md 6.9.1b): block = 2 screens of 24 tile rows = 3 bands of 16 rows.
 #define STRIP_BLOCK_TILES 48

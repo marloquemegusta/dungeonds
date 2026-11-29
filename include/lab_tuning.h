@@ -50,6 +50,18 @@
 #define ARPG_REMATE_TEST 0
 #endif
 
+/* Variant "levantar-prueba" (with ARPG_REMATE_TEST): the remate room for Levantar. The tome of Levantar is put on at start (the
+ * spell is still the Ray: it is picked in the radial), the three rematable Exvotos stand in a row and two sparring Bebes
+ * with plenty of life walk in from the north, so the raised allies have someone to fight. */
+#ifndef LEVANTAR_TEST
+#define LEVANTAR_TEST 0
+#endif
+/* Levantar room, second boot (levantar-prueba-desacato): the Parroco, the Super Monja and her spiders are loaded and the Charger is not
+ * (everything together does not fit in the room pool). The first boot loads the Charger and no Parroco / Super Monja. */
+#ifndef LEVANTAR_SALA_B
+#define LEVANTAR_SALA_B 0
+#endif
+
 /* Variant "prueba-sonidos" (needs ARPG_LAB): sound test room. Catalogue of every sound with its file name, the free bank
  * and scenes (sound_test.c) that set up the situations that trigger each one. Compiles to nothing elsewhere. */
 #ifndef SOUND_TEST

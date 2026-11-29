@@ -9,6 +9,7 @@
 #include "sfx.h"
 #include "pickups.h"
 #include "allies.h"
+#include "lev_tier3.h"
 #include "arpg_inv.h"
 #include "modifiers.h"
 #include <stdio.h>
@@ -275,6 +276,7 @@ int remate_start(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y, in
         int d2 = dx * dx + GROUND_DY2(dy);
         if (d2 < best_d2) { best_d2 = d2; best = i; }
     }
+    if (best < 0) best = lev_sacrificio_pick(hx, hy, range);   // Sacrificio: with nothing reeling in reach, L takes the nearest ally (the cell ends in lev_sacrificio_do)
     if (best < 0) return 0;
 
     Enemy *e = &enemies[best];
@@ -433,9 +435,13 @@ void remate_update(Enemy *enemies, int max_enemies, fixed *hero_x, fixed *hero_y
     }
     remate_close_bin();
     s_killing = 1;
-    if (arpg_inv_has_mechanic(ARPG_MECH_PIRA)) weapons_pira_explode(e);
-    enemy_hit(e, 9999, 0, 0);
-    pickups_remate_drops(e->x, e->y);            // ARPG: the finisher drops health and mana orbs
+    if (g_enemy_ally[s_enemy]) {
+        lev_sacrificio_do(s_enemy);              // Sacrificio: an ally of the hero, no puddle, a remate x1.5
+    } else {
+        if (arpg_inv_has_mechanic(ARPG_MECH_PIRA)) weapons_pira_explode(e);
+        enemy_hit(e, 9999, 0, 0);
+        pickups_remate_drops(e->x, e->y);        // ARPG: the finisher drops health and mana orbs
+    }
     s_killing = 0;
     if (s_hero_end_ok) {
         *hero_x = TO_FIXED(s_ax);

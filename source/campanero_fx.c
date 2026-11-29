@@ -290,7 +290,8 @@ static inline void put(int wx, int wy, uint16_t col) { CP_BEGIN(CP_PUTT); put_im
 #endif
 
 // Line; colb (when not 0xFFFF) is also drawn one pixel below every pixel of the line.
-__attribute__((target("arm"), optimize("O3"))) ITCM_CODE static void put_line2(int x0, int y0, int x1, int y1, uint16_t col, uint16_t colb) {
+// Os: the loop is almost all calls to put_impl (noinline); unrolling it (O3) only costs ITCM bytes.
+__attribute__((target("arm"), optimize("Os"))) ITCM_CODE static void put_line2(int x0, int y0, int x1, int y1, uint16_t col, uint16_t colb) {
     const int dx = x1 > x0 ? x1 - x0 : x0 - x1, dy = y1 > y0 ? y0 - y1 : y1 - y0;   // dy <= 0
     const int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
     int err = dx + dy;

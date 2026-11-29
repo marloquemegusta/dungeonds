@@ -7,6 +7,7 @@
 #include "enemy_ai.h"
 #include "navfield.h"
 #include "enemy_laser.h"
+#include "chains.h"
 #include "weapons.h"
 #include "sandbox.h"
 #include "encounters.h"
@@ -26,6 +27,7 @@
 #include "chars_pool.h"
 #include "remate_sprites.h"
 #include "punch.h"
+#include "levgesto.h"
 #include "sfx.h"
 #include "lab_tuning.h"
 #include "boxeo.h"
@@ -59,6 +61,8 @@
 #include "cfxprof.h"
 #include "radial.h"
 #include "allies.h"
+#include "lev_auras.h"
+#include "lev_tier3.h"
 #include "camp.h"
 #include "camp_hero.h"
 #include "camp_floor_light.h"
@@ -588,6 +592,8 @@ static const uint16_t *sprite_wax_flash(const uint16_t *src, const uint16_t *run
     return s_tint_buf;
 }
 
+static int s_blit_band0 = 0, s_blit_band1 = 0x7FFFFFFF;   // rows of the sprite blit_stride paints (default: all)
+
 // Blit a BGR555 sprite with arbitrary pitch, clipping opaque pixels against baked depth.
 // `runs` is the frame's opaque-run block (player_sprite.h): only opaque stretches are copied,
 // there is no per-pixel transparency test.
@@ -600,6 +606,8 @@ ITCM_CODE static void blit_stride(uint16_t *buffer, const uint16_t *src, const u
     int sy0 = 0, sy1 = sh;
     if (oy < 0) sy0 = -oy;
     if (oy + sh > SCREEN_H) sy1 = SCREEN_H - oy;
+    if (sy0 < s_blit_band0) sy0 = s_blit_band0;                  // lean of a pulled ally: one band of rows at a time
+    if (sy1 > s_blit_band1) sy1 = s_blit_band1;
     if (sy0 >= sy1) return;
 
     int sx0 = 0, sx1 = sw;
@@ -1028,6 +1036,21 @@ static void draw_pray(uint16_t *buffer, int cam_x, int cam_y) {
                 cam_x, cam_y, s_draw_item_depth);
 }
 
+// Gesto de Elias al encadenar (levgesto.c): el clip entero, siempre parado (en cuanto anda se corta). Fuera de ITCM, una sola llamada
+// desde draw_player. Devuelve 1 si ha dibujado al heroe.
+__attribute__((noinline)) static int draw_levgesto(uint16_t *buffer, int cam_x, int cam_y) {
+    const uint16_t *pix = levgesto_pixels();
+    const uint8_t *b = levgesto_bounds();
+    if (!pix || !b) return 0;
+    if (b[2] == 0 || b[3] == 0) return 1;
+    const int px = player_screen_x(s_player.x, s_player.y);
+    const int py = player_screen_y(s_player.x, s_player.y);
+    blit_stride(buffer, pix, levgesto_runs(), sprite_pitch(b[2]), b[2], b[3],
+                px - PUNCH_CELL / 2 + b[0], py - levgesto_ground_anchor() + b[1],
+                cam_x, cam_y, s_draw_item_depth);
+    return 1;
+}
+
 static void draw_player(uint16_t *buffer, int cam_x, int cam_y) {
     if (remate_active()) {
         int ax, ay;
@@ -1040,6 +1063,7 @@ static void draw_player(uint16_t *buffer, int cam_x, int cam_y) {
         return;
     }
     if (glifo_busy() && glifo_pray_pixels()) { draw_pray(buffer, cam_x, cam_y); return; }
+    if (levgesto_active() && draw_levgesto(buffer, cam_x, cam_y)) return;
     if (punch_active()) { draw_punch(buffer, cam_x, cam_y); return; }
     int px = player_screen_x(s_player.x, s_player.y);
     int py = player_screen_y(s_player.x, s_player.y);
@@ -1180,19 +1204,57 @@ static void draw_telegraph_pulse(uint16_t *buffer, int cx, int cy, int state_tim
     }
 }
 
-// ARPG: marca of an ally (placeholder sprite, 0 pixels are transparent). x0, y0: screen px of its top-left corner.
-static void draw_ally_mark(uint16_t *buffer, int x0, int y0) {
-    for (int gy = 0; gy < PH_ALIADO_MARCA_H; gy++) {
-        int sy = y0 + gy;
-        if ((unsigned)sy >= SCREEN_H) continue;
-        dirty_row(sy, x0, x0 + PH_ALIADO_MARCA_W);
-        for (int gx = 0; gx < PH_ALIADO_MARCA_W; gx++) {
-            uint16_t c = g_ph_aliado_marca[gy * PH_ALIADO_MARCA_W + gx];
-            int sx = x0 + gx;
-            if (!c || (unsigned)sx >= SCREEN_W) continue;
-            buffer[sy * SCREEN_W + sx] = c;
+// ---- Levantar: how a raised ally is told apart from a live enemy (DESIGN.md 18, option A: dead wax) ----
+// A � dead wax: the body goes to cold, dirty wax, an ash green-grey darker than the living one (shading kept through the luma).
+// dark: under the aura of a raised Super Monja the Monja de cera (no spider art) goes darker still (lev_tier3.c).
+static const uint16_t *sprite_wax_dead(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh, int dark) {
+    if (pitch * bh > 64 * 64) return src;
+    for (int y = 0; y < bh; y++) {
+        const uint16_t *rr = runs + runs[y], *rend = runs + runs[y + 1];
+        for (; rr < rend; rr++) {
+            int a = *rr & 0xFF, n = *rr >> 8;
+            for (int x = a; x < a + n; x++) {
+                uint32_t c = src[y * pitch + x];
+                int l = ((int)(c & 31) + 2 * (int)((c >> 5) & 31) + (int)((c >> 10) & 31)) >> 2;
+                if (dark) l = (l * 11) >> 4;
+                s_tint_buf[y * pitch + x] = (uint16_t)(((l * 17) >> 5) | (((l * 21) >> 5) << 5) | (((l * 17) >> 5) << 10) | BIT(15));
+            }
         }
     }
+    return s_tint_buf;
+}
+
+// What draw_enemy needs of an enemy's Levantar state, gathered in one call outside ITCM (one veneer, not four).
+typedef struct { int hidden, lean, dark; unsigned char dead_wax, is_ally; } LkEnemyView;
+__attribute__((noinline)) static void lk_enemy_view(const Enemy *e, int bh, LkEnemyView *v) {
+    const int slot = (int)(e - g_enemies);
+    v->dead_wax = slot < MAX_ENEMIES && g_enemy_ally[slot];
+    v->dark = lev_tier3_dark(slot);
+    v->hidden = allies_hidden_rows(slot, bh);
+    v->is_ally = (unsigned char)allies_is_ally(e, g_enemies);
+    v->lean = chains_lean(slot);
+}
+
+// End of the actors' pass: chains and auras in one call outside ITCM.
+__attribute__((noinline)) static void lk_render_end(uint16_t *buffer, int cam_x, int cam_y) {
+    chains_end(buffer);
+    lev_auras_draw(buffer, cam_x, cam_y);
+}
+
+// Paints a body (or its outline ring) with the lean of a chained ally: rows of 3 sheared, head ahead, feet in place.
+// bh: rows of the picture; lean_h: rows of the body (the shear is measured on it); rowoff: picture row minus body row.
+__attribute__((noinline)) static void lk_draw_sheared(uint16_t *buffer, const uint16_t *frame, const uint16_t *runs, int pitch, int bw, int bh,
+                            int left, int top, int lean, int lean_h, int rowoff, int cam_x, int cam_y) {
+    if (lean) {
+        for (int r0 = 0; r0 < bh; r0 += 3) {
+            const int r1 = r0 + 3 < bh ? r0 + 3 : bh;
+            s_blit_band0 = r0; s_blit_band1 = r1;
+            const int shift = (lean * (lean_h - 1 - (((r0 + r1) >> 1) - rowoff))) / 256;
+            blit_stride(buffer, frame, runs, pitch, bw, bh, left + shift, top, cam_x, cam_y, s_draw_item_depth);
+        }
+        s_blit_band0 = 0; s_blit_band1 = 0x7FFFFFFF;
+    } else
+        blit_stride(buffer, frame, runs, pitch, bw, bh, left, top, cam_x, cam_y, s_draw_item_depth);
 }
 
 static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
@@ -1268,6 +1330,8 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
         : character_runs_ptr(e->char_id, e->dir, e->frame);
 
     int leo_pulse = 0;
+    LkEnemyView lv;
+    lk_enemy_view(e, bh, &lv);
     if (e->type == ENEMY_TYPE_PARROCO && e->gesture > 0 && sprite_pitch(bw) * bh <= 64 * 64) {   // the Ray broke on it: wax-white flash
         frame = sprite_wax_flash(frame, runs, sprite_pitch(bw), bw, bh);
     } else if (e->state == ENEMY_STATE_SUSPENDED && !(e->home_flags & ENEMY_HOME_SHELL)) {   // Viatico: drained, it loses colour
@@ -1275,7 +1339,11 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
     } else if (e->state == ENEMY_STATE_WOBBLE || (leo_pulse = enc_scene_pulse((int)(e - g_enemies)))) {   // reeling (or Sor Leonor's heartbeat before her bridge): warm pulse, never white
         int ph = (e->state_timer >> 1) & 7;
         frame = sprite_wax_glow(frame, runs, sprite_pitch(bw), bw, bh, leo_pulse ? leo_pulse : ph < 4 ? ph + 1 : 8 - ph);   // period 16 frames, triangle 0..4
-    } else if (e->burn_layers) {                           // burning: darkened, dried-blood red; 1 layer lightest, 4+ the strongest
+    }
+    else if (lv.dead_wax) {   // Levantar A: dead wax
+        frame = sprite_wax_dead(frame, runs, sprite_pitch(bw), bw, bh, lv.dark);
+    }
+    else if (e->burn_layers) {                           // burning: darkened, dried-blood red; 1 layer lightest, 4+ the strongest
         const int L = e->burn_layers;
         frame = sprite_tint(frame, runs, sprite_pitch(bw), bw, bh, (L > 4 ? 4 : L) - 1);
     } else {
@@ -1284,7 +1352,12 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
     }
     int draw_bh = bh;
     int draw_y_off = 0;
-    if (e->type == ENEMY_TYPE_MONAGUILLO && e->state == ENEMY_STATE_EMERGE) {
+    {   // Levantar: an ally comes up out of its puddle when raised and sinks into the floor in its last seconds
+        const int hidden = lv.hidden;
+        if (hidden >= bh) return;
+        if (hidden > 0) { draw_bh = bh - hidden; draw_y_off = hidden; }
+    }
+    if (e->type == ENEMY_TYPE_MONAGUILLO && e->state == ENEMY_STATE_EMERGE && !lv.is_ally) {
         int emerged = (bh * (MONAGUILLO_EMERGE_FRAMES - e->state_timer)) / MONAGUILLO_EMERGE_FRAMES;
         if (emerged <= 0) return;
         if (emerged < bh) {
@@ -1292,15 +1365,10 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
             draw_y_off = bh - emerged;
         }
     }
-    blit_stride(buffer, frame, runs, sprite_pitch(bw), bw, draw_bh,
-                px - sw / 2 + min_x, py - s_char_ground_anchor[e->char_id][e->dir] + min_y + draw_y_off,
-                cam_x, cam_y, s_draw_item_depth);
-    {   // ARPG: an ally wears the marca, 4 px above the top of its body
-        const int slot = (int)(e - g_enemies);
-        if (slot >= 0 && slot < MAX_ENEMIES && g_enemy_ally[slot])
-            draw_ally_mark(buffer, px - PH_ALIADO_MARCA_W / 2,
-                           py - s_char_ground_anchor[e->char_id][e->dir] + min_y - 4 - PH_ALIADO_MARCA_H);
-    }
+    const int lean = lv.lean;
+    const int body_left = px - sw / 2 + min_x;
+    const int body_top = py - s_char_ground_anchor[e->char_id][e->dir] + min_y + draw_y_off;
+    lk_draw_sheared(buffer, frame, runs, sprite_pitch(bw), bw, draw_bh, body_left, body_top, lean, draw_bh, 0, cam_x, cam_y);
     if (e->char_id == CHAR_OJO)
         enemy_ojo_mouth_glow_render(buffer, e, (int)(e - g_enemies), cam_x, cam_y, s_draw_item_depth);
 #if !ENCOUNTERS_PROTO                     // the encuentros variant shows the boss mode bar instead (boss.c)
@@ -1350,8 +1418,10 @@ static void draw_melt(uint16_t *buffer, const ExvotoMelt *m, int cam_x, int cam_
     int visible = bh - hidden;
     if (visible <= 0) return;
     int sw = g_characters[m->char_id].sprite_w;
-    blit_stride(buffer, character_frame_ptr(m->char_id, m->dir, m->frame),
-                character_runs_ptr(m->char_id, m->dir, m->frame),
+    const uint16_t *mframe = character_frame_ptr(m->char_id, m->dir, m->frame);
+    const uint16_t *mruns = character_runs_ptr(m->char_id, m->dir, m->frame);
+    if (m->corpse) mframe = sprite_wax_dead(mframe, mruns, sprite_pitch(bw), bw, bh, 0);   // a raised ally melts as the dead wax it was
+    blit_stride(buffer, mframe, mruns,
                 sprite_pitch(bw), bw, visible,
                 px - sw / 2 + b[0], py - s_char_ground_anchor[m->char_id][m->dir] + b[1] + hidden,
                 cam_x, cam_y, s_draw_item_depth);
@@ -1782,6 +1852,7 @@ ITCM_CODE static void render_screen(uint16_t *buffer, DirtySpan *spans, int cam_
     PP_T0(pp_occ);
     { CP_BEGIN(CP_OCC_WEAP);
     weapons_render_floor(buffer, cam_x, cam_y);
+    chains_render_floor(buffer, cam_x, cam_y);
     CP_END(CP_OCC_WEAP); }
     { CP_BEGIN(CP_OCC_GLIFO);
     glifo_render_floor(buffer, cam_x, cam_y);       // ARPG: Glifo runes and the aim ring
@@ -1851,8 +1922,10 @@ ITCM_CODE static void render_screen(uint16_t *buffer, DirtySpan *spans, int cam_
     // Gaze bands and sentence beams are interleaved with the actors by ground depth: the steps further away than an actor
     // are painted before it (it covers them), the nearer ones after it (they cover it).
     enemy_lasers_begin(g_enemies, MAX_ENEMIES, cam_x, cam_y);
+    chains_begin(cam_x, cam_y);
     for (int i = 0; i < count; i++) {
         enemy_lasers_draw_before(buffer, items[i].depth);
+        chains_draw_before(buffer, items[i].depth);
         s_draw_item_depth = items[i].depth;
         int sp = items[i].ref;
         CRASH_MARK(CL_DRAW_ITEM, sp, items[i].depth);
@@ -1879,6 +1952,7 @@ ITCM_CODE static void render_screen(uint16_t *buffer, DirtySpan *spans, int cam_
         }
     }
     enemy_lasers_end(buffer);
+    lk_render_end(buffer, cam_x, cam_y);
     PP_ADD(PP_BLIT, pp_blit);
     weapons_render_light(buffer, cam_x, cam_y);     // beams light the sprites drawn above
     PP_T0(pp_proj);
@@ -2158,6 +2232,10 @@ static void hud_level(uint16_t *buffer) {
 }
 #endif
 
+#if ENCOUNTERS_PROTO
+#define MANA_FLASH_FRAMES 32          // Levantar without mana: the reliquary blinks (4 phases of 8 frames, ~0.5 s)
+static int s_mana_flash = 0;
+#endif
 // Draws a pre-rendered 3D vessel (Chalice or Reliquary) with procedural liquid inside its hollow bowl.
 // Empty pixels above the liquid level stay 100% transparent so the floor shows through.
 static void draw_hud_vessel(uint16_t *buffer, int x0, int y0, int w, int h,
@@ -2361,9 +2439,15 @@ static void draw_run_hud(uint16_t *buffer) {
             draw_hud_vessel(buffer, cal_x, cal_y, HUD_CALIZ_W, HUD_CALIZ_H, g_hud_caliz,
                             g_hud_caliz_xl, g_hud_caliz_xr, HUD_CALIZ_BOWL_TOP, HUD_CALIZ_BOWL_BOT,
                             g_player_state.hp, g_player_state.max_hp, 0);
-            draw_hud_vessel(buffer, amp_x, amp_y, HUD_AMPOLLA_W, HUD_AMPOLLA_H, g_hud_ampolla,
-                            g_hud_ampolla_xl, g_hud_ampolla_xr, HUD_AMPOLLA_BOWL_TOP, HUD_AMPOLLA_BOWL_BOT,
-                            g_player_state.mana, g_player_state.max_mana, 1);
+#if ENCOUNTERS_PROTO
+            const int mana_blink_off = s_mana_flash > 0 && ((s_mana_flash >> 3) & 1) == 0;   // Levantar "no": the reliquary blinks
+#else
+            const int mana_blink_off = 0;
+#endif
+            if (!mana_blink_off)
+                draw_hud_vessel(buffer, amp_x, amp_y, HUD_AMPOLLA_W, HUD_AMPOLLA_H, g_hud_ampolla,
+                                g_hud_ampolla_xl, g_hud_ampolla_xr, HUD_AMPOLLA_BOWL_TOP, HUD_AMPOLLA_BOWL_BOT,
+                                g_player_state.mana, g_player_state.max_mana, 1);
 
             snprintf(line, sizeof(line), "%d", g_player_state.hp);
             int lx = cal_x + (HUD_CALIZ_W - hud_text_width(line)) / 2;
@@ -2371,7 +2455,7 @@ static void draw_run_hud(uint16_t *buffer) {
 
             snprintf(line, sizeof(line), "%d", g_player_state.mana);
             int rx = amp_x + (HUD_AMPOLLA_W - hud_text_width(line)) / 2;
-            hud_text(buffer, rx, amp_y - 12, line, num_ink);
+            hud_text(buffer, rx, amp_y - 12, line, mana_blink_off ? (uint16_t)(RGB15(27, 8, 6) | BIT(15)) : num_ink);
         }
 #if ENCOUNTERS_PROTO
         {   // Active spell Viril Solar to the left of the Reliquary.
@@ -2719,10 +2803,15 @@ static void death_chunks_frame_begin(void) {
 static void on_enemy_death(const Enemy *e, fixed hit_vx, fixed hit_vy) {
     CRASH_MARK(CL_DEATH_CHUNKS, e->char_id, e->dir);
     DeathSpawn spawn = { e->x, e->y, hit_vx, hit_vy, e->char_id, e->dir, e->frame, e->kneel };
+    const int dead_slot = (e >= g_enemies && e < g_enemies + MAX_ENEMIES) ? (int)(e - g_enemies) : -1;
+    const int dead_was_ally = dead_slot >= 0 && dead_slot < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[dead_slot];
     if (g_death_phase == DEATH_BOOKKEEPING) {
         // Viatico: the victim is held suspended; the death animation comes later (DEATH_VISUALS), the counts are due now.
+    } else if (dead_was_ally) {
+        // Levantar: a raised ally lies down again as a corpse (allies.c), no melt and no chunks.
     } else if (remate_killing()) {
-        // Remate: no melt and no chunks, the two halves of the finisher stay on the floor (remate.c).
+        // Remate: no melt and no chunks, the two halves of the finisher stay on the floor (remate.c); with the Levantar tome
+        // the Exvoto also leaves its body, which allies.c puts on the floor when the cell ends.
     } else if (e->type == ENEMY_TYPE_EXVOTO) {
         exvoto_melt_spawn(e);                 // wax: it melts instead of breaking into chunks
     } else if (s_death_spawn_budget > 0) {
@@ -2734,9 +2823,8 @@ static void on_enemy_death(const Enemy *e, fixed hit_vx, fixed hit_vy) {
     }
     if (g_death_phase == DEATH_VISUALS) { CRASH_MARK(CL_DEATH_HOOK_DONE, 0, 0); return; }
 #if ENCOUNTERS_PROTO
-    // ARPG: the hook gets a const pointer into g_enemies. An ally drops no runes; a dead enemy in a Glifo may rise (allies.c).
-    const int dead_slot = (e >= g_enemies && e < g_enemies + MAX_ENEMIES) ? (int)(e - g_enemies) : -1;
-    const int dead_was_ally = dead_slot >= 0 && g_enemy_ally[dead_slot];
+    // ARPG: the hook gets a const pointer into g_enemies. An ally drops no loot; its corpse and the finished Exvotos' (allies.c).
+    allies_on_enemy_death(e, g_enemies, MAX_ENEMIES);
     {   // ARPG: experiencia directa al matar (sin runas en el suelo) y caída de reliquias.
         int floor = enc_current_encounter();        // fixed level of the room the hero is in
         int xp = dead_was_ally ? 0 : arpg_enemy_xp(e->type, floor);
@@ -2796,6 +2884,9 @@ static void strip_shift_world_y(int dy_px) {
     for (int i = 0; i < s_pending_count; i++)
         s_pending_deaths[(s_pending_head + i) & (MAX_PENDING_DEATHS - 1)].y += shift;
     exvoto_melt_shift_y(dy_px);
+    chains_shift_y(dy_px);
+    lev_auras_shift_y(dy_px);
+    lev_tier3_shift_y(dy_px);
     remate_shift_y(dy_px);
 #if SOUND_TEST
     sound_test_shift_y(dy_px);
@@ -2920,8 +3011,31 @@ static void strip_enemies_update(void) {
 
 #if ENCOUNTERS_PROTO
 // Avisos de primera vez (DESIGN 7): rotulo corto en la pantalla tactil, una sola vez por partida.
+// A reeling enemy at the reach of L that Levantar could chain (same eligibility as allies.c: Exvoto, Bebe, Monaguillo; Parroco / Monja
+// with Desacato; never don Tomas). Same reach as the finisher (remate.c).
+static __attribute__((noinline)) int tip_chainable_in_reach(void) {
+    const int range = REMATE_RANGE * (100 + g_mods.remate_range_bonus) / 100;
+    const int hx = TO_INT(s_player.x), hy = TO_INT(s_player.y);
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+        const Enemy *e = &g_enemies[i];
+        if (g_enemy_ally[i] || !e->active || e->hp <= 0 || e->state != ENEMY_STATE_WOBBLE) continue;
+        if (e->type != ENEMY_TYPE_EXVOTO && e->type != ENEMY_TYPE_BEBE && e->type != ENEMY_TYPE_MONAGUILLO &&
+            !lev_tier3_eligible(e->type)) continue;
+        if (enc_is_tomas(e)) continue;
+        const int dx = TO_INT(e->x) - hx, dy = TO_INT(e->y) - hy;
+        if (dx * dx + GROUND_DY2(dy) <= range * range) return 1;
+    }
+    return 0;
+}
+
 static void arpg_tips_tick(void) {
-    if (!(g_arpg.tips & ARPG_TIP_REMATE) && remate_target_in_reach(g_enemies, MAX_ENEMIES, s_player.x, s_player.y)) {
+    if (s_mana_flash > 0) s_mana_flash--;
+    if (!(g_arpg.tips & ARPG_TIP_LEVANTAR) && arpg_inv_has_spell(ARPG_SPELL_LEVANTAR) && tip_chainable_in_reach()) {
+        // The first reeling Exvoto with the tome of Levantar on: the warning names both choices (DESIGN.md 18)
+        arpg_tip_take(ARPG_TIP_LEVANTAR);
+        arpg_tip_take(ARPG_TIP_REMATE);
+        pickups_toast("L: rematar · Lápiz: encadenar", 180);
+    } else if (!(g_arpg.tips & ARPG_TIP_REMATE) && remate_target_in_reach(g_enemies, MAX_ENEMIES, s_player.x, s_player.y)) {
         arpg_tip_take(ARPG_TIP_REMATE);
         pickups_toast("L: rematar", 180);
     } else if (!(g_arpg.tips & ARPG_TIP_GLIFO) && arpg_inv_has_spell(ARPG_SPELL_GLIFO)) {
@@ -2979,6 +3093,7 @@ static int glifo_is_spell(void) {   // the Glifo is the active spell: the stylus
     return 0;
 #endif
 }
+static int s_lev_stroke = 0;      // this stylus stroke started on a Levantar target (tome equipped)
 static int s_rooted = 0;          // the sniper is aiming: the player stands still
 
 #define AIM_CHEST_H 16            // height used to pick the facing direction from the stylus
@@ -3008,6 +3123,7 @@ static void player_muzzle(fixed *mx, fixed *my, int *mh) {
 // remate-held ones do not.
 static int cam_enemy_in_combat(const Enemy *e) {
     if (!e->active || e->hp <= 0) return 0;
+    if (allies_is_ally(e, g_enemies)) return 0;   // one's own chained ones are not a threat: the camera ignores them
     switch (e->state) {
         case ENEMY_STATE_DEAD:
         case ENEMY_STATE_DORMANT:
@@ -3186,6 +3302,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         l_tracking_abort(keys);
         remate_reset();
         punch_reset();
+        levgesto_cancel();
         s_player.is_moving = 0;
         s_player.frame = 0;
         s_shot_active = 0;
@@ -3238,6 +3355,9 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         s_hero_clip_frame = -1;
     }
     shot_clip_step();
+    // Gesto de Levantar: avanza y se corta con el pad, el dano o cualquier otra accion (Rayo, Glifo, golpe). Nunca bloquea controles.
+    levgesto_tick((keys & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) != 0,
+                  s_rooted || s_shot_active || punch_active() || glifo_busy(), g_player_state.hp);
 
 #if STRESS_TEST && HW_SHADOWS
     // Stress build: hold L+R and press A to switch between hardware and software shadows.
@@ -3273,6 +3393,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     int l_fresh_press = (keys_down & KEY_L) || ((keys & KEY_L) && !s_l_tracking && !s_l_consumed);
     if (l_fresh_press && !(keys & KEY_R) && remate_start(g_enemies, MAX_ENEMIES, s_player.x, s_player.y, s_player.dir)) {
         s_rooted = 0;
+        levgesto_cancel();
         s_shot_active = 0;
         s_hero_clip_frame = -1;
         s_latch_pressed = s_latch_released = 0;
@@ -3318,6 +3439,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         if (l_tap) {
             if (!(keys & KEY_R)) {
                 if (remate_start(g_enemies, MAX_ENEMIES, s_player.x, s_player.y, s_player.dir)) {
+                    levgesto_cancel();
                     s_rooted = 0;
                     s_shot_active = 0;
                     s_hero_clip_frame = -1;
@@ -3409,9 +3531,37 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     if (punch_active() && PUNCH_WALK_PCT_V > 0)
         current_period = (current_period * 100 + PUNCH_WALK_PCT_V / 2) / PUNCH_WALK_PCT_V;
 
+#if ENCOUNTERS_PROTO
+    // Levantar (DESIGN.md 18): with the tome on, a stroke that starts on a reeling Exvoto or a puddle is Levantar's, whatever
+    // the active spell: it raises (or fails for lack of mana) and never fires, marks or roots. Anywhere else the stylus does its usual.
+    // The decision is taken only on the press, and before the hero moves: a stroke that starts on bare floor never raises what the
+    // stylus later crosses, and a Levantar touch does not root him even for one frame.
+    if (pressed) {
+        int cast = 0;
+        int lev_sx, lev_sy;
+        weapons_shake_offset(&lev_sx, &lev_sy);
+        const int lev_x = s_last_touch_x + s_cam_x + lev_sx, lev_y = s_last_touch_y + s_cam_y + lev_sy;   // what is on screen (the camera of the last frame)
+        if (arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) {
+            cast = allies_cast(&g_player_state, g_enemies, MAX_ENEMIES, lev_x, lev_y);   // chaining goes first: a reeling one or a puddle under the stylus
+            if (cast == 0) {
+                const int ally_slot = allies_slot_at(g_enemies, MAX_ENEMIES, lev_x, lev_y);   // only then: a touch inside the body of one's own ally the aura consumes
+                if (ally_slot >= 0 && lev_auras_touch_ally(ally_slot)) cast = 3;   // Levantar's stroke, no blink
+            }
+        }
+        if (cast == 1) levgesto_start(aim_dir_from_screen(lev_x - player_screen_x(s_player.x, s_player.y),
+                                                          lev_y - (player_screen_y(s_player.x, s_player.y) - AIM_CHEST_H)));   // the chain took: the hero gestures towards the one touched (a new one restarts it)
+        else levgesto_cancel();                         // any other press is another action
+        s_lev_stroke = cast != 0;                       // 3 (no room / sprites) is still Levantar's stroke: no shot, no blink
+        if (cast == 2) {   // a target but no mana: the reliquary blinks and a short "no" sounds
+            s_mana_flash = MANA_FLASH_FRAMES;
+            sfx_play(SND_CFX_GLASS_A, -1);
+        }
+    }
+#endif
+
     // A press held through the post-shot cooldown starts the charge as soon as the weapon is
     // ready (weapons_input buffers it), so root the hero on that same frame too.
-    if ((pressed || touch_down) && !glifo_is_spell() && weapons_can_start_aim(&g_player_state)) s_rooted = 1;
+    if ((pressed || touch_down) && !glifo_is_spell() && !s_lev_stroke && weapons_can_start_aim(&g_player_state)) s_rooted = 1;
 
     int sdx = 0, sdy = 0; // screen-space input axes
     if (!s_rooted || procession) {
@@ -3525,9 +3675,14 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     s_hero_clip_frame = hero_clip_frame();
     player_muzzle(&in.muzzle_x, &in.muzzle_y, &in.muzzle_h);
 
+#if ENCOUNTERS_PROTO
+    if (!touch_down) s_lev_stroke = 0;   // (the press itself was decided before the hero moved)
+#endif
     int result;
 #if ENCOUNTERS_PROTO
-    if (g_arpg.spell == 1 && arpg_inv_has_spell(ARPG_SPELL_GLIFO)) {
+    if (s_lev_stroke) {
+        result = 0;
+    } else if (g_arpg.spell == 1 && arpg_inv_has_spell(ARPG_SPELL_GLIFO)) {
         // Glifo (DESIGN.md 4): the stylus marks the target and the release casts it; the hero never stands still for it.
         glifo_input(&g_player_state, touch_down, pressed, in.touch_x, in.touch_y, s_player.x, s_player.y, s_player.dir);
         result = 0;
@@ -3564,6 +3719,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
 
 // Death restarts the current arena at once: full health, the wave respawned.
 static void arena_restart(void) {
+    levgesto_cancel();
     int god = g_player_state.god_mode;
     int spawn_x = g_arena->player_x, spawn_y = g_arena->player_y, spawn_dir = DIR_SOUTH;
     if (s_strip_mode) {
@@ -3611,6 +3767,7 @@ static void arena_restart(void) {
     glifo_reset();
     cfx_reset();
     allies_reset();
+    chains_reset();
     nav_set_goal(spawn_x, spawn_y);
     if (!s_strip_mode) nav_rebuild_now();
     s_rooted = 0;
@@ -3677,6 +3834,7 @@ static int s_room_dest = -1;
 // Light reload (no run reset): builds the destination room, which enc_room_select() already chose, and lands the hero on its
 // arrival point. Life, mana, xp, level and inventory are untouched (arena_restart is the "new run" and resets them).
 static void room_reload_light(void) {
+    levgesto_cancel();
     uint32_t seed = enc_room_seed(enc_room_current());
     strip_start(seed);
     horde_init(seed ^ 0x684f5244u);
@@ -3699,6 +3857,7 @@ static void room_reload_light(void) {
     glifo_reset();
     cfx_reset();
     allies_reset();
+    chains_reset();
     s_rooted = 0;
     s_crouched = 0;
     s_crouch_timer = 0;
@@ -3858,6 +4017,9 @@ static void enter_camp_scene(void) {
     punch_reset();
     radial_close();
     memset(g_enemies, 0, sizeof(g_enemies));
+    allies_reset();
+    chains_reset();
+    levgesto_cancel();
     memset(s_death_chunks, 0, sizeof(s_death_chunks));
     exvoto_melt_reset();
     s_rooted = 0;
@@ -4520,6 +4682,8 @@ int main(void) {
         if (simulate) {
             if (s_strip_mode) strip_enemies_update();
             else enemies_update();
+            allies_update(g_enemies, MAX_ENEMIES, s_player.x, s_player.y);
+            chains_update(g_enemies, MAX_ENEMIES, s_player.x, s_player.y);
         }
         PP_ADD(PP_ENEMIES, pp_en);
         CRASH_MARK(CL_ENEMIES_DONE, 0, 0);

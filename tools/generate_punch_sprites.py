@@ -19,6 +19,8 @@ OUT = ROOT / "nitrofiles/punch"
 DIRS = ["0_S", "1_SW", "2_W", "3_NW", "4_N", "5_NE", "6_E", "7_SE"]
 MOVES = ["punch_a", "punch_b", "gancho"]
 PRAY = "pray"       # mismo formato de bin; una sola fila de anclas, fuera de la tabla de golpes
+LEVANTAR = "levantar"   # gesto de Elias al encadenar (corazon_levantar): formato propio con N fotos (ver build_levantar)
+LEV_MAGIC = 0x544E564C  # 'LVNT'
 N_FRAMES = 8
 MAGIC = 0x48434E50  # 'PNCH'
 ALPHA = 77          # umbral c2 (characters.json defaults.legibility)
@@ -116,6 +118,35 @@ def build(move):
     return anchors, max_bin
 
 
+def build_levantar():
+    """Gesto de Elias al encadenar: clip entero de Mixamo (2,3 s) con framesPerDirection fotos por direccion.
+    Formato de cada bin (little endian): magic 'LVNT', n_frames, pix_bytes, runs_bytes; despues n_frames x (x0, y0, w, h) en
+    bytes, n_frames x u32 de offset de pixeles (en u16) y n_frames x u32 de offset de tramos (en u16); detras los pixeles BGR555
+    y los tramos con el mismo codigo que los golpes. Una direccion por archivo: el juego carga solo la que usa."""
+    settings = json.loads((SPR / f"corazon_{LEVANTAR}" / "settings.json").read_text(encoding="utf-8"))
+    w, h = [int(v) for v in settings["frameSize"].split("x")]
+    n = int(settings["framesPerDirection"])
+    assert w == h == 48, (w, h)
+    OUT.mkdir(parents=True, exist_ok=True)
+    sizes = []
+    for d in range(8):
+        pix, runs = [], []
+        bounds, poff, roff = [], [], []
+        for f in range(n):
+            buf = load_frame(LEVANTAR, d, f, w, h)
+            b, po = encode(buf, w, h, pix)
+            ro = encode_runs(buf, w, h, runs)
+            bounds.append(b); poff.append(po); roff.append(ro)
+        head = struct.pack("<4I", LEV_MAGIC, n, len(pix) * 2, len(runs) * 2)
+        for b in bounds:
+            head += struct.pack("<4B", *b)
+        head += struct.pack("<%dI" % n, *poff) + struct.pack("<%dI" % n, *roff)
+        data = head + struct.pack("<%dH" % len(pix), *pix) + struct.pack("<%dH" % len(runs), *runs)
+        (OUT / f"{LEVANTAR}_d{d}.bin").write_bytes(data)
+        sizes.append(len(data))
+    return settings["dirGroundAnchors"], sizes
+
+
 def main():
     lines = ['// Generado por tools/generate_punch_sprites.py: no editar a mano.\n',
              '#include "punch.h"\n\n']
@@ -131,9 +162,13 @@ def main():
     max_all = max(max_all, max_bin)
     lines.append("\n// Rezo del Glifo (corazon_pray): fila de pies por direccion.\n")
     lines.append("const uint8_t g_pray_ground_anchor[PUNCH_NUM_DIRS] = { " + ", ".join(str(a) for a in anchors) + " };\n")
+    anchors, lev_sizes = build_levantar()
+    print('levantar bytes por direccion:', lev_sizes, 'total', sum(lev_sizes))
+    lines.append("\n// Gesto de Elias al encadenar (corazon_levantar): fila de pies por direccion.\n")
+    lines.append("const uint8_t g_levantar_ground_anchor[PUNCH_NUM_DIRS] = { " + ", ".join(str(a) for a in anchors) + " };\n")
     out = ROOT / "source/punch_sprites.c"
     out.write_text("".join(lines), encoding="utf-8", newline="\n")
-    print(f"OK: 32 bins, max={max_all} B")
+    print(f"OK: 40 bins, max={max_all} B")
 
 
 if __name__ == "__main__":

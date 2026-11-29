@@ -14,6 +14,7 @@
 #include "arpg_progress.h"
 #include "weapons.h"
 #include "glifo.h"
+#include "allies.h"
 #include <string.h>
 #if ENCOUNTERS_PROTO
 #include "encounters_act1.h"
@@ -265,6 +266,7 @@ static void wobble_cue_update(void) {
     }
 }
 
+extern Enemy g_enemies[];   // main.c
 #if ENCOUNTERS_PROTO
 // Don Tomas (the Parroco of the Capilla del parroco). Enemy.kneel is his stage: 0 fighting, 1 kneeling, 2 got up after the lucid
 // scene (then he is a normal reeling enemy and the finisher kills him). Returns 1 when the blow is swallowed here.
@@ -330,15 +332,18 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
         snprintf(msg, sizeof(msg), "ENEMY_KILL type=%d hp=0", e->type);
         nocashMessage(msg);
 #endif
-    } else if (!quiet) {
+    } else {
         // The praying nun (Monja de cera) is frail: any hit cuts the prayer and the heal and makes her reel (DESIGN.md).
-        const int nun_praying = e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY && e->beam_len == 2;
+        const int nun_praying = !quiet && e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY && e->beam_len == 2;
+        // Burn ticks, blasts and bites (quiet) also leave it reeling; an ally never reels (it is not a finisher target).
+        const int slot = (int)(e - g_enemies);
+        const int ally = slot >= 0 && slot < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[slot];
         // Tambaleo solo por vida baja (DESIGN.md 2): ningun golpe lo provoca por si solo; el enemigo se
         // tambalea al quedarle un 25 % de vida o menos, le de lo que le de (rayo, punetazo, zona/quemadura).
         if ((e->type == ENEMY_TYPE_EXVOTO || e->type == ENEMY_TYPE_CHARGER || e->type == ENEMY_TYPE_SHOOTER ||
              e->type == ENEMY_TYPE_BEBE || e->type == ENEMY_TYPE_PARROCO ||
              e->type == ENEMY_TYPE_MONJA || e->type == ENEMY_TYPE_MONAGUILLO) &&
-            (e->hp * 4 <= e->max_hp || nun_praying) &&
+            !ally && ((e->hp * 4 <= e->max_hp && (!quiet || (e->hp + damage) * 4 > e->max_hp)) || nun_praying) &&   // silent damage reels only on crossing the 25 %: no re-reel loop
             (e->state == ENEMY_STATE_CHASE || e->state == ENEMY_STATE_ATTACK ||
              e->state == ENEMY_STATE_TELEGRAPH || e->state == ENEMY_STATE_CHARGE ||
              e->state == ENEMY_STATE_RECOVER || e->state == ENEMY_STATE_STUNNED ||
@@ -355,6 +360,7 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
             }
             if (e->state != ENEMY_STATE_WOBBLE) {
                 e->state_timer = REMATE_WOBBLE_FRAMES;   // low life: it reels
+                e->gesture = 0;
                 wobble_cue_schedule(e);
             }
             e->state = ENEMY_STATE_WOBBLE;
@@ -393,6 +399,14 @@ void enemy_hit(Enemy *e, int damage, fixed hit_vx, fixed hit_vy) {
 
 void enemy_hit_quiet(Enemy *e, int damage) {
     enemy_damage(e, damage, 0, 0, 1);
+}
+
+void enemy_expire(Enemy *e) {
+    if (!e || !e->active || e->hp <= 0) return;
+    e->hp = 0;
+    if (s_enemy_death_hook) s_enemy_death_hook(e, 0, 0);
+    e->active = 0;
+    e->state = ENEMY_STATE_DEAD;
 }
 
 // ---------------------------------------------------------------------------
