@@ -439,6 +439,7 @@ void enemy_hit_quiet(Enemy *e, int damage) {
 void enemy_expire(Enemy *e) {
     if (!e || !e->active || e->hp <= 0) return;
     e->hp = 0;
+    { const int sl = (int)(e - g_enemies); if (sl >= 0 && sl < MAX_GAMEPLAY_ENEMIES) { g_enemy_burn_tick[sl] = 0; g_enemy_sentence_t[sl] = 0; g_enemy_sentence_pct[sl] = 0; } }
     if (s_enemy_death_hook) s_enemy_death_hook(e, 0, 0);
     e->active = 0;
     e->state = ENEMY_STATE_DEAD;
@@ -488,7 +489,7 @@ void burn_update(Enemy *enemies, int max_enemies) {
         if (++e->burn_tick >= BURN_TICK_FRAMES) {
             e->burn_tick = 0;
             int tick_base = BURN_TICK_DAMAGE;         // Llama Votiva / Cilicio only light the fire (DESIGN.md 5): their figure counts only on what they lit
-            { const int sl = (int)(e - enemies); if (sl >= 0 && sl < MAX_GAMEPLAY_ENEMIES && g_enemy_burn_tick[sl] > tick_base) tick_base = g_enemy_burn_tick[sl]; }
+            { const int sl = (int)(e - g_enemies); if (sl >= 0 && sl < MAX_GAMEPLAY_ENEMIES && g_enemy_burn_tick[sl] > tick_base) tick_base = g_enemy_burn_tick[sl]; }
             enemy_hit_quiet(e, upgrades_fire_damage(tick_base * e->burn_layers));
         }
     }

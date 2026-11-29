@@ -181,6 +181,7 @@ void arpg_inv_init(ArpgInventory *inv) {
             if (arpg_item_line_kind(it, l) >= ARPG_LINE_COUNT) bad = 1;
         if (!bad && strip_retired_lines(it)) bad = 1;
         if (bad) item_clear(it);
+        else if (it->mech == ARPG_MECH_LANZA) it->mech_val = 0;
     }
     item_make(&inv->spell[0], ARPG_ITEM_RAYO, ARPG_SCHOOL_RAYO, ARPG_RAR_COMMON, ARPG_MECH_NONE);
     inv->wax = 0;
@@ -607,7 +608,7 @@ void arpg_inv_sanitize(void) {
         ArpgInvItem *it = all[i];
         if (it->kind == ARPG_ITEM_EMPTY) continue;
         int bad = (it->kind != ARPG_ITEM_RELIC && it->kind != ARPG_ITEM_TOME) || it->school >= ARPG_INV_SCHOOLS ||
-                  it->rarity >= ARPG_RAR_COUNT || (arpg_item_nlines(it) == 3 && it->mech != ARPG_MECH_NONE) || (it->mech >= MECH_COUNT && it->mech != ARPG_MECH_NONE);
+                  it->rarity >= ARPG_RAR_COUNT || (it->nlines & 0x0C) != 0 || (arpg_item_nlines(it) == 3 && it->mech != ARPG_MECH_NONE) || (it->mech >= MECH_COUNT && it->mech != ARPG_MECH_NONE);
         for (int l = 0; !bad && l < arpg_item_nlines(it); l++)
             if (arpg_item_line_kind(it, l) >= ARPG_LINE_COUNT) bad = 1;
         if (!bad && strip_retired_lines(it)) bad = 1;
