@@ -207,7 +207,7 @@ def _combate_jefe(m, res, jefe, nivel, eq, uptime=None, vida=None):
         x = m.p["ritmos"]["normal"]["combate_x"]
         # La sensibilidad de uptime escala la parte de matar respecto al 0,5 de referencia.
         x *= pj["uptime"] / uptime
-        escala = 1.0 if vida is None else vida / sum(m.c["vida_enemigo"][k] * n for k, n in comp.items())
+        escala = prop.get("vida_x", 1.0) if vida is None else vida / sum(m.c["vida_enemigo"][k] * n for k, n in comp.items())
         t, _, d = m.grupo(comp, nivel, eq, m.mana_max(nivel, eq))
         duracion = t * x * escala + m.cm["t_fijo_grupo_s"]
         vida_total = sum(m.c["vida_enemigo"][k] * n for k, n in comp.items()) * escala
@@ -218,7 +218,7 @@ def _combate_jefe(m, res, jefe, nivel, eq, uptime=None, vida=None):
     else:
         ab = m.c.get("abanderado", {})
         if vida is None:
-            vida = ab["vida"] if de_rom else (jefe.get("vida") or prop["vida"])
+            vida = (ab["vida"] if de_rom else (jefe.get("vida") or prop["vida"])) * prop.get("vida_x", 1.0)
         escolta = (ab.get("escolta") if de_rom else None) or jefe.get("escolta") or prop.get("escolta") or {}
         fases = ab.get("fases", 3) if de_rom else 1
         fases = len(fases) if isinstance(fases, (list, tuple)) else int(fases)
@@ -480,7 +480,12 @@ def _simula_ritmo(m, res, ruta, jefes, analisis, nombre_ritmo):
         tramo_esp = md.get("tramo_especial", "todo")
         if md.get("modo", "normal") != "normal" and (tramo_esp == "todo" or paso["tramo"] == tramo_esp):
             tramo_esp_acc[mid] += d["andar_s"] + d["combate_s"] + d["jefes_s"]
-        linea.append({"paso": paso.get("i", i), "t_s": round(t, 1)})
+        item_t = {"paso": paso.get("i", i), "t_s": round(t, 1)}
+        if d["jefes_s"]:
+            # Inicio de la pelea que cuenta (antes de reliquias y campamento) y su duracion: sirve a las novedades de fase.
+            item_t["jefe_ini_s"] = round(t - d["otros_s"] - d["jefes_s"], 1)
+            item_t["jefe_s"] = round(d["jefes_s"], 1)
+        linea.append(item_t)
     salida = {"total_s": round(t, 1)}
     salida.update({k: round(v, 1) for k, v in tot.items()})
     lista_m = []
@@ -501,6 +506,7 @@ def _simula_ritmo(m, res, ruta, jefes, analisis, nombre_ritmo):
 def _novedades(res, ruta, est):
     fichas = {n["nombre"]: n for n in res["propuesta"].get("novedades", [])}
     fin = {x["paso"]: x["t_s"] for x in est["linea_tiempo"]}
+    peleas = {x["paso"]: x for x in est["linea_tiempo"] if "jefe_s" in x}
     lista = []
     previo = 0.0
     for i, paso in enumerate(ruta["pasos"]):
@@ -509,6 +515,11 @@ def _novedades(res, ruta, est):
             nombre = nov if isinstance(nov, str) else nov["nombre"]
             f = fichas.get(nombre, {})
             t = previo if f.get("momento") == "entrar" else t_fin
+            if f.get("momento") == "jefe_fase":
+                # Cambio de fase del jefe: reparto uniforme de la pelea entre sus fases (de la ficha: «fases»).
+                pe = peleas.get(paso.get("i", i))
+                if pe:
+                    t = pe["jefe_ini_s"] + pe["jefe_s"] * (f["fase"] - 1) / f["fases"]
             lista.append({"nombre": nombre, "tipo": f.get("tipo", ""), "t_s": round(t, 1), "mision": paso["mision"]})
         previo = t_fin
     lista.sort(key=lambda n: n["t_s"])

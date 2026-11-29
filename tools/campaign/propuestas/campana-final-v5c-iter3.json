@@ -1,0 +1,280 @@
+{
+  "hereda": "campana-final-v5b",
+  "id": "campana-final-v5c",
+  "nombre": "Final v5c · escalera de jefes, Absolución en M1",
+  "novedades": [
+    {
+      "nombre": "Rayo",
+      "tipo": "habilidad",
+      "mision": "m1",
+      "sala": 0,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Nuevo: Monja de cera",
+      "tipo": "enemigo",
+      "mision": "m1",
+      "sala": 0,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Nuevo: Monaguillo",
+      "tipo": "enemigo",
+      "mision": "m1",
+      "sala": 0,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Pecho: primera reliquia (cofre del Claustro alto)",
+      "tipo": "hueco",
+      "mision": "m1",
+      "sala": 7,
+      "momento": "cofre"
+    },
+    {
+      "nombre": "Nuevo: Ojo del Tribunal",
+      "tipo": "enemigo",
+      "mision": "m1",
+      "sala": 5,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Miniboss: El Tribunal del Claustro",
+      "tipo": "jefe",
+      "mision": "m1",
+      "jefe": "tribunal",
+      "momento": "jefe"
+    },
+    {
+      "nombre": "Absolución",
+      "tipo": "aura",
+      "mision": "m1",
+      "momento": "entrega"
+    },
+    {
+      "nombre": "Nuevo: Párroco",
+      "tipo": "enemigo",
+      "mision": "m2",
+      "sala": 10,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Glifo (tomo)",
+      "tipo": "habilidad",
+      "mision": "m2",
+      "sala": 10,
+      "momento": "cofre"
+    },
+    {
+      "nombre": "Miniboss: Don Tomás",
+      "tipo": "jefe",
+      "mision": "m2",
+      "jefe": "tomas",
+      "momento": "jefe"
+    },
+    {
+      "nombre": "Redil",
+      "tipo": "aura",
+      "mision": "m2",
+      "momento": "entrega"
+    },
+    {
+      "nombre": "Voto de Abstención",
+      "tipo": "regla",
+      "mision": "m3",
+      "momento": "regla"
+    },
+    {
+      "nombre": "Nuevo: Cireneo",
+      "tipo": "enemigo",
+      "mision": "m3",
+      "sala": 2,
+      "momento": "jefe",
+      "jefe": "bartolome"
+    },
+    {
+      "nombre": "Miniboss: La Cruz de Bartolomé",
+      "tipo": "jefe",
+      "mision": "m3",
+      "jefe": "bartolome",
+      "momento": "jefe"
+    },
+    {
+      "nombre": "Vía Crucis",
+      "tipo": "aura",
+      "mision": "m3",
+      "momento": "entrega"
+    },
+    {
+      "nombre": "Miniboss: Padre Anselmo Ribas",
+      "tipo": "jefe",
+      "mision": "m4",
+      "jefe": "anselmo",
+      "momento": "jefe"
+    },
+    {
+      "nombre": "Asedio: 3 Faroles de Absolución",
+      "tipo": "regla",
+      "mision": "m4",
+      "momento": "regla"
+    },
+    {
+      "nombre": "Ampolla del Santo Óleo (Doble Sello)",
+      "tipo": "aura",
+      "mision": "m4",
+      "sala": 13,
+      "momento": "cofre"
+    },
+    {
+      "nombre": "Juicio",
+      "tipo": "aura",
+      "mision": "m4",
+      "momento": "entrega"
+    },
+    {
+      "nombre": "Segundo engarce",
+      "tipo": "hueco",
+      "momento": "nivel",
+      "nivel": 5
+    },
+    {
+      "nombre": "Miniboss: Sor Leonor (Apagón)",
+      "tipo": "jefe",
+      "mision": "m5",
+      "sala": 14,
+      "jefe": "leonor",
+      "momento": "jefe"
+    },
+    {
+      "nombre": "Huida de terror (< 2:30)",
+      "tipo": "regla",
+      "mision": "m5",
+      "momento": "regla"
+    },
+    {
+      "nombre": "Lanza de Longinos",
+      "tipo": "aura",
+      "mision": "m5",
+      "momento": "entrega"
+    },
+    {
+      "nombre": "El Abanderado",
+      "tipo": "jefe",
+      "mision": "m6",
+      "sala": 15,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Abanderado: 2.ª fase",
+      "tipo": "jefe",
+      "mision": "m6",
+      "jefe": "abanderado",
+      "momento": "jefe_fase",
+      "fase": 2,
+      "fases": 3
+    },
+    {
+      "nombre": "Abanderado: 3.ª fase",
+      "tipo": "jefe",
+      "mision": "m6",
+      "jefe": "abanderado",
+      "momento": "jefe_fase",
+      "fase": 3,
+      "fases": 3
+    }
+  ],
+  "jefes": {
+    "tribunal": {
+      "nombre": "El Tribunal del Claustro",
+      "sala": 5,
+      "bloque": 0,
+      "momento": "mision",
+      "vida": 350,
+      "escolta": {
+        "ojo": 1,
+        "monaguillo": 2,
+        "monja_cera": 1
+      },
+      "contacto_como": "ojo",
+      "xp": 120,
+      "estado": "FALTA FABRICAR",
+      "suelta": "Sello del Claustro",
+      "nota_produccion": "1 Ojo de Gaspar + 2 Monaguillos + 1 Monja (disposición escalonada tras columnas altas, sin Glifo)",
+      "vida_x": 0.65
+    },
+    "tomas": {
+      "nombre": "Don Tomás",
+      "sala": 10,
+      "momento": "mision",
+      "grupo": "PARROQUIA",
+      "xp": 60,
+      "estado": "YA EN ROM",
+      "suelta": "Lista del Coro",
+      "nota_produccion": "Ya implementado en ROM (Capilla del párroco)",
+      "vida_x": 1.25
+    },
+    "bartolome": {
+      "nombre": "La Cruz de Bartolomé (3 Cireneos)",
+      "sala": 2,
+      "bloque": 2,
+      "momento": "mision",
+      "vida": 1200,
+      "escolta": {
+        "cireneo": 2,
+        "monaguillo": 2
+      },
+      "xp": 260,
+      "estado": "FALTA FABRICAR",
+      "suelta": "Clavo de Tadeo",
+      "nota_produccion": "Bartolomé + 2 Cireneos + 2 Monaguillos"
+    },
+    "anselmo": {
+      "nombre": "Padre Anselmo Ribas",
+      "sala": 11,
+      "bloque": 1,
+      "momento": "mision",
+      "vida": 1850,
+      "escolta": {
+        "ojo": 2,
+        "cireneo": 1,
+        "monja_cera": 2,
+        "monaguillo": 2
+      },
+      "contacto_como": "ojo",
+      "xp": 280,
+      "estado": "FALTA FABRICAR",
+      "suelta": "Llave de la Capilla",
+      "mecanica_jefe": "3 Faroles de Absolución (invulnerable mientras arde uno, empuja escolta al romper cada uno, suplica acorralado al caer el 3.º)",
+      "nota_produccion": "Confesor de la Sacristía (3 Faroles de Absolución + escudo humano)",
+      "vida_x": 2.0
+    },
+    "leonor": {
+      "nombre": "Sor Leonor (Falso Jefe)",
+      "sala": 14,
+      "momento": "mision",
+      "grupo": "MONJARANA",
+      "xp": 380,
+      "estado": "EN RAMA feat/escena-leonor",
+      "suelta": "Denuncia",
+      "nota_produccion": "Falso Jefe sin araña a la vista; al caer el último dispara apagón de Sor Leonor (5 .rmk luz monjarana, arañas en monjarana.bin, testigos giran cuerpo entero en 8 dir.)",
+      "escolta": {
+        "monja_cera": 5,
+        "monaguillo": 5
+      },
+      "vida_x": 1.8
+    },
+    "abanderado": {
+      "nombre": "El Abanderado",
+      "sala": 15,
+      "momento": "final",
+      "de_la_rom": true,
+      "estado": "YA EN ROM",
+      "suelta": "Estandarte",
+      "premio": {
+        "rareza_min": 4,
+        "nivel_extra": 1
+      },
+      "vida_x": 2.2
+    }
+  }
+}

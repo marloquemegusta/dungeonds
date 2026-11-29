@@ -1,0 +1,221 @@
+{
+  "hereda": "campana-final-v5",
+  "id": "campana-final-v5b",
+  "nombre": "Final v5b · Absolución en M1, Llama en bolsillo, Pira Nv 2",
+  "pasivas_nivel_min": {
+    "PIRA": 2
+  },
+  "misiones": [
+    {
+      "id": "m1",
+      "nombre": "El Tribunal del Claustro",
+      "color": "#4ea885",
+      "ida": [
+        0,
+        6,
+        7,
+        5
+      ],
+      "vuelta": [
+        5,
+        7,
+        6,
+        0
+      ],
+      "jefe": "tribunal",
+      "da": [
+        "sello_claustro"
+      ],
+      "repuebla_vuelta": false,
+      "premio_entrega": {
+        "escuela": "ejecucion",
+        "aura": "ABSOLUCION",
+        "rareza": 2
+      }
+    },
+    {
+      "id": "m2",
+      "nombre": "La Lista del Coro",
+      "color": "#d9a441",
+      "ida": [
+        0,
+        8,
+        9,
+        10
+      ],
+      "vuelta": [
+        10,
+        9,
+        8,
+        0
+      ],
+      "jefe": "tomas",
+      "da": [
+        "lista_coro"
+      ],
+      "repuebla_vuelta": false,
+      "premio_entrega": {
+        "escuela": "glifo",
+        "aura": "REDIL",
+        "rareza": 2
+      }
+    },
+    {
+      "id": "m3",
+      "nombre": "La Cruz de Bartolomé",
+      "color": "#5b8fd9",
+      "ida": [
+        0,
+        1,
+        2
+      ],
+      "vuelta": [
+        2,
+        1,
+        0
+      ],
+      "modo": "pacifista",
+      "tramo_especial": "todo",
+      "nota_regla": "Voto de Abstención: sube y baja las Naves 1–3 sin matar penitentes; solo vence a Bartolomé y su escolta",
+      "jefe": "bartolome",
+      "da": [
+        "clavo_tadeo"
+      ],
+      "repuebla_vuelta": false,
+      "premio_entrega": {
+        "escuela": "rayo",
+        "aura": "VIA_CRUCIS",
+        "rareza": 3
+      }
+    },
+    {
+      "id": "m4",
+      "nombre": "El Encubrimiento de Anselmo",
+      "color": "#d97341",
+      "ida": [
+        2,
+        11
+      ],
+      "vuelta": [
+        11,
+        2,
+        13,
+        0
+      ],
+      "modo": "asedio_misa",
+      "tramo_especial": "todo",
+      "nota_regla": "Asedio: apaga los 3 Faroles de Absolución mientras Anselmo empuja a su escolta",
+      "jefe": "anselmo",
+      "da": [
+        "llave_capilla"
+      ],
+      "repuebla_vuelta": false,
+      "premio_entrega": {
+        "escuela": "glifo",
+        "aura": "JUICIO",
+        "rareza": 3
+      }
+    },
+    {
+      "id": "m5",
+      "nombre": "La Pesadilla de Sor Leonor",
+      "color": "#8f6fb3",
+      "ida": [
+        2,
+        3,
+        14
+      ],
+      "vuelta": [
+        14,
+        3,
+        12,
+        2,
+        13,
+        0
+      ],
+      "modo": "huida_terror",
+      "tramo_especial": "vuelta",
+      "limite_s": 150,
+      "nota_regla": "Huida de terror (< 2:30): tras el apagón de Sor Leonor, escapa bajo luz monjaraña abriendo brecha entre testigos",
+      "jefe": "leonor",
+      "da": [
+        "denuncia"
+      ],
+      "repuebla_vuelta": false,
+      "premio_entrega": {
+        "escuela": "rayo",
+        "aura": "LANZA",
+        "rareza": 4
+      }
+    },
+    {
+      "id": "m6",
+      "nombre": "El Estandarte",
+      "color": "#b33f4e",
+      "ida": [
+        2,
+        3,
+        15
+      ],
+      "vuelta": [],
+      "jefe": "abanderado",
+      "da": [
+        "estandarte"
+      ],
+      "repuebla_vuelta": false
+    }
+  ],
+  "bolsillos": [
+    {
+      "id": "b1",
+      "mision": "m1",
+      "sala": 0,
+      "bloque": 2,
+      "nombre": "Atrio Norte (reja Nave 2)",
+      "rareza": "Rara",
+      "grupos": 1,
+      "xp_extra": 25,
+      "escuela": "rayo"
+    },
+    {
+      "id": "b2",
+      "mision": "m1",
+      "sala": 6,
+      "bloque": 2,
+      "nombre": "Claustro bajo Norte",
+      "rareza": "Rara",
+      "grupos": 1,
+      "xp_extra": 25
+    },
+    {
+      "id": "b3",
+      "mision": "m1",
+      "sala": 7,
+      "bloque": 2,
+      "nombre": "Claustro alto Norte",
+      "rareza": "Rara",
+      "grupos": 1,
+      "xp_extra": 25
+    },
+    {
+      "id": "b4",
+      "mision": "m2",
+      "sala": 9,
+      "bloque": 2,
+      "nombre": "Osario Norte",
+      "rareza": "Épica",
+      "grupos": 1,
+      "xp_extra": 40
+    },
+    {
+      "id": "b5",
+      "mision": "m5",
+      "sala": 3,
+      "bloque": 2,
+      "nombre": "Nave 4 Norte (junto a la Cripta)",
+      "rareza": "Épica",
+      "grupos": 1,
+      "xp_extra": 50
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "hereda": "campana-final-v5b",
+  "id": "campana-final-v5b-ab100",
+  "nombre": "Final v5b · Abanderado vida x1.0",
+  "jefes": {
+    "tribunal": {
+      "nombre": "El Tribunal del Claustro",
+      "sala": 5,
+      "bloque": 0,
+      "momento": "mision",
+      "vida": 350,
+      "escolta": {
+        "ojo": 2,
+        "monaguillo": 2,
+        "monja_cera": 2
+      },
+      "contacto_como": "ojo",
+      "xp": 120,
+      "estado": "FALTA FABRICAR",
+      "suelta": "Sello del Claustro",
+      "nota_produccion": "3 Ojos de Gaspar + 2 Monaguillos + 2 Monjas (disposición escalonada tras columnas altas, sin Glifo)"
+    },
+    "tomas": {
+      "nombre": "Don Tomás",
+      "sala": 10,
+      "momento": "mision",
+      "grupo": "PARROQUIA",
+      "xp": 60,
+      "estado": "YA EN ROM",
+      "suelta": "Lista del Coro",
+      "nota_produccion": "Ya implementado en ROM (Capilla del párroco)"
+    },
+    "bartolome": {
+      "nombre": "La Cruz de Bartolomé (3 Cireneos)",
+      "sala": 2,
+      "bloque": 2,
+      "momento": "mision",
+      "vida": 1200,
+      "escolta": {
+        "cireneo": 2,
+        "monaguillo": 2
+      },
+      "xp": 260,
+      "estado": "FALTA FABRICAR",
+      "suelta": "Clavo de Tadeo",
+      "nota_produccion": "Bartolomé + 2 Cireneos + 2 Monaguillos"
+    },
+    "anselmo": {
+      "nombre": "Padre Anselmo Ribas",
+      "sala": 11,
+      "bloque": 1,
+      "momento": "mision",
+      "vida": 1850,
+      "escolta": {
+        "ojo": 2,
+        "cireneo": 1,
+        "monja_cera": 2,
+        "monaguillo": 2
+      },
+      "contacto_como": "ojo",
+      "xp": 280,
+      "estado": "FALTA FABRICAR",
+      "suelta": "Llave de la Capilla",
+      "mecanica_jefe": "3 Faroles de Absolución (invulnerable mientras arde uno, empuja escolta al romper cada uno, suplica acorralado al caer el 3.º)",
+      "nota_produccion": "Confesor de la Sacristía (3 Faroles de Absolución + escudo humano)"
+    },
+    "leonor": {
+      "nombre": "Sor Leonor (Falso Jefe)",
+      "sala": 14,
+      "momento": "mision",
+      "grupo": "MONJARANA",
+      "xp": 380,
+      "estado": "EN RAMA feat/escena-leonor",
+      "suelta": "Denuncia",
+      "nota_produccion": "Falso Jefe sin araña a la vista; al caer el último dispara apagón de Sor Leonor (5 .rmk luz monjarana, arañas en monjarana.bin, testigos giran cuerpo entero en 8 dir.)",
+      "escolta": {
+        "monja_cera": 5,
+        "monaguillo": 5
+      }
+    },
+    "abanderado": {
+      "nombre": "El Abanderado",
+      "sala": 15,
+      "momento": "final",
+      "de_la_rom": true,
+      "estado": "YA EN ROM",
+      "suelta": "Estandarte",
+      "premio": {
+        "rareza_min": 4,
+        "nivel_extra": 1
+      },
+      "vida_x": 1.0
+    }
+  }
+}

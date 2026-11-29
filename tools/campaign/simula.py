@@ -154,57 +154,156 @@ def _rareza_idx(val):
 
 
 # ------------------------------------------------------------------ reliquias
-AURAS = {"LANZA": "Lanza de Longinos", "LLAMA_VOTIVA": "Llama Votiva", "REDIL": "Redil", "ZARZA": "Zarza Ardiente",
-         "CILICIO": "Cilicio", "LLAGA": "Llaga Abierta", "PIRA": "Pira", "AUTO_FE": "Auto de fe", "DOBLE_SELLO": "Doble sello"}
+AURAS = {"LANZA": "Lanza de Longinos", "LLAMA_VOTIVA": "Llama Votiva", "CIRIO_ROTO": "Cirio roto", "VIA_CRUCIS": "Vía Crucis",
+         "REDIL": "Redil", "JUICIO": "Juicio", "ZARZA": "Zarza Ardiente",
+         "ABSOLUCION": "Absolución", "PIRA": "Pira",
+         "CILICIO": "Cilicio", "LLAGA": "Llaga Abierta", "LLAGA_ABIERTA": "Llaga Abierta",
+         "AUTO_FE": "Auto de fe", "DOBLE_SELLO": "Doble sello"}
+
+# Catalogo de las 10 pasivas de la demo (botin_v2): (aura, nivel_min, peso)
+PASIVAS_V2 = {
+    "Rayo": [("LLAMA_VOTIVA", 1, 1), ("VIA_CRUCIS", 4, 1)],
+    "Glifo": [("REDIL", 1, 1), ("JUICIO", 4, 1)],
+    "Ejecución": [("ABSOLUCION", 1, 2), ("PIRA", 3, 1)],
+    "Pecho": [("CILICIO", 1, 1), ("LLAGA", 4, 1)],
+}
+LEGENDARIAS_V2 = {"Rayo": "LANZA", "Glifo": "DOBLE_SELLO"}
+
+# Rareza fija por tipo de enemigo en botin_v2 (sin bonus_por_nivel):
+# Bebé < Monaguillo/Monja < Ojo/Cireneo < Párroco/Súper Monja
+UMBRALES_ENEMIGO_V2 = {
+    "bebe": [(95, 2), (70, 1)],                          # 70% Común, 25% Poco común, 5% Rara
+    "monaguillo": [(98, 3), (83, 2), (45, 1)],           # 45% Común, 38% Poco común, 15% Rara, 2% Épica
+    "monja_cera": [(98, 3), (83, 2), (45, 1)],
+    "exvoto": [(98, 3), (83, 2), (45, 1)],
+    "ojo": [(99, 4), (90, 3), (55, 2), (0, 1)],          # 55% Poco común, 35% Rara, 9% Épica, 1% Legendaria
+    "cireneo": [(99, 4), (90, 3), (55, 2), (0, 1)],
+    "parroco": [(97, 4), (75, 3), (25, 2), (0, 1)],      # 25% Poco común, 50% Rara, 22% Épica, 3% Legendaria
+    "smonja": [(97, 4), (75, 3), (25, 2), (0, 1)],
+}
+
+# Nivel equivalente al peldaño del grupo en botin_v2 (campana ±2 alrededor de este nivel)
+NIVEL_PELDANO_V2 = {1: 1, 2: 3, 3: 4, 4: 5, 5: 6}
+
+
+def campana(rng, rango=(-2, 2)):
+    """Desplazamiento de nivel de un drop: suma de dos dados uniformes que reparten el rango [min, max].
+    [-2,2] = randint(-1,1)+randint(-1,1) (triangular, igual que antes); [-1,1] = {-1,0}+{0,1}; [-2,1] = {-1,0}+{-1,1}."""
+    lo, hi = int(rango[0]), int(rango[1])
+    return rng.randint(lo // 2, hi // 2) + rng.randint(lo - lo // 2, hi - hi // 2)
+
+
+def campana_pesos(rng, pesos):
+    """Desplazamiento de nivel con pesos explicitos {"-2":p,"-1":p,"0":p,"+1":p}; usa una sola tirada."""
+    items = sorted((int(k), float(v)) for k, v in pesos.items())
+    total = sum(v for _, v in items)
+    u = rng.random() * total
+    acum = 0.0
+    for d, v in items:
+        acum += v
+        if u < acum:
+            return d
+    return items[-1][0]
 
 
 class Reliquias:
-    def __init__(self, c, auras_reservadas=None):
+    def __init__(self, c, auras_reservadas=None, botin_v2=False, botin=None, pasivas_nivel_min=None):
         self.r = c["reliquia"]
+        self.botin_v2 = bool(botin_v2)
+        botin = botin or {}
+        # parametros.json -> botin_v2.valor_legendaria: {"LANZA": X, "DOBLE_SELLO": Y} = «equivale a +X % de daño»
+        # que usa nota() para la Legendaria de 0 líneas. Sin la clave: modelo antiguo (45 fijo + 1.er hueco reservado).
+        self.valor_leg = botin.get("valor_legendaria")
+        self.dps_equiv = bool(botin.get("dps_equivalente"))
+        self.pasivas_nivel_min = dict(pasivas_nivel_min or {})
         self.auras_reservadas = set(auras_reservadas or ())
         if "LLAGA_ABIERTA" in self.auras_reservadas:
             self.auras_reservadas.add("LLAGA")
 
-    def tirar(self, rng, nivel, minima, origen, escuela=None, aura=None, fija=None):
+    def _escala_v2(self, tipo, nivel, rar):
+        # Escalado acotado: Rayo/Ejecución DAMAGE parte de ~10 % en Común Nv. 1 -> +60 % Nv. 6 -> +300 % Nv. 30
+        if tipo in ("DAMAGE", "BURN", "RANGE", "RADIUS"):
+            return 100 + (nivel - 1) * 100 + rar * 12
+        if tipo in ("CHARGE", "WAIT", "COST", "MANA_REGEN"):
+            return 100 + (nivel - 1) * 40 + rar * 10
+        if tipo == "LIFE":
+            return 100 + (nivel - 1) * 35 + rar * 10
+        if tipo == "MANA":
+            return 100 + (nivel - 1) * 25 + rar * 8
+        return 100 + (nivel - 1) * 50 + rar * 10
+
+    def tirar(self, rng, nivel, minima, origen, escuela=None, aura=None, fija=None, kind=None):
         r = self.r
         escuela = escuela or rng.choice(list(r["lineas"]))
         if fija is None:
-            tirada = rng.randrange(100) + (nivel - 1) * r["bonus_por_nivel"]
-            rar = next((v for u, v in r["umbrales"] if tirada >= u), 0)
+            bonus = 0 if self.botin_v2 else (nivel - 1) * r["bonus_por_nivel"]
+            tirada = rng.randrange(100) + bonus
+            umbrales = UMBRALES_ENEMIGO_V2.get(kind, r["umbrales"]) if (self.botin_v2 and origen == "enemigo") else r["umbrales"]
+            rar = next((v for u, v in umbrales if tirada >= u), 0)
             rar = max(rar, minima)
+            if self.botin_v2 and rar == 4 and escuela not in LEGENDARIAS_V2:
+                rar = 3
         else:
             rar = fija
-        nlineas = 1 if rar in (0, 2) else 2
-        if escuela == "Pecho" and rar == 4:
-            tipos = ["LIFE", "MANA"]
+
+        if self.botin_v2 and rar == 4:
+            # Las Legendarias en botin_v2 llevan 0 líneas de stats (solo su pasiva)
+            lineas = []
         else:
-            tipos = rng.sample(r["lineas"][escuela], min(nlineas, len(r["lineas"][escuela])))
-        lineas = []
-        e0, e1, e2 = r["escala"]
-        for t in tipos:
-            base = rng.randint(*r["base"][t])
-            v = (base * (e0 + (nivel - 1) * e1 + rar * e2) + 50) // 100
-            v = max(1, min(v, r["tope"].get(t, v)))
-            lineas.append({"tipo": t, "valor": v})
-        if aura is None and fija is None and rar >= 2:
-            if escuela == "Rayo":
-                pool = ["AUTO_FE"] if rar == 4 else ["LANZA", "LLAMA_VOTIVA"]
-            elif escuela == "Ejecución":
-                pool = ["PIRA"]
-            elif escuela == "Glifo":
-                pool = ["DOBLE_SELLO"] if rar == 4 else ["REDIL", "ZARZA"]
+            nlineas = 1 if rar in (0, 2) else 2
+            if not self.botin_v2 and escuela == "Pecho" and rar == 4:
+                tipos = ["LIFE", "MANA"]
             else:
-                pool = ["LLAGA"] if rar == 4 else ["CILICIO", "LLAGA"]
-            pool = [a for a in pool if a not in self.auras_reservadas]
-            aura = rng.choice(pool) if pool else None
+                tipos = rng.sample(r["lineas"][escuela], min(nlineas, len(r["lineas"][escuela])))
+            lineas = []
+            e0, e1, e2 = r["escala"]
+            for t in tipos:
+                if self.botin_v2 and t == "DAMAGE":
+                    base = rng.randint(8, 12)
+                else:
+                    base = rng.randint(*r["base"][t])
+                if self.botin_v2:
+                    v = (base * self._escala_v2(t, nivel, rar) + 50) // 100
+                else:
+                    v = (base * (e0 + (nivel - 1) * e1 + rar * e2) + 50) // 100
+                v = max(1, min(v, r["tope"].get(t, v)))
+                lineas.append({"tipo": t, "valor": v})
+
+        if aura is None and fija is None and rar >= 2:
+            if self.botin_v2:
+                if rar == 4:
+                    leg = LEGENDARIAS_V2.get(escuela)
+                    aura = leg if (leg and leg not in self.auras_reservadas) else None
+                else:
+                    pool = []
+                    for a, n_min, peso in PASIVAS_V2.get(escuela, ()):
+                        n_min = self.pasivas_nivel_min.get(a, n_min)
+                        if nivel >= n_min and a not in self.auras_reservadas:
+                            pool.extend([a] * peso)
+                    aura = rng.choice(pool) if pool else None
+            else:
+                if escuela == "Rayo":
+                    pool = ["AUTO_FE"] if rar == 4 else ["LANZA", "LLAMA_VOTIVA"]
+                elif escuela == "Ejecución":
+                    pool = ["PIRA"]
+                elif escuela == "Glifo":
+                    pool = ["DOBLE_SELLO"] if rar == 4 else ["REDIL", "ZARZA"]
+                else:
+                    pool = ["LLAGA"] if rar == 4 else ["CILICIO", "LLAGA"]
+                pool = [a for a in pool if a not in self.auras_reservadas]
+                aura = rng.choice(pool) if pool else None
         return {"escuela": escuela, "rareza": rar, "rareza_nombre": RAREZA_ES[rar], "nivel": nivel,
                 "lineas": lineas, "aura": aura, "origen": origen}
 
-    @staticmethod
-    def nota(rel):
+    def nota(self, rel):
         """Criterio de «lo mejor»: cuanto sube las cifras de combate; la rareza desempata."""
         pesos = {("Rayo", "DAMAGE"): 1.0, ("Ejecución", "DAMAGE"): 1.0, ("Rayo", "CHARGE"): 0.7}
         resto = {"LIFE": 0.5, "MANA": 0.4, "MANA_REGEN": 0.5}
+        if not rel["lineas"] and rel["rareza"] == 4:
+            if self.valor_leg is not None and rel.get("aura") in self.valor_leg:
+                # Misma escala que una línea de daño (peso 1.0) + desempate por rareza: compite en cualquier hueco
+                return float(self.valor_leg[rel["aura"]]) + rel["rareza"] * 3
+            return 45.0  # modelo antiguo: entra en 2.º hueco frente a reliquias mediocres
         return (sum(l["valor"] * pesos.get((rel["escuela"], l["tipo"]), resto.get(l["tipo"], 0.2))
                     for l in rel["lineas"]) + rel["rareza"] * 3)
 
@@ -213,12 +312,29 @@ class Reliquias:
         for esc, maximo in self.r["engarces_max"].items():
             huecos = min(maximo, sum(1 for n in self.r["engarces_nivel"] if nivel >= n))
             aptas = [x for x in inventario if x["escuela"] == esc and x["nivel"] <= nivel]
-            out += sorted(aptas, key=self.nota, reverse=True)[:huecos]
+            if self.botin_v2 and aptas and self.valor_leg is not None:
+                out += sorted(aptas, key=self.nota, reverse=True)[:huecos]
+            elif self.botin_v2 and aptas:
+                con_lineas = sorted([x for x in aptas if x["lineas"]], key=self.nota, reverse=True)
+                sin_lineas = sorted([x for x in aptas if not x["lineas"]], key=self.nota, reverse=True)
+                if huecos == 1:
+                    out += (con_lineas or sin_lineas)[:1]
+                else:
+                    # 1.er hueco: mejor reliquia con cifras; siguientes: compiten todas (Legendaria 0 líneas incluida)
+                    elegidas = con_lineas[:1]
+                    resto = sorted(con_lineas[1:] + sin_lineas, key=self.nota, reverse=True)
+                    elegidas += resto[:huecos - len(elegidas)]
+                    out += elegidas
+            else:
+                out += sorted(aptas, key=self.nota, reverse=True)[:huecos]
         return out
 
     def equipo(self, inventario, nivel):
         e = dict.fromkeys(EQUIPO_CLAVES, 0)
         for rel in self.equipadas(inventario, nivel):
+            if self.dps_equiv and not rel["lineas"] and rel["escuela"] == "Rayo" and rel.get("aura") in (self.valor_leg or {}):
+                # DPS equivalente (opcional): la Lanza equipada cuenta como +X % de daño de Rayo (en el juego perfora la escolta)
+                e["rayo_dano_pct"] += self.valor_leg[rel["aura"]]
             for l in rel["lineas"]:
                 t, v, esc = l["tipo"], l["valor"], rel["escuela"]
                 if t == "DAMAGE" and esc == "Rayo":
@@ -242,13 +358,16 @@ class Reliquias:
                    "RANGE": "alcance", "SPEED": "velocidad", "WAIT": "menos espera", "REMATE_HEAL": "cura al rematar"}
         lineas = ", ".join(f"{nombres.get(l['tipo'], l['tipo'].lower())} +{l['valor']}" for l in rel["lineas"])
         aura = f" ({AURAS.get(rel['aura'], rel['aura'].replace('_', ' ').title())})" if rel["aura"] else ""
-        return f"{rel['escuela']}: {rel['rareza_nombre'].lower()} de nivel {rel['nivel']}{aura}; {lineas}"
+        return f"{rel['escuela']}: {rel['rareza_nombre'].lower()} de nivel {rel['nivel']}{aura}" + (f"; {lineas}" if lineas else "")
 
 
 # ------------------------------------------------------------------ simulacion
 class Simulador:
-    def __init__(self, p, mundo, c, mapa, factor):
+    def __init__(self, p, mundo, c, mapa, factor, botin=None):
         self.p, self.mundo, self.c, self.mapa, self.factor = p, mundo, c, mapa, factor
+        botin = botin or {}
+        self.campana = tuple(botin.get("campana", (-2, 2)))
+        self.campana_pesos = botin.get("campana_pesos")  # opcional: sustituye al rango por pesos explicitos
         self.geo = Geometria(mapa, mundo)
         reservadas = set()
         if p.get("evitar_duplicar_auras_fijas"):
@@ -259,7 +378,9 @@ class Simulador:
                 pe = m.get("premio_entrega") or {}
                 if pe.get("aura"):
                     reservadas.add(pe["aura"])
-        self.rel = Reliquias(c, reservadas)
+        self.botin_v2 = bool(p.get("botin_v2"))
+        self.rel = Reliquias(c, reservadas, botin_v2=self.botin_v2, botin=botin,
+                             pasivas_nivel_min=p.get("pasivas_nivel_min"))
         self.vel = c["heroe"]["velocidad_px_s"]
         self.camp = (p["campamento"]["x"], p["campamento"]["y"])
         self.sala_camp = p["campamento"]["sala"]
@@ -525,7 +646,10 @@ class Simulador:
         def premio(paso, spec, es_entrega=False):
             """Reliquia garantizada: se apunta para el Monte Carlo y, con la semilla 1, en el paso."""
             eventos.append(("premio", spec))
-            rel = self.rel.tirar(rng1, **spec)
+            sp = dict(spec)
+            if self.botin_v2 and sp.get("fija") is None and sp.get("origen") in ("cofre", "bolsillo"):
+                sp["nivel"] = max(1, sp["nivel"] + self._camp(rng1))
+            rel = self.rel.tirar(rng1, **sp)
             if es_entrega:
                 rel["es_entrega"] = True
                 paso["entregas"].append(rel)
@@ -589,7 +713,8 @@ class Simulador:
                                     paso["xp"] += c["xp_cofre_base"] + rd["nivel"]
                             elif rd["cofre"]:
                                 paso["xp"] += c["xp_cofre_base"] + rd["nivel"]
-                                premio(paso, {"nivel": rd["nivel"], "origen": "cofre",
+                                lvl_cofre = NIVEL_PELDANO_V2.get(pel, rd["nivel"]) if self.botin_v2 else rd["nivel"]
+                                premio(paso, {"nivel": lvl_cofre, "origen": "cofre",
                                               "minima": rd["premio_min"] or c["premios"]["cofre_rareza_min"]})
                     else:
                         vivos_limpios.add(sala)
@@ -660,7 +785,8 @@ class Simulador:
                                 if "bloque" in j or "xp" in j:
                                     paso["xp"] += j.get("xp", 0)
                             paso["grupos"].append({"bloque": k, "enemigos": comp})
-                            eventos.append(("muertes", comp, rd["nivel"]))
+                            lvl_drop = NIVEL_PELDANO_V2.get(pel, rd["nivel"]) if self.botin_v2 else rd["nivel"]
+                            eventos.append(("muertes", comp, lvl_drop))
                             paso["xp"] += sum(c["xp_enemigo"][t] * x for t, x in comp.items())
                             especial = rd["tipo"] in ("MISA", "MONJARANA") and k == rd["especial"]
                             cripta = rd["tipo"] == "CRIPTA" and k == rd["especial"]
@@ -693,12 +819,14 @@ class Simulador:
                                         comp_b = pob[bk]
                                         for _ in range(n_gr):
                                             paso["grupos"].append({"bloque": bk, "enemigos": dict(comp_b)})
-                                            eventos.append(("muertes", comp_b, rd["nivel"]))
+                                            lvl_drop = NIVEL_PELDANO_V2.get(pel, rd["nivel"]) if self.botin_v2 else rd["nivel"]
+                                            eventos.append(("muertes", comp_b, lvl_drop))
                                             paso["xp"] += sum(c["xp_enemigo"][t] * x for t, x in comp_b.items())
                                     paso["xp"] += b.get("xp_extra", 0)
-                                    premio(paso, {"nivel": rd["nivel"],
+                                    premio(paso, {"nivel": NIVEL_PELDANO_V2.get(pel, rd["nivel"]) if self.botin_v2 else rd["nivel"],
                                                   "minima": _rareza_idx(b.get("rareza", "Rara")),
-                                                  "origen": "bolsillo"})
+                                                  "origen": "bolsillo",
+                                                  **({"escuela": ESCUELAS[b["escuela"]]} if b.get("escuela") else {})})
                         total = collections.Counter()
                         for g in paso["grupos"]:
                             total.update(g["enemigos"])
@@ -713,7 +841,8 @@ class Simulador:
                                     paso["xp"] += c["xp_cofre_base"] + rd["nivel"]
                             elif rd["cofre"]:
                                 paso["xp"] += c["xp_cofre_base"] + rd["nivel"]
-                                premio(paso, {"nivel": rd["nivel"], "origen": "cofre",
+                                lvl_cofre = NIVEL_PELDANO_V2.get(pel, rd["nivel"]) if self.botin_v2 else rd["nivel"]
+                                premio(paso, {"nivel": lvl_cofre, "origen": "cofre",
                                               "minima": rd["premio_min"] or c["premios"]["cofre_rareza_min"]})
                 elif paso_modo == "huida_terror" and not solo_andar:
                     testigos = dict(p.get("testigos_huida") or {"monja_cera": 2, "monaguillo": 2, "bebe": 2})
@@ -780,6 +909,7 @@ class Simulador:
                 pe = m.get("premio_entrega")
                 if pe:
                     premio(ultimo, self._spec_fija(pe, nivel), es_entrega=True)
+            eventos.append(("fin_mision", m["id"]))
             m_info = {"id": m["id"], "nombre": m["nombre"], "color": m["color"], "modo": m.get("modo", "normal"),
                       "andar_s": round(m_andar, 1), "xp": round(m_xp, 1), "xp_acumulada": round(xp_total, 1),
                       "nivel_salida": nivel_salida, "nivel_al_dormir": al_dormir,
@@ -789,14 +919,17 @@ class Simulador:
                     m_info[k] = m[k]
             misiones.append(m_info)
 
-        self._equipo_montecarlo(eventos, jefes)
+        mc_stats = self._equipo_montecarlo(eventos, jefes)
         self._novedades(pasos, misiones)
         for paso in pasos:
             del paso["_atajo"]
         distintas = {x["sala"] for x in pasos}
-        return {"pasos": pasos, "misiones": misiones, "jefes": jefes,
-                "pantallas": {"total_mapa": 2 * sum(s["bloques"] for s in self.mundo.salas),
-                              "visitadas": 2 * sum(self.mundo.salas[i]["bloques"] for i in distintas)}}
+        out = {"pasos": pasos, "misiones": misiones, "jefes": jefes,
+               "pantallas": {"total_mapa": 2 * sum(s["bloques"] for s in self.mundo.salas),
+                             "visitadas": 2 * sum(self.mundo.salas[i]["bloques"] for i in distintas)}}
+        if mc_stats is not None:
+            out["botin_v2_stats"] = mc_stats
+        return out
 
     def _spec_fija(self, d, nivel):
         if d["escuela"] not in ESCUELAS:
@@ -830,16 +963,37 @@ class Simulador:
     def _equipo_montecarlo(self, eventos, jefes):
         botin = self.c["botin"]
         muestras = collections.defaultdict(list)
+        bloq_caer, tot_caer = 0, 0
+        bloq_en_jefe = collections.defaultdict(list)
+        auras_vistas = collections.Counter()
+        auras_equip_final = collections.Counter()
+        auras_vistas_mision = collections.defaultdict(collections.Counter)
         for semilla in range(1, SEMILLAS + 1):
             rng = random.Random(semilla * 7919)
             inventario, nivel = [], 1
+            vistas_semilla = set()
             for ev in eventos:
-                if ev[0] == "dormir":
+                if ev[0] == "fin_mision":
+                    for a in vistas_semilla:
+                        auras_vistas_mision[ev[1]][a] += 1
+                elif ev[0] == "dormir":
                     nivel = ev[1]
                 elif ev[0] == "jefe":
                     muestras[ev[1]].append(self.rel.equipo(inventario, nivel))
+                    if self.botin_v2:
+                        bloq_en_jefe[ev[1]].append(sum(1 for x in inventario if x["nivel"] > nivel))
                 elif ev[0] == "premio":
-                    inventario.append(self.rel.tirar(rng, **ev[1]))
+                    sp = dict(ev[1])
+                    if self.botin_v2 and sp.get("fija") is None and sp.get("origen") in ("cofre", "bolsillo"):
+                        sp["nivel"] = max(1, sp["nivel"] + self._camp(rng))
+                    rel = self.rel.tirar(rng, **sp)
+                    inventario.append(rel)
+                    if self.botin_v2:
+                        tot_caer += 1
+                        if rel["nivel"] > nivel:
+                            bloq_caer += 1
+                        if rel.get("aura"):
+                            vistas_semilla.add(rel["aura"])
                 else:
                     for kind, cuantos in ev[1].items():
                         b = botin.get(kind)
@@ -850,7 +1004,23 @@ class Simulador:
                         caen = sum(rng.random() < b["prob"] for _ in range(entero))
                         caen += frac > 1e-9 and rng.random() < b["prob"] * frac
                         for _ in range(caen):
-                            inventario.append(self.rel.tirar(rng, ev[2] + b["nivel_extra"], b["rareza_min"], "enemigo"))
+                            if self.botin_v2:
+                                lvl_drop = max(1, ev[2] + self._camp(rng) + b["nivel_extra"])
+                                rel = self.rel.tirar(rng, lvl_drop, b["rareza_min"], "enemigo", kind=kind)
+                                tot_caer += 1
+                                if rel["nivel"] > nivel:
+                                    bloq_caer += 1
+                                if rel.get("aura"):
+                                    vistas_semilla.add(rel["aura"])
+                            else:
+                                rel = self.rel.tirar(rng, ev[2] + b["nivel_extra"], b["rareza_min"], "enemigo")
+                            inventario.append(rel)
+            if self.botin_v2:
+                for a in vistas_semilla:
+                    auras_vistas[a] += 1
+                for x in self.rel.equipadas(inventario, nivel):
+                    if x.get("aura"):
+                        auras_equip_final[x["aura"]] += 1
         for j in jefes:
             filas = muestras[j["id"]]
             mediana, mala = {}, {}
@@ -859,6 +1029,26 @@ class Simulador:
                 mediana[k] = v[len(v) // 2]
                 mala[k] = v[len(v) // 10]
             j["equipo"], j["equipo_mala_suerte"] = mediana, mala
+            if self.botin_v2 and bloq_en_jefe[j["id"]]:
+                j["bloqueadas_media"] = round(sum(bloq_en_jefe[j["id"]]) / len(bloq_en_jefe[j["id"]]), 2)
+        if not self.botin_v2:
+            return None
+        return {
+            "semillas": SEMILLAS,
+            "piezas_totales_media": round(tot_caer / SEMILLAS, 2),
+            "bloqueadas_al_caer_media": round(bloq_caer / SEMILLAS, 2),
+            "pct_bloqueadas_al_caer": round(100 * bloq_caer / max(1, tot_caer), 1),
+            "bloqueadas_en_bolsa_por_jefe": {jid: round(sum(v) / len(v), 2) for jid, v in bloq_en_jefe.items()},
+            "auras_vistas_pct": {k: round(100 * v / SEMILLAS, 1) for k, v in sorted(auras_vistas.items())},
+            "auras_vistas_por_mision_pct": {m: {k: round(100 * v / SEMILLAS, 1) for k, v in sorted(c.items())}
+                                            for m, c in auras_vistas_mision.items()},
+            "auras_equipadas_fin_pct": {k: round(100 * v / SEMILLAS, 1) for k, v in sorted(auras_equip_final.items())},
+        }
+
+    def _camp(self, rng):
+        if self.campana_pesos:
+            return campana_pesos(rng, self.campana_pesos)
+        return campana(rng, self.campana)
 
     def _novedades(self, pasos, misiones):
         por_mision = {m["id"]: m for m in misiones}
@@ -873,7 +1063,7 @@ class Simulador:
                 cand = cand[-1:]
             elif momento == "atajo":
                 cand = [x for x in cand if x["_atajo"]]
-            elif momento == "jefe":
+            elif momento in ("jefe", "jefe_fase"):
                 cand = [x for x in cand if x.get("jefe") == nov["jefe"]]
             elif momento == "regla":
                 cand = [x for x in cand if x.get("modo", "normal") != "normal"]
@@ -894,13 +1084,16 @@ def simular(ruta_propuesta, ruta_parametros=None, fuentes=None):
     mundo = datos.Mundo(F)
     mapa = cargar_mapa(p, mundo)
     factor = FACTOR_ANDAR
+    botin = {}
     rp = Path(ruta_parametros) if ruta_parametros else AQUI / "parametros.json"
     if rp.is_file():
-        factor = json.loads(rp.read_text(encoding="utf-8")).get("andar", {}).get("factor_trayecto", FACTOR_ANDAR)
+        par = json.loads(rp.read_text(encoding="utf-8"))
+        factor = par.get("andar", {}).get("factor_trayecto", FACTOR_ANDAR)
+        botin = par.get("botin_v2", {})
     elif ruta_parametros:
         raise ErrorRuta(f"No existe el archivo de parámetros {rp}")
     p["fuentes"] = str(F.raiz)
-    sim = Simulador(p, mundo, c, mapa, factor)
+    sim = Simulador(p, mundo, c, mapa, factor, botin)
     rutas = {"principal": sim.ruta(False), "completa": sim.ruta(True)}
     salas = {str(i): {"nombre": s["nombre"], "bloques": s["bloques"], "nave": s["nave"], "nivel": s["nivel"],
                       "puertas": sim.geo.puertas(i)} for i, s in enumerate(mundo.salas)}

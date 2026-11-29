@@ -328,11 +328,16 @@ def _reliquia(F):
         m = F.buscar(rel, r"if\s*\(r_roll \+ bonus >= (\d+)\) rarity = ARPG_RAR_" + rar, f"umbral de rareza {rar}")
         umbrales.append((int(m.group(1)), RAREZAS.index(rar)))
     bonus = int(F.buscar(rel, r"int bonus = \(lvl - 1\) \* (\d+);", "bonus de rareza por nivel").group(1))
-    m = F.buscar(rel, r"int scale_pct = (\d+) \+ \(lvl - 1\) \* (\d+) \+ rarity \* (\d+);\s*int base = 5;",
+    m = F.buscar(rel, r"int val = \(base \* \((\d+) \+ \(lvl - 1\) \* (\d+) \+ rarity \* (\d+)\) \+ 50\) / 100;",
                  "escalado de las lineas de reliquia")
     escala = [int(x) for x in m.groups()]
-    base = {k: (int(a), int(b)) for k, a, b in
-            re.findall(r"case ARPG_LINE_(\w+):\s*base = roll_range\(rng, (\d+), (\d+)\);", F.texto(rel))}
+    line_names = [n for n in re.findall(r"\bARPG_LINE_(\w+)\b",
+                  re.sub(r"//[^\n]*", "", F.bloque(A, "// Tipos de línea de estadística", "enum ARPG_LINE_*"))) if n != "COUNT"]
+    rangos_body = re.sub(r"//[^\n]*", "", F.bloque(rel, "s_line_range[ARPG_LINE_COUNT][2] = {", "s_line_range[]"))
+    rangos = re.findall(r"\{\s*(\d+)\s*,\s*(\d+)\s*\}", rangos_body)
+    if not line_names or len(rangos) != len(line_names):
+        raise ErrorDatos(f"s_line_range[]: esperaba {len(line_names)} pares y he leido {len(rangos)}")
+    base = {k: (int(a), int(b)) for k, (a, b) in zip(line_names, rangos)}
     tope = {"CHARGE": int(F.buscar(rel, r"kind == ARPG_LINE_CHARGE && val > (\d+)", "tope de Carga").group(1))}
     t = int(F.buscar(rel, r"kind == ARPG_LINE_COST\) && val > (\d+)", "tope de Espera/Coste").group(1))
     tope.update({"WAIT": t, "COST": t})
@@ -343,12 +348,12 @@ def _reliquia(F):
         faltan = [x for x in lineas[ESCUELAS[esc]] if x not in base]
         if faltan:
             raise ErrorDatos(f"Reliquias: sin rango base para las lineas {faltan}")
-    F.buscar(rel, r"active_schools\[4\] = \{ ARPG_SCHOOL_RAYO, ARPG_SCHOOL_EJECUCION, ARPG_SCHOOL_PECHO, ARPG_SCHOOL_GLIFO \}",
+    F.buscar(rel, r"active_schools\[[45]\] = \{ ARPG_SCHOOL_RAYO, ARPG_SCHOOL_EJECUCION, ARPG_SCHOOL_PECHO, ARPG_SCHOOL_GLIFO(?:, ARPG_SCHOOL_LEVANTAR)? \}",
              "las 4 escuelas del botin")
     F.buscar(rel, r"nlines = \(rarity == ARPG_RAR_COMMON \|\| rarity == ARPG_RAR_RARE\) \? 1 : 2;", "numero de lineas")
     F.buscar(rel, r"if \(name_id == 3\) \{\s*item_line\(out, ARPG_LINE_LIFE.*?ARPG_LINE_MANA", "Pecho legendario")
     # auras (asignacion de mecanica por escuela y rareza)
-    F.buscar(rel, r"ARPG_MECH_LANZA : ARPG_MECH_LLAMA_VOTIVA.*?mech = ARPG_MECH_PIRA;.*?ARPG_MECH_REDIL : ARPG_MECH_ZARZA"
+    F.buscar(rel, r"ARPG_MECH_LANZA : ARPG_MECH_LLAMA_VOTIVA.*?ARPG_MECH_PIRA;.*?ARPG_MECH_REDIL : ARPG_MECH_ZARZA"
                   r".*?ARPG_MECH_CILICIO : ARPG_MECH_LLAGA", "las auras de las reliquias raras")
     F.buscar(rel, r"ARPG_MECH_AUTO_FE; name_id = 1.*?ARPG_MECH_PIRA; name_id = 2.*?ARPG_MECH_DOBLE_SELLO; name_id = 4"
                   r".*?ARPG_MECH_LLAGA; name_id = 3", "las auras legendarias")

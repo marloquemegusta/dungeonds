@@ -1,0 +1,8 @@
+{
+  "hereda": "campana-final-v5c",
+  "id": "campana-final-v5c-pira3",
+  "nombre": "Final v5c \u00b7 Pira nivel 3",
+  "pasivas_nivel_min": {
+    "PIRA": 3
+  }
+}

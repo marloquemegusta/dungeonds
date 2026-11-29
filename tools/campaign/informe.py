@@ -352,8 +352,11 @@ LINEAS = {"DAMAGE": "daño", "CHARGE": "carga más rápida", "LIFE": "vida", "MA
           "RANGE": "alcance", "SPEED": "velocidad", "WAIT": "menos espera", "REMATE_HEAL": "cura al rematar"}
 
 
-AURAS = {"LANZA": "Lanza de Longinos", "LLAMA_VOTIVA": "Llama Votiva", "REDIL": "Redil", "ZARZA": "Zarza Ardiente",
-         "CILICIO": "Cilicio", "LLAGA": "Llaga Abierta", "PIRA": "Pira", "AUTO_FE": "Auto de fe", "DOBLE_SELLO": "Doble sello"}
+AURAS = {"LANZA": "Lanza de Longinos", "LLAMA_VOTIVA": "Llama Votiva", "CIRIO_ROTO": "Cirio roto", "VIA_CRUCIS": "Vía Crucis",
+         "REDIL": "Redil", "JUICIO": "Juicio", "ZARZA": "Zarza Ardiente",
+         "ABSOLUCION": "Absolución", "PIRA": "Pira",
+         "CILICIO": "Cilicio", "LLAGA": "Llaga Abierta", "LLAGA_ABIERTA": "Llaga Abierta",
+         "AUTO_FE": "Auto de fe", "DOBLE_SELLO": "Doble sello"}
 BONOS = {"rayo_dano_pct": "Daño del Rayo (%)", "rayo_carga_pct": "Carga del Rayo más rápida (%)",
          "ejec_dano_pct": "Daño del remate (%)", "vida_extra": "Vida extra", "mana_extra": "Maná extra",
          "regen_pct": "Recuperación de maná (%)"}
