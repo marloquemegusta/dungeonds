@@ -237,7 +237,7 @@ static int s_end_demo_pending;                // the Cripta boss fell for the fi
 static void prize_relic(const RoomDef *room, int level_bonus, int min_rar, int px, int py) {
     uint32_t rng = (uint32_t)(s_room + 1) * 2246822519u ^ (uint32_t)(px * 73856093 ^ py * 19349663) ^ ((uint32_t)room->level * 3266489917u);
     ArpgInvItem it;
-    arpg_relic_roll(&it, room->level + level_bonus, min_rar, &rng);
+    arpg_relic_roll(&it, arpg_loot_level(room->level, level_bonus, &rng), min_rar, &rng);   // campana sobre el peldaño de la sala
     if (min_rar == ARPG_RAR_LEGENDARY) {                // the boss reward goes straight to the bag/stash: the hero leaves for the camp at once
         if (arpg_inv_add(&it) >= 0 || arpg_inv_stash_add(&it) >= 0) {
             pickups_toast("Reliquia legendaria", 180);
@@ -1570,6 +1570,16 @@ static void room_art_prepare_current(void) {
     }
     room_art_prepare(mask, campanero);
     room_kit_load(s_room);                      // the props only this room uses (nitrofiles/rooms/sala_NN.rmk) after its enemy art
+    // Via Crucis (DESIGN.md 5): the hero's walk-while-charging clip (~140 KB) goes into the pool LAST, after the enemies, the Campanero and the room's
+    // props, and only if the relic is socketed as the room loads (one socketed inside a room shows it from the next one). Whatever the room has already taken
+    // wins: if the clip does not fit (the Campanero's room, the Galeria de la monjara�a) the load fails whole and the hero walks with the plain walk.
+    {
+        int want = !campanero && arpg_inv_has_mechanic(ARPG_MECH_VIA_CRUCIS);
+#if MINIROM
+        want |= minirom_hero_cargado();         // mini ROM: the bag holds Via Crucis and the player will socket it in the room
+#endif
+        if (want) chars_load_group(CG_HERO_CARGADO);
+    }
 }
 
 // Slot of each member in the 4 x 3 grid of the block: kinds[slot] = RK_*, -1 = empty. Ojos take spread-out slots.
@@ -2543,7 +2553,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
             uint32_t chest_rng = (uint32_t)(s_room + 1) * 2654435761u ^ (uint32_t)(px * 73856093 ^ py * 19349663);
             ArpgInvItem chest_relic;
             if (room->prize_mech) arpg_inv_make_fixed_prize(&chest_relic, room->prize_mech - 1);       // fixed prize of the optional rooms
-            else arpg_relic_roll(&chest_relic, room->level, room->prize_min_rar ? room->prize_min_rar : ARPG_RAR_UNCOMMON, &chest_rng);
+            else arpg_relic_roll(&chest_relic, arpg_loot_level(room->level, 0, &chest_rng), room->prize_min_rar, &chest_rng);   // tabla de cofres, campana sobre el peldaño
             pickups_spawn_relic(fx, fy + TO_FIXED(6), &chest_relic);
             if (room->type == RT_PARROQUIA && !arpg_inv_has_tome(ARPG_SCHOOL_GLIFO)) {   // Capilla del parroco: the Glifo tome
                 ArpgInvItem tome;

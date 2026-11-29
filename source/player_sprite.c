@@ -28,6 +28,7 @@ const CharacterConfig g_characters[NUM_CHARACTERS] = {
     { "Exvoto Parroco standing up", 39, 9, 48, 48, 80, 80 },
     { "Super Monja lying down into the spider", 0, 6, 64, 64, 80, 80 },
     { "Super Monja lying down into the spider (2nd half)", 0, 6, 64, 64, 80, 80 },
+    { "Hero walking fully charged", 326, 4, 48, 48, 80, 80 },
 };
 
 // 40x40 BGR555 frames for Corazon Abierto Hero, 8 directions x 8 frames (cropped to bounds)
@@ -8033,6 +8034,139 @@ const uint8_t g_exvoto_super_monja_arana_trans2_shadow_bounds[PLAYER_NUM_DIRS][P
     },
 };
 
+// 48x48 BGR555 frames for Hero walking fully charged, 8 directions x 8 frames (cropped to bounds)
+const uint16_t *g_hero_cargado_andar_frames;   // NitroFS chars/hero_cargado_andar.bin
+uint32_t g_hero_cargado_andar_frame_offsets[PLAYER_NUM_DIRS][PLAYER_NUM_FRAMES] = {
+    { 0, 1224, 2520, 3816, 5112, 6336, 7632, 8928 },
+    { 10188, 11228, 12320, 13386, 14452, 15492, 16556, 17648 },
+    { 18610, 19266, 20004, 20784, 21504, 22144, 22864, 23744 },
+    { 24428, 25338, 26222, 27174, 28058, 28968, 29904, 30840 },
+    { 31776, 32856, 33936, 35052, 36132, 37140, 38220, 39300 },
+    { 40380, 41290, 42226, 43136, 44072, 44956, 45908, 46832 },
+    { 47690, 48330, 49032, 49812, 50496, 51120, 51804, 52662 },
+    { 53364, 54378, 55340, 56376, 57312, 58274, 59288, 60328 },
+};
+
+uint8_t g_hero_cargado_andar_frame_bounds[PLAYER_NUM_DIRS][PLAYER_NUM_FRAMES][4] = {
+    { { 7, 8, 36, 34 }, { 7, 8, 36, 36 }, { 7, 8, 36, 36 }, { 7, 8, 35, 36 }, { 7, 8, 36, 34 }, { 7, 8, 35, 36 }, { 7, 8, 36, 36 }, { 7, 9, 35, 35 } },
+    { { 15, 3, 26, 40 }, { 15, 3, 26, 42 }, { 15, 4, 26, 41 }, { 15, 4, 26, 41 }, { 15, 4, 26, 40 }, { 14, 4, 27, 38 }, { 13, 3, 28, 39 }, { 15, 4, 26, 37 } },
+    { { 18, 3, 15, 41 }, { 16, 3, 17, 41 }, { 14, 4, 20, 39 }, { 17, 4, 18, 40 }, { 17, 4, 16, 40 }, { 15, 4, 18, 40 }, { 14, 3, 21, 40 }, { 16, 4, 18, 38 } },
+    { { 15, 8, 25, 35 }, { 14, 8, 26, 34 }, { 13, 8, 27, 34 }, { 15, 8, 25, 34 }, { 15, 8, 25, 35 }, { 15, 8, 25, 36 }, { 15, 8, 25, 36 }, { 15, 8, 25, 36 } },
+    { { 6, 13, 35, 30 }, { 5, 13, 36, 30 }, { 6, 13, 35, 31 }, { 5, 14, 36, 30 }, { 5, 14, 36, 28 }, { 5, 14, 36, 30 }, { 6, 14, 35, 30 }, { 5, 14, 36, 30 } },
+    { { 7, 8, 26, 35 }, { 7, 8, 26, 36 }, { 7, 9, 26, 35 }, { 7, 9, 26, 36 }, { 7, 9, 26, 34 }, { 7, 9, 27, 34 }, { 7, 9, 28, 33 }, { 7, 9, 26, 33 } },
+    { { 15, 4, 15, 40 }, { 15, 4, 17, 39 }, { 14, 4, 20, 39 }, { 13, 5, 18, 38 }, { 15, 4, 16, 39 }, { 15, 5, 18, 38 }, { 13, 4, 21, 39 }, { 14, 5, 18, 39 } },
+    { { 8, 5, 26, 39 }, { 8, 5, 26, 37 }, { 8, 5, 27, 37 }, { 8, 6, 25, 36 }, { 8, 5, 25, 37 }, { 8, 6, 25, 39 }, { 8, 5, 25, 40 }, { 8, 6, 25, 39 } },
+};
+
+// Opaque runs per row of Hero walking fully charged frames (blit_stride): block = (bh+1) row offsets in halfwords, then x | len << 8
+const uint16_t *g_hero_cargado_andar_runs;   // NitroFS chars/hero_cargado_andar.bin
+uint32_t g_hero_cargado_andar_run_offsets[PLAYER_NUM_DIRS][PLAYER_NUM_FRAMES] = {
+    { 0, 86, 176, 264, 352, 436, 524, 612 },
+    { 694, 782, 874, 964, 1052, 1142, 1230, 1322 },
+    { 1408, 1492, 1578, 1660, 1746, 1830, 1918, 2006 },
+    { 2088, 2164, 2240, 2316, 2396, 2474, 2550, 2628 },
+    { 2706, 2780, 2854, 2926, 3000, 3068, 3138, 3208 },
+    { 3282, 3360, 3438, 3516, 3594, 3668, 3744, 3818 },
+    { 3896, 3980, 4062, 4148, 4228, 4308, 4390, 4474 },
+    { 4556, 4646, 4736, 4828, 4916, 5004, 5092, 5184 },
+};
+
+// 1 bpp packed animated crisp 3D shadow masks for Hero walking fully charged (8 dirs x 8 frames, cropped to bounds)
+const uint8_t *g_hero_cargado_andar_shadow_masks;   // NitroFS chars/hero_cargado_andar.bin
+uint32_t g_hero_cargado_andar_shadow_offsets[PLAYER_NUM_DIRS][PLAYER_NUM_FRAMES] = {
+    { 0, 147, 303, 459, 611, 758, 914, 1070 },
+    { 1222, 1353, 1491, 1626, 1756, 1887, 2015, 2151 },
+    { 2283, 2369, 2464, 2569, 2677, 2763, 2862, 2975 },
+    { 3073, 3182, 3291, 3408, 3532, 3645, 3753, 3865 },
+    { 3977, 4101, 4225, 4346, 4467, 4581, 4705, 4834 },
+    { 4958, 5098, 5238, 5370, 5498, 5626, 5768, 5918 },
+    { 6056, 6173, 6300, 6436, 6559, 6678, 6809, 6941 },
+    { 7067, 7221, 7386, 7551, 7708, 7857, 8006, 8159 },
+};
+
+uint8_t g_hero_cargado_andar_shadow_bounds[PLAYER_NUM_DIRS][PLAYER_NUM_FRAMES][4] = {
+    {
+        { 10, 12, 39, 30 },
+        { 10, 12, 39, 32 },
+        { 10, 12, 39, 32 },
+        { 10, 13, 39, 31 },
+        { 10, 12, 39, 30 },
+        { 10, 12, 39, 32 },
+        { 10, 12, 39, 32 },
+        { 10, 13, 39, 31 },
+    },
+    {
+        { 18, 7, 29, 36 },
+        { 18, 7, 29, 38 },
+        { 18, 8, 29, 37 },
+        { 19, 8, 28, 37 },
+        { 18, 8, 29, 36 },
+        { 18, 8, 30, 34 },
+        { 18, 7, 31, 35 },
+        { 18, 8, 32, 33 },
+    },
+    {
+        { 26, 7, 19, 36 },
+        { 26, 7, 21, 36 },
+        { 26, 8, 24, 35 },
+        { 26, 8, 24, 36 },
+        { 26, 8, 19, 36 },
+        { 26, 8, 22, 36 },
+        { 26, 7, 25, 36 },
+        { 26, 8, 23, 34 },
+    },
+    {
+        { 18, 12, 28, 31 },
+        { 18, 12, 29, 30 },
+        { 18, 12, 31, 30 },
+        { 18, 12, 33, 30 },
+        { 18, 12, 29, 31 },
+        { 18, 12, 27, 32 },
+        { 18, 12, 28, 32 },
+        { 18, 12, 27, 33 },
+    },
+    {
+        { 9, 17, 38, 26 },
+        { 9, 17, 38, 26 },
+        { 9, 18, 37, 26 },
+        { 9, 18, 37, 26 },
+        { 9, 18, 38, 24 },
+        { 9, 18, 38, 26 },
+        { 9, 17, 38, 27 },
+        { 9, 18, 38, 26 },
+    },
+    {
+        { 11, 12, 36, 31 },
+        { 10, 12, 35, 32 },
+        { 11, 12, 33, 32 },
+        { 11, 13, 32, 32 },
+        { 11, 13, 34, 30 },
+        { 11, 13, 39, 29 },
+        { 11, 12, 40, 30 },
+        { 11, 13, 38, 29 },
+    },
+    {
+        { 19, 8, 26, 36 },
+        { 19, 8, 29, 35 },
+        { 19, 8, 31, 35 },
+        { 19, 8, 28, 35 },
+        { 19, 8, 27, 35 },
+        { 19, 8, 29, 36 },
+        { 19, 8, 30, 35 },
+        { 19, 8, 28, 36 },
+    },
+    {
+        { 10, 9, 35, 35 },
+        { 10, 9, 40, 33 },
+        { 11, 9, 40, 33 },
+        { 11, 9, 38, 33 },
+        { 11, 9, 36, 33 },
+        { 11, 9, 33, 36 },
+        { 10, 9, 34, 36 },
+        { 11, 9, 33, 36 },
+    },
+};
+
 // 60x60 BGR555 charge clip of the charger (CHAR_CHARGER), 8 directions x 4 frames (cropped to bounds)
 const uint16_t *g_charger_charge_frames;   // NitroFS chars/charger_charge.bin
 uint32_t g_charger_charge_frame_offsets[PLAYER_NUM_DIRS][CHARGER_CHARGE_NUM_FRAMES] = {
@@ -12260,6 +12394,7 @@ const uint8_t g_character_ground_anchors[NUM_CHARACTERS][PLAYER_NUM_DIRS] = {
     { 37, 37, 37, 37, 37, 37, 37, 37 },
     { 49, 49, 49, 49, 49, 49, 49, 49 },
     { 49, 49, 49, 49, 49, 49, 49, 49 },
+    { 41, 41, 41, 41, 41, 41, 41, 41 },
 };
 
 // Weapon muzzle per character/direction/frame: gx, gy, h in sprite pixels relative to the ground anchor (zeros = no weapon)
@@ -12534,6 +12669,16 @@ const int8_t g_character_muzzle[NUM_CHARACTERS][PLAYER_NUM_DIRS][PLAYER_NUM_FRAM
         { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } },
         { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } },
     },
+    {
+        { { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 } },
+        { { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 } },
+        { { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 } },
+        { { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 } },
+        { { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 } },
+        { { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 } },
+        { { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 } },
+        { { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 }, { 0, 0, 20 } },
+    },
 };
 
 const uint16_t * g_character_frames[NUM_CHARACTERS] = {
@@ -12549,6 +12694,7 @@ const uint16_t * g_character_frames[NUM_CHARACTERS] = {
     g_hero_crouch_walk_frames,
     NULL,
     g_campanero_frames,
+    NULL,
     NULL,
     NULL,
     NULL,
@@ -12593,7 +12739,8 @@ const uint32_t (* const g_character_frame_offsets[NUM_CHARACTERS])[PLAYER_NUM_FR
     g_exvoto_parroco_pray_kneel_frame_offsets,
     g_exvoto_parroco_stand_up_frame_offsets,
     g_exvoto_super_monja_arana_trans_frame_offsets,
-    g_exvoto_super_monja_arana_trans2_frame_offsets
+    g_exvoto_super_monja_arana_trans2_frame_offsets,
+    g_hero_cargado_andar_frame_offsets
 };
 
 const uint8_t (* const g_character_frame_bounds[NUM_CHARACTERS])[PLAYER_NUM_FRAMES][4] = {
@@ -12623,7 +12770,8 @@ const uint8_t (* const g_character_frame_bounds[NUM_CHARACTERS])[PLAYER_NUM_FRAM
     g_exvoto_parroco_pray_kneel_frame_bounds,
     g_exvoto_parroco_stand_up_frame_bounds,
     g_exvoto_super_monja_arana_trans_frame_bounds,
-    g_exvoto_super_monja_arana_trans2_frame_bounds
+    g_exvoto_super_monja_arana_trans2_frame_bounds,
+    g_hero_cargado_andar_frame_bounds
 };
 
 const uint16_t * g_character_runs[NUM_CHARACTERS] = {
@@ -12639,6 +12787,7 @@ const uint16_t * g_character_runs[NUM_CHARACTERS] = {
     g_hero_crouch_walk_runs,
     NULL,
     g_campanero_runs,
+    NULL,
     NULL,
     NULL,
     NULL,
@@ -12683,7 +12832,8 @@ const uint32_t (* const g_character_run_offsets[NUM_CHARACTERS])[PLAYER_NUM_FRAM
     g_exvoto_parroco_pray_kneel_run_offsets,
     g_exvoto_parroco_stand_up_run_offsets,
     g_exvoto_super_monja_arana_trans_run_offsets,
-    g_exvoto_super_monja_arana_trans2_run_offsets
+    g_exvoto_super_monja_arana_trans2_run_offsets,
+    g_hero_cargado_andar_run_offsets
 };
 
 const uint8_t * g_character_shadow_masks[NUM_CHARACTERS] = {
@@ -12699,6 +12849,7 @@ const uint8_t * g_character_shadow_masks[NUM_CHARACTERS] = {
     g_hero_crouch_walk_shadow_masks,
     NULL,
     g_campanero_shadow_masks,
+    NULL,
     NULL,
     NULL,
     NULL,
@@ -12743,7 +12894,8 @@ const uint32_t (* const g_character_shadow_offsets[NUM_CHARACTERS])[PLAYER_NUM_F
     g_exvoto_parroco_pray_kneel_shadow_offsets,
     g_exvoto_parroco_stand_up_shadow_offsets,
     g_exvoto_super_monja_arana_trans_shadow_offsets,
-    g_exvoto_super_monja_arana_trans2_shadow_offsets
+    g_exvoto_super_monja_arana_trans2_shadow_offsets,
+    g_hero_cargado_andar_shadow_offsets
 };
 
 const uint8_t (* const g_character_shadow_bounds[NUM_CHARACTERS])[PLAYER_NUM_FRAMES][4] = {
@@ -12773,7 +12925,8 @@ const uint8_t (* const g_character_shadow_bounds[NUM_CHARACTERS])[PLAYER_NUM_FRA
     g_exvoto_parroco_pray_kneel_shadow_bounds,
     g_exvoto_parroco_stand_up_shadow_bounds,
     g_exvoto_super_monja_arana_trans_shadow_bounds,
-    g_exvoto_super_monja_arana_trans2_shadow_bounds
+    g_exvoto_super_monja_arana_trans2_shadow_bounds,
+    g_hero_cargado_andar_shadow_bounds
 };
 
 const CharClipDef g_char_clips[] = {
@@ -12806,6 +12959,7 @@ const CharClipDef g_char_clips[] = {
     { "chars/exvoto_parroco_mazazo.bin", &g_exvoto_parroco_mazazo_frames, &g_exvoto_parroco_mazazo_runs, &g_exvoto_parroco_mazazo_shadow_masks, 22, CG_TOMAS },
     { "chars/exvoto_parroco_pray_kneel.bin", &g_exvoto_parroco_pray_kneel_frames, &g_exvoto_parroco_pray_kneel_runs, &g_exvoto_parroco_pray_kneel_shadow_masks, 23, CG_TOMAS },
     { "chars/exvoto_parroco_stand_up.bin", &g_exvoto_parroco_stand_up_frames, &g_exvoto_parroco_stand_up_runs, &g_exvoto_parroco_stand_up_shadow_masks, 24, CG_TOMAS },
+    { "chars/hero_cargado_andar.bin", &g_hero_cargado_andar_frames, &g_hero_cargado_andar_runs, &g_hero_cargado_andar_shadow_masks, 27, CG_HERO_CARGADO },
 };
-const int g_char_clip_count = 29;
+const int g_char_clip_count = 30;
 

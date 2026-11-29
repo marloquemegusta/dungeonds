@@ -85,6 +85,17 @@
       "speedFixed8_8": 163,
       "ticksPerFrame": 8
     },
+    "corazon_cargado_andar": {
+      "model": "assets/models/characters/corazon/corazon_cargado_andar.fbx",
+      "anim": "corazon_cargado_andar (1.07s)",
+      "resolution": 48,
+      "scaleRef": "corazon",
+      "muzzleBone": "mixamorig:Spine2",
+      "muzzleForward": 0.05,
+      "template": "assets/sprites/characters/corazon_cargado_andar/settings.json",
+      "speedFixed8_8": 326,
+      "ticksPerFrame": 4
+    },
     "cireneo": {
       "model": "assets/models/characters/cireneo/cireneo_walk.fbx",
       "anim": "cireneo_walk (1.63s)",

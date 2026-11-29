@@ -400,9 +400,6 @@ void upgrades_debug_update(void) {
 
 int upgrades_beam_damage(int base) {
     int pct = g_mods.sniper_damage_pct;
-#if ENCOUNTERS_PROTO
-    if (upgrades_has_relic(RELIC_LANZA)) pct += arpg_inv_mechanic_value(ARPG_MECH_LANZA);
-#endif
     int d = base * pct / 100;
     d = d * llaga_pct() / 100;
     return d < 1 ? 1 : d;

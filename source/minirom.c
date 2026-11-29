@@ -17,6 +17,17 @@
 #error "MINIROM needs -DMINIROM_SPEC=<nombre> (tools/minirom.py sets it)"
 #endif
 #include MINIROM_STR(minirom_gen/MINIROM_SPEC.h)
+#include "pickups.h"
+#include <nds.h>
+
+#ifndef MR_NIVEL_HEROE            // headers generated before "heroe.nivel" / "bolsa" / "botin" existed
+#define MR_NIVEL_HEROE 0
+#define MR_N_BOLSA 0
+#define MR_BOLSA_DATOS { 0 }
+#define MR_TOMO_GLIFO 0
+#define MR_PELDANO 0
+#define MR_PROB_BOTIN 0
+#endif
 
 #define MR_RESPAWN_FRAMES 120      // a dead enemy of the list comes back this many frames later (reaparecen)
 #define MR_DEATH_FRAMES 90         // dead hero: the room restarts after this
@@ -94,6 +105,14 @@ int minirom_boot(void) {
 #else
     arpg_inv_new_game();
 #endif
+    if (MR_NIVEL_HEROE > 0) { g_arpg.level = MR_NIVEL_HEROE; g_arpg_level = g_arpg.level; }
+#if MR_N_BOLSA > 0
+    {
+        static const MiniromRelic bolsa[] = MR_BOLSA_DATOS;
+        for (int i = 0; i < MR_N_BOLSA; i++) arpg_inv_minirom_bag(&bolsa[i]);
+    }
+#endif
+    if (MR_TOMO_GLIFO) arpg_inv_minirom_glifo();
     if (MR_N_MECANICAS > 0) {
         if (g_arpg.level < 10) { g_arpg.level = 10; g_arpg_level = g_arpg.level; }   // its sockets are open
         for (int i = 0; i < MR_N_MECANICAS; i++) arpg_inv_minirom_equip(MR_MECANICAS[i]);
@@ -114,6 +133,36 @@ void minirom_on_restart(void) {
     if (s_booted) g_minirom_dbg.restarts++;
 }
 
+int minirom_loot_floor(void) { return MR_PELDANO; }
+int minirom_loot_chance(void) { return MR_PROB_BOTIN; }
+int minirom_owns_select(void) { return MR_NIVEL_HEROE > 0; }
+
+// SELECT held + L / R: the hero level -1 / +1 (held 0,4 s it repeats). Only in this mini ROM, to try pieces of every "Req. Nv.".
+int minirom_level_chord(uint32_t keys_down, uint32_t keys_held) {
+    static int s_hold;
+    if (MR_NIVEL_HEROE <= 0 || !(keys_held & KEY_SELECT)) { s_hold = 0; return 0; }
+    int d = 0;
+    if (keys_down & KEY_L) d = -1;
+    else if (keys_down & KEY_R) d = 1;
+    if (keys_held & (KEY_L | KEY_R)) {
+        if (++s_hold > 24 && (s_hold & 3) == 0) d = (keys_held & KEY_L) ? -1 : 1;
+    } else {
+        s_hold = 0;
+    }
+    if (d) {
+        int lv = (int)g_arpg.level + d;
+        if (lv < 1) lv = 1;
+        if (lv > 40) lv = 40;
+        g_arpg.level = (uint16_t)lv;
+        g_arpg_level = g_arpg.level;
+        arpg_inv_recalc();
+        char msg[24];
+        snprintf(msg, sizeof(msg), "Nv. héroe %d", lv);
+        pickups_toast(msg, 90);
+    }
+    return 1;
+}
+
 int minirom_skip_population(void) { return MR_SALA_PRUEBAS || MR_N_ENEMIGOS > 0; }
 
 uint32_t minirom_art_mask(void) {
@@ -123,6 +172,15 @@ uint32_t minirom_art_mask(void) {
         mask |= enc_minirom_art(&d);
     }
     return mask;
+}
+
+// The bag holds Via Crucis: the player will socket it in the room, so the hero's walking clip is loaded with the room from the start.
+int minirom_hero_cargado(void) {
+#if MR_N_BOLSA > 0
+    static const MiniromRelic bolsa[] = MR_BOLSA_DATOS;
+    for (int i = 0; i < MR_N_BOLSA; i++) if (bolsa[i].mech == ARPG_MECH_VIA_CRUCIS) return 1;
+#endif
+    return 0;
 }
 
 static void place_at(Enemy *enemies, int max_enemies, int i, int x, int y) {

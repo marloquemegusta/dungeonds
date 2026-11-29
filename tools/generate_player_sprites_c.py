@@ -279,7 +279,7 @@ def convert_sheet_cropped(png_path, w=SPRITE_W, h=SPRITE_H, dir_shift=None, fram
 
 # Enemy clips live in NitroFS (nitrofiles/chars/<clip>.bin, loaded into the room pool by source/chars_pool.c):
 # their big arrays (frames, runs, shadow masks) become mutable pointers with the same name; the small tables
-# (offsets, bounds) stay in C. The hero clips (player, player_shot, hero_crouch_walk) stay resident.
+# (offsets, bounds) stay in C. The hero clips (player, player_shot, hero_crouch_walk) stay resident; the only streamed hero clip is hero_cargado_andar.
 STREAMED = {
     'charger': 'CG_CHARGER', 'charger_charge': 'CG_CHARGER', 'charger_telegraph': 'CG_CHARGER',
     'ojo': 'CG_OJO', 'ojo_look': 'CG_OJO', 'ojo_sentence': 'CG_OJO',
@@ -294,6 +294,7 @@ STREAMED = {
     'exvoto_arana_walk': 'CG_ARANA_EXVOTO', 'exvoto_arana_trans': 'CG_ARANA_EXVOTO',
     'monaguillo_arana_walk': 'CG_ARANA_MONA', 'monaguillo_arana_trans': 'CG_ARANA_MONA',
     'exvoto_parroco_guardia': 'CG_TOMAS', 'exvoto_parroco_mazazo': 'CG_TOMAS', 'exvoto_parroco_pray_kneel': 'CG_TOMAS', 'exvoto_parroco_stand_up': 'CG_TOMAS',
+    'hero_cargado_andar': 'CG_HERO_CARGADO',
 }
 BINS = {}               # clip name -> {'frames': [uint16], 'runs': [uint16], 'masks': [uint8]}
 
@@ -376,6 +377,10 @@ chars_meta = [
     # 16 frames split in two clips of 8 (tools/characters/split_leonor_trans.py), played one after the other at 6 ticks: ~1.5 s.
     ('exvoto_super_monja_arana_trans', 'exvoto_super_monja_arana_trans', 'Super Monja lying down into the spider', 0, 6),
     ('exvoto_super_monja_arana_trans2', 'exvoto_super_monja_arana_trans2', 'Super Monja lying down into the spider (2nd half)', 0, 6),
+    # Hero walking while fully charged (Via Crucis, DESIGN.md 5): legs of the walk, torso and arms frozen in frame 0 of the shot clip.
+    # 48x48 cell. The only hero clip that is NOT resident: it streams from nitrofiles/chars (group CG_HERO_CARGADO, loaded only
+    # when the hero carries Via Crucis, source/encounters_act1.c) because ~143 KB do not fit the heap next to the light packs.
+    ('hero_cargado_andar', 'corazon_cargado_andar', 'Hero walking fully charged', 326, 4),
 ]
 SINGLE_FRAME = set()
 STUB_NO_PIXELS = {'campanero'}

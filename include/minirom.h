@@ -17,6 +17,9 @@
 // One enemy of the "enemigos" list of the JSON: dx/dy are screen px from the hero on arrival.
 typedef struct { uint8_t tipo; uint8_t estado; int16_t dx, dy; } MiniromEnemy;
 
+// One relic of "heroe.bolsa": goes to the bag at boot. mech = ARPG_MECH_* or ARPG_MECH_NONE; nl lines given (0 = rolled like the loot does).
+typedef struct { uint8_t escuela, rareza, nivel, mech, nl; uint8_t kind[2]; int16_t val[2]; } MiniromRelic;
+
 // Mailbox for the headless scenarios (symbol g_minirom_dbg; offsets are read by scenarios/minirom_<nombre>.json).
 typedef struct {
     int16_t room;          // 0  s16 enc_room_current()
@@ -63,11 +66,18 @@ int minirom_teleport(int *x, int *y);
 
 int minirom_skip_population(void);     // 1 = encounters_act1.c does not populate the room (list given, or "pruebas")
 uint32_t minirom_art_mask(void);       // character groups of the listed enemies (room_art_prepare)
+int minirom_hero_cargado(void);        // 1 when the bag holds Via Crucis (its walking clip is loaded with the room)
 int enc_room_find(const char *name);   // index in s_rooms[] by name, -1 if none (encounters_act1.c)
 // Places one listed enemy in a free slot; returns the slot or -1 (encounters_act1.c).
 int enc_minirom_place(Enemy *enemies, int max_enemies, const EncEnemyDef *d, int x, int y, int ordinal);
 uint32_t enc_minirom_art(const EncEnemyDef *d);   // 1 << character group of the enemy
 void arpg_inv_minirom_equip(int mech);            // adds a relic of ARPG_MECH_* to its school and equips it (arpg_inv.c)
+void arpg_inv_minirom_bag(const MiniromRelic *r); // adds a relic of the JSON "heroe.bolsa" to the bag, not equipped (arpg_inv.c)
+void arpg_inv_minirom_glifo(void);                // equips the Glifo tome (arpg_inv.c)
+int minirom_loot_floor(void);                     // "botin.peldano": peldano the enemy loot is rolled for (0 = the room's own)
+int minirom_loot_chance(void);                    // "botin.prob": % chance that a normal kill drops a relic (0 = the game's)
+int minirom_level_chord(uint32_t keys_down, uint32_t keys_held);   // SELECT held + L/R = hero level -/+1 (only with "heroe.nivel"); 1 = L/R are for it
+int minirom_owns_select(void);                    // 1 = SELECT belongs to the level chord (the map does not open)
 #endif
 
 #endif

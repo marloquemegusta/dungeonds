@@ -267,6 +267,39 @@ static void wobble_cue_update(void) {
 }
 
 extern Enemy g_enemies[];   // main.c
+
+// Sentencia (Juicio, DESIGN.md 5): un sentenciado se tambalea con vida <= su umbral (REEL_PCT_DEFAULT % si no lo esta). Por casilla de
+// g_enemies (sizeof(Enemy) no puede crecer: los escenarios leen la tabla por offset); caduca sola a los 10 s.
+#define REEL_PCT_DEFAULT 25
+#define SENTENCE_FRAMES 600
+uint16_t g_enemy_sentence_t[MAX_GAMEPLAY_ENEMIES];     // frames left (0 = not sentenced); not static: scenarios read it by symbol
+uint8_t g_enemy_burn_tick[MAX_GAMEPLAY_ENEMIES];       // fire tick of the fire Llama Votiva / Cilicio lit (0 = base); not static: scenarios read it by symbol
+uint8_t g_enemy_sentence_pct[MAX_GAMEPLAY_ENEMIES];    // reel threshold while sentenced (% of max life)
+
+void enemy_sentence(Enemy *e, int pct) {
+    const int slot = (int)(e - g_enemies);
+    if (slot < 0 || slot >= MAX_GAMEPLAY_ENEMIES || pct <= REEL_PCT_DEFAULT) return;
+    g_enemy_sentence_t[slot] = SENTENCE_FRAMES;
+    if (pct > 100) pct = 100;
+    if (pct > g_enemy_sentence_pct[slot]) g_enemy_sentence_pct[slot] = (uint8_t)pct;
+}
+
+void enemy_sentence_update(const Enemy *enemies, int max_enemies) {
+    const int n = max_enemies < MAX_GAMEPLAY_ENEMIES ? max_enemies : MAX_GAMEPLAY_ENEMIES;
+    for (int i = 0; i < n; i++) {
+        if (!g_enemy_sentence_t[i]) continue;
+        if (!enemies[i].active || enemies[i].hp <= 0 || --g_enemy_sentence_t[i] == 0) { g_enemy_sentence_t[i] = 0; g_enemy_sentence_pct[i] = 0; }
+    }
+}
+
+void enemy_sentence_clear(void) {   // room reset: also the per-enemy burn figure
+    for (int i = 0; i < MAX_GAMEPLAY_ENEMIES; i++) g_enemy_burn_tick[i] = 0;
+    for (int i = 0; i < MAX_GAMEPLAY_ENEMIES; i++) { g_enemy_sentence_t[i] = 0; g_enemy_sentence_pct[i] = 0; }
+}
+
+static int reel_pct(int slot) {
+    return (slot >= 0 && slot < MAX_GAMEPLAY_ENEMIES && g_enemy_sentence_t[slot]) ? (int)g_enemy_sentence_pct[slot] : REEL_PCT_DEFAULT;
+}
 #if ENCOUNTERS_PROTO
 // Don Tomas (the Parroco of the Capilla del parroco). Enemy.kneel is his stage: 0 fighting, 1 kneeling, 2 got up after the lucid
 // scene (then he is a normal reeling enemy and the finisher kills him). Returns 1 when the blow is swallowed here.
@@ -305,6 +338,7 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
     }
     CRASH_MARK(e->hp <= 0 ? CL_ENEMY_KILL : CL_ENEMY_HIT, e->type, e->hp <= 0 ? e->char_id : e->hp);
     if (e->hp <= 0) {
+        { const int sl = (int)(e - g_enemies); if (sl >= 0 && sl < MAX_GAMEPLAY_ENEMIES) { g_enemy_sentence_t[sl] = 0; g_enemy_sentence_pct[sl] = 0; g_enemy_burn_tick[sl] = 0; } }   // a new enemy in this slot must not inherit the sentence
         // A finisher kill has its own sound (remate.c cues): no generic death sound on top.
         if (!quiet && !remate_killing()) sfx_play(SND_ENEMY_DEATH, TO_INT(e->x));
         if (e->suspend_req) {
@@ -339,11 +373,12 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
         const int slot = (int)(e - g_enemies);
         const int ally = slot >= 0 && slot < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[slot];
         // Tambaleo solo por vida baja (DESIGN.md 2): ningun golpe lo provoca por si solo; el enemigo se
-        // tambalea al quedarle un 25 % de vida o menos, le de lo que le de (rayo, punetazo, zona/quemadura).
+        // tambalea al quedarle un 25 % de vida o menos (o el umbral de su Sentencia), le de lo que le de (rayo, punetazo, zona/quemadura).
+        const int reel = reel_pct(slot);
         if ((e->type == ENEMY_TYPE_EXVOTO || e->type == ENEMY_TYPE_CHARGER || e->type == ENEMY_TYPE_SHOOTER ||
              e->type == ENEMY_TYPE_BEBE || e->type == ENEMY_TYPE_PARROCO ||
              e->type == ENEMY_TYPE_MONJA || e->type == ENEMY_TYPE_MONAGUILLO) &&
-            !ally && ((e->hp * 4 <= e->max_hp && (!quiet || (e->hp + damage) * 4 > e->max_hp)) || nun_praying) &&   // silent damage reels only on crossing the 25 %: no re-reel loop
+            !ally && ((e->hp * 100 <= e->max_hp * reel && (!quiet || (e->hp + damage) * 100 > e->max_hp * reel)) || nun_praying) &&   // silent damage reels only on crossing the threshold: no re-reel loop
             (e->state == ENEMY_STATE_CHASE || e->state == ENEMY_STATE_ATTACK ||
              e->state == ENEMY_STATE_TELEGRAPH || e->state == ENEMY_STATE_CHARGE ||
              e->state == ENEMY_STATE_RECOVER || e->state == ENEMY_STATE_STUNNED ||
@@ -404,6 +439,7 @@ void enemy_hit_quiet(Enemy *e, int damage) {
 void enemy_expire(Enemy *e) {
     if (!e || !e->active || e->hp <= 0) return;
     e->hp = 0;
+    { const int sl = (int)(e - g_enemies); if (sl >= 0 && sl < MAX_GAMEPLAY_ENEMIES) { g_enemy_burn_tick[sl] = 0; g_enemy_sentence_t[sl] = 0; g_enemy_sentence_pct[sl] = 0; } }
     if (s_enemy_death_hook) s_enemy_death_hook(e, 0, 0);
     e->active = 0;
     e->state = ENEMY_STATE_DEAD;
@@ -412,6 +448,17 @@ void enemy_expire(Enemy *e) {
 // ---------------------------------------------------------------------------
 // Quemado (DESIGN-ROGUELIKE.md 6.12.2, 6.12.10)
 // ---------------------------------------------------------------------------
+
+// Llama Votiva / Cilicio: the figure of the relic (pts/s per layer) is the damage of the fire THEY light, per enemy, in a side array
+// (sizeof(Enemy) is fixed). Other burns (Quemadura lines, Pira...) keep the base tick.
+void burn_apply_src(Enemy *e, int layers, int dps) {
+    burn_apply(e, layers);
+    const int slot = (int)(e - g_enemies);
+    if (!e->burn_layers || slot < 0 || slot >= MAX_GAMEPLAY_ENEMIES || dps <= 0) return;
+    int t = (dps + 2) / 4;                       // 4 ticks per second (BURN_TICK_FRAMES 15): the figure is pts/s per layer
+    if (t > 255) t = 255;
+    if (t > g_enemy_burn_tick[slot]) g_enemy_burn_tick[slot] = (uint8_t)t;
+}
 
 void burn_apply(Enemy *e, int layers) {
     if (!e || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || layers <= 0) return;
@@ -424,6 +471,7 @@ void burn_apply(Enemy *e, int layers) {
 }
 
 void burn_clear(Enemy *e) {
+    { const int sl = (int)(e - g_enemies); if (sl >= 0 && sl < MAX_GAMEPLAY_ENEMIES) g_enemy_burn_tick[sl] = 0; }
     e->burn_layers = 0;
     e->burn_timer = 0;
     e->burn_tick = 0;
@@ -440,16 +488,8 @@ void burn_update(Enemy *enemies, int max_enemies) {
         if (e->burn_timer == 0) { burn_clear(e); continue; }
         if (++e->burn_tick >= BURN_TICK_FRAMES) {
             e->burn_tick = 0;
-            int tick_base = BURN_TICK_DAMAGE;
-#if ENCOUNTERS_PROTO
-            int v1 = arpg_inv_mechanic_value(ARPG_MECH_LLAMA_VOTIVA);
-            int v2 = arpg_inv_mechanic_value(ARPG_MECH_CILICIO);
-            int dps = v1 > v2 ? v1 : v2;
-            if (dps > 0) {
-                tick_base = (dps + 2) / 4;
-                if (tick_base < 1) tick_base = 1;
-            }
-#endif
+            int tick_base = BURN_TICK_DAMAGE;         // Llama Votiva / Cilicio only light the fire (DESIGN.md 5): their figure counts only on what they lit
+            { const int sl = (int)(e - g_enemies); if (sl >= 0 && sl < MAX_GAMEPLAY_ENEMIES && g_enemy_burn_tick[sl] > tick_base) tick_base = g_enemy_burn_tick[sl]; }
             enemy_hit_quiet(e, upgrades_fire_damage(tick_base * e->burn_layers));
         }
     }

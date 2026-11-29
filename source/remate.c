@@ -450,5 +450,5 @@ void remate_update(Enemy *enemies, int max_enemies, fixed *hero_x, fixed *hero_y
     *hero_dir = s_dir;
     g_player_state.invuln_timer = 0;
     s_post_invuln_t = REMATE_POST_INVULN_FRAMES;
-    weapons_ready_instant();
+    weapons_remate_charged(arpg_inv_has_mechanic(ARPG_MECH_ABSOLUCION) ? arpg_inv_mechanic_value(ARPG_MECH_ABSOLUCION) : 0);   // only Absolucion returns the charge
 }
