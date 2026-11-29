@@ -1,0 +1,197 @@
+{
+  "id": "campana-minibosses-v1",
+  "nombre": "v1 · 6 misiones con minibosses, voto pacifista y huida contrarreloj",
+  "mapa": "rom",
+  "fuentes": "C:\\codexlocal\\dungeonds\\.worktrees\\redisenio-campana",
+  "curva": {
+    "tipo": "rom"
+  },
+  "poblacion": {
+    "regla": "peldano",
+    "tope": 5,
+    "peldano5": {
+      "cantidad": 1.3,
+      "ascensos_por_grupo": {
+        "monaguillo": "parroco",
+        "monja_cera": "smonja"
+      },
+      "supuesto": "Peldaño 5 sin diseñar"
+    }
+  },
+  "campamento": {
+    "sala": 0,
+    "x": 104,
+    "y": 24
+  },
+  "altares": [0, 2, 3],
+  "cerraduras": [
+    {"de": 0, "a": 1, "pide": ["lista_coro", "sello_claustro"]},
+    {"de": 2, "a": 11, "pide": ["clavo_tadeo"]},
+    {"de": 2, "a": 13, "pide": ["llave_capilla"]},
+    {"de": 3, "a": 15, "pide": ["denuncia"]}
+  ],
+  "premios_fijos": {
+    "4": {"escuela": "pecho", "aura": "CILICIO", "rareza": 2},
+    "13": {"escuela": "pecho", "aura": "LLAGA_ABIERTA", "rareza": 4}
+  },
+  "jefes": {
+    "tomas": {
+      "nombre": "Don Tomás",
+      "sala": 10,
+      "momento": "mision",
+      "grupo": "PARROQUIA",
+      "estado": "YA EN ROM",
+      "suelta": "Lista del Coro",
+      "nota_produccion": "Ya implementado en ROM (Capilla del párroco)"
+    },
+    "examinador": {
+      "nombre": "El Examinador del Farol",
+      "sala": 5,
+      "bloque": 0,
+      "momento": "mision",
+      "vida": 1500,
+      "escolta": {"ojo": 1, "monaguillo": 2},
+      "xp": 60,
+      "estado": "FALTA FABRICAR",
+      "suelta": "Sello del Claustro",
+      "nota_produccion": "Variante élite del Ojo + escolta de Ojo y Monaguillos"
+    },
+    "bartolome": {
+      "nombre": "El Prisionero Clavado (Bartolomé)",
+      "sala": 2,
+      "bloque": 2,
+      "momento": "mision",
+      "vida": 2200,
+      "escolta": {"cireneo": 1, "monaguillo": 2},
+      "xp": 60,
+      "estado": "FALTA FABRICAR",
+      "suelta": "Clavo de Tadeo",
+      "nota_produccion": "Variante élite del Cireneo en bloque 2 de Nave 3"
+    },
+    "anselmo": {
+      "nombre": "Padre Anselmo Ribas",
+      "sala": 11,
+      "bloque": 1,
+      "momento": "mision",
+      "vida": 2800,
+      "escolta": {"parroco": 1, "monaguillo": 3},
+      "xp": 60,
+      "estado": "FALTA FABRICAR",
+      "suelta": "Llave de la Capilla",
+      "nota_produccion": "Variante élite del Párroco + escolta en Galería de la Misa"
+    },
+    "leonor": {
+      "nombre": "Sor Leonor",
+      "sala": 14,
+      "momento": "mision",
+      "grupo": "MONJARANA",
+      "estado": "EN RAMA feat/escena-leonor",
+      "suelta": "Denuncia",
+      "nota_produccion": "Implementada en rama feat/escena-leonor",
+      "escolta": {"smonja": 2, "exvoto": 3, "parroco": 1, "ojo": 1, "monaguillo": 4}
+    },
+    "abanderado": {
+      "nombre": "El Abanderado",
+      "sala": 15,
+      "momento": "final",
+      "de_la_rom": true,
+      "estado": "YA EN ROM",
+      "suelta": "Estandarte",
+      "premio": {"rareza_min": 4, "nivel_extra": 1}
+    }
+  },
+  "misiones": [
+    {
+      "id": "m1",
+      "nombre": "La Lista del Coro",
+      "color": "#d9a441",
+      "ida": [0, 8, 9, 10],
+      "vuelta": [10, 9, 8, 0],
+      "jefe": "tomas",
+      "da": ["lista_coro"],
+      "repuebla_vuelta": false,
+      "premio_entrega": {"escuela": "rayo", "aura": "LLAMA_VOTIVA", "rareza": 2}
+    },
+    {
+      "id": "m2",
+      "nombre": "El Voto del Claustro",
+      "color": "#4ea885",
+      "ida": [0, 6, 7, 5],
+      "vuelta": [5, 7, 6, 0],
+      "modo": "pacifista",
+      "tramo_especial": "ida",
+      "nota_regla": "Voto de misericordia: cruza los Claustros sin matar penitentes hasta el Examinador",
+      "jefe": "examinador",
+      "da": ["sello_claustro"],
+      "repuebla_vuelta": false,
+      "premio_entrega": {"escuela": "glifo", "aura": "REDIL", "rareza": 2}
+    },
+    {
+      "id": "m3",
+      "nombre": "La Cruz de Bartolomé",
+      "color": "#5b8fd9",
+      "ida": [0, 1, 2],
+      "vuelta": [2, 1, 0],
+      "jefe": "bartolome",
+      "da": ["clavo_tadeo"],
+      "repuebla_vuelta": false,
+      "premio_entrega": {"escuela": "rayo", "aura": "LANZA", "rareza": 3}
+    },
+    {
+      "id": "m4",
+      "nombre": "El Cirio de la Misa",
+      "color": "#d97341",
+      "ida": [2, 11],
+      "vuelta": [11, 2, 13, 0],
+      "modo": "contrarreloj",
+      "tramo_especial": "vuelta",
+      "limite_s": 240,
+      "nota_regla": "Huida contrarreloj (< 4 min): roba la llave y escapa por la Capilla y el atajo a Nave 1",
+      "jefe": "anselmo",
+      "da": ["llave_capilla"],
+      "repuebla_vuelta": false,
+      "premio_entrega": {"escuela": "glifo", "aura": "ZARZA", "rareza": 3}
+    },
+    {
+      "id": "m5",
+      "nombre": "La Denuncia de Sor Leonor",
+      "color": "#8f6fb3",
+      "ida": [2, 3, 14],
+      "vuelta": [14, 3, 12, 2, 13, 0],
+      "jefe": "leonor",
+      "da": ["denuncia"],
+      "repuebla_vuelta": false,
+      "premio_entrega": {"escuela": "ejecucion", "aura": "PIRA", "rareza": 3}
+    },
+    {
+      "id": "m6",
+      "nombre": "El Estandarte",
+      "color": "#b33f4e",
+      "ida": [2, 3, 15],
+      "vuelta": [],
+      "jefe": "abanderado",
+      "da": ["estandarte"],
+      "repuebla_vuelta": false
+    }
+  ],
+  "opcionales": [4],
+  "novedades": [
+    {"nombre": "Rayo", "tipo": "habilidad", "mision": "m1", "sala": 0, "momento": "entrar"},
+    {"nombre": "Glifo (tomo)", "tipo": "habilidad", "mision": "m1", "sala": 10, "momento": "cofre"},
+    {"nombre": "Llama Votiva", "tipo": "aura", "mision": "m1", "momento": "entrega"},
+    {"nombre": "Redil", "tipo": "aura", "mision": "m2", "momento": "entrega"},
+    {"nombre": "Lanza de Longinos", "tipo": "aura", "mision": "m3", "momento": "entrega"},
+    {"nombre": "Llaga Abierta", "tipo": "aura", "mision": "m4", "sala": 13, "momento": "cofre"},
+    {"nombre": "Zarza", "tipo": "aura", "mision": "m4", "momento": "entrega"},
+    {"nombre": "Segundo engarce", "tipo": "hueco", "momento": "nivel", "nivel": 5},
+    {"nombre": "Pira", "tipo": "aura", "mision": "m5", "momento": "entrega"},
+    {"nombre": "El Abanderado", "tipo": "jefe", "mision": "m6", "sala": 15, "momento": "entrar"},
+    {"nombre": "Nuevo: Monja de cera", "tipo": "enemigo", "mision": "m1", "sala": 0, "momento": "entrar"},
+    {"nombre": "Nuevo: Monaguillo", "tipo": "enemigo", "mision": "m1", "sala": 0, "momento": "entrar"},
+    {"nombre": "Nuevo: Ojo del Tribunal", "tipo": "enemigo", "mision": "m1", "sala": 8, "momento": "entrar"},
+    {"nombre": "Nuevo: Cireneo", "tipo": "enemigo", "mision": "m1", "sala": 9, "momento": "entrar"},
+    {"nombre": "Nuevo: Párroco", "tipo": "enemigo", "mision": "m1", "sala": 10, "momento": "entrar"},
+    {"nombre": "Nuevo: Súper Monja", "tipo": "enemigo", "mision": "m5", "sala": 3, "momento": "entrar"},
+    {"nombre": "Nuevo: Exvoto", "tipo": "enemigo", "mision": "m5", "sala": 14, "momento": "entrar"}
+  ]
+}

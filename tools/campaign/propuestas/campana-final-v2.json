@@ -1,0 +1,226 @@
+{
+  "id": "campana-final-v2",
+  "nombre": "Final v2 · Tribunal M1, Tomás M2, 3 Cireneos M3, Anselmo 3 Faroles M4, Leonor Terror M5 (< 2:30), Abanderado M6",
+  "mapa": "rom",
+  "fuentes": "C:\\codexlocal\\dungeonds\\.worktrees\\redisenio-campana",
+  "evitar_duplicar_auras_fijas": true,
+  "curva": {
+    "tipo": "rom"
+  },
+  "poblacion": {
+    "regla": "peldano",
+    "tope": 4,
+    "avance_peldano_cada": 2
+  },
+  "desbloqueo_enemigos": {
+    "ojo": {"tras_mision": "m1", "sustituto": "monaguillo"},
+    "cireneo": {"tras_mision": "m3", "sustituto": "monja_cera"}
+  },
+  "testigos_huida": {
+    "monja_cera": 2,
+    "monaguillo": 2,
+    "bebe": 2
+  },
+  "campamento": {
+    "sala": 0,
+    "x": 104,
+    "y": 24
+  },
+  "altares": [0, 2, 3],
+  "altares_pos": {
+    "3": [104, 1080]
+  },
+  "cerraduras": [
+    {"de": 0, "a": 8, "pide": ["sello_claustro"]},
+    {"de": 0, "a": 1, "pide": ["sello_claustro", "lista_coro"]},
+    {"de": 2, "a": 11, "pide": ["clavo_tadeo"]},
+    {"de": 2, "a": 13, "pide": ["llave_capilla"]},
+    {"de": 2, "a": 3, "pide": ["llave_capilla"]},
+    {"de": 3, "a": 15, "pide": ["denuncia"]}
+  ],
+  "bolsillos": [
+    {"id": "b1", "mision": "m1", "sala": 0, "bloque": 2, "nombre": "Atrio Norte (reja Nave 2)", "rareza": "Rara", "grupos": 1, "xp_extra": 25},
+    {"id": "b2", "mision": "m1", "sala": 6, "bloque": 2, "nombre": "Claustro bajo Norte", "rareza": "Rara", "grupos": 1, "xp_extra": 25},
+    {"id": "b3", "mision": "m1", "sala": 7, "bloque": 2, "nombre": "Claustro alto Norte", "rareza": "Rara", "grupos": 1, "xp_extra": 25},
+    {"id": "b4", "mision": "m2", "sala": 9, "bloque": 2, "nombre": "Osario Norte", "rareza": "Épica", "grupos": 1, "xp_extra": 40},
+    {"id": "b5", "mision": "m5", "sala": 3, "bloque": 2, "nombre": "Nave 4 Norte (junto a la Cripta)", "rareza": "Épica", "grupos": 1, "xp_extra": 50}
+  ],
+  "premios_fijos": {
+    "4": {"escuela": "pecho", "aura": "CILICIO", "rareza": 2},
+    "13": {"escuela": "pecho", "aura": "LLAGA_ABIERTA", "rareza": 4}
+  },
+  "jefes": {
+    "tribunal": {
+      "nombre": "El Tribunal del Claustro",
+      "sala": 5,
+      "bloque": 0,
+      "momento": "mision",
+      "vida": 350,
+      "escolta": {"ojo": 2, "monaguillo": 2, "monja_cera": 2},
+      "contacto_como": "ojo",
+      "xp": 120,
+      "estado": "FALTA FABRICAR",
+      "suelta": "Sello del Claustro",
+      "nota_produccion": "3 Ojos de Gaspar + 2 Monaguillos + 2 Monjas (disposición escalonada tras columnas altas, sin Glifo)"
+    },
+    "tomas": {
+      "nombre": "Don Tomás",
+      "sala": 10,
+      "momento": "mision",
+      "grupo": "PARROQUIA",
+      "xp": 60,
+      "estado": "YA EN ROM",
+      "suelta": "Lista del Coro",
+      "nota_produccion": "Ya implementado en ROM (Capilla del párroco)"
+    },
+    "bartolome": {
+      "nombre": "La Cruz de Bartolomé (3 Cireneos)",
+      "sala": 2,
+      "bloque": 2,
+      "momento": "mision",
+      "vida": 1200,
+      "escolta": {"cireneo": 2, "monaguillo": 2},
+      "xp": 260,
+      "estado": "FALTA FABRICAR",
+      "suelta": "Clavo de Tadeo",
+      "nota_produccion": "Bartolomé + 2 Cireneos + 2 Monaguillos"
+    },
+    "anselmo": {
+      "nombre": "Padre Anselmo Ribas",
+      "sala": 11,
+      "bloque": 1,
+      "momento": "mision",
+      "vida": 2100,
+      "escolta": {"ojo": 2, "cireneo": 1, "monja_cera": 2, "monaguillo": 2},
+      "contacto_como": "ojo",
+      "xp": 180,
+      "estado": "FALTA FABRICAR",
+      "suelta": "Llave de la Capilla",
+      "mecanica_jefe": "3 Faroles de Absolución (invulnerable mientras arde uno, empuja escolta al romper cada uno, suplica acorralado al caer el 3.º)",
+      "nota_produccion": "Confesor de la Sacristía (3 Faroles de Absolución + escudo humano)"
+    },
+    "leonor": {
+      "nombre": "Sor Leonor (Falso Jefe)",
+      "sala": 14,
+      "momento": "mision",
+      "grupo": "MONJARANA",
+      "xp": 180,
+      "estado": "EN RAMA feat/escena-leonor",
+      "suelta": "Denuncia",
+      "nota_produccion": "Falso Jefe sin araña a la vista; al caer el último dispara apagón de Sor Leonor (5 .rmk luz monjarana, arañas en monjarana.bin, testigos giran cuerpo entero en 8 dir.)",
+      "escolta": {"monja_cera": 5, "monaguillo": 5}
+    },
+    "abanderado": {
+      "nombre": "El Abanderado",
+      "sala": 15,
+      "momento": "final",
+      "de_la_rom": true,
+      "estado": "YA EN ROM",
+      "suelta": "Estandarte",
+      "premio": {"rareza_min": 4, "nivel_extra": 1}
+    }
+  },
+  "misiones": [
+    {
+      "id": "m1",
+      "nombre": "El Tribunal del Claustro",
+      "color": "#4ea885",
+      "ida": [0, 6, 7, 5],
+      "vuelta": [5, 7, 6, 0],
+      "jefe": "tribunal",
+      "da": ["sello_claustro"],
+      "repuebla_vuelta": false,
+      "premio_entrega": {"escuela": "rayo", "aura": "LLAMA_VOTIVA", "rareza": 2}
+    },
+    {
+      "id": "m2",
+      "nombre": "La Lista del Coro",
+      "color": "#d9a441",
+      "ida": [0, 8, 9, 10],
+      "vuelta": [10, 9, 8, 0],
+      "jefe": "tomas",
+      "da": ["lista_coro"],
+      "repuebla_vuelta": false,
+      "premio_entrega": {"escuela": "glifo", "aura": "REDIL", "rareza": 2}
+    },
+    {
+      "id": "m3",
+      "nombre": "La Cruz de Bartolomé",
+      "color": "#5b8fd9",
+      "ida": [0, 1, 2],
+      "vuelta": [2, 1, 0],
+      "modo": "pacifista",
+      "tramo_especial": "todo",
+      "nota_regla": "Voto de Abstención: sube y baja las Naves 1–3 sin matar penitentes; solo vence a Bartolomé y su escolta",
+      "jefe": "bartolome",
+      "da": ["clavo_tadeo"],
+      "repuebla_vuelta": false,
+      "premio_entrega": {"escuela": "rayo", "aura": "LANZA", "rareza": 3}
+    },
+    {
+      "id": "m4",
+      "nombre": "El Encubrimiento de Anselmo",
+      "color": "#d97341",
+      "ida": [2, 11],
+      "vuelta": [11, 2, 13, 0],
+      "modo": "asedio_misa",
+      "tramo_especial": "todo",
+      "nota_regla": "Asedio: apaga los 3 Faroles de Absolución mientras Anselmo empuja a su escolta",
+      "jefe": "anselmo",
+      "da": ["llave_capilla"],
+      "repuebla_vuelta": false,
+      "premio_entrega": {"escuela": "glifo", "aura": "ZARZA", "rareza": 3}
+    },
+    {
+      "id": "m5",
+      "nombre": "La Pesadilla de Sor Leonor",
+      "color": "#8f6fb3",
+      "ida": [2, 3, 14],
+      "vuelta": [14, 3, 12, 2, 13, 0],
+      "modo": "huida_terror",
+      "tramo_especial": "vuelta",
+      "limite_s": 150,
+      "nota_regla": "Huida de terror (< 2:30): tras el apagón de Sor Leonor, escapa bajo luz monjaraña abriendo brecha entre testigos",
+      "jefe": "leonor",
+      "da": ["denuncia"],
+      "repuebla_vuelta": false,
+      "premio_entrega": {"escuela": "ejecucion", "aura": "PIRA", "rareza": 3}
+    },
+    {
+      "id": "m6",
+      "nombre": "El Estandarte",
+      "color": "#b33f4e",
+      "ida": [2, 3, 15],
+      "vuelta": [],
+      "jefe": "abanderado",
+      "da": ["estandarte"],
+      "repuebla_vuelta": false
+    }
+  ],
+  "opcionales": [4],
+  "novedades": [
+    {"nombre": "Rayo", "tipo": "habilidad", "mision": "m1", "sala": 0, "momento": "entrar"},
+    {"nombre": "Nuevo: Monja de cera", "tipo": "enemigo", "mision": "m1", "sala": 0, "momento": "entrar"},
+    {"nombre": "Nuevo: Monaguillo", "tipo": "enemigo", "mision": "m1", "sala": 0, "momento": "entrar"},
+    {"nombre": "Nuevo: Ojo del Tribunal", "tipo": "enemigo", "mision": "m1", "sala": 5, "momento": "jefe", "jefe": "tribunal"},
+    {"nombre": "Miniboss: El Tribunal del Claustro", "tipo": "jefe", "mision": "m1", "jefe": "tribunal", "momento": "jefe"},
+    {"nombre": "Llama Votiva", "tipo": "aura", "mision": "m1", "momento": "entrega"},
+    {"nombre": "Nuevo: Párroco", "tipo": "enemigo", "mision": "m2", "sala": 10, "momento": "entrar"},
+    {"nombre": "Glifo (tomo)", "tipo": "habilidad", "mision": "m2", "sala": 10, "momento": "cofre"},
+    {"nombre": "Miniboss: Don Tomás", "tipo": "jefe", "mision": "m2", "jefe": "tomas", "momento": "jefe"},
+    {"nombre": "Redil", "tipo": "aura", "mision": "m2", "momento": "entrega"},
+    {"nombre": "Voto de Abstención", "tipo": "regla", "mision": "m3", "momento": "regla"},
+    {"nombre": "Nuevo: Cireneo", "tipo": "enemigo", "mision": "m3", "sala": 2, "momento": "jefe", "jefe": "bartolome"},
+    {"nombre": "Miniboss: La Cruz de Bartolomé", "tipo": "jefe", "mision": "m3", "jefe": "bartolome", "momento": "jefe"},
+    {"nombre": "Lanza de Longinos", "tipo": "aura", "mision": "m3", "momento": "entrega"},
+    {"nombre": "Miniboss: Padre Anselmo Ribas", "tipo": "jefe", "mision": "m4", "jefe": "anselmo", "momento": "jefe"},
+    {"nombre": "Asedio: 3 Faroles de Absolución", "tipo": "regla", "mision": "m4", "momento": "regla"},
+    {"nombre": "Llaga Abierta", "tipo": "aura", "mision": "m4", "sala": 13, "momento": "cofre"},
+    {"nombre": "Zarza", "tipo": "aura", "mision": "m4", "momento": "entrega"},
+    {"nombre": "Segundo engarce", "tipo": "hueco", "momento": "nivel", "nivel": 5},
+    {"nombre": "Miniboss: Sor Leonor (Apagón)", "tipo": "jefe", "mision": "m5", "sala": 14, "jefe": "leonor", "momento": "jefe"},
+    {"nombre": "Huida de terror (< 2:30)", "tipo": "regla", "mision": "m5", "momento": "regla"},
+    {"nombre": "Pira", "tipo": "aura", "mision": "m5", "momento": "entrega"},
+    {"nombre": "El Abanderado", "tipo": "jefe", "mision": "m6", "sala": 15, "momento": "entrar"}
+  ]
+}

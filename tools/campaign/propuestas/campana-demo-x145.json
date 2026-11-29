@@ -1,0 +1,6 @@
+{
+  "hereda": "campana-demo",
+  "id": "campana-demo-x145",
+  "nombre": "Campaña de la demo · curva de hoy (×1,45)",
+  "curva": {"tipo": "rom"}
+}

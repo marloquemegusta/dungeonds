@@ -1,0 +1,22 @@
+{
+  "nombre": "Mapa C",
+  "puertas": {
+    "0": [{"lado": "L", "pantalla": 2, "destino": 8}, {"lado": "R", "pantalla": 2, "destino": 6}, {"lado": "U", "destino": 1}],
+    "1": [{"lado": "U", "destino": 2}],
+    "2": [{"lado": "R", "pantalla": 3, "destino": 12}, {"lado": "U", "destino": 3}],
+    "3": [{"lado": "R", "pantalla": 2, "destino": 13}, {"lado": "L", "pantalla": 3, "destino": 14}, {"lado": "U", "destino": 15}],
+    "4": [{"lado": "L", "pantalla": 1, "destino": 6}],
+    "5": [{"lado": "L", "pantalla": 1, "destino": 7}],
+    "6": [{"lado": "L", "pantalla": 1, "destino": 0}, {"lado": "R", "pantalla": 3, "destino": 4}, {"lado": "U", "destino": 7}],
+    "7": [{"lado": "R", "pantalla": 4, "destino": 5}],
+    "8": [{"lado": "R", "pantalla": 1, "destino": 0}, {"lado": "U", "destino": 9}],
+    "9": [{"lado": "L", "pantalla": 3, "destino": 10}, {"lado": "L", "pantalla": 6, "destino": 11}],
+    "10": [{"lado": "R", "pantalla": 1, "destino": 9}],
+    "11": [{"lado": "R", "pantalla": 1, "destino": 9}],
+    "12": [{"lado": "L", "pantalla": 1, "destino": 2}],
+    "13": [{"lado": "L", "pantalla": 1, "destino": 3}],
+    "14": [{"lado": "R", "pantalla": 1, "destino": 3}],
+    "15": []
+  },
+  "atajos": [{"a": 2, "b": 0, "nombre": "Escalera Nave 3 - Nave 1", "pos_a": [104, 200], "pos_b": [104, 120]}]
+}
