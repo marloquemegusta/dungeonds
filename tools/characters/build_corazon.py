@@ -21,9 +21,11 @@ CLIPS = [('walk', 'corazon_walk', 2), ('disparo', 'corazon_disparo', 0),
          ('agachado_andar', 'corazon_agachado_andar', 1),
          ('punch_a', 'corazon_punch_a', 1), ('punch_b', 'corazon_punch_b', 1),
          ('gancho', 'corazon_gancho', 1),
-         ('pray', 'corazon_pray', 1), ('levantar', 'corazon_levantar', 1)]
+         ('pray', 'corazon_pray', 1), ('levantar', 'corazon_levantar', 1),
+         ('cargado_andar', 'corazon_cargado_andar', 2)]
 # Clips cuya fuente de Mixamo vive fuera de animations/corazon/ (ruta relativa a la raiz del worktree).
-CLIP_SRC = {'pray': 'assets/models/animations/pray/pray_standing.fbx',
+CLIP_SRC = {'cargado_andar': 'assets/models/animations/corazon/walk.fbx',
+            'pray': 'assets/models/animations/pray/pray_standing.fbx',
             'levantar': 'assets/models/animations/levantar/levantar_gesto.fbx'}
 # Rezar (DESIGN.md 6, Glifo): el clip de Mixamo «pray standing» es un bucle con las manos ya juntas, sin el gesto de
 # juntarlas. Se construye un clip de 8 fotogramas que lleva al heroe de su pose de reposo (primer fotograma del andar) a la
@@ -82,14 +84,20 @@ def shift_fbx_times(path, dt):
 # Levantar (DESIGN.md, Elias encadena): el clip de Mixamo «Standing 1H Magic Attack 03» (levantar_gesto.fbx) entero, sin
 # recorte ni retoques de brazo (cuerpo y brazos tal cual, 70 claves a 30 fps = 2,3 s). Sin retoque alguno: ni el giro de la
 # cadera ni los brazos; solo un temblor minimo de cuello (ver levantar_neck).
-RETARGET = ('agachado_andar', 'punch_a', 'punch_b', 'gancho', 'pray', 'levantar')   # clips Mixamo con otra orientacion de ejes de hueso: se retargetean por orientacion en mundo
+# Andar cargando (DESIGN.md 5, Via Crucis): piernas y cadera del andar (walk.fbx, mismo ciclo y fotogramas), columna, cuello,
+# cabeza y brazos fijos en la pose de �cargado del todo� = fotograma CARGADO_UPPER_FRAME del disparo (brazos en cruz, pecho
+# expuesto). Esa pose se toma en rotacion de MUNDO (no local): el balanceo de la cadera del andar no tuerce el tronco.
+CARGADO_UPPER_FRAME = int(os.environ.get('CARGADO_UPPER_FRAME', '1'))
+LOWER_BONES = ('Hips', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'LeftToe_End',
+               'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase', 'RightToe_End')
+RETARGET = ('cargado_andar', 'agachado_andar', 'punch_a', 'punch_b', 'gancho', 'pray', 'levantar')   # clips Mixamo con otra orientacion de ejes de hueso: se retargetean por orientacion en mundo
 
 
 def _rot3(m):
     return m.to_3x3().normalized()
 
 
-def retarget_action(arm, sa, aname, level=None, pray=None):
+def retarget_action(arm, sa, aname, level=None, pray=None, upper=None):
     """Copia al esqueleto del modelo (arm) la animacion del esqueleto Mixamo sa, sin tocar ninguno de los dos.
 
     Los dos tienen los mismos 65 huesos pero otros ejes locales, asi que no se copian las rotaciones locales: por cada
@@ -203,6 +211,16 @@ def retarget_action(arm, sa, aname, level=None, pray=None):
             Ps = Rw @ _rot3(sa.pose.bones[b.name].matrix)
             Rs = Rw @ _rot3(sb.matrix_local)
             T[b.name] = (Ps @ Rs.inverted()) @ rest[b.name]
+        if upper:                                  # tronco, cuello, cabeza y brazos: giro en mundo de la pose fija del disparo
+            sb2, f2 = upper
+            scene.frame_set(f2)
+            Rw2 = _rot3(sb2.matrix_world)
+            for b in order:
+                if b.name[len(P):] in LOWER_BONES:
+                    continue
+                s2 = sb2.data.bones[b.name]
+                T[b.name] = ((Rw2 @ _rot3(sb2.pose.bones[b.name].matrix)) @ (Rw2 @ _rot3(s2.matrix_local)).inverted()) @ rest[b.name]
+            scene.frame_set(f)
         d = drift[i].copy()
         if fwd is not None:
             d -= fwd * (d.dot(fwd) - drift[0].dot(fwd))
@@ -284,7 +302,15 @@ for clip, name, start in CLIPS:
         for o in [o for o in bpy.data.objects if o not in before]:
             bpy.data.objects.remove(o, do_unlink=True)
         new = [o for o in new if o.name in bpy.data.objects]
-    act = retarget_action(arm, src_arm, clip, CLIP_LEVEL.get(name), pray) if clip in RETARGET else src_arm.animation_data.action
+    up = None
+    if clip == 'cargado_andar':
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.fbx(filepath=os.path.join(ANI, 'disparo.fbx'))
+        dsp = [o for o in bpy.data.objects if o not in before and o.type == 'ARMATURE'][0]
+        up = (dsp, CARGADO_UPPER_FRAME)
+        new = new + [o for o in bpy.data.objects if o not in before and o not in new]
+        scene.render.fps = fps
+    act = retarget_action(arm, src_arm, clip, CLIP_LEVEL.get(name), pray, up) if clip in RETARGET else src_arm.animation_data.action
     if clip in TRIM:
         trim_action(act, *TRIM[clip])
     f0, f1 = int(round(act.frame_range[0])), int(round(act.frame_range[1]))

@@ -82,7 +82,11 @@ enum {
 #define ARPG_MECH_VELATORIO 20           // Levantar
 #define ARPG_MECH_DESACATO  21           // Levantar
 #define ARPG_MECH_SACRIFICIO 22          // Ejecucion: Sacrificio (L sobre un levantado propio)
-#define ARPG_MECH_COUNT     23
+#define ARPG_MECH_ABSOLUCION 23          // Ejecución: Absolución (tras rematar, el siguiente Rayo sale cargado)
+#define ARPG_MECH_VIA_CRUCIS 24          // Rayo: Vía Crucis (andas mientras cargas el Rayo)
+#define ARPG_MECH_JUICIO    25           // Glifo: Juicio (al detonar, los de dentro quedan sentenciados)
+#define ARPG_SPEED_CAP_PCT 50            // tope de la linea Velocidad del Pecho (por linea y en la suma)
+#define ARPG_MECH_COUNT     26
 
 // Bit 7 de ArpgInvItem.level: premio fijo o de penitencia; no se pierde al morir. El nivel es level & MASK.
 #define ARPG_ITEM_FIXED      0x80
@@ -93,13 +97,21 @@ typedef struct {
     uint8_t school;               // ARPG_SCHOOL_*
     uint8_t rarity;               // ARPG_RAR_*
     uint8_t mech;                 // id de mecánica (id de nodo antiguo) o ARPG_MECH_NONE
-    uint8_t nlines;               // 0..2
+    uint8_t nlines;               // bits 0-1: número de líneas (0..3); bits 4-7: tipo de la 3.ª línea (ver abajo)
     uint8_t line_kind[2];         // ARPG_LINE_*
     uint8_t mech_val;             // cifra propia del aura/mecánica (para comparar dos con la misma aura)
     int16_t line_val[2];          // valor entero (con signo)
     uint8_t level;                // nivel de objeto (1..99; 0 = 1) | ARPG_ITEM_FIXED (bit 7)
     uint8_t name_id;              // 0 = genérico, >0 = nombre propio legendario
 } ArpgInvItem;
+
+// Líneas de una reliquia: 0..2 en line_kind/line_val. Una reliquia SIN pasiva (mech == NONE) puede llevar una 3.ª línea
+// (épica sin pasiva elegible): su tipo va en los bits altos de nlines y su valor en mech_val (byte bajo) y name_id
+// (byte alto), campos que sin pasiva ni nombre propio quedan libres; así sizeof(ArpgInvItem) y el guardado no cambian.
+// Leer siempre con estas funciones, nunca con nlines directamente.
+static inline int arpg_item_nlines(const ArpgInvItem *it) { return it->nlines & 3; }
+static inline int arpg_item_line_kind(const ArpgInvItem *it, int i) { return i < 2 ? it->line_kind[i] : (it->nlines >> 4); }
+static inline int arpg_item_line_val(const ArpgInvItem *it, int i) { return i < 2 ? (int)it->line_val[i] : (int)(it->mech_val | ((unsigned)it->name_id << 8)); }
 
 typedef struct {
     ArpgInvItem bag[ARPG_INV_BAG];
@@ -188,9 +200,16 @@ typedef struct {
 
 int arpg_inv_preview_socket(int bag_index, int school, int socket, ArpgInvPreview *out);
 
-// Generación de reliquias (protodemo: Rayo, Ejecución, Pecho) escalada por nivel/piso.
-void arpg_relic_roll(ArpgInvItem *out, int floor, int min_rarity, uint32_t *rng);
-void arpg_relic_roll_school(ArpgInvItem *out, int school, int floor, int min_rarity, uint32_t *rng);
+// Generación de reliquias de la demo (Rayo, Ejecución, Glifo, Pecho; DESIGN.md §5). `level` es el nivel de la pieza
+// (arpg_loot_level lo saca de la campana sobre el peldaño). arpg_relic_roll / _school tiran la rareza en la tabla de
+// cofres con `min_rarity` de suelo; arpg_relic_roll_rarity fija la rareza (school -1 = escuela al azar).
+// Una legendaria es siempre Lanza de Longinos (si su misión está entregada) o Ampolla del Santo Óleo.
+enum { ARPG_LOOT_BEBE = 0, ARPG_LOOT_MEDIO, ARPG_LOOT_GRANDE, ARPG_LOOT_COFRE };   // tablas de rareza por tipo de enemigo
+int  arpg_loot_rarity(int table, uint32_t *rng);                                   // ARPG_RAR_COMMON..EPIC
+int  arpg_loot_level(int peldano, int escalon, uint32_t *rng);                     // campana sobre el peldaño (1..4) + escalón
+void arpg_relic_roll(ArpgInvItem *out, int level, int min_rarity, uint32_t *rng);
+void arpg_relic_roll_school(ArpgInvItem *out, int school, int level, int min_rarity, uint32_t *rng);
+void arpg_relic_roll_rarity(ArpgInvItem *out, int school, int level, int rarity, uint32_t *rng);
 
 // Texto para la interfaz y valores activos.
 const char *arpg_inv_rarity_name(int rarity);

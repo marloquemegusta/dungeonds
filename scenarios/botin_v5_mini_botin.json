@@ -1,0 +1,714 @@
+{
+ "name": "botin_v5_mini_botin",
+ "suite": false,
+ "description": "Mini ROM botin-v5: SELECT+L baja el nivel del heroe (6 -> 2, con aviso en pantalla), se mata a un grupo, caen piezas al suelo, se recogen y en el inventario su ficha lleva el 'Req. Nv.' en rojo.",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-botin-v5.elf",
+  "symbols": {
+   "pl": "s_player",
+   "gps": "g_player_state",
+   "arpg": "g_arpg",
+   "en": "g_enemies",
+   "aimst": "s_aim_state",
+   "aimtm": "s_aim_timer",
+   "absol": "g_absol_t",
+   "lvl": "g_arpg_level",
+   "dbg": "g_minirom_dbg",
+   "sent_t": "g_enemy_sentence_t",
+   "sent_pct": "g_enemy_sentence_pct"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "spell": {
+    "symbol": "arpg",
+    "offset": 18,
+    "type": "u16"
+   },
+   "aim": {
+    "symbol": "aimst",
+    "offset": 0,
+    "type": "s32"
+   },
+   "aim_t": {
+    "symbol": "aimtm",
+    "offset": 0,
+    "type": "s32"
+   },
+   "absol_t": {
+    "symbol": "absol",
+    "offset": 0,
+    "type": "s32"
+   },
+   "lvl": {
+    "symbol": "lvl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "hits": {
+    "symbol": "dbg",
+    "offset": 76,
+    "type": "u16"
+   },
+   "rayo_kind": {
+    "symbol": "arpg",
+    "offset": 294,
+    "type": "u8"
+   },
+   "rayo_school": {
+    "symbol": "arpg",
+    "offset": 295,
+    "type": "u8"
+   },
+   "rayo_rarity": {
+    "symbol": "arpg",
+    "offset": 296,
+    "type": "u8"
+   },
+   "rayo_mech": {
+    "symbol": "arpg",
+    "offset": 297,
+    "type": "u8"
+   },
+   "rayo_mval": {
+    "symbol": "arpg",
+    "offset": 301,
+    "type": "u8"
+   },
+   "rayo_level": {
+    "symbol": "arpg",
+    "offset": 306,
+    "type": "u8"
+   },
+   "ejec_kind": {
+    "symbol": "arpg",
+    "offset": 336,
+    "type": "u8"
+   },
+   "ejec_school": {
+    "symbol": "arpg",
+    "offset": 337,
+    "type": "u8"
+   },
+   "ejec_rarity": {
+    "symbol": "arpg",
+    "offset": 338,
+    "type": "u8"
+   },
+   "ejec_mech": {
+    "symbol": "arpg",
+    "offset": 339,
+    "type": "u8"
+   },
+   "ejec_mval": {
+    "symbol": "arpg",
+    "offset": 343,
+    "type": "u8"
+   },
+   "ejec_level": {
+    "symbol": "arpg",
+    "offset": 348,
+    "type": "u8"
+   },
+   "glifo_kind": {
+    "symbol": "arpg",
+    "offset": 378,
+    "type": "u8"
+   },
+   "glifo_school": {
+    "symbol": "arpg",
+    "offset": 379,
+    "type": "u8"
+   },
+   "glifo_rarity": {
+    "symbol": "arpg",
+    "offset": 380,
+    "type": "u8"
+   },
+   "glifo_mech": {
+    "symbol": "arpg",
+    "offset": 381,
+    "type": "u8"
+   },
+   "glifo_mval": {
+    "symbol": "arpg",
+    "offset": 385,
+    "type": "u8"
+   },
+   "glifo_level": {
+    "symbol": "arpg",
+    "offset": 390,
+    "type": "u8"
+   },
+   "e8_x": {
+    "symbol": "en",
+    "offset": 992,
+    "type": "s32"
+   },
+   "e8_y": {
+    "symbol": "en",
+    "offset": 996,
+    "type": "s32"
+   },
+   "e8_act": {
+    "symbol": "en",
+    "offset": 1016,
+    "type": "s32"
+   },
+   "e8_hp": {
+    "symbol": "en",
+    "offset": 1020,
+    "type": "s32"
+   },
+   "e8_max": {
+    "symbol": "en",
+    "offset": 1024,
+    "type": "s32"
+   },
+   "e8_st": {
+    "symbol": "en",
+    "offset": 1033,
+    "type": "u8"
+   },
+   "e8_stt": {
+    "symbol": "en",
+    "offset": 1036,
+    "type": "s32"
+   },
+   "e10_x": {
+    "symbol": "en",
+    "offset": 1240,
+    "type": "s32"
+   },
+   "e10_y": {
+    "symbol": "en",
+    "offset": 1244,
+    "type": "s32"
+   },
+   "e10_act": {
+    "symbol": "en",
+    "offset": 1264,
+    "type": "s32"
+   },
+   "e10_hp": {
+    "symbol": "en",
+    "offset": 1268,
+    "type": "s32"
+   },
+   "e10_max": {
+    "symbol": "en",
+    "offset": 1272,
+    "type": "s32"
+   },
+   "e10_st": {
+    "symbol": "en",
+    "offset": 1281,
+    "type": "u8"
+   },
+   "e10_stt": {
+    "symbol": "en",
+    "offset": 1284,
+    "type": "s32"
+   },
+   "sent0_t": {
+    "symbol": "sent_t",
+    "offset": 0,
+    "type": "u16"
+   },
+   "sent0_pct": {
+    "symbol": "sent_pct",
+    "offset": 0,
+    "type": "u8"
+   },
+   "sent10_t": {
+    "symbol": "sent_t",
+    "offset": 20,
+    "type": "u16"
+   },
+   "sent10_pct": {
+    "symbol": "sent_pct",
+    "offset": 10,
+    "type": "u8"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 120,
+   "capture": "b0_arranque",
+   "state_capture": "start"
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 3
+  },
+  {
+   "button_down": "L",
+   "frames": 3
+  },
+  {
+   "button_up": "L",
+   "frames": 3,
+   "capture": "b1_nivel5",
+   "state_capture": "nv5"
+  },
+  {
+   "button_down": "L",
+   "frames": 3
+  },
+  {
+   "button_up": "L",
+   "frames": 3
+  },
+  {
+   "button_down": "L",
+   "frames": 3
+  },
+  {
+   "button_up": "L",
+   "frames": 3
+  },
+  {
+   "button_down": "L",
+   "frames": 3
+  },
+  {
+   "button_up": "L",
+   "frames": 3,
+   "capture": "b2_nivel2",
+   "state_capture": "nv2"
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 20,
+   "capture": "b3_aviso"
+  },
+  {
+   "poke": [
+    {
+     "symbol": "en",
+     "offset": 28,
+     "type": "s32",
+     "value": 1
+    },
+    {
+     "symbol": "en",
+     "offset": 152,
+     "type": "s32",
+     "value": 1
+    },
+    {
+     "symbol": "en",
+     "offset": 276,
+     "type": "s32",
+     "value": 1
+    },
+    {
+     "symbol": "en",
+     "offset": 400,
+     "type": "s32",
+     "value": 1
+    },
+    {
+     "symbol": "en",
+     "offset": 524,
+     "type": "s32",
+     "value": 1
+    },
+    {
+     "symbol": "en",
+     "offset": 648,
+     "type": "s32",
+     "value": 1
+    },
+    {
+     "symbol": "en",
+     "offset": 772,
+     "type": "s32",
+     "value": 1
+    },
+    {
+     "symbol": "en",
+     "offset": 896,
+     "type": "s32",
+     "value": 1
+    },
+    {
+     "symbol": "en",
+     "offset": 1020,
+     "type": "s32",
+     "value": 1
+    },
+    {
+     "symbol": "en",
+     "offset": 1144,
+     "type": "s32",
+     "value": 1
+    },
+    {
+     "symbol": "en",
+     "offset": 1268,
+     "type": "s32",
+     "value": 1
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 12
+  },
+  {
+   "frames": 10,
+   "capture": "b4_suelo",
+   "state_capture": "suelo"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 63835
+    },
+    {
+     "field": "py",
+     "value": 379699
+    }
+   ],
+   "frames": 6
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 68204
+    },
+    {
+     "field": "py",
+     "value": 380595
+    }
+   ],
+   "frames": 6
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 70626
+    },
+    {
+     "field": "py",
+     "value": 381137
+    }
+   ],
+   "frames": 6
+  },
+  {
+   "frames": 20,
+   "capture": "b5_recogido"
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 30
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 4
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 10
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 40
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 30
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 6
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 14,
+   "capture": "c1"
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 6
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 14,
+   "capture": "c2"
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 6
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 14,
+   "capture": "c3_pieza12"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "c4_pieza13"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "c5_pieza14"
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "start",
+    "field": "lvl",
+    "equals": 6
+   },
+   {
+    "at": "nv5",
+    "field": "lvl",
+    "equals": 5
+   },
+   {
+    "at": "nv2",
+    "field": "lvl",
+    "equals": 2
+   },
+   {
+    "from": "nv2",
+    "to": "suelo",
+    "field": "hits",
+    "min_delta": 1
+   }
+  ]
+ }
+}

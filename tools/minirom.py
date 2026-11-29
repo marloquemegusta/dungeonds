@@ -20,12 +20,17 @@ DEV_SKILL = r"C:\codexlocal\skills\agentic-ds-dev-minirom"
 
 DEFAULTS = {
     "enemigos": "como_en_el_juego",
-    "heroe": {"equipo": "todo", "mecanicas": []},
+    "heroe": {"equipo": "todo", "mecanicas": [], "nivel": 0, "bolsa": [], "tomos": []},
+    "botin": {"peldano": 0, "prob": 0},
     "pruebas": {"invulnerable": False, "enemigos_inmortales": False, "reaparecen": False, "vida_jefe": 0},
     "depuracion": [],
     "animaciones": "auto",
     "extra_archivos": [],
 }
+
+
+SCHOOLS = {"rayo": "RAYO", "ejecucion": "EJECUCION", "glifo": "GLIFO", "pecho": "PECHO"}
+RARITIES = {"comun": "COMMON", "pococomun": "UNCOMMON", "rara": "RARE", "epica": "EPIC", "legendaria": "LEGENDARY"}
 
 
 def fail(msg):
@@ -65,7 +70,7 @@ def validate(spec):
         fail("campos desconocidos: " + ", ".join(sorted(unknown)))
     for k, v in DEFAULTS.items():
         spec.setdefault(k, json.loads(json.dumps(v)))
-    for k in ("heroe", "pruebas"):
+    for k in ("heroe", "pruebas", "botin"):
         if not isinstance(spec[k], dict):
             fail("'%s' debe ser un objeto" % k)
         extra = set(spec[k]) - set(DEFAULTS[k])
@@ -82,6 +87,34 @@ def validate(spec):
     for m in h["mecanicas"]:
         if not isinstance(m, str) or m.upper() not in mechs:
             fail("mecanica desconocida %r (validas: %s)" % (m, ", ".join(sorted(mechs))))
+    check_type(h, "nivel", int, "heroe")
+    if not 0 <= h["nivel"] <= 40:
+        fail("heroe.nivel: 0 (el del equipo) o 1..40; con nivel, SELECT+L/R lo cambian en la mini ROM")
+    if h["tomos"] != [] and (not isinstance(h["tomos"], list) or any(t != "glifo" for t in h["tomos"])):
+        fail("heroe.tomos: lista con 'glifo' (el tomo de Glifo equipado)")
+    if not isinstance(h["bolsa"], list) or len(h["bolsa"]) > 15:
+        fail("heroe.bolsa: lista de hasta 15 reliquias {escuela, rareza, nivel, pasiva, lineas}")
+    lines = set(re.findall(r"ARPG_LINE_([A-Z_]+)", read("include/arpg_inv.h"))) - {"COUNT"}
+    for i, r in enumerate(h["bolsa"]):
+        if not isinstance(r, dict) or {"escuela", "rareza", "nivel"} - set(r) or set(r) - {"escuela", "rareza", "nivel", "pasiva", "lineas"}:
+            fail("heroe.bolsa[%d]: campos escuela, rareza, nivel, pasiva (opcional) y lineas (opcional)" % i)
+        if r["escuela"] not in SCHOOLS:
+            fail("heroe.bolsa[%d].escuela %r (validas: %s)" % (i, r["escuela"], ", ".join(SCHOOLS)))
+        if r["rareza"] not in RARITIES:
+            fail("heroe.bolsa[%d].rareza %r (validas: %s)" % (i, r["rareza"], ", ".join(RARITIES)))
+        if not isinstance(r["nivel"], int) or isinstance(r["nivel"], bool) or not 1 <= r["nivel"] <= 99:
+            fail("heroe.bolsa[%d].nivel: entero 1..99" % i)
+        if r.get("pasiva") is not None and (not isinstance(r["pasiva"], str) or r["pasiva"].upper() not in mechs):
+            fail("heroe.bolsa[%d].pasiva %r (validas: %s)" % (i, r.get("pasiva"), ", ".join(sorted(m.lower() for m in mechs))))
+        ls = r.setdefault("lineas", [])
+        if not isinstance(ls, list) or len(ls) > 2 or any(not isinstance(l, list) or len(l) != 2 or str(l[0]).upper() not in lines
+                                                           or not isinstance(l[1], int) for l in ls):
+            fail("heroe.bolsa[%d].lineas: hasta 2 pares [tipo, valor] (tipos: %s)" % (i, ", ".join(sorted(x.lower() for x in lines))))
+    b = spec["botin"]
+    for k in ("peldano", "prob"):
+        check_type(b, k, int, "botin")
+    if not 0 <= b["peldano"] <= 4 or not 0 <= b["prob"] <= 100:
+        fail("botin.peldano 0..4 (0 = el de la sala), botin.prob 0..100 (0 = el del juego)")
     for k in ("invulnerable", "enemigos_inmortales", "reaparecen"):
         check_type(p, k, bool, "pruebas")
     check_type(p, "vida_jefe", int, "pruebas")
@@ -138,6 +171,20 @@ def gen_header(spec):
         "#define MR_VIDA_JEFE %d" % p["vida_jefe"],
     ]
     mech = ["ARPG_MECH_" + m.upper() for m in h["mecanicas"]]
+    lines.append("#define MR_NIVEL_HEROE %d" % h["nivel"])
+    lines.append("#define MR_TOMO_GLIFO %s" % c_bool("glifo" in h["tomos"]))
+    lines.append("#define MR_PELDANO %d" % spec["botin"]["peldano"])
+    lines.append("#define MR_PROB_BOTIN %d" % spec["botin"]["prob"])
+    bolsa = []
+    for r in h["bolsa"]:
+        ls = r["lineas"]
+        ks = ["ARPG_LINE_" + l[0].upper() for l in ls] + ["0"] * (2 - len(ls))
+        vs = [str(l[1]) for l in ls] + ["0"] * (2 - len(ls))
+        bolsa.append("{ ARPG_SCHOOL_%s, ARPG_RAR_%s, %d, %s, %d, { %s }, { %s } }" % (
+            SCHOOLS[r["escuela"]], RARITIES[r["rareza"]], r["nivel"], "ARPG_MECH_" + r["pasiva"].upper() if r.get("pasiva") else "ARPG_MECH_NONE",
+            len(ls), ", ".join(ks), ", ".join(vs)))
+    lines.append("#define MR_N_BOLSA %d" % len(bolsa))
+    lines.append("#define MR_BOLSA_DATOS { %s }" % ", ".join(bolsa or ["{ 0 }"]))
     lines.append("#define MR_N_MECANICAS %d" % len(mech))
     lines.append("static const uint8_t MR_MECANICAS[] = { %s };" % ", ".join(mech or ["0"]))
     items = []

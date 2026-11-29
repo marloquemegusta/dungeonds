@@ -1,0 +1,734 @@
+{
+ "name": "botin_v5_absolucion",
+ "suite": true,
+ "description": "ROM por defecto, Nave 1: sin Absolucion, tras rematar el siguiente Rayo empieza a cargar de cero (AIMING); con Absolucion Nv.5 equipada (100 %) sale ya cargado (READY a los 8 frames de tocar) y el aviso de 6 s se gasta al disparar (no al empezar a cargar).",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds.elf",
+  "symbols": {
+   "pl": "s_player",
+   "gps": "g_player_state",
+   "arpg": "g_arpg",
+   "dbg": "g_enc_debug",
+   "en": "g_enemies",
+   "absol": "g_absol_t",
+   "aimst": "s_aim_state",
+   "aimtm": "s_aim_timer",
+   "sent_t": "g_enemy_sentence_t",
+   "sent_pct": "g_enemy_sentence_pct"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "hp": {
+    "symbol": "gps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "god": {
+    "symbol": "gps",
+    "offset": 20,
+    "type": "s32"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "spell": {
+    "symbol": "arpg",
+    "offset": 18,
+    "type": "u16"
+   },
+   "absol_t": {
+    "symbol": "absol",
+    "offset": 0,
+    "type": "s32"
+   },
+   "aim": {
+    "symbol": "aimst",
+    "offset": 0,
+    "type": "s32"
+   },
+   "aim_t": {
+    "symbol": "aimtm",
+    "offset": 0,
+    "type": "s32"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "e0_x": {
+    "symbol": "en",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e0_y": {
+    "symbol": "en",
+    "offset": 4,
+    "type": "s32"
+   },
+   "e0_act": {
+    "symbol": "en",
+    "offset": 24,
+    "type": "s32"
+   },
+   "e0_hp": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "e0_max": {
+    "symbol": "en",
+    "offset": 32,
+    "type": "s32"
+   },
+   "e0_ty": {
+    "symbol": "en",
+    "offset": 40,
+    "type": "u8"
+   },
+   "e0_st": {
+    "symbol": "en",
+    "offset": 41,
+    "type": "u8"
+   },
+   "e0_stt": {
+    "symbol": "en",
+    "offset": 44,
+    "type": "s32"
+   },
+   "sent0_t": {
+    "symbol": "sent_t",
+    "offset": 0,
+    "type": "u16"
+   },
+   "sent0_pct": {
+    "symbol": "sent_pct",
+    "offset": 0,
+    "type": "u8"
+   },
+   "e1_x": {
+    "symbol": "en",
+    "offset": 124,
+    "type": "s32"
+   },
+   "e1_y": {
+    "symbol": "en",
+    "offset": 128,
+    "type": "s32"
+   },
+   "e1_act": {
+    "symbol": "en",
+    "offset": 148,
+    "type": "s32"
+   },
+   "e1_hp": {
+    "symbol": "en",
+    "offset": 152,
+    "type": "s32"
+   },
+   "e1_max": {
+    "symbol": "en",
+    "offset": 156,
+    "type": "s32"
+   },
+   "e1_ty": {
+    "symbol": "en",
+    "offset": 164,
+    "type": "u8"
+   },
+   "e1_st": {
+    "symbol": "en",
+    "offset": 165,
+    "type": "u8"
+   },
+   "e1_stt": {
+    "symbol": "en",
+    "offset": 168,
+    "type": "s32"
+   },
+   "sent1_t": {
+    "symbol": "sent_t",
+    "offset": 2,
+    "type": "u16"
+   },
+   "sent1_pct": {
+    "symbol": "sent_pct",
+    "offset": 1,
+    "type": "u8"
+   },
+   "e2_x": {
+    "symbol": "en",
+    "offset": 248,
+    "type": "s32"
+   },
+   "e2_y": {
+    "symbol": "en",
+    "offset": 252,
+    "type": "s32"
+   },
+   "e2_act": {
+    "symbol": "en",
+    "offset": 272,
+    "type": "s32"
+   },
+   "e2_hp": {
+    "symbol": "en",
+    "offset": 276,
+    "type": "s32"
+   },
+   "e2_max": {
+    "symbol": "en",
+    "offset": 280,
+    "type": "s32"
+   },
+   "e2_ty": {
+    "symbol": "en",
+    "offset": 288,
+    "type": "u8"
+   },
+   "e2_st": {
+    "symbol": "en",
+    "offset": 289,
+    "type": "u8"
+   },
+   "e2_stt": {
+    "symbol": "en",
+    "offset": 292,
+    "type": "s32"
+   },
+   "sent2_t": {
+    "symbol": "sent_t",
+    "offset": 4,
+    "type": "u16"
+   },
+   "sent2_pct": {
+    "symbol": "sent_pct",
+    "offset": 2,
+    "type": "u8"
+   },
+   "e3_x": {
+    "symbol": "en",
+    "offset": 372,
+    "type": "s32"
+   },
+   "e3_y": {
+    "symbol": "en",
+    "offset": 376,
+    "type": "s32"
+   },
+   "e3_act": {
+    "symbol": "en",
+    "offset": 396,
+    "type": "s32"
+   },
+   "e3_hp": {
+    "symbol": "en",
+    "offset": 400,
+    "type": "s32"
+   },
+   "e3_max": {
+    "symbol": "en",
+    "offset": 404,
+    "type": "s32"
+   },
+   "e3_ty": {
+    "symbol": "en",
+    "offset": 412,
+    "type": "u8"
+   },
+   "e3_st": {
+    "symbol": "en",
+    "offset": 413,
+    "type": "u8"
+   },
+   "e3_stt": {
+    "symbol": "en",
+    "offset": 416,
+    "type": "s32"
+   },
+   "sent3_t": {
+    "symbol": "sent_t",
+    "offset": 6,
+    "type": "u16"
+   },
+   "sent3_pct": {
+    "symbol": "sent_pct",
+    "offset": 3,
+    "type": "u8"
+   },
+   "rayo_kind": {
+    "symbol": "arpg",
+    "offset": 294,
+    "type": "u8"
+   },
+   "rayo_school": {
+    "symbol": "arpg",
+    "offset": 295,
+    "type": "u8"
+   },
+   "rayo_rarity": {
+    "symbol": "arpg",
+    "offset": 296,
+    "type": "u8"
+   },
+   "rayo_mech": {
+    "symbol": "arpg",
+    "offset": 297,
+    "type": "u8"
+   },
+   "rayo_mval": {
+    "symbol": "arpg",
+    "offset": 301,
+    "type": "u8"
+   },
+   "rayo_level": {
+    "symbol": "arpg",
+    "offset": 306,
+    "type": "u8"
+   },
+   "ejec_kind": {
+    "symbol": "arpg",
+    "offset": 336,
+    "type": "u8"
+   },
+   "ejec_school": {
+    "symbol": "arpg",
+    "offset": 337,
+    "type": "u8"
+   },
+   "ejec_rarity": {
+    "symbol": "arpg",
+    "offset": 338,
+    "type": "u8"
+   },
+   "ejec_mech": {
+    "symbol": "arpg",
+    "offset": 339,
+    "type": "u8"
+   },
+   "ejec_mval": {
+    "symbol": "arpg",
+    "offset": 343,
+    "type": "u8"
+   },
+   "ejec_level": {
+    "symbol": "arpg",
+    "offset": 348,
+    "type": "u8"
+   },
+   "glifo_kind": {
+    "symbol": "arpg",
+    "offset": 378,
+    "type": "u8"
+   },
+   "glifo_school": {
+    "symbol": "arpg",
+    "offset": 379,
+    "type": "u8"
+   },
+   "glifo_rarity": {
+    "symbol": "arpg",
+    "offset": 380,
+    "type": "u8"
+   },
+   "glifo_mech": {
+    "symbol": "arpg",
+    "offset": 381,
+    "type": "u8"
+   },
+   "glifo_mval": {
+    "symbol": "arpg",
+    "offset": 385,
+    "type": "u8"
+   },
+   "glifo_level": {
+    "symbol": "arpg",
+    "offset": 390,
+    "type": "u8"
+   },
+   "sp1_kind": {
+    "symbol": "arpg",
+    "offset": 266,
+    "type": "u8"
+   },
+   "sp1_school": {
+    "symbol": "arpg",
+    "offset": 267,
+    "type": "u8"
+   },
+   "sp1_rarity": {
+    "symbol": "arpg",
+    "offset": 268,
+    "type": "u8"
+   },
+   "sp1_mech": {
+    "symbol": "arpg",
+    "offset": 269,
+    "type": "u8"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 60
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 40
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 170
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 60,
+   "capture": "t0_camp",
+   "state_capture": "camp"
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 90
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 78336
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 60
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 29696
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    }
+   ],
+   "frames": 120
+  },
+  {
+   "button_up": "A",
+   "frames": 1
+  },
+  {
+   "frames": 300,
+   "capture": "t1_nave",
+   "state_capture": "nave"
+  },
+  {
+   "poke": [
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 200
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "e0_x",
+     "value": 73216
+    },
+    {
+     "field": "e0_y",
+     "value": 382976
+    },
+    {
+     "field": "e0_hp",
+     "value": 100
+    },
+    {
+     "field": "e0_max",
+     "value": 400
+    },
+    {
+     "field": "e0_st",
+     "value": 18
+    },
+    {
+     "field": "e0_stt",
+     "value": 400
+    },
+    {
+     "field": "e0_act",
+     "value": 1
+    }
+   ],
+   "frames": 15,
+   "state_capture": "pre1"
+  },
+  {
+   "button_down": "L",
+   "frames": 1
+  },
+  {
+   "button_up": "L",
+   "frames": 5,
+   "wait_until": {
+    "field": "e0_act",
+    "equals": 0,
+    "timeout_frames": 600
+   }
+  },
+  {
+   "frames": 60,
+   "capture": "a1_tras_remate",
+   "state_capture": "post1"
+  },
+  {
+   "tap": {
+    "x": 70,
+    "y": 106
+   },
+   "frames": 8,
+   "capture": "a1_carga_sin",
+   "state_capture": "aim1"
+  },
+  {
+   "release": true,
+   "frames": 60
+  },
+  {
+   "poke": [
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "hp",
+     "value": 200
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "ejec_kind",
+     "value": 1
+    },
+    {
+     "field": "ejec_school",
+     "value": 1
+    },
+    {
+     "field": "ejec_rarity",
+     "value": 2
+    },
+    {
+     "field": "ejec_mech",
+     "value": 23
+    },
+    {
+     "field": "ejec_mval",
+     "value": 100
+    },
+    {
+     "field": "ejec_level",
+     "value": 5
+    },
+    {
+     "field": "e1_x",
+     "value": 73216
+    },
+    {
+     "field": "e1_y",
+     "value": 382976
+    },
+    {
+     "field": "e1_hp",
+     "value": 100
+    },
+    {
+     "field": "e1_max",
+     "value": 400
+    },
+    {
+     "field": "e1_st",
+     "value": 18
+    },
+    {
+     "field": "e1_stt",
+     "value": 400
+    },
+    {
+     "field": "e1_act",
+     "value": 1
+    }
+   ],
+   "frames": 15,
+   "state_capture": "pre2"
+  },
+  {
+   "button_down": "L",
+   "frames": 1
+  },
+  {
+   "button_up": "L",
+   "frames": 5,
+   "wait_until": {
+    "field": "e1_act",
+    "equals": 0,
+    "timeout_frames": 600
+   }
+  },
+  {
+   "frames": 60,
+   "capture": "a2_tras_remate",
+   "state_capture": "post2"
+  },
+  {
+   "tap": {
+    "x": 70,
+    "y": 106
+   },
+   "frames": 8,
+   "capture": "a2_carga_con",
+   "state_capture": "aim2"
+  },
+  {
+   "frames": 4,
+   "state_capture": "aim2b"
+  },
+  {
+   "release": true,
+   "frames": 30,
+   "state_capture": "fired"
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "pre1",
+    "field": "e0_st",
+    "equals": 18
+   },
+   {
+    "at": "pre1",
+    "field": "ejec_mech",
+    "equals": 255
+   },
+   {
+    "at": "post1",
+    "field": "e0_act",
+    "equals": 0
+   },
+   {
+    "at": "post1",
+    "field": "absol_t",
+    "equals": 0
+   },
+   {
+    "at": "aim1",
+    "field": "aim",
+    "equals": 1
+   },
+   {
+    "at": "pre2",
+    "field": "ejec_mech",
+    "equals": 23
+   },
+   {
+    "at": "post2",
+    "field": "e1_act",
+    "equals": 0
+   },
+   {
+    "at": "post2",
+    "field": "absol_t",
+    "min_value": 100
+   },
+   {
+    "at": "aim2",
+    "field": "aim",
+    "equals": 2
+   },
+   {
+    "at": "aim2",
+    "field": "absol_t",
+    "min_value": 1
+   },
+   {
+    "at": "fired",
+    "field": "absol_t",
+    "equals": 0
+   }
+  ]
+ }
+}

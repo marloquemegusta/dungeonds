@@ -341,18 +341,41 @@ static int hero_charge_frame(void) {
     return SHOT_LAST_FRAME - ((prog * SHOT_LAST_FRAME) >> 8);
 }
 
+// 1 while this frame is "charging on the move" (Procesion / Via Crucis socketed and the Rayo being charged): set by player_update().
+static int s_procession_walk = 0;
+static int s_walk_timer_mode = 0;     // anim_timer scale of the last walked frame: 1 = 1/256 ticks (procession), 0 = whole ticks
+
+// Hero character slot that is safe to read the sprite tables of: CHAR_HERO_CARGADO_ANDAR streams from the room pool, so it only counts while its group is
+// loaded (a room change, death or camp drops the group while s_player.char_id may still hold the slot until player_update() runs again).
+static inline int hero_cid(void) {
+    const int id = s_player.char_id;
+    if (id == CHAR_HERO_CARGADO_ANDAR && !((g_chars_loaded >> CG_HERO_CARGADO) & 1u)) return CHAR_HERO;
+    return id;
+}
+
 // Clip frame for this game frame, or -1 for the walk / rest pose. A charge wins over a recovery.
 static int hero_clip_frame(void) {
-    if (s_player.char_id != CHAR_HERO || g_player_state.is_dead) {
+    if (hero_cid() != CHAR_HERO || g_player_state.is_dead) {
         s_shot_active = 0;
         return -1;
     }
     int charge = hero_charge_frame();
     if (charge >= 0) {
         s_shot_active = 0;
+        if (s_procession_walk && s_player.is_moving) return -1;      // Procesion / Via Crucis: walking while charging shows the walk cycle, not the charge pose
         return charge;
     }
     return s_shot_active ? s_shot_frame : -1;
+}
+
+// Hero clip for Via Crucis / Procesion: walking while charging shows his own "walk carrying the charge" clip (legs of the walk, torso and
+// arms frozen in the fully charged pose). It is streamed (group CG_HERO_CARGADO), loaded with the room only when Via Crucis was socketed
+// then: if it is not in the pool the hero keeps the plain walk (never loaded on the spot, no stutter).
+static int hero_char_id(void) {
+    if (s_crouched) return CHAR_HERO_CROUCH_WALK;
+    if (s_procession_walk && s_player.is_moving && !g_player_state.is_dead && ((g_chars_loaded >> CG_HERO_CARGADO) & 1u) && weapons_aim_charging())
+        return CHAR_HERO_CARGADO_ANDAR;
+    return CHAR_HERO;
 }
 
 // Runs of one world row are sorted by x; find the first that may reach cam_x.
@@ -937,7 +960,7 @@ static int s_ck_char = -1, s_ck_wdir = -1, s_ck_wframe = -1, s_ck_split = -1;
 // Compone `pp`/`pb` (fotograma de la parte alta, celda 48x48 con la fila de pies en `anchor`) con el andar actual.
 // `move`/`pdir`/`pframe` identifican el fotograma de la parte alta para la cache (el rezo usa move = -2).
 static void compose_walk_upper(int move, int pdir, int pframe, const uint16_t *pp, const uint8_t *pb, int anchor) {
-    const int char_id = s_player.char_id, wdir = s_player.dir, wframe = s_player.frame;
+    const int char_id = hero_cid(), wdir = s_player.dir, wframe = s_player.frame;
     if (move == s_ck_move && pdir == s_ck_pdir && pframe == s_ck_pframe &&
         char_id == s_ck_char && wdir == s_ck_wdir && wframe == s_ck_wframe && PUNCH_WALK_SPLIT_V == s_ck_split) return;
     s_ck_move = move; s_ck_pdir = pdir; s_ck_pframe = pframe;
@@ -1070,25 +1093,25 @@ static void draw_player(uint16_t *buffer, int cam_x, int cam_y) {
 
     const int clip = s_hero_clip_frame;
     const uint8_t *b = clip >= 0 ? g_player_shot_frame_bounds[s_player.dir][clip]
-                                 : g_character_frame_bounds[s_player.char_id][s_player.dir][s_player.frame];
+                                 : g_character_frame_bounds[hero_cid()][s_player.dir][s_player.frame];
     int bw = b[2];
     int bh = b[3];
     if (bw == 0 || bh == 0) return;
     int min_x = b[0];
     int min_y = b[1];
 
-    int sw = clip >= 0 ? HERO_SHOT_SPRITE_W : g_characters[s_player.char_id].sprite_w;
+    int sw = clip >= 0 ? HERO_SHOT_SPRITE_W : g_characters[hero_cid()].sprite_w;
     // The shot clip has its own cell and feet row (same world scale as the walk), so the feet stay put when switching clips.
     int anchor = clip >= 0 ? g_player_shot_ground_anchors[s_player.dir]
-                           : s_char_ground_anchor[s_player.char_id][s_player.dir];
+                           : s_char_ground_anchor[hero_cid()][s_player.dir];
     const uint16_t *frame = clip >= 0
         ? &g_player_shot_frames[g_player_shot_frame_offsets[s_player.dir][clip]]
-        : character_frame_ptr(s_player.char_id, s_player.dir, s_player.frame);
+        : character_frame_ptr(hero_cid(), s_player.dir, s_player.frame);
     const uint16_t *runs = clip >= 0
         ? &g_player_shot_runs[g_player_shot_run_offsets[s_player.dir][clip]]
-        : character_runs_ptr(s_player.char_id, s_player.dir, s_player.frame);
+        : character_runs_ptr(hero_cid(), s_player.dir, s_player.frame);
 #if CAMP_SCENE
-    if (camp_active() && clip < 0 && s_player.char_id == CHAR_HERO) {
+    if (camp_active() && clip < 0 && hero_cid() == CHAR_HERO) {
         // The camp walk lit by the bonfire (8 baked variants in NitroFS); same cell, scale and feet row as the dungeon walk.
         const CampHeroFrame *chf = camp_hero_frame(TO_INT(s_player.x), TO_INT(s_player.y), s_player.dir, s_player.frame);
         if (chf) {
@@ -1542,13 +1565,13 @@ static int shadow_select(const DrawItem *it, ShadowSel *sel) {
     }
     if (it->ref == -1) {
         const int clip = s_hero_clip_frame;
-        int shw = clip >= 0 ? PLAYER_SHADOW_W : g_characters[s_player.char_id].shadow_w;
-        int shh = clip >= 0 ? PLAYER_SHADOW_H : g_characters[s_player.char_id].shadow_h;
+        int shw = clip >= 0 ? PLAYER_SHADOW_W : g_characters[hero_cid()].shadow_w;
+        int shh = clip >= 0 ? PLAYER_SHADOW_H : g_characters[hero_cid()].shadow_h;
         sel->mask = clip >= 0
             ? &g_player_shot_shadow_masks[g_player_shot_shadow_offsets[s_player.dir][clip]]
-            : character_shadow_mask_ptr(s_player.char_id, s_player.dir, s_player.frame);
+            : character_shadow_mask_ptr(hero_cid(), s_player.dir, s_player.frame);
         sel->bounds = clip >= 0 ? g_player_shot_shadow_bounds[s_player.dir][clip]
-            : g_character_shadow_bounds[s_player.char_id][s_player.dir][s_player.frame];
+            : g_character_shadow_bounds[hero_cid()][s_player.dir][s_player.frame];
         sel->left = it->cx - shw / 2;
         sel->top = it->cy - shh / 2;
         return 1;
@@ -1641,12 +1664,12 @@ static void render_camp_screen(uint16_t *buffer, DirtySpan *spans, int cam_x, in
     // Walking in the camp the hero and his shadow come from the variant lit by the bonfire (camp_hero.c): the shadow always
     // goes by software, because its mask changes with the light and the hardware cache assumes one fixed mask per frame.
     {
-        const CampHeroFrame *chf = (s_player.char_id == CHAR_HERO && s_hero_clip_frame < 0)
+        const CampHeroFrame *chf = (hero_cid() == CHAR_HERO && s_hero_clip_frame < 0)
             ? camp_hero_frame(TO_INT(s_player.x), TO_INT(s_player.y), s_player.dir, s_player.frame) : NULL;
-        const uint8_t *mask = chf ? chf->mask : character_shadow_mask_ptr(s_player.char_id, s_player.dir, s_player.frame);
-        const uint8_t *bounds = chf ? chf->sbounds : g_character_shadow_bounds[s_player.char_id][s_player.dir][s_player.frame];
-        int shw = g_characters[s_player.char_id].shadow_w;
-        int shh = g_characters[s_player.char_id].shadow_h;
+        const uint8_t *mask = chf ? chf->mask : character_shadow_mask_ptr(hero_cid(), s_player.dir, s_player.frame);
+        const uint8_t *bounds = chf ? chf->sbounds : g_character_shadow_bounds[hero_cid()][s_player.dir][s_player.frame];
+        int shw = g_characters[hero_cid()].shadow_w;
+        int shh = g_characters[hero_cid()].shadow_h;
 #if HW_SHADOWS
         hwshadow_begin(sub_screen);
         if (g_hw_shadows_on && !chf) {
@@ -2693,6 +2716,17 @@ static void enemies_init(void) {
 
 static int abs_int(int v) { return v < 0 ? -v : v; }
 
+static int aim_dir_from_screen(int dx, int dy);
+// Same sectors with a margin: the facing is kept while the aim stays inside its sector widened by ~20 %, so it does not flicker on a boundary.
+static int aim_dir_sticky(int dx, int dy, int cur) {
+    const int ax = abs_int(dx), ay = abs_int(dy);
+    int keep = 0;
+    if (cur == 0 || cur == 4) keep = (cur == 0 ? dy > 0 : dy < 0) && ax * 10 < ay * 6;
+    else if (cur == 2 || cur == 6) keep = (cur == 2 ? dx < 0 : dx > 0) && ay * 10 < ax * 6;
+    else keep = ax * 10 >= ay * 4 && ay * 10 >= ax * 4 && (dx < 0) == (cur == 1 || cur == 3) && (dy < 0) == (cur == 3 || cur == 5);
+    return keep ? cur : aim_dir_from_screen(dx, dy);
+}
+
 static int aim_dir_from_screen(int dx, int dy) {
     int ax = abs_int(dx), ay = abs_int(dy);
     if (ax * 2 < ay) dx = 0;
@@ -3096,6 +3130,16 @@ static int glifo_is_spell(void) {   // the Glifo is the active spell: the stylus
 static int s_lev_stroke = 0;      // this stylus stroke started on a Levantar target (tome equipped)
 static int s_rooted = 0;          // the sniper is aiming: the player stands still
 
+// Paso de Procesion / Via Crucis walk speed (% of normal) while the Rayo is being charged; 0 when neither applies. With both, the higher one.
+static int procession_pct_now(void) {
+    int pct = s_rooted && upgrades_has_relic(RELIC_PROCESION) ? 35 : 0;
+    if (s_rooted && arpg_inv_has_mechanic(ARPG_MECH_VIA_CRUCIS)) {
+        const int via = arpg_inv_mechanic_value(ARPG_MECH_VIA_CRUCIS);
+        if (via > pct) pct = via;
+    }
+    return pct;
+}
+
 #define AIM_CHEST_H 16            // height used to pick the facing direction from the stylus
 
 static void touch_track(int touch_down, int touch_x, int touch_y) {
@@ -3113,7 +3157,7 @@ static void touch_track(int touch_down, int touch_x, int touch_y) {
 static void player_muzzle(fixed *mx, fixed *my, int *mh) {
     const int8_t *m = s_hero_clip_frame >= 0
         ? g_hero_shot_muzzle[s_player.dir][s_hero_clip_frame]
-        : g_character_muzzle[s_player.char_id][s_player.dir][s_player.frame];
+        : g_character_muzzle[hero_cid()][s_player.dir][s_player.frame];
     *mx = s_player.x + TO_FIXED(m[0]);
     *my = s_player.y + TO_FIXED(m[1]);
     *mh = m[2];
@@ -3293,7 +3337,12 @@ static void l_tracking_abort(uint32_t keys) {
     if (!(keys & KEY_L)) s_l_consumed = 0;
 }
 
+#define WALK_STRIDE_PCT 61   // stance foot travel of the hero's walk sheet, % of the advance per frame step (tools measure, see evidence via_crucis_andar2)
 static void player_update(uint32_t keys, uint32_t keys_down) {
+    // The streamed charge-walk slot is only valid while its group is loaded and is re-chosen below; every early return (death, remate,
+    // Levantar) leaves the normal hero.
+    s_player.char_id = s_crouched ? CHAR_HERO_CROUCH_WALK : CHAR_HERO;
+    s_procession_walk = 0;
     if (g_player_state.invuln_timer > 0) g_player_state.invuln_timer--;
     // The spell radial lives only while L is held; releasing it on any code path closes it.
     if (!(keys & KEY_L)) radial_close();
@@ -3521,9 +3570,12 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     const int cur_char = CHAR_HERO;
     fixed current_speed = g_characters[cur_char].speed * g_mods.speed_pct / 100;
     if (s_crouched) current_speed = current_speed * CROUCH_SPEED_PCT / 100;
-    // Paso de Procesion (DESIGN-ROGUELIKE.md 6.12.10): while charging the hero walks at 35 % of that speed.
-    const int procession = s_rooted && upgrades_has_relic(RELIC_PROCESION);
-    if (procession) current_speed = current_speed * 35 / 100;
+    // Paso de Procesion (DESIGN-ROGUELIKE.md 6.12.10): while charging the hero walks at 35 % of that speed. Via Crucis (ARPG, DESIGN.md 5)
+    // is the same walk with the figure of its relic (30 % at Nv.4, +3 per level, can pass 100 %); with both, the higher one.
+    const int procession_pct = procession_pct_now();
+    const int procession = procession_pct > 0;
+    s_procession_walk = procession;
+    if (procession) current_speed = current_speed * procession_pct / 100;
     // Pegando andando el heroe avanza al PUNCH_WALK_SPEED_PCT %; la cadencia del andar se alarga en la misma
     // proporcion para que la zancada siga cuadrando con el avance y los pies no deslicen.
     if (punch_active()) current_speed = current_speed * PUNCH_WALK_PCT_V / 100;      // 0 = pies plantados
@@ -3571,6 +3623,11 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         if (keys & KEY_RIGHT) sdx += 1;
     }
 
+    int back_walk = 0;
+    if (procession && (sdx != 0 || sdy != 0)) {      // dot of the movement with where the hero faces (screen axes)
+        static const int8_t face[8][2] = { {0,1}, {-1,1}, {-1,0}, {-1,-1}, {0,-1}, {1,-1}, {1,0}, {1,1} };
+        back_walk = sdx * face[s_player.dir][0] + sdy * face[s_player.dir][1] < 0;
+    }
     if (sdx != 0 || sdy != 0) {
         // While the stylus aims, the character faces the target and strafes.
         if (!touch_down) {
@@ -3616,10 +3673,26 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         if (!moved) s_blocked_moves++;
         if (moved) {
             s_shot_active = 0;      // walking during the recovery cuts the shot clip
-            s_player.anim_timer++;
-            if (s_player.anim_timer >= current_period) {
-                s_player.anim_timer = 0;
-                s_player.frame = (s_player.frame + 1) % PLAYER_NUM_FRAMES;
+            // The timer is in 1/256 ticks on the procession walk and in whole ticks on the normal one: changing mode restarts the cycle.
+            if (procession != s_walk_timer_mode) s_player.anim_timer = 0;
+            s_walk_timer_mode = procession;
+            if (procession) {
+                // Charging on the move: the walk cycle plays at the pace of the advance so the planted foot stays put. The timer counts
+                // in 1/256 ticks and gains 256 * pct / WALK_STRIDE_PCT per frame: the sheet's stance foot travels WALK_STRIDE_PCT % of
+                // what the hero advances per frame step (measured on the sprite), so the cadence is that fraction of the speed.
+                s_player.anim_timer += (256 * procession_pct + WALK_STRIDE_PCT / 2) / WALK_STRIDE_PCT;
+                while (s_player.anim_timer >= current_period * 256) {
+                    s_player.anim_timer -= current_period * 256;
+                    // Moving away from where the stylus points: the cycle runs backwards. Sideways (dot 0) runs forwards.
+                    s_player.frame = back_walk ? (s_player.frame + PLAYER_NUM_FRAMES - 1) % PLAYER_NUM_FRAMES
+                                               : (s_player.frame + 1) % PLAYER_NUM_FRAMES;
+                }
+            } else {
+                s_player.anim_timer++;
+                if (s_player.anim_timer >= current_period) {
+                    s_player.anim_timer = 0;
+                    s_player.frame = (s_player.frame + 1) % PLAYER_NUM_FRAMES;
+                }
             }
         } else {
             s_player.frame = 0;
@@ -3646,7 +3719,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         s_player.y = py2;
     }
 
-    s_player.char_id = s_crouched ? CHAR_HERO_CROUCH_WALK : CHAR_HERO;
+    s_player.char_id = hero_char_id();
     if (s_crouched && !s_player.is_moving) s_player.frame = CROUCH_REST_FRAME;
 
     if (!update_camera_group()) update_camera_lookahead(sdy, s_player.is_moving);
@@ -3666,8 +3739,9 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     in.player_x = s_player.x;
     in.player_y = s_player.y;
     if (touch_down) {
-        s_player.dir = aim_dir_from_screen(in.touch_x - player_screen_x(s_player.x, s_player.y),
-                                           in.touch_y - (player_screen_y(s_player.x, s_player.y) - AIM_CHEST_H));
+        const int adx = in.touch_x - player_screen_x(s_player.x, s_player.y);
+        const int ady = in.touch_y - (player_screen_y(s_player.x, s_player.y) - AIM_CHEST_H);
+        s_player.dir = procession ? aim_dir_sticky(adx, ady, s_player.dir) : aim_dir_from_screen(adx, ady);   // charging on the move: the hero turns with the stylus
     }
     // Releasing the stylus cuts the hero clip at once: an unfinished charge and the post-shot
     // recovery both return to the walk / rest pose immediately, never waiting for the clip.
@@ -3690,6 +3764,8 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
 #endif
     result = weapons_input(&g_player_state, &in, g_enemies, MAX_ENEMIES);
     s_rooted = (result & WEAPON_RESULT_ROOTED) != 0;
+    s_procession_walk = procession_pct_now() > 0;
+    s_player.char_id = hero_char_id();       // the charge may have started or ended in this input
     // Recompute after the input so a release or a body-radius cancel drops the charge pose on
     // this same frame instead of leaving the previous one on screen for one more frame.
     if (!(result & WEAPON_RESULT_FIRED)) {
@@ -3854,6 +3930,7 @@ static void room_reload_light(void) {
     s_player.is_moving = 0;
     s_player.anim_timer = 0;
     weapons_cancel_aim();
+    weapons_absol_clear();
     glifo_reset();
     cfx_reset();
     allies_reset();
@@ -4011,6 +4088,7 @@ static void enter_camp_scene(void) {
     g_player_state.is_dead = 0;
     g_player_state.invuln_timer = 0;
     weapons_cancel_aim();
+    weapons_absol_clear();
     glifo_reset();
     cfx_reset();
     remate_reset();
@@ -4285,6 +4363,13 @@ int main(void) {
         uint32_t keys_down = keysDown();
         touchPosition touch;
         touchRead(&touch);
+#if MINIROM
+        if (minirom_level_chord(keys_down, keys_held)) {      // SELECT + L/R change the hero level: the game does not see L/R then
+            keys_down &= ~(uint32_t)(KEY_L | KEY_R);
+            keys_held &= ~(uint32_t)(KEY_L | KEY_R);
+        }
+        if (minirom_owns_select()) keys_down &= ~(uint32_t)KEY_SELECT;      // and the map does not open on SELECT
+#endif
 #if LASER_LOOK_TEST
         // Variant rayos-test: SELECT cycles the three laser shots (Saeta, Grieta, Gloria) and shows the name for ~1.5 s.
         if (keys_down & KEY_SELECT) {

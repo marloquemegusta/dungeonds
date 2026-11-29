@@ -1,0 +1,290 @@
+{
+ "name": "botin_v5_via_crucis_gif20",
+ "suite": false,
+ "description": "Mini ROM botin-v5, enemigos dormidos: cargando el Rayo con la cruceta apretada, sin Via Crucis el heroe no se mueve; con Via Crucis Nv.4 (30 %) anda despacio y con la de Nv.20 (78 %) bastante mas deprisa.",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-botin-v5.elf",
+  "symbols": {
+   "pl": "s_player",
+   "gps": "g_player_state",
+   "arpg": "g_arpg",
+   "en": "g_enemies",
+   "aimst": "s_aim_state",
+   "aimtm": "s_aim_timer"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "gps_hp": {
+    "symbol": "gps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "aim": {
+    "symbol": "aimst",
+    "offset": 0,
+    "type": "s32"
+   },
+   "aim_t": {
+    "symbol": "aimtm",
+    "offset": 0,
+    "type": "s32"
+   },
+   "rayo_kind": {
+    "symbol": "arpg",
+    "offset": 294,
+    "type": "u8"
+   },
+   "rayo_school": {
+    "symbol": "arpg",
+    "offset": 295,
+    "type": "u8"
+   },
+   "rayo_rarity": {
+    "symbol": "arpg",
+    "offset": 296,
+    "type": "u8"
+   },
+   "rayo_mech": {
+    "symbol": "arpg",
+    "offset": 297,
+    "type": "u8"
+   },
+   "rayo_mval": {
+    "symbol": "arpg",
+    "offset": 301,
+    "type": "u8"
+   },
+   "rayo_level": {
+    "symbol": "arpg",
+    "offset": 306,
+    "type": "u8"
+   },
+   "ejec_kind": {
+    "symbol": "arpg",
+    "offset": 336,
+    "type": "u8"
+   },
+   "ejec_school": {
+    "symbol": "arpg",
+    "offset": 337,
+    "type": "u8"
+   },
+   "ejec_rarity": {
+    "symbol": "arpg",
+    "offset": 338,
+    "type": "u8"
+   },
+   "ejec_mech": {
+    "symbol": "arpg",
+    "offset": 339,
+    "type": "u8"
+   },
+   "ejec_mval": {
+    "symbol": "arpg",
+    "offset": 343,
+    "type": "u8"
+   },
+   "ejec_level": {
+    "symbol": "arpg",
+    "offset": 348,
+    "type": "u8"
+   },
+   "glifo_kind": {
+    "symbol": "arpg",
+    "offset": 378,
+    "type": "u8"
+   },
+   "glifo_school": {
+    "symbol": "arpg",
+    "offset": 379,
+    "type": "u8"
+   },
+   "glifo_rarity": {
+    "symbol": "arpg",
+    "offset": 380,
+    "type": "u8"
+   },
+   "glifo_mech": {
+    "symbol": "arpg",
+    "offset": 381,
+    "type": "u8"
+   },
+   "glifo_mval": {
+    "symbol": "arpg",
+    "offset": 385,
+    "type": "u8"
+   },
+   "glifo_level": {
+    "symbol": "arpg",
+    "offset": 390,
+    "type": "u8"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 40
+  },
+  {
+   "poke": [
+    {
+     "symbol": "en",
+     "offset": 41,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 165,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 289,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 413,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 537,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 661,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 785,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 909,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 1033,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 1157,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 1281,
+     "type": "u8",
+     "value": 14
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "frames": 20,
+   "capture": "v0_arranque",
+   "state_capture": "v0"
+  },
+  {
+   "tap": {
+    "x": 200,
+    "y": 110
+   },
+   "frames": 3
+  },
+  {
+   "poke": [
+    {
+     "field": "rayo_kind",
+     "value": 1
+    },
+    {
+     "field": "rayo_school",
+     "value": 0
+    },
+    {
+     "field": "rayo_rarity",
+     "value": 2
+    },
+    {
+     "field": "rayo_mech",
+     "value": 24
+    },
+    {
+     "field": "rayo_mval",
+     "value": 78
+    },
+    {
+     "field": "rayo_level",
+     "value": 20
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "tap": {
+    "x": 200,
+    "y": 110
+   },
+   "frames": 3
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 90,
+   "capture_sequence": "nv20_anda",
+   "capture_every": 4
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 30,
+   "capture_sequence": "nv20_para",
+   "capture_every": 4
+  },
+  {
+   "release": true,
+   "frames": 30,
+   "capture_sequence": "nv20_dispara",
+   "capture_every": 4
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "v0",
+    "field": "aim",
+    "min_value": 0
+   }
+  ]
+ }
+}

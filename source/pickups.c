@@ -9,6 +9,7 @@
 #include "modifiers.h"
 #include "gameplay.h"
 #include "sfx.h"
+#include "minirom.h"
 #include <stdio.h>
 #if ENCOUNTERS_PROTO
 #include "placeholders_gfx.h"
@@ -172,29 +173,37 @@ void pickups_spawn_relic(fixed x, fixed y, const ArpgInvItem *item) {
     s_pickups[slot].active = 1;
 }
 
+// Botín de un enemigo muerto (DESIGN.md 5): la rareza sale de la tabla de su tipo, el nivel de una campana sobre el peldaño del grupo
+// (`floor`, 1..4) más el escalón del enemigo; el jefe suelta una legendaria. Probabilidad de soltar algo: la de siempre.
+// TODO-tanda2: `floor` lo dará la campaña (nave + objetos entregados + 1); hoy es el nivel de la sala.
 void pickups_drop_enemy_loot(int enemy_type, int floor, fixed x, fixed y) {
-    int min_rar = ARPG_RAR_COMMON;
+    int table = ARPG_LOOT_MEDIO;
+    int legendary = 0;
     int chance = 7; // ~7% normal enemies
-    int lvl_bonus = 0;
+    int lvl_bonus = 1;     // Monaguillo and Monja de cera (step 2): +1 over the bell (DESIGN.md 5)
     if (enemy_type == ENEMY_TYPE_ABANDERADO) return;   // the elite and the Cripta boss give their prize from the room (encounters_act1.c)
-    if (enemy_type == ENEMY_TYPE_CAMPANERO) {
+    if (enemy_type == ENEMY_TYPE_BEBE) {
+        table = ARPG_LOOT_BEBE;
+        lvl_bonus = 0;       // the Bebe stays at +0
+    } else if (enemy_type == ENEMY_TYPE_CAMPANERO) {
         chance = 100;
-        min_rar = ARPG_RAR_LEGENDARY;
+        legendary = 1;
         lvl_bonus = 2;
     } else if (enemy_type == ENEMY_TYPE_PARROCO || enemy_type == ENEMY_TYPE_MONJA ||
                enemy_type == ENEMY_TYPE_SHOOTER || enemy_type == ENEMY_TYPE_CHARGER) {
         chance = 30;
-        min_rar = ARPG_RAR_UNCOMMON;
+        table = ARPG_LOOT_GRANDE;
         lvl_bonus = 1;
     }
+#if MINIROM
+    if (minirom_loot_floor()) floor = minirom_loot_floor();                    // mini ROM: peldaño and chance of the JSON
+    if (minirom_loot_chance() && !legendary) chance = minirom_loot_chance();
+#endif
     s_rng = s_rng * 1664525u + 1013904223u;
     if ((int)((s_rng >> 8) % 100u) >= chance) return;
-    // Nivel fijo por sala/ala y escalon del enemigo (sin auto-escalado al nivel del heroe).
-    int base_lvl = floor < 1 ? 1 : floor;
-    int item_lvl = base_lvl + lvl_bonus;
-    if (item_lvl > 99) item_lvl = 99;
     ArpgInvItem item;
-    arpg_relic_roll(&item, item_lvl, min_rar, &s_rng);
+    const int item_lvl = arpg_loot_level(floor, lvl_bonus, &s_rng);
+    arpg_relic_roll_rarity(&item, -1, item_lvl, legendary ? ARPG_RAR_LEGENDARY : arpg_loot_rarity(table, &s_rng), &s_rng);
     pickups_spawn_relic(x, y, &item);
 }
 

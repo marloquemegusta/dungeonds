@@ -241,6 +241,7 @@ static inline int *enemy_home_y(struct Enemy *e) { return e->type == ENEMY_TYPE_
 #define BURN_TICK_FRAMES 15      // [TUNABLE-PLACEHOLDER] frames between fire ticks
 #define BURN_TICK_DAMAGE 3       // [TUNABLE-PLACEHOLDER] fire damage per layer per tick
 void burn_apply(struct Enemy *e, int layers);
+void burn_apply_src(struct Enemy *e, int layers, int dps);   // + the fire figure of the relic that lit it (Llama Votiva, Cilicio)
 void burn_clear(struct Enemy *e);
 void burn_update(struct Enemy *enemies, int max_enemies);
 
@@ -304,6 +305,10 @@ extern int g_enemy_hit_silent;   // 1 around a ray hit: enemy_hit skips SND_ENEM
 void enemy_hit(Enemy *e, int damage, fixed hit_vx, fixed hit_vy);
 // Fire damage (burn ticks, explosions): same kill path and death hook, but no hit stop, flash or sounds.
 void enemy_hit_quiet(Enemy *e, int damage);
+// Sentencia (Juicio): the enemy reels at `pct` % of its life instead of 25 % for 10 s (ignored if pct is not above 25).
+void enemy_sentence(Enemy *e, int pct);
+void enemy_sentence_update(const Enemy *enemies, int max_enemies);   // once a frame (glifo_update)
+void enemy_sentence_clear(void);
 // The time of a raised ally (Levantar) is up: it dies at once with no damage number, the death hook still runs.
 void enemy_expire(Enemy *e);
 

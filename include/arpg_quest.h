@@ -28,4 +28,7 @@ void arpg_quest_pick(int q);         // carrying |= bit; boss_tier = 1
 void arpg_quest_drop_carried(void);  // death or retreat: carrying = 0; boss_tier = 0
 int  arpg_quest_deliver_all(void);   // arrival on foot: carrying -> delivered; returns mask delivered now
 int  arpg_quest_world_tier(void);    // popcount(delivered) + boss_tier
+// Pasiva de premio (DESIGN.md 5): una pasiva que es premio fijo de una misión no cae en el botín ni en los cofres hasta que esa misión
+// está entregada. Devuelve 1 si la pasiva `mech` (ARPG_MECH_*) puede caer ahora; las que no son premio siempre.
+int  arpg_quest_prize_open(int mech);
 #endif

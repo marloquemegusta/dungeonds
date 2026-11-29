@@ -55,6 +55,7 @@ typedef struct {
     int t_open, t_det, t_end;   // apertura ends, detonation, cycle ends
     int tick;               // frames until the next Zarza layer
     uint8_t aura;           // GLIFO_AURA_* bits
+    uint8_t redil_pct;      // Redil: strength of the pull, % of ARPG_GLIFO_REDIL_SPEED (read once at cast)
     uint8_t reopen;         // Doble Sello: reopens once, free, when this cycle ends
     uint8_t seed;
     uint8_t det_sound;          // the detonation sound already played (Doble Sello: once per glifo)
@@ -114,6 +115,7 @@ void glifo_reset(void) {
     for (int i = 0; i < ARPG_GLIFO_MAX; i++) { s_zones[i].active = 0; s_zones[i].sil_t = -1; }
     s_aiming = 0;
     s_pray_active = 0;
+    enemy_sentence_clear();
 }
 
 void glifo_cancel_aim(void) { s_aiming = 0; }
@@ -223,12 +225,13 @@ static void redil_pull(Enemy *en, const GlifoZone *z) {
     const int dyf = TO_FIXED(z->cy) - en->y;
     const int dist = (int)sqrt32((unsigned)(dxf * dxf + 4 * dyf * dyf));   // ground distance, 8.8
     int vx, vy;
-    if (dist <= ARPG_GLIFO_REDIL_SPEED) {
+    const int spd = ARPG_GLIFO_REDIL_SPEED * (z->redil_pct ? z->redil_pct : 100) / 100;   // never overshoots: it snaps to the centre when closer than one step
+    if (dist <= spd) {
         vx = dxf;
         vy = dyf;
     } else {
-        vx = div32(dxf * ARPG_GLIFO_REDIL_SPEED, dist);
-        vy = div32(dyf * ARPG_GLIFO_REDIL_SPEED, dist);
+        vx = div32(dxf * spd, dist);
+        vy = div32(dyf * spd, dist);
     }
     if (vx) sweep_position(&en->x, &en->y, vx, 0);
     if (vy) sweep_position(&en->x, &en->y, 0, vy);
@@ -236,9 +239,11 @@ static void redil_pull(Enemy *en, const GlifoZone *z) {
 
 static void zone_detonate(GlifoZone *z, Enemy *enemies, int max_enemies) {
     const int dmg = ARPG_GLIFO_DAMAGE * (100 + arpg_inv_glifo_line(ARPG_LINE_DAMAGE)) / 100;
+    const int juicio = arpg_inv_has_mechanic(ARPG_MECH_JUICIO) ? arpg_inv_mechanic_value(ARPG_MECH_JUICIO) : 0;   // reel threshold of the sentence, %
     for (int e = 0; e < max_enemies; e++) {
         Enemy *en = &enemies[e];
         if (!enemy_in_zone(en, e, z)) continue;
+        if (juicio) enemy_sentence(en, juicio);         // before the hit: the same blow already reels at the sentence's threshold
         if (z->aura & GLIFO_AURA_ZARZA) burn_apply(en, ARPG_GLIFO_ZARZA_DET);   // before the hit: Martirio sees the layers
         enemy_hit(en, dmg, 0, 0);
     }
@@ -324,6 +329,7 @@ static void zone_spawn(int tx, int ty) {
         z->xh = ((44 * z->sc) >> 8) + 3;
         z->aura = (uint8_t)((arpg_inv_has_mechanic(ARPG_MECH_REDIL) ? GLIFO_AURA_REDIL : 0) |
                             (arpg_inv_has_mechanic(ARPG_MECH_ZARZA) ? GLIFO_AURA_ZARZA : 0));
+        z->redil_pct = (uint8_t)(arpg_inv_has_mechanic(ARPG_MECH_REDIL) ? arpg_inv_mechanic_value(ARPG_MECH_REDIL) : 0);
         z->reopen = (uint8_t)(arpg_inv_has_mechanic(ARPG_MECH_DOBLE_SELLO) ? 1 : 0);
         z->det_sound = 0;
         z->sil_t = -1;
@@ -337,6 +343,7 @@ static void zone_spawn(int tx, int ty) {
 }
 
 void glifo_update(Enemy *enemies, int max_enemies) {
+    enemy_sentence_update(enemies, max_enemies);       // Juicio: the 10 s of every sentence run here
     // Prayer: the hands close on frame GLIFO_PRAY_CLOSE and the seal appears at the touched point.
     if (s_pray_active) {
         if (s_pray_t == 0 && s_pray_frame == GLIFO_PRAY_CLOSE) zone_spawn(s_pray_tx, s_pray_ty);
