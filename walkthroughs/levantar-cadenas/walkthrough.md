@@ -24,17 +24,16 @@ Cadenas tensas: ![tensas](assets/R5_cadenas_tensas.png)
 
 Qué hace cada levantado (el mismo papel que tenía de enemigo, a favor de Elías): el Bebé muerde; el Monaguillo hace de guardaespaldas; la Monja cura a Elías y a los levantados. Los de escalón 3 están en la sección 4.
 
-## 2. Las cuatro líneas
+## 2. Las tres líneas
 | Línea | Efecto |
 | :--- | :--- |
 | Séquito | +1 o +2 levantados |
-| Radio | 16-40 px alrededor del toque (de base 0). Encadena a todos los tambaleantes y charcos del círculo mientras haya maná y hueco; el tocado va primero y es el único que releva al más viejo |
 | Duración | +10-40 % sobre 20 s |
 | Potencia | +5-20 puntos sobre el 20 % base; tope 100 % |
 
 Séquito: ![ficha](assets/F2_2a_ficha_sequito.png) ![cuatro](assets/F2_2a_cuatro_levantados.png)
 
-Radio: ![radio](assets/F2_2b_radio.gif) ![despues](assets/F2_2b_radio_despues.png)
+Radio se retiró: cada encadenado es un toque.
 
 Duración, sin y con pieza: ![duracion](assets/F2_2c_duracion_sin_vs_con.png)
 
@@ -66,8 +65,6 @@ Sin Desacato, el Rayo sale como siempre: ![sin desacato](assets/F2_4c_sin_desaca
 
 Con Desacato: ![desacato](assets/R5_desacato.gif)
 
-Radio sin y con Desacato: ![radio desacato](assets/R5_4a_radio_charcos_sin_vs_con_desacato.png)
-
 Párroco: ![corta laser](assets/F2_4b_parroco_corta_laser.gif) ![encadenados](assets/F2_4b_parroco_smonja_encadenados.gif)
 
 Súper Monja: ![embiste](assets/F2_4b_smonja_embiste.gif) ![arana](assets/F2_4b_monaguillo_arana_con_vs_sin_smonja.png)
@@ -82,7 +79,7 @@ Levantar aparece en todos los sitios donde aparecen las otras escuelas, según l
 
 Fichas de las líneas, las auras y las legendarias:
 
-![sequito](assets/F2_7_linea_sequito.png) ![radio](assets/F2_7_linea_radio.png) ![duracion](assets/F2_7_linea_duracion.png) ![potencia](assets/F2_7_linea_potencia.png)
+![sequito](assets/F2_7_linea_sequito.png) ![duracion](assets/F2_7_linea_duracion.png) ![potencia](assets/F2_7_linea_potencia.png)
 
 ![penitente](assets/F2_7_aura_cadena_penitente.png) ![velatorio](assets/F2_7_aura_velatorio.png) ![reventado](assets/F2_7_aura_reventado_y_comparacion_al_arrastrar.png) ![sacrificio](assets/F2_7_sacrificio.png)
 
@@ -100,8 +97,13 @@ Reliquia de Potencia y reventado en ficha: ![reliquia](assets/R3_potencia_reliqu
 - Hojas de contacto de la ROM completa, la mini ROM y la oclusión: ![completo](assets/F2_9_levantar_completo_hoja.png) ![mini](assets/F2_9_levantar_boot_y_mini_hoja.png) ![oclusion](assets/F2_9_base_oclusion_rayo_hoja.png)
 - **Revisión externa de código:** 11 arreglos aplicados y 3 puntos decididos por diseño.
 
-## 8. Qué falta
+## 8. Arreglos tras probar en la DS
+- **El toque:** encadenar va primero y reventar solo ocurre con el toque dentro del cuerpo del levantado: ![toque](assets/R7_toque_prioridad.png)
+- **El paso:** los levantados andan en vez de deslizarse: ![smonja](assets/R6_smonja_anda.gif) ![arana](assets/R6_monaguillo_arana_anda.gif) ![monja](assets/R6_monja_anda.gif)
+- **Ficha sin Radio:** ![ficha](assets/R6_ficha_sin_radio.png)
+
+## 9. Qué falta
 - Sonido del alzamiento.
 - De qué sala sale el tomo (hoy está en la bolsa al empezar).
 - Medir el rendimiento en la DS con 8 levantados.
-- El tirón de un frame al encadenar con el pad pulsado: hay que sentirlo en la DS.
+- Verlo en la ROM completa.
