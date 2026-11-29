@@ -42,7 +42,11 @@
   },
   "jefe": {
     "uptime": 0.5,
-    "uptime_sensibilidad": [0.35, 0.5, 0.65],
+    "uptime_sensibilidad": [
+      0.35,
+      0.5,
+      0.65
+    ],
     "mana_neto_esbirros_por_s": 1.5,
     "fraccion_dps_escolta": 0.25,
     "escolta_inventada_reaparece": false,
@@ -56,8 +60,18 @@
     "reliquia_mejor_rayo_pct": 20
   },
   "grupos_jefe": {
-    "PARROQUIA": {"monja_cera": 4, "monaguillo": 4, "parroco": 1},
-    "MONJARANA": {"smonja": 2, "exvoto": 3, "parroco": 1, "ojo": 1, "monaguillo": 4}
+    "PARROQUIA": {
+      "monja_cera": 4,
+      "monaguillo": 4,
+      "parroco": 1
+    },
+    "MONJARANA": {
+      "smonja": 2,
+      "exvoto": 3,
+      "parroco": 1,
+      "ojo": 1,
+      "monaguillo": 4
+    }
   },
   "explicaciones": {
     "andar.factor_trayecto": "Nadie anda en línea recta: el trayecto real es un 15 % más largo que la polilínea limpia (lo aplica el simulador).",
@@ -83,5 +97,16 @@
     "jefe.intervalo_golpe_aprendido_s": "Aprendido: golpe cada 9 s.",
     "jefe.fraccion_intento_fallido": "Un intento fallido dura el 60 % del combate.",
     "jefe.reliquia_mejor_rayo_pct": "Para el veredicto se compara con una reliquia +20 % de rayo."
+  },
+  "botin_v2": {
+    "valor_legendaria": {
+      "LANZA": 60,
+      "DOBLE_SELLO": 60
+    },
+    "campana": [
+      -2,
+      2
+    ],
+    "dps_equivalente": false
   }
 }

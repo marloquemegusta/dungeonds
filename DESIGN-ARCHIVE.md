@@ -1222,3 +1222,13 @@ Sustituida por la campaña definitiva de 6 misiones «Seis penitencias» (v4, co
 - Las legendarias llevaban 2 líneas de stats y algunas repetían una pasiva normal con más cifra (*Brasero de Pira*, *Astilla del Estandarte*). Ahora llevan solo su pasiva.
 - *Llama Votiva* y *Cilicio* sustituían con su cifra el daño de todo el fuego; ahora solo prenden.
 - La recarga del Rayo al rematar era de serie; ahora es la pasiva *Absolución*.
+
+---
+
+## Campaña de la demo v4 y campana de botín antigua (retirado 2026-11-29)
+Sustituido por la v5 de «Seis penitencias» y por «Escalado y botín» (§5, §7 de `DESIGN.md`).
+- **Métricas v4:** 66,8 min normal (46,8 sin muertes), 45,2 rápido, 67,1 completista (54,6 sin muertes), 68/70 pantallas (70/70 completa), mayor tramo sin novedad 9 min 13 s. Motivo: la v5 re-simula con botín ±2 y reparte premios distintos.
+- **Premios v4:** Llama Votiva en M1, Lanza de Longinos en M3, Pira en M5. Motivo: la v5 los reparte (Absolución, Vía Crucis, Lanza en M5) y deja Llama Votiva y Pira al botín.
+- **Los 6 minihitos** (esqueleto; M1; M3; M4; M5; integración). Motivo: se sustituyen por un plan de 3 tandas con sesiones en paralelo.
+- **Pasivas:** *Cirio roto* y el estado *Charco* en la demo (pasan a Levantar); *Vía Crucis* en el banco (entra en la demo). *Absolución* con «la recarga deja de ser de serie» (ahora, siguiente Rayo ya cargado).
+- **Escalado:** `+35 %` por nivel (líneas) y `+25 %` por nivel (auras); «nivel fijo según el ala y el escalón» del botín; «10 niveles por encima, muy raro pero posible» en la campana. Motivo: manda «Escalado y botín» (escalado acotado, campana ±2).

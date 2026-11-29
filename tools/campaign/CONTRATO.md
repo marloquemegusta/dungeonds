@@ -89,3 +89,11 @@ Leer de los fuentes con regex; constante fija comentada con su origen solo si no
 
 ## `informe.py` / `campana.py`
 `python tools/campaign/campana.py propuestas/a.json [propuestas/b.json] --out <dir>` → `<dir>/campana.html` (autocontenido, para móvil, ≤ 12 MB) + `resultado_<id>.json`. La primera propuesta es la principal; con dos, tabla comparativa.
+
+## Botín v2: parámetros y overrides (r4 iter2)
+- `parametros.json` -> `botin_v2.valor_legendaria` `{"LANZA":X,"DOBLE_SELLO":Y}`: la Legendaria de 0 líneas vale «+X % de daño» en `Reliquias.nota` (misma escala que una línea de daño, +3 por rareza) y compite en igualdad por cualquier hueco, el primero incluido. Sin la clave: modelo antiguo (45 fijo, 1.er hueco reservado a piezas con líneas).
+- `botin_v2.dps_equivalente` (bool, por defecto false): si es true, la Lanza equipada suma además X % de daño de Rayo al equipo del combate (aproxima perforar la escolta). Con false solo hay valoración, y equipar la Lanza resta DPS en el modelo (conservador).
+- `botin_v2.campana` `[min,max]` (por defecto `[-2,2]`): desplazamiento de nivel de cada drop de cofre/bolsillo/enemigo = suma de dos dados uniformes que reparten el rango (`lo//2..hi//2` y el resto); `[-2,2]` es el triangular de antes con la misma secuencia de tiradas.
+- Propuesta: `jefes.<id>.vida_x` multiplica la vida (también de_la_rom, como el Abanderado) en el combate de `tiempos.py`; `pasivas_nivel_min` `{"PIRA":2}` cambia el nivel mínimo de una pasiva del catálogo; `bolsillos[].escuela` (`rayo`, `glifo`...) fija la escuela de la pieza del bolsillo.
+- `botin_v2.campana_pesos` `{"-2":p,"-1":p,"0":p,"+1":p}` (r4 iter3): sustituye al rango; el desplazamiento se saca de una sola tirada con esos pesos (se normalizan). Sin la clave, rango como antes.
+- Novedad `momento: "jefe_fase"` (`jefe`, `fase`, `fases`): cambio de fase del jefe, repartido uniformemente a lo largo de su pelea (`linea_tiempo[].jefe_ini_s`/`jefe_s` en `tiempos.py`). Con `entrar` la novedad cae al entrar en la sala (t previo al paso).

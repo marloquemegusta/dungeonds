@@ -32,8 +32,10 @@ ORO = (240, 205, 110)
 ROJO = (232, 78, 72)
 RAREZA = [(178, 178, 178), (112, 196, 112), (104, 156, 236), (186, 124, 236), (244, 164, 60)]
 ESCUELAS = {"rayo": "Rayo", "glifo": "Glifo", "ejecucion": "Ejecución", "pecho": "Pecho"}
-AURAS = {"LLAMA_VOTIVA": "Llama Votiva", "REDIL": "Redil", "LANZA": "Lanza de Longinos", "PIRA": "Pira",
-         "ZARZA": "Zarza Ardiente", "CILICIO": "Cilicio", "LLAGA": "Llaga Abierta", "AUTO_DE_FE": "Auto de Fe"}
+AURAS = {"LLAMA_VOTIVA": "Llama Votiva", "CIRIO_ROTO": "Cirio roto", "VIA_CRUCIS": "Vía Crucis", "REDIL": "Redil", "JUICIO": "Juicio",
+         "LANZA": "Lanza de Longinos", "ABSOLUCION": "Absolución", "PIRA": "Pira",
+         "ZARZA": "Zarza Ardiente", "CILICIO": "Cilicio", "LLAGA": "Llaga Abierta", "LLAGA_ABIERTA": "Llaga Abierta",
+         "AUTO_DE_FE": "Auto de Fe", "AUTO_FE": "Auto de Fe", "DOBLE_SELLO": "Doble sello"}
 
 
 # ------------------------------------------------------------------ utilidades
