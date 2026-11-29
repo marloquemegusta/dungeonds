@@ -129,7 +129,9 @@ python src/lore/prepare_lore.py lote-02.md 02 lore02_02        # public/lore0202
 npx remotion render Lore0202 C:\codexlocal\dungeonds\assets\videos\lore02_02_<titulo>_remotion.mp4
 ```
 
-Lo que se publica es el `_remotion.mp4`. Antes de entregar, mirar fotogramas de cada plano (arranque, cortes, cita, pregunta, cierre), no solo la tira.
+Lo que se publica es el `_remotion.mp4`.
+
+**Versión en inglés (desde 2026-11-29):** un lote `lote-NN-en.md` con los guiones traducidos (cabecera `CODEX · <N>`, mismas voces de ElevenLabs hablando inglés). El nombre `-en` activa el idioma en `render_guiones.py` y `prepare_lore.py`: cierre «COMING SOON / to your Nintendo DS», «Leave your verdict in the comments.», comillas “ ” y subtítulos a 28 letras por línea (el inglés ocupa más ancho). Prefijo de salida `loreNNen`. Preguntas cortas: una de más de ~45 letras sale en 3 líneas. Antes de entregar, mirar fotogramas de cada plano (arranque, cortes, cita, pregunta, cierre), no solo la tira.
 
 ---
 

@@ -4,7 +4,7 @@ Escritos contra `LORE.md`. Entrada directa del generador (`codice-lore-video`, `
 
 > **Guiones preliminares.** Salvo los marcados como cerrados, son una primera idea. Cada uno se reescribe en detalle el día que le toca y, al publicarlo, queda aquí tal cual se renderizó.
 >
-> **Cerrados:** 01 (Los Bebés), 02 (Gaspar) y 03 (Don Tomás), publicados abajo tal cual se renderizaron.
+> **Cerrados:** 01 (Los Bebés), 02 (Gaspar), 03 (Don Tomás) y 04 (Martín Arce), publicados abajo tal cual se renderizaron.
 
 **Lo que trae este lote:** personas que el lore ya nombraba sin vídeo propio (Martín, Gaspar, Tadeo, la Columna) y las dos figuras nuevas de `LORE.md` (los Bebés y don Tomás, el Párroco). Anselmo queda fuera hasta decidir qué fue de él (`LORE.md` §9).
 
@@ -17,7 +17,7 @@ Regla del lote 01: nunca el mismo personaje en pantalla dos días seguidos.
 | 1 | 01 Los Bebés | Bebés y Remedios | ¿Merecía un nombre quien no llegó a bautizarse? | — |
 | 2 | 02 Gaspar | El Ojo | ¿Juzgar sin mirar es justicia? | — |
 | 3 | 03 Don Tomás | Párroco y monaguillos | ¿Habrías abierto la puerta? | — |
-| 4 | 04 Martín Arce | Corazón Abierto | ¿Murió por amor o por la Columna? | — |
+| 4 | 04 Martín Arce | Corazón Abierto | ¿Fue el más afortunado de la Columna… o el más castigado? | — |
 | 5 | 05 La Columna de Lázaro | Abanderado | ¿Seguirías a quien no puede morir? | — |
 | 6 | 06 Tadeo, el herrero | Cireneo | ¿Es culpable el que clava por orden? | Voz de Tadeo; decidir qué fue de Tadeo |
 | 7 | 07 El que calló y el que se plantó | Párroco frente al Abanderado | ¿Quién de los dos pecó? | Escribir en `LORE.md` que Tomás marcha bajo el estandarte de Íñigo |
@@ -103,16 +103,16 @@ Estilo: A
 
 ## 04 · CÓDICE · I — MARTÍN ARCE
 ### Parte 1 · corazon_walk · cortes
-- [cerca · S] Martín Arce no tiene exvoto ni sepultura.
-- [SE] Era hijo de Inés y soldado de la Columna de Lázaro.
-- [S] Amaba a Bartolomé, el Liebre. El capellán Elías los bendijo en secreto.
-- [SW] La noche de la Quiebra se quedó atrás para cubrir su huida.
-### Parte 2 · abanderado_solo · cortes · lento 1.5
-- [cerca · S] Su mortaja va cosida al estandarte de Íñigo. Vacía.
-### Parte 3 · corazon_walk · cortes
-- [cerca · entero · S] Lo único que queda de él late en el pecho de otro.
-> [cerca · S] Martín: «Corre, Liebre. Yo me quedo.»
-> Pregunta: «¿Murió por amor o por la Columna?»
+- [cerca · S] De toda la Columna de Lázaro, solo un hombre pudo morir.
+- [SE] Se llamaba Martín Arce. Hijo de Inés, soldado, y el hombre al que amaba Bartolomé, el Liebre.
+- [S] La noche de la Quiebra se quedó atrás para cubrir su huida. Murió en brazos del capellán Elías.
+- [SW] Y Dios le dio a Elías su corazón.
+- [N] Los caídos de la Columna se levantaron y siguieron marchando. Martín no: lo que le habría levantado late en otro pecho.
+- [cerca · entero · S] No tiene exvoto ni sepultura. En el estandarte de Íñigo, su mortaja va cosida, vacía.
+- [S] Lo que queda de él se reparte entre los que le quisieron. Su madre sigue su latido. Bartolomé carga una cruz. Elías lleva su corazón.
+- [cerca · S] De todos ellos, es el único que descansa.
+> [cerca · S] Martín: «Morir fue lo fácil. (pausa 0.5) Lo difícil os lo dejé a vosotros.»
+> Pregunta: «¿Fue el más afortunado de la Columna… o el más castigado?»
 
 ## 05 · CÓDICE · V — LA COLUMNA DE LÁZARO
 ### Parte 1 · abanderado_solo · cortes · lento 1.5
@@ -153,6 +153,7 @@ Estilo: A
 | 01 Los Bebés (Remotion) | ¿Merecía un nombre quien no llegó a bautizarse? | | | |
 | 02 Gaspar (Remotion) | ¿Juzgar sin mirar es justicia? | | | |
 | 03 Don Tomás (Remotion) | ¿Habrías abierto la puerta? | | | |
+| 04 Martín Arce (Remotion) | ¿Fue el más afortunado de la Columna… o el más castigado? | | | |
 
 - **01 Los Bebés** (lista 2026-11-26): `assets/videos/lore02_01_los_bebes_remotion.mp4` (Remotion, composición `Lore0201`, 69,1 s, con voz) y `lore02_01_los_bebes.mp4` (clásico).
   - **Título (YouTube y portada):** «Los Bebés · Códice». Alternativa: «Yo les di cera · Códice».
@@ -196,3 +197,18 @@ Estilo: A
     > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
   - **Encuesta (Instagram):** «¿Habrías abierto la puerta?» · Sí / No.
   - **Comentario fijado (en las tres redes):** «¿Habrías abierto la puerta?»
+- **04 Martín Arce** (lista 2026-11-29): `assets/videos/lore02_04_martin_arce_remotion.mp4` (Remotion, `LoreVideo` como `Lore0204`, 77,3 s, con voz) y `lore02_04_martin_arce.mp4` (clásico). Solo `corazon_walk`. Guion reescrito para no repetir el 10 del lote 01: Martín es el único caído de la Columna que no se levantó (lore nuevo en `LORE.md`), lo que prepara el 05.
+  - **Título (YouTube y portada):** «El único que pudo morir · Códice». Alternativa: «La mortaja vacía · Códice».
+  - **TikTok e Instagram:**
+    > ¿Fue el más afortunado de la Columna… o el más castigado?
+    >
+    > Ninguno de los hombres de la Columna de Lázaro ha podido morir del todo. Salvo uno: Martín Arce, que cayó cubriendo la huida de Bartolomé, el hombre al que amaba.
+    > No se levantó, porque su corazón late en el pecho del capellán Elías. No tiene exvoto ni sepultura: solo una mortaja vacía cosida al estandarte.
+    >
+    > Deja tu veredicto en los comentarios.
+    > Próximamente en tu Nintendo DS.
+    >
+    > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
+  - **Encuesta (Instagram):** «¿Afortunado o castigado?» · Afortunado / Castigado.
+  - **Comentario fijado (en las tres redes):** «¿Fue el más afortunado de la Columna… o el más castigado?»
+  - **Subido (2026-11-29, desde Chrome):** Instagram `elcodicends` (comentario puesto, sin fijar: la web no deja) y YouTube https://youtube.com/shorts/p9zR80QmcHU (comentario puesto; fijarlo pide verificar el canal). TikTok pendiente: no había sesión en el navegador.

@@ -34,6 +34,28 @@ TURN_ORDER = ["S", "SE", "E", "NE", "N", "NW", "W", "SW"]
 MOSAIC_DEFAULT = ["corazon_disparo", "exvoto_walk", "cireneo_walk", "ojo_walk"]
 OUTRO_TEXT = "Próximamente en tu Nintendo DS."
 VEREDICTO_TEXT = "Deja tu veredicto en los comentarios."
+OUTRO_BOX = ["PRÓXIMAMENTE", "en tu Nintendo DS"]
+QUOTES = ("«", "»")
+LANGS = {   # textos fijos del vídeo por idioma; el idioma sale del nombre del lote (lote-NN-en.md) o de --lang
+    "es": ("Próximamente en tu Nintendo DS.", "Deja tu veredicto en los comentarios.", ["PRÓXIMAMENTE", "en tu Nintendo DS"], ("«", "»")),
+    "en": ("Coming soon to your Nintendo DS.", "Leave your verdict in the comments.", ["COMING SOON", "to your Nintendo DS"], ("“", "”")),
+}
+
+
+VEREDICTO_SUB = "Deja tu veredicto\nen los comentarios."   # subtitulo del montaje Remotion (prepare_lore.py)
+SUB_MAXC = 32   # letras por linea de subtitulo; el ingles ocupa mas ancho por letra
+VEREDICTO_SUBS = {"es": VEREDICTO_SUB, "en": "Leave your verdict\nin the comments."}
+
+
+def set_lang(lang):
+    global OUTRO_TEXT, VEREDICTO_TEXT, OUTRO_BOX, QUOTES, VEREDICTO_SUB, SUB_MAXC
+    SUB_MAXC = 32 if lang == "es" else 28
+    OUTRO_TEXT, VEREDICTO_TEXT, OUTRO_BOX, QUOTES = LANGS[lang]
+    VEREDICTO_SUB = VEREDICTO_SUBS[lang]
+
+
+def lang_of(md):
+    return "en" if re.search(r"-en\.md$", md) else "es"
 PQ_PAUSE = 0.4          # silencio entre la pregunta y "Deja tu veredicto..."
 PQ_TAIL = 1.5           # ultimo fotograma sostenido tras la voz de "Proximamente" (solo con pregunta)
 LEAD_IN, PAUSE_PHRASE, PAUSE_PART = 0.10, 0.45, 0.85
@@ -1215,7 +1237,8 @@ def _wrap2(words, maxc):
     return best
 
 
-def split_subs(text, maxc=32):
+def split_subs(text, maxc=None):
+    maxc = maxc or SUB_MAXC
     words = text.split()
     nl, cur = 0, 0
     for w in words:
@@ -1380,8 +1403,8 @@ def render_video(video, prefijo, sin_voz, md_dir, voices, estilo=None, tiras_dir
             seg_start.setdefault(i, t)
             chunks = split_subs(text)
             if is_q:
-                chunks[0] = "«" + chunks[0]
-                chunks[-1] = chunks[-1] + "»"
+                chunks[0] = QUOTES[0] + chunks[0]
+                chunks[-1] = chunks[-1] + QUOTES[1]
             total = sum(len(c.replace("\\N", " ")) for c in chunks) or 1
             ct = t
             # el cierre ya lleva el rotulo PROXIMAMENTE: sin subtitulo, que lo duplicaba detras
@@ -1420,7 +1443,7 @@ def render_video(video, prefijo, sin_voz, md_dir, voices, estilo=None, tiras_dir
         overlays.append((pth, (1080 - bw) // 2, 1145, st, en))
     hdr_lines = [[(header, "ash")]] + theme_wrap(name, 186)
     hdr_png, (hw, hh) = box_png("hdr.png", hdr_lines)
-    pro_png, (pw_, ph_) = box_png("pro.png", ["PRÓXIMAMENTE", [("en tu Nintendo DS", "ash")]])
+    pro_png, (pw_, ph_) = box_png("pro.png", [OUTRO_BOX[0], [(OUTRO_BOX[1], "ash")]])
 
     # segmentos visuales: una parte = un segmento, salvo "cortes" (un segmento por frase)
     segments, cut_state = [], {"last": None, "i": 0}
@@ -1617,6 +1640,7 @@ def main():
     ap.add_argument("--solo", default="", help="números separados por coma, p.ej. 01,03")
     ap.add_argument("--sin-voz", action="store_true", help="audio silencioso, sin gastar ElevenLabs")
     ap.add_argument("--prefijo", default=None)
+    ap.add_argument("--lang", choices=list(LANGS), default=None, help="por defecto, en si el lote acaba en -en.md")
     ap.add_argument("--estilo", choices=list(STYLES), default=None,
                     help="A negro puro y props a escala real; B con suelo insinuado y sombras; C escala metaforica. "
                          "Sobrescribe la linea `Estilo:` del guion")
@@ -1629,12 +1653,13 @@ def main():
     global PASO
     PASO = args.paso
     md = os.path.abspath(args.guiones)
+    set_lang(args.lang or lang_of(md))
     md_dir = os.path.dirname(md)
     stem = os.path.splitext(os.path.basename(md))[0]
     prefijo = args.prefijo
-    m = re.fullmatch(r"lote-(\w+)", stem)
+    m = re.fullmatch(r"lote-(\w+?)(?:-en)?", stem)
     if not prefijo:
-        prefijo = f"lore{m.group(1)}" if m else "lore"
+        prefijo = (f"lore{m.group(1)}" if m else "lore") + ("en" if stem.endswith("-en") else "")
     tiras_dir = args.tiras and os.path.abspath(args.tiras)
     if not tiras_dir and m:
         tiras_dir = os.path.join(ROOT, "walkthroughs", f"lore-lote-{m.group(1)}", "assets")
