@@ -1,0 +1,25 @@
+{
+  "name": "minirom_campana_v5",
+  "scenario": "minirom_campana_v5.json",
+  "status": "PASS",
+  "failed": [],
+  "error": null,
+  "warnings": [],
+  "frames": 111,
+  "wall_ms": 1088,
+  "captures": [
+    "00_selector",
+    "01_m3",
+    "02_campamento"
+  ],
+  "map": {
+    "source": "explicit",
+    "elf": "/mnt/c/codexlocal/dungeonds/.worktrees/campana-esqueleto/.ds-game-dev/build/out/dungeonds-mini-campana_v5.elf",
+    "map": null
+  },
+  "debug_capture": true,
+  "skip_render": false,
+  "symbol_addresses": {
+    "dbg": "0x022ff6d0"
+  }
+}

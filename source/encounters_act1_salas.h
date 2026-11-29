@@ -660,16 +660,18 @@ static const RoomMember s_r12_b1_m[] = {
     { ENC_E_BEBE, ENC_S_GUARD, 142, 186 },
     { ENC_E_BEBE, ENC_S_CRAWL, 70, 216 },
 };
-static const EncPieceDef s_r13_b0_p[] = {
+static const EncPieceDef s_r13_b2_p[] = {
     { STRIP_PIECE_ALTAR_PIE, 40, 8 },
     { STRIP_PIECE_ALTAR_PIE, 152, 8 },
+    { STRIP_PIECE_RELICARIO, 80, 0 },
+};
+static const EncPieceDef s_r13_b1_p[] = {
     { STRIP_PIECE_RECLINATORIO, 56, 256 },
     { STRIP_PIECE_RECLINATORIO, 168, 256 },
     { STRIP_PIECE_RECLINATORIO, 56, 296 },
     { STRIP_PIECE_RECLINATORIO, 168, 296 },
-    { STRIP_PIECE_RELICARIO, 80, 0 },
 };
-static const RoomMember s_r13_b0_m[] = {
+static const RoomMember s_r13_b1_m[] = {
     { ENC_E_EXVOTO, ENC_S_PRAY, 82, 168 },
     { ENC_E_EXVOTO, ENC_S_PRAY, 128, 161 },
     { ENC_E_OJO, ENC_S_SWEEP, 26, 174 },
@@ -811,10 +813,10 @@ static const struct { uint8_t valid; RoomLayout l; } s_room_layouts[ENC_ROOM_COU
         { 1, { ENC_ARR_OR_0(s_r12_b1_p), ENC_ARR_OR_0(s_r12_b1_r), ENC_ARR_OR_0(s_r12_b1_m) } },
         { 0 },
     },
-    { // sala 13
-        { 1, { ENC_ARR_OR_0(s_r13_b0_p), 0, 0, ENC_ARR_OR_0(s_r13_b0_m) } },
-        { 0 },
-        { 0 },
+    { // sala 13 (3 bloques: 0 antesala de la puerta de entrada, vacia; 1 grupo y reja; 2 retablo, cofre y puerta del atajo)
+        { 1, { 0, 0, 0, 0, 0, 0 } },
+        { 1, { ENC_ARR_OR_0(s_r13_b1_p), 0, 0, ENC_ARR_OR_0(s_r13_b1_m) } },
+        { 1, { ENC_ARR_OR_0(s_r13_b2_p), 0, 0, 0, 0 } },
     },
     { // sala 14
         { 1, { ENC_ARR_OR_0(s_r14_b0_p), 0, 0, 0, 0 } },

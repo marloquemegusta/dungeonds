@@ -41,9 +41,18 @@ typedef struct {
     int16_t hero_x, hero_y;   // 68 70 s16 hero position (px)
     uint32_t mech_mask;       // 72 u32 bit i = the i-th "mecanicas" of the JSON is equipped
     uint16_t hits;            // 76 u16 times an enemy lost life since boot (counted before "inmortales" refills it)
+    uint8_t quest_delivered;  // 78 u8  g_quest.delivered (bit per mission M1..M6; the camp ROM of the campaign)
+    uint8_t quest_carrying;   // 79 u8  g_quest.carrying
+    uint8_t quest_offered;    // 80 u8  g_quest.offered
+    uint8_t altar_bits;       // 81 u8  g_arpg.altars_lo & 0xFF (bit = room: 0 Nave 1, 2 Nave 3, 3 Nave 4 alto)
+    uint8_t camp_selector;    // 82 u8  1 while the M1..M6 selector is open (camp ROM)
+    uint8_t in_camp;          // 83 u8  1 while the hero is in the camp
 } MiniromDbg;
 extern volatile MiniromDbg g_minirom_dbg;
 
+void minirom_tick(void);                // every pass of the main loop: the campaign mailbox (quest bits, altars, camp)
+int minirom_camp_start(void);          // 1 = the JSON asks for the camp ("sala": "campamento"): main.c enters the camp and opens the selector
+void minirom_apply_mission(int m);     // camp ROM: mission m (0..5) is the penance in force; the previous ones are delivered, their altars touched
 int minirom_boot(void);                // sets room, tests and hero kit; 0 = room not found. Call before the first arena_restart()
 void minirom_boot_done(void);          // after that first arena_restart()
 void minirom_on_restart(void);         // called by arena_restart(): the list of enemies is placed again

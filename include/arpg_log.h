@@ -14,6 +14,8 @@ typedef struct {
     uint8_t  ev[CLOG_RAM_MAX];      // CLOG_*
     int8_t   room[CLOG_RAM_MAX];    // room id at that moment (-1 = camp)
     uint8_t  n;                     // events recorded (saturates at CLOG_RAM_MAX)
+    uint8_t  pad[3];                // keeps arg 4-aligned (the scenarios read it by word)
+    char     arg[CLOG_RAM_MAX][8];  // first 7 characters of the argument of each event (sello, lista, clavo, llave, denuncia -> "denunci"), for the scenarios; the SD file has it whole
 } ArpgCampaignLog;
 extern ArpgCampaignLog g_clog;
 

@@ -1,0 +1,24 @@
+Microphone successfully inited.
+DeSmuME 0.9.14 git#0 dev+ x64-JIT SSE2
+SoftRasterizer: Running using 22 additional threads. (Multithreading enabled.)
+DSM_SCENARIO_RESULT=PASS name=arpg_campana_v5_altar_alto frames=913 wall_ms=7394
+wsl: Processing /etc/fstab with mount -a failed.
+Microphone successfully inited.
+DeSmuME 0.9.14 git#0 dev+ x64-JIT SSE2
+SoftRasterizer: Running using 22 additional threads. (Multithreading enabled.)
+DSM_SCENARIO_RESULT=PASS name=arpg_campana_v5_rejas frames=7353 wall_ms=56306
+wsl: Processing /etc/fstab with mount -a failed.
+Microphone successfully inited.
+DeSmuME 0.9.14 git#0 dev+ x64-JIT SSE2
+SoftRasterizer: Running using 22 additional threads. (Multithreading enabled.)
+DSM_SCENARIO_RESULT=PASS name=arpg_campana_v5_enemigos frames=1018 wall_ms=7975
+DSM_SCENARIO_RESULT=PASS name=arpg_campana_v5_cadena frames=9505 wall_ms=64352
+DSM_SUITE_RESULT=PASS total=2 pass=2 fail=0 error=0 wall_ms=72783
+wsl: Processing /etc/fstab with mount -a failed.
+Microphone successfully inited.
+DeSmuME 0.9.14 git#0 dev+ x64-JIT SSE2
+SoftRasterizer: Running using 22 additional threads. (Multithreading enabled.)
+DSM_SCENARIO_RESULT=PASS name=arpg_campana_v5_hoguera frames=3616 wall_ms=18552
+DSM_SCENARIO_RESULT=PASS name=arpg_campana_v5_cierre frames=1523 wall_ms=13555
+DSM_SUITE_RESULT=PASS total=2 pass=2 fail=0 error=0 wall_ms=32503
+wsl: Processing /etc/fstab with mount -a failed.

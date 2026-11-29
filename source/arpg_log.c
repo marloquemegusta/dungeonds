@@ -24,6 +24,9 @@ void arpg_log_event(int ev, const char *detail) {
         g_clog.sec[i] = sec;
         g_clog.ev[i] = (uint8_t)ev;
         g_clog.room[i] = (int8_t)s_room;
+        int c = 0;
+        if (detail) for (; c < 7 && detail[c]; c++) g_clog.arg[i][c] = detail[c];
+        for (; c < 8; c++) g_clog.arg[i][c] = 0;
     }
     char line[96];
     const int len = snprintf(line, sizeof(line), "t=%lu ev=%s sala=%d%s%s\n", (unsigned long)sec,

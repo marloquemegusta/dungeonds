@@ -4253,7 +4253,12 @@ int main(void) {
         hud_text(s_top_page, 8, 8, "MINIROM: la sala del JSON no existe", 0xFFFF);
         while (1) swiWaitForVBlank();
     }
-    arena_restart();
+    if (minirom_camp_start()) {         // the campaign ROM: into the camp, with the panel M1..M6 to pick the progress
+        enter_camp_scene();
+        camp_minirom_selector_open();
+    } else {
+        arena_restart();
+    }
     minirom_boot_done();
 #endif
 #endif
@@ -4274,6 +4279,9 @@ int main(void) {
             g_enc_debug.restart = 0;
             arena_restart();
         }
+#endif
+#if MINIROM
+        minirom_tick();
 #endif
         uint32_t frame_start_ticks = cpuGetTiming();
         uint32_t start_vblank = s_vblank_count;
@@ -4567,7 +4575,7 @@ int main(void) {
 #endif
 #if ENCOUNTERS_PROTO
         if (!menu_is_open() && s_strip_mode && !camp_active() && enc_end_demo_take()) {
-#if MINIROM
+#if MINIROM && !MINIROM_CAMP
             arena_restart();                // the boss fell: the same room starts again (no demo, no camp)
 #else
             end_demo_card_then_camp();
@@ -4851,7 +4859,7 @@ int main(void) {
                 if (!(keys_held & restart_keys) && !touch_down) s_death_restart_armed = 1;
                 if (s_death_screen_frames >= STRIP_DEATH_SCREEN_FRAMES && s_death_restart_armed &&
                     ((keys_down & restart_keys) || touch_pressed)) {
-#if ENCOUNTERS_PROTO && !MINIROM
+#if ENCOUNTERS_PROTO && (!MINIROM || MINIROM_CAMP)
                     run_to_camp_after_death();      // the death screen ends at the camp; the banked xp is kept
 #else
                     arena_restart();

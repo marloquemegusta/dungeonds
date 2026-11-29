@@ -10,7 +10,7 @@
 
 ArpgProgress g_arpg;
 
-#define ARPG_SAVE_VERSION 8      // v8: quest bits in the old reserved bytes (a v7 file loads as is, with no penance delivered). v7: 16 rooms + camp stash. v6 (12 rooms + stash) keeps its stash; v3-v6 keep level, xp, inventory, tips and spell; the map progress restarts
+#define ARPG_SAVE_VERSION 9      // v9: six-penance campaign (v5): a v7/v8 file keeps everything but the campaign progress (delivered/offered = 0). v8: quest bits in the old reserved bytes (a v7 file loads as is, with no penance delivered). v7: 16 rooms + camp stash. v6 (12 rooms + stash) keeps its stash; v3-v6 keep level, xp, inventory, tips and spell; the map progress restarts
 
 // Test build (variant arpg-todo, project.json): every save and every fresh start has level 10 and every relic and tome equipped.
 #ifndef ARPG_ALL_UNLOCKED
@@ -238,10 +238,14 @@ int arpg_progress_load(void) {
             tmp.deepest = 0;
             tmp.version = ARPG_SAVE_VERSION;
         }
-        if (ok && tmp.magic == ARPG_SAVE_MAGIC && tmp.version == 7 && tmp.level >= 1) {
-            // v7 -> v8: same layout. The old key (key_have) is ignored: no penance is delivered.
+        if (ok && tmp.magic == ARPG_SAVE_MAGIC && (tmp.version == 7 || tmp.version == 8) && tmp.level >= 1) {
+            // v7/v8 -> v9: same layout. The four-penance campaign is gone: nothing is delivered, the voice starts over. The old key
+            // (key_have) is ignored. Level, xp, bag, tips, chests and bosses stay; the altars are reset.
             tmp.quest_delivered = 0;
             tmp.quest_offered = 0;
+            tmp.altars_lo = 0;          // the altars start over too: a save with the old altars would enter Nave 3 without opening the rejas
+            tmp.altars_hi = 0;
+            tmp.last_altar = 0;
             tmp.version = ARPG_SAVE_VERSION;
         }
         if (ok && tmp.magic == ARPG_SAVE_MAGIC && tmp.version == ARPG_SAVE_VERSION && tmp.level >= 1) {

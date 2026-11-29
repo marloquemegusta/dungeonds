@@ -40,6 +40,7 @@ int  camp_toast_busy(void);      // 1 while the last toast is still on screen
 
 // 1 while the altar travel list is open (the hero is frozen; START must not open the pause).
 int camp_altar_list_open(void);
+void camp_minirom_selector_open(void);   // MINIROM_CAMP: boot panel M1..M6 (reuses the altar list); A applies minirom_apply_mission()
 
 // Render hooks called from render_screen.
 void camp_render_floor(uint16_t *buffer, int cam_x, int cam_y);   // bonfire glow, under the actors

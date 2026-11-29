@@ -7,7 +7,7 @@ Uso:
 El registro lo escribe el juego: una linea por evento,
   t=<seg> ev=<EVENTO> sala=<n, -1 campamento> [arg=<v>]
 Eventos: START, CAMP_OUT, CAMP_IN (arg=pie|muerte|retirada), ROOM, PICK y DELIVER
-(arg=tomas|misa|leonor|abanderado), DEATH, LEVEL (arg=nivel), MINIBOSS (arg=misa|leonor), BOSS.
+(arg=sello|lista|clavo|llave|denuncia|abanderado; el abanderado se entrega con BOSS), DEATH, LEVEL (arg=nivel), MINIBOSS (arg=la misión cuyo encuentro cae: sello|lista|clavo|llave|denuncia), BOSS.
 Solo biblioteca estandar. El resultado_<id>.json debe llevar `estimacion` (lo anade campana.py).
 """
 import argparse
@@ -18,9 +18,12 @@ import re
 import sys
 
 # objeto que da cada mision del simulador (campo `da`) -> argumento de PICK/DELIVER del juego
-DA_A_ARG = {"lista_coro": "tomas", "llave_capilla": "misa", "denuncia": "leonor", "estandarte": "abanderado"}
-NOMBRE_ARG = {"tomas": "Lista del coro (Don Tomás)", "misa": "Llave de la capilla (Misa)",
-              "leonor": "Denuncia (Sor Leonor)", "abanderado": "Estandarte (Abanderado)"}
+DA_A_ARG = {"sello_claustro": "sello", "lista_coro": "lista", "clavo_tadeo": "clavo", "llave_capilla": "llave",
+            "denuncia": "denuncia", "estandarte": "abanderado"}
+NOMBRE_ARG = {"sello": "Sello del claustro", "lista": "Lista del coro (Don Tomás)", "clavo": "Clavo de Tadeo",
+              "llave": "Llave de la capilla (Misa)", "denuncia": "Denuncia (Sor Leonor)", "abanderado": "Estandarte (Abanderado)"}
+# encuentro de cada mision (arg de MINIBOSS) -> id del jefe de la propuesta
+JEFE_DE_ARG = {"sello": "tribunal", "lista": "tomas", "clavo": "bartolome", "llave": "misa", "denuncia": "leonor"}
 RITMOS = ["rapido", "normal", "completista"]
 
 
@@ -152,14 +155,14 @@ def construye(ev, res):
             verbo = "Coger" if e["ev"] == "PICK" else "Entregar"
             hitos.append((f"{verbo} {NOMBRE_ARG.get(e['arg'], e['arg'])}", e["t"] - t0, s))
         elif e["ev"] == "MINIBOSS":
-            hitos.append((f"Miniboss {e['arg']}", e["t"] - t0, jefe_t.get(e["arg"])))
+            hitos.append((f"Miniboss {e['arg']}", e["t"] - t0, jefe_t.get(JEFE_DE_ARG.get(e["arg"], e["arg"]))))
         elif e["ev"] == "BOSS":
             hitos.append(("Jefe final", e["t"] - t0, fin_m[ultima["id"]]))
 
     niveles = []
     for e in ev:
         if e["ev"] in ("MINIBOSS", "BOSS"):
-            jid = jefe_final if e["ev"] == "BOSS" else e["arg"]
+            jid = jefe_final if e["ev"] == "BOSS" else JEFE_DE_ARG.get(e["arg"], e["arg"])
             niveles.append(("Jefe final" if e["ev"] == "BOSS" else f"Miniboss {e['arg']}",
                             nivel_en(ev, e["t"]), niv_sim.get(jid)))
 

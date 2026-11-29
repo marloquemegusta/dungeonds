@@ -402,44 +402,61 @@ static int s_wp;                                      // camp walk: waypoint ind
 static int s_kite, s_kite_frames, s_kite_rest, s_kite_ref_x, s_kite_ref_y, s_kite_ref_t;
 static int s_altar_frames, s_entry_x, s_entry_y;
 
-// Scripted route of campaign B (how a person would walk it), decided by the state of the penances, not by a fixed list:
-//   1st descent: Nave 1 -> Enfermeria -> Osario -> Capilla del parroco (choir list), back on foot the same way to Nave 1 and out to the camp.
-//   2nd descent: Nave 1 -> 2 -> 3 (Misa for the key if still missing) -> 4 -> Galeria de la monjarana (denunciation), back: down on foot
-//                Nave 4 -> 3 and, with the Misa key, the Capilla con llave shortcut to Nave 1 (without it, down Nave 3 -> 2 -> 1) -> camp.
-//                A closed reja is never the goal: without the choir list Nave 1 leaves for the camp, without the denunciation Nave 4 goes down.
-//   3rd descent: Nave 1 -> 2 -> 3 -> 4 -> Cripta.
-// Room ids: encounters_act1.c (s_rooms). BOT_TO_CAMP = walk out of the foot of Nave 1.
+// Scripted route of the campaign (v5, six penances in strict order; how a person would walk it), decided by the state of the penances:
+//   M1 Sello:  Nave 1 -> Claustro bajo (6) -> Claustro alto (7) -> Galeria del secreto (5); back the same way, out of Nave 1 to the camp.
+//   M2 Lista:  Nave 1 -> Enfermeria (8) -> Osario (9) -> Capilla del parroco (10); back the same way.
+//   M3 Clavo:  Nave 1 -> 2 -> 3 and up the north block of Nave 3 (the group there hands over the nail); back down the Naves 3 -> 2 -> 1.
+//   M4 Llave:  Nave 1 -> 2 -> 3 -> Galeria de la Misa (11); back to Nave 3 and, with the key, the Capilla con llave shortcut to Nave 1.
+//   M5 Denuncia: Nave 1 -> 2 -> 3 -> 4 -> Galeria de la monjarana (14); back down Nave 4 -> 3 and the Capilla shortcut.
+//   M6 Abanderado: Nave 1 -> 2 -> 3 -> 4 -> Cripta.
+// A closed reja is never the goal (the order of the missions is what opens each one). Room ids: encounters_act1.c (s_rooms).
+// BOT_TO_CAMP = walk out of the foot of Nave 1.
 #define BOT_TO_CAMP 99
 #define BOT_DOWN 98          // walk out of the foot of the room: down to the room below (Naves 2..4)
 static uint16_t s_cleared_ever;                       // rooms left with nothing alive, in this run (the "already cleared" rooms)
-                       // rooms left with nothing alive, in this run (the "already cleared" rooms)
 static uint16_t s_b_visited;                          // rooms entered in this bajada
 static uint8_t s_fail[ARPG_BOT_ROOMS];                // bajadas ended (death, retreat) in each room since the last level up
 static int s_visit_first, s_last_alive, s_visit_frames;
 
+// First undelivered mission (the penance in force), QUEST_COUNT when all are done; the room of its encounter.
+static int bot_mission(void) {
+    for (int q = 0; q < QUEST_COUNT; q++) if (!arpg_quest_delivered(q)) return q;
+    return QUEST_COUNT;
+}
+static int bot_mission_room(int q) {
+    static const uint8_t room[QUEST_COUNT] = { 5, 10, 2, 11, 14, 15 };
+    return q < QUEST_COUNT ? room[q] : -1;
+}
+
 // Room (or BOT_TO_CAMP) the script wants to reach from `cur`, -1 = none. An excursion is skipped when its room was already
 // entered in this bajada or beat the hero twice.
 static int script_dest(int cur) {
-    const int tomas = arpg_quest_carrying(QUEST_TOMAS), leonor = arpg_quest_carrying(QUEST_LEONOR);
+    const int q = bot_mission();
+    const int carry = g_quest.carrying != 0;
+    const int goal = bot_mission_room(q);
+    const int open = goal >= 0 && !((s_b_visited >> goal) & 1) && s_fail[goal] < 2;   // the excursion is still worth trying
     switch (cur) {
     case 0:  // Nave 1
-        if (tomas || leonor) return BOT_TO_CAMP;
-        if (!arpg_quest_delivered(QUEST_TOMAS) && !((s_b_visited >> 8) & 1) && s_fail[8] < 2) return 8;
-        return arpg_quest_has(QUEST_TOMAS) ? 1 : BOT_TO_CAMP;   // without the list the reja above stays shut
-    case 8:  return tomas ? 0 : 9;                    // Enfermeria
-    case 9:  return tomas ? 8 : 10;                   // Osario
+        if (carry || q >= QUEST_COUNT || (!open && cur != goal)) return BOT_TO_CAMP;
+        return q == QUEST_SELLO ? 6 : q == QUEST_LISTA ? 8 : 1;
+    case 6:  return carry ? 0 : 7;                    // Claustro bajo
+    case 7:  return carry ? 6 : 5;                    // Claustro alto
+    case 5:  return 7;                                // Galeria del secreto
+    case 8:  return carry ? 0 : 9;                    // Enfermeria
+    case 9:  return carry ? 8 : 10;                   // Osario
     case 10: return 9;                                // Capilla del parroco
-    case 1: return leonor ? BOT_DOWN : 2;             // Nave 2
+    case 1:  return carry ? BOT_DOWN : 2;             // Nave 2
     case 2:                                           // Nave 3
-        if (leonor) return arpg_quest_has(QUEST_MISA) ? 13 : BOT_DOWN;   // the shortcut needs the key
-        if (!arpg_quest_has(QUEST_MISA) && !((s_b_visited >> 11) & 1) && s_fail[11] < 2) return 11;
+        if (carry) return arpg_quest_has(QUEST_LLAVE) ? 13 : BOT_DOWN;   // the shortcut needs the key
+        if (q == QUEST_CLAVO) return -1;              // up the north block: the group there hands over the nail
+        if (q == QUEST_LLAVE) return open ? 11 : BOT_DOWN;
         return 3;
     case 11: return 2;                                // Galeria de la Misa
     case 13: return 0;                                // Capilla con llave: the shortcut to Nave 1
     case 3:                                           // Nave 4
-        if (leonor) return BOT_DOWN;
-        if (!arpg_quest_has(QUEST_LEONOR) && !((s_b_visited >> 14) & 1) && s_fail[14] < 2) return 14;
-        return arpg_quest_has(QUEST_LEONOR) ? 15 : BOT_DOWN;     // the Cripta reja asks for the denunciation
+        if (carry) return BOT_DOWN;
+        if (q == QUEST_DENUNCIA) return open ? 14 : BOT_DOWN;
+        return q == QUEST_ABANDERADO ? 15 : BOT_DOWN;  // the Cripta reja asks for the denunciation
     case 12: return 2;                                // Galeria de bajada: the one-way door to Nave 3
     case 14: return 3;                                // Galeria de la monjarana
     default: return -1;
@@ -504,7 +521,7 @@ static void start_run(void) {
     g_arpg.boss_dead = g_arpg.boss_ever = 0;
     for (unsigned i = 0; i < sizeof(g_arpg.dead_groups); i++) ((uint8_t *)g_arpg.dead_groups)[i] = 0;
     arpg_quest_reset();
-    g_enc_debug.restart = 1;                           // the game restarts the run at the top of the next frame
+    if (!camp_active()) g_enc_debug.restart = 1;       // the game restarts the run at the top of the next frame (from the camp the hero is already in place: out by its door)
     s_prev_level = lvl;
     s_cleared_ever = 0;
     for (int i = 0; i < ARPG_BOT_ROOMS; i++) s_fail[i] = 0;
@@ -1102,7 +1119,7 @@ static void dungeon_step(const ArpgBotView *v, Enemy *en, int n, ArpgBotInput *o
     }
 
     // ---- 5. Advance: hunt what is awake, else go for the way out --------------------------------------------------
-    if (!s_give_up && s_no_kill_frames >= BOT_GIVE_UP_FRAMES && awake_count > 0 &&
+    if (!s_give_up && !ri.locked && s_no_kill_frames >= BOT_GIVE_UP_FRAMES && awake_count > 0 &&      // (never with an exit shut by a reja de cierre: the way out is through the group)
         (melee_now_d2 > 80 * 80 || s_no_hit_frames >= 900)) {      // (an enemy that stays close but never bites is stuck behind a prop)
         s_give_up = 1;                                           // the hunt leads nowhere: leave it
         if (st->give_ups < 0xFFFF) st->give_ups++;
@@ -1120,9 +1137,15 @@ static void dungeon_step(const ArpgBotView *v, Enemy *en, int n, ArpgBotInput *o
             have_goal = 1;
             rule = 12;
             s_altar_frames++;
-        } else if (ri.locked && ri.live_y && awake_count == 0 && !s_give_up) {
-            gx = 256;                                             // reja de cierre: every exit is shut, go and wake the group that has not come out
+        } else if (ri.locked && ri.live_y && awake_count == 0) {
+            gx = 256;                                             // reja de cierre: an exit is shut, go and wake the group that has not come out
             gy = ri.live_y;
+            int best_d2 = 0x7fffffff;                             // the nearest sleeper (its block is only a hint of where it stands)
+            for (int i = 0; i < n; i++) {
+                if (!en[i].active || en[i].hp <= 0 || enc_untouchable(&en[i])) continue;
+                const int d2 = gd2(TO_INT(en[i].x) - hx, TO_INT(en[i].y) - hy);
+                if (d2 < best_d2) { best_d2 = d2; gx = TO_INT(en[i].x); gy = TO_INT(en[i].y); }
+            }
             have_goal = 1;
         } else if (tcamp) {
             gx = 256;                                             // the exit is the bottom edge of the first block

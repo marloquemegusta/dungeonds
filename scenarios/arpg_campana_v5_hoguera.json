@@ -1,0 +1,1090 @@
+{
+ "name": "arpg_campana_v5_hoguera",
+ "description": "La hoguera da las penitencias de la campana v5 en orden. Partida nueva: el mapa de SELECT en el campamento sin penitencia; la hoguera dice M1 (Sello del Claustro) en 6 avisos con la ruta; el mapa marca la Galeria del secreto con la linea 'Trae el sello del claustro'. Con cada mision anterior entregada ofrece la siguiente (M2..M6) y su linea en el mapa; con un objeto en la mano la marca vuelve al campamento ('Vuelve al campamento').",
+ "suite": true,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds.elf",
+  "symbols": {
+   "pl": "s_player",
+   "dbg": "g_enc_debug",
+   "stats": "g_enc_stats",
+   "q": "g_quest",
+   "ga": "g_arpg",
+   "en": "g_enemies",
+   "nt": "s_notice_n",
+   "mp": "s_map_open",
+   "al": "s_altar_open"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dbg_restart": {
+    "symbol": "dbg",
+    "offset": 12,
+    "type": "u8"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   },
+   "room": {
+    "symbol": "stats",
+    "offset": 60,
+    "type": "u8"
+   },
+   "block": {
+    "symbol": "stats",
+    "offset": 1,
+    "type": "u8"
+   },
+   "alive": {
+    "symbol": "stats",
+    "offset": 61,
+    "type": "u8"
+   },
+   "members_placed": {
+    "symbol": "stats",
+    "offset": 191,
+    "type": "u8"
+   },
+   "placed_ojos": {
+    "symbol": "stats",
+    "offset": 192,
+    "type": "u8"
+   },
+   "placed_cireneos": {
+    "symbol": "stats",
+    "offset": 193,
+    "type": "u8"
+   },
+   "placed_monjas": {
+    "symbol": "stats",
+    "offset": 194,
+    "type": "u8"
+   },
+   "placed_monaguillos": {
+    "symbol": "stats",
+    "offset": 195,
+    "type": "u8"
+   },
+   "delivered": {
+    "symbol": "q",
+    "offset": 0,
+    "type": "u8"
+   },
+   "carrying": {
+    "symbol": "q",
+    "offset": 1,
+    "type": "u8"
+   },
+   "offered": {
+    "symbol": "q",
+    "offset": 3,
+    "type": "u8"
+   },
+   "altars_lo": {
+    "symbol": "ga",
+    "offset": 20,
+    "type": "u32"
+   },
+   "last_altar": {
+    "symbol": "ga",
+    "offset": 512,
+    "type": "u8"
+   },
+   "notices": {
+    "symbol": "nt",
+    "offset": 0,
+    "type": "s32"
+   },
+   "map_open": {
+    "symbol": "mp",
+    "offset": 0,
+    "type": "s32"
+   },
+   "altar_open": {
+    "symbol": "al",
+    "offset": 0,
+    "type": "s32"
+   },
+   "dead0": {
+    "symbol": "ga",
+    "offset": 514,
+    "type": "u8"
+   },
+   "dead1": {
+    "symbol": "ga",
+    "offset": 515,
+    "type": "u8"
+   },
+   "dead2": {
+    "symbol": "ga",
+    "offset": 516,
+    "type": "u8"
+   },
+   "dead3": {
+    "symbol": "ga",
+    "offset": 517,
+    "type": "u8"
+   },
+   "dead4": {
+    "symbol": "ga",
+    "offset": 518,
+    "type": "u8"
+   },
+   "dead5": {
+    "symbol": "ga",
+    "offset": 519,
+    "type": "u8"
+   },
+   "dead6": {
+    "symbol": "ga",
+    "offset": 520,
+    "type": "u8"
+   },
+   "dead7": {
+    "symbol": "ga",
+    "offset": 521,
+    "type": "u8"
+   },
+   "dead8": {
+    "symbol": "ga",
+    "offset": 522,
+    "type": "u8"
+   },
+   "dead9": {
+    "symbol": "ga",
+    "offset": 523,
+    "type": "u8"
+   },
+   "dead10": {
+    "symbol": "ga",
+    "offset": 524,
+    "type": "u8"
+   },
+   "dead11": {
+    "symbol": "ga",
+    "offset": 525,
+    "type": "u8"
+   },
+   "dead12": {
+    "symbol": "ga",
+    "offset": 526,
+    "type": "u8"
+   },
+   "dead13": {
+    "symbol": "ga",
+    "offset": 527,
+    "type": "u8"
+   },
+   "dead14": {
+    "symbol": "ga",
+    "offset": 528,
+    "type": "u8"
+   },
+   "dead15": {
+    "symbol": "ga",
+    "offset": 529,
+    "type": "u8"
+   },
+   "e0_hp": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "e1_hp": {
+    "symbol": "en",
+    "offset": 152,
+    "type": "s32"
+   },
+   "e2_hp": {
+    "symbol": "en",
+    "offset": 276,
+    "type": "s32"
+   },
+   "e3_hp": {
+    "symbol": "en",
+    "offset": 400,
+    "type": "s32"
+   },
+   "e4_hp": {
+    "symbol": "en",
+    "offset": 524,
+    "type": "s32"
+   },
+   "e5_hp": {
+    "symbol": "en",
+    "offset": 648,
+    "type": "s32"
+   },
+   "e6_hp": {
+    "symbol": "en",
+    "offset": 772,
+    "type": "s32"
+   },
+   "e7_hp": {
+    "symbol": "en",
+    "offset": 896,
+    "type": "s32"
+   },
+   "e8_hp": {
+    "symbol": "en",
+    "offset": 1020,
+    "type": "s32"
+   },
+   "e9_hp": {
+    "symbol": "en",
+    "offset": 1144,
+    "type": "s32"
+   },
+   "e10_hp": {
+    "symbol": "en",
+    "offset": 1268,
+    "type": "s32"
+   },
+   "e11_hp": {
+    "symbol": "en",
+    "offset": 1392,
+    "type": "s32"
+   },
+   "e12_hp": {
+    "symbol": "en",
+    "offset": 1516,
+    "type": "s32"
+   },
+   "e13_hp": {
+    "symbol": "en",
+    "offset": 1640,
+    "type": "s32"
+   },
+   "e14_hp": {
+    "symbol": "en",
+    "offset": 1764,
+    "type": "s32"
+   },
+   "e15_hp": {
+    "symbol": "en",
+    "offset": 1888,
+    "type": "s32"
+   },
+   "e16_hp": {
+    "symbol": "en",
+    "offset": 2012,
+    "type": "s32"
+   },
+   "e17_hp": {
+    "symbol": "en",
+    "offset": 2136,
+    "type": "s32"
+   },
+   "e18_hp": {
+    "symbol": "en",
+    "offset": 2260,
+    "type": "s32"
+   },
+   "e19_hp": {
+    "symbol": "en",
+    "offset": 2384,
+    "type": "s32"
+   },
+   "e20_hp": {
+    "symbol": "en",
+    "offset": 2508,
+    "type": "s32"
+   },
+   "e21_hp": {
+    "symbol": "en",
+    "offset": 2632,
+    "type": "s32"
+   },
+   "e22_hp": {
+    "symbol": "en",
+    "offset": 2756,
+    "type": "s32"
+   },
+   "e23_hp": {
+    "symbol": "en",
+    "offset": 2880,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 60
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 40
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 90
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 90
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 10
+  },
+  {
+   "frames": 10,
+   "state_capture": "a0_campamento",
+   "capture": "a0_campamento"
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 20,
+   "state_capture": "a1_mapa_sin_penitencia",
+   "capture": "a1_mapa_sin_penitencia"
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 78336
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "a2_m1_aviso1",
+   "capture": "a2_m1_aviso1"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 10,
+   "state_capture": "a3_m1_aviso2",
+   "capture": "a3_m1_aviso2"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 10,
+   "state_capture": "a4_m1_aviso3",
+   "capture": "a4_m1_aviso3"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 10,
+   "state_capture": "a5_m1_aviso4",
+   "capture": "a5_m1_aviso4"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 10,
+   "state_capture": "a6_m1_aviso5",
+   "capture": "a6_m1_aviso5"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 10
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 20,
+   "state_capture": "a7_mapa_m1",
+   "capture": "a7_mapa_m1"
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 78336
+    },
+    {
+     "field": "delivered",
+     "value": 1
+    },
+    {
+     "field": "offered",
+     "value": 1
+    },
+    {
+     "field": "notices",
+     "value": 0
+    }
+   ],
+   "frames": 320
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m2_aviso1",
+   "capture": "m2_aviso1"
+  },
+  {
+   "frames": 150
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m2_aviso2",
+   "capture": "m2_aviso2"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m2_aviso3",
+   "capture": "m2_aviso3"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m2_aviso4",
+   "capture": "m2_aviso4"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 10
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 20,
+   "state_capture": "m2_mapa",
+   "capture": "m2_mapa"
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 78336
+    },
+    {
+     "field": "delivered",
+     "value": 3
+    },
+    {
+     "field": "offered",
+     "value": 2
+    },
+    {
+     "field": "notices",
+     "value": 0
+    }
+   ],
+   "frames": 320
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m3_aviso1",
+   "capture": "m3_aviso1"
+  },
+  {
+   "frames": 150
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m3_aviso2",
+   "capture": "m3_aviso2"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m3_aviso3",
+   "capture": "m3_aviso3"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m3_aviso4",
+   "capture": "m3_aviso4"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 10
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 20,
+   "state_capture": "m3_mapa",
+   "capture": "m3_mapa"
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 78336
+    },
+    {
+     "field": "delivered",
+     "value": 7
+    },
+    {
+     "field": "offered",
+     "value": 3
+    },
+    {
+     "field": "notices",
+     "value": 0
+    }
+   ],
+   "frames": 320
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m4_aviso1",
+   "capture": "m4_aviso1"
+  },
+  {
+   "frames": 150
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m4_aviso2",
+   "capture": "m4_aviso2"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m4_aviso3",
+   "capture": "m4_aviso3"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m4_aviso4",
+   "capture": "m4_aviso4"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 10
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 20,
+   "state_capture": "m4_mapa",
+   "capture": "m4_mapa"
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 78336
+    },
+    {
+     "field": "delivered",
+     "value": 15
+    },
+    {
+     "field": "offered",
+     "value": 4
+    },
+    {
+     "field": "notices",
+     "value": 0
+    }
+   ],
+   "frames": 320
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m5_aviso1",
+   "capture": "m5_aviso1"
+  },
+  {
+   "frames": 150
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m5_aviso2",
+   "capture": "m5_aviso2"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m5_aviso3",
+   "capture": "m5_aviso3"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m5_aviso4",
+   "capture": "m5_aviso4"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 10
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 20,
+   "state_capture": "m5_mapa",
+   "capture": "m5_mapa"
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 78336
+    },
+    {
+     "field": "delivered",
+     "value": 31
+    },
+    {
+     "field": "offered",
+     "value": 5
+    },
+    {
+     "field": "notices",
+     "value": 0
+    }
+   ],
+   "frames": 320
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m6_aviso1",
+   "capture": "m6_aviso1"
+  },
+  {
+   "frames": 150
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m6_aviso2",
+   "capture": "m6_aviso2"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m6_aviso3",
+   "capture": "m6_aviso3"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 12,
+   "state_capture": "m6_aviso4",
+   "capture": "m6_aviso4"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 10
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 20,
+   "state_capture": "m6_mapa",
+   "capture": "m6_mapa"
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 78336
+    },
+    {
+     "field": "delivered",
+     "value": 0
+    },
+    {
+     "field": "carrying",
+     "value": 1
+    },
+    {
+     "field": "offered",
+     "value": 1
+    }
+   ],
+   "frames": 200
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 4
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 20,
+   "state_capture": "z_mapa_objeto_en_mano",
+   "capture": "z_mapa_objeto_en_mano"
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "a0_campamento",
+    "field": "offered",
+    "equals": 0
+   },
+   {
+    "at": "a1_mapa_sin_penitencia",
+    "field": "map_open",
+    "equals": 1
+   },
+   {
+    "at": "a2_m1_aviso1",
+    "field": "offered",
+    "equals": 1
+   },
+   {
+    "at": "a2_m1_aviso1",
+    "field": "notices",
+    "equals": 5
+   },
+   {
+    "at": "a6_m1_aviso5",
+    "field": "notices",
+    "equals": 1
+   },
+   {
+    "at": "a7_mapa_m1",
+    "field": "map_open",
+    "equals": 1
+   },
+   {
+    "at": "m2_aviso1",
+    "field": "offered",
+    "equals": 2
+   },
+   {
+    "at": "m2_aviso1",
+    "field": "notices",
+    "min_value": 1
+   },
+   {
+    "at": "m2_mapa",
+    "field": "map_open",
+    "equals": 1
+   },
+   {
+    "at": "m3_aviso1",
+    "field": "offered",
+    "equals": 3
+   },
+   {
+    "at": "m3_aviso1",
+    "field": "notices",
+    "min_value": 1
+   },
+   {
+    "at": "m3_mapa",
+    "field": "map_open",
+    "equals": 1
+   },
+   {
+    "at": "m4_aviso1",
+    "field": "offered",
+    "equals": 4
+   },
+   {
+    "at": "m4_aviso1",
+    "field": "notices",
+    "min_value": 1
+   },
+   {
+    "at": "m4_mapa",
+    "field": "map_open",
+    "equals": 1
+   },
+   {
+    "at": "m5_aviso1",
+    "field": "offered",
+    "equals": 5
+   },
+   {
+    "at": "m5_aviso1",
+    "field": "notices",
+    "min_value": 1
+   },
+   {
+    "at": "m5_mapa",
+    "field": "map_open",
+    "equals": 1
+   },
+   {
+    "at": "m6_aviso1",
+    "field": "offered",
+    "equals": 6
+   },
+   {
+    "at": "m6_aviso1",
+    "field": "notices",
+    "min_value": 1
+   },
+   {
+    "at": "m6_mapa",
+    "field": "map_open",
+    "equals": 1
+   },
+   {
+    "at": "z_mapa_objeto_en_mano",
+    "field": "map_open",
+    "equals": 1
+   }
+  ]
+ }
+}

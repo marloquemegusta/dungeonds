@@ -8,6 +8,8 @@
 #include "arpg.h"
 #include "arpg_inv.h"
 #include "arpg_progress.h"
+#include "arpg_quest.h"
+#include "camp.h"
 
 #define MINIROM_STR2(x) #x
 #define MINIROM_STR(x) MINIROM_STR2(x)
@@ -37,8 +39,46 @@ static const int8_t s_ring_x[16] = { 4, 4, 0, -4, -4, -4, 0, 4, 4, 3, 2, 0, -3, 
 static const int8_t s_ring_y[16] = { 0, 4, 4, 4, 0, -4, -4, -4, 2, 3, 4, 3, 4, -2, -3, -4 };
 static int list_n(void) { return MR_N_ENEMIGOS < MR_MAX_LIST ? MR_N_ENEMIGOS : MR_MAX_LIST; }
 
+int minirom_camp_start(void) { return MR_SALA_CAMPAMENTO; }
+
+// Every pass of the main loop (camp included): the mailbox of the campaign state for the scenarios.
+void minirom_tick(void) {
+    g_minirom_dbg.quest_delivered = g_quest.delivered;
+    g_minirom_dbg.quest_carrying = g_quest.carrying;
+    g_minirom_dbg.quest_offered = g_quest.offered;
+    g_minirom_dbg.altar_bits = (uint8_t)(g_arpg.altars_lo & 0xFFu);
+    g_minirom_dbg.in_camp = (uint8_t)camp_active();
+    g_minirom_dbg.camp_selector = (uint8_t)camp_altar_list_open();
+    if (MR_SALA_CAMPAMENTO && camp_active()) g_minirom_dbg.frames++;
+}
+
+// Campaign ROM (DESIGN.md 7, "Seis penitencias"): the hero level of the start of each mission (the simulator of tools/campaign: 1, 3, 4, 4, 5, 6).
+void minirom_apply_mission(int m) {
+    static const uint8_t level[6] = { 1, 3, 4, 4, 5, 6 };
+    if (m < 0) m = 0;
+    if (m > 5) m = 5;
+    g_quest.delivered = (uint8_t)((1u << m) - 1u);     // M1..Mm delivered
+    g_quest.carrying = 0;
+    g_quest.boss_tier = 0;
+    g_quest.offered = (uint8_t)m;                       // the voice has named the delivered ones; the next one is for the bonfire
+    g_arpg.quest_delivered = g_quest.delivered;
+    g_arpg.quest_offered = g_quest.offered;
+    g_arpg.altars_lo |= 1u;                             // the altar of Nave 1
+    g_arpg.last_altar = 0;
+    if (m >= 3) { g_arpg.altars_lo |= 1u << 2; g_arpg.last_altar = 2; }   // M3 delivered: the altar of Nave 3 is lit
+    g_arpg.level = level[m];
+    g_arpg.xp = 0;
+    g_arpg_level = g_arpg.level;
+}
+
 int minirom_boot(void) {
     int room = 0;                              // "pruebas" = the first room (Nave 1) with no population
+    if (MR_SALA_CAMPAMENTO) {                  // the camp: the entry room is the one of the last altar, as in the game
+        arpg_inv_new_game();
+        g_arpg.level = 1;
+        g_arpg_level = 1;
+        return 1;
+    }
     if (!MR_SALA_PRUEBAS) {
         room = enc_room_find(MR_SALA);
         if (room < 0) { g_minirom_dbg.error = 1; return 0; }
@@ -191,6 +231,7 @@ int minirom_frame(int hero_x, int hero_y, Enemy *enemies, int max_enemies) {
     }
     g_minirom_dbg.frames++;
     g_minirom_dbg.frozen = 0;
+    if (MR_SALA_CAMPAMENTO) return 0;      // the campaign ROM plays like the game: death and the end of the demo go to the camp (main.c)
 
     if (g_player_state.is_dead || g_player_state.hp <= 0) {
         if (++s_dead_frames >= MR_DEATH_FRAMES) return 1;

@@ -1,0 +1,299 @@
+{
+  "scenario": "minirom_campana_v5.json",
+  "status": "PASS",
+  "captures": {
+    "00_selector": {
+      "sha256": "6411797422362f6a4f283b3c97012e5fe3cb550846cacfe9cbc2e6a405c2d598",
+      "path": "00_selector.png"
+    },
+    "01_m3": {
+      "sha256": "0d28c4352f7b45bbe95abb48d4880d38bdfed186cfc09edfd9156477638d0d3a",
+      "path": "01_m3.png"
+    },
+    "02_campamento": {
+      "sha256": "e89f1eda7133cda1e432ea129b34bb55898ab035a66a89f749cf0b9539e0ec27",
+      "path": "02_campamento.png"
+    }
+  },
+  "capture_sequences": {},
+  "events": [
+    {
+      "step": 0,
+      "frame": 0,
+      "action": "frame_advance",
+      "frames": 0,
+      "keypad": 0
+    },
+    {
+      "step": 0,
+      "frame": 60,
+      "action": "wait_until",
+      "field": "frames",
+      "condition": {
+        "min_value": 30
+      },
+      "waited_frames": 60,
+      "timeout_frames": 900,
+      "value": 30,
+      "satisfied": true
+    },
+    {
+      "step": 0,
+      "frame": 60,
+      "action": "state_capture",
+      "name": "00_selector",
+      "state": {
+        "frames": 30,
+        "error": 0,
+        "quest_delivered": 0,
+        "quest_carrying": 0,
+        "quest_offered": 0,
+        "altar_bits": 0,
+        "camp_selector": 1,
+        "in_camp": 1
+      }
+    },
+    {
+      "step": 1,
+      "frame": 60,
+      "action": "button_down",
+      "button": "DOWN",
+      "keypad": 128
+    },
+    {
+      "step": 1,
+      "frame": 63,
+      "action": "frame_advance",
+      "frames": 3,
+      "keypad": 128
+    },
+    {
+      "step": 2,
+      "frame": 63,
+      "action": "button_up",
+      "button": "DOWN",
+      "keypad": 0,
+      "flush_frames": 0
+    },
+    {
+      "step": 2,
+      "frame": 69,
+      "action": "frame_advance",
+      "frames": 6,
+      "keypad": 0
+    },
+    {
+      "step": 3,
+      "frame": 69,
+      "action": "button_down",
+      "button": "DOWN",
+      "keypad": 128
+    },
+    {
+      "step": 3,
+      "frame": 72,
+      "action": "frame_advance",
+      "frames": 3,
+      "keypad": 128
+    },
+    {
+      "step": 4,
+      "frame": 72,
+      "action": "button_up",
+      "button": "DOWN",
+      "keypad": 0,
+      "flush_frames": 0
+    },
+    {
+      "step": 4,
+      "frame": 78,
+      "action": "frame_advance",
+      "frames": 6,
+      "keypad": 0
+    },
+    {
+      "step": 4,
+      "frame": 78,
+      "action": "state_capture",
+      "name": "01_m3",
+      "state": {
+        "frames": 48,
+        "error": 0,
+        "quest_delivered": 0,
+        "quest_carrying": 0,
+        "quest_offered": 0,
+        "altar_bits": 0,
+        "camp_selector": 1,
+        "in_camp": 1
+      }
+    },
+    {
+      "step": 5,
+      "frame": 78,
+      "action": "button_down",
+      "button": "A",
+      "keypad": 1
+    },
+    {
+      "step": 5,
+      "frame": 81,
+      "action": "frame_advance",
+      "frames": 3,
+      "keypad": 1
+    },
+    {
+      "step": 6,
+      "frame": 81,
+      "action": "button_up",
+      "button": "A",
+      "keypad": 0,
+      "flush_frames": 0
+    },
+    {
+      "step": 6,
+      "frame": 111,
+      "action": "frame_advance",
+      "frames": 30,
+      "keypad": 0
+    },
+    {
+      "step": 6,
+      "frame": 111,
+      "action": "state_capture",
+      "name": "02_campamento",
+      "state": {
+        "frames": 112,
+        "error": 0,
+        "quest_delivered": 3,
+        "quest_carrying": 0,
+        "quest_offered": 2,
+        "altar_bits": 1,
+        "camp_selector": 0,
+        "in_camp": 1
+      }
+    }
+  ],
+  "frames": 111,
+  "assertions": {
+    "screen_changed": true,
+    "screen_changes": [
+      {
+        "from": "00_selector",
+        "to": "02_campamento",
+        "changed": true,
+        "changed_pixels": 11815,
+        "min_changed_pixels": 200
+      }
+    ],
+    "state_changed": true,
+    "state_changes": [
+      {
+        "field": "error",
+        "after": 0,
+        "passed": true,
+        "at": "00_selector",
+        "equals": 0
+      },
+      {
+        "field": "in_camp",
+        "after": 1,
+        "passed": true,
+        "at": "00_selector",
+        "equals": 1
+      },
+      {
+        "field": "camp_selector",
+        "after": 1,
+        "passed": true,
+        "at": "00_selector",
+        "equals": 1
+      },
+      {
+        "field": "quest_delivered",
+        "after": 0,
+        "passed": true,
+        "at": "00_selector",
+        "equals": 0
+      },
+      {
+        "field": "camp_selector",
+        "after": 0,
+        "passed": true,
+        "at": "02_campamento",
+        "equals": 0
+      },
+      {
+        "field": "quest_delivered",
+        "after": 3,
+        "passed": true,
+        "at": "02_campamento",
+        "equals": 3
+      },
+      {
+        "field": "quest_offered",
+        "after": 2,
+        "passed": true,
+        "at": "02_campamento",
+        "equals": 2
+      },
+      {
+        "field": "altar_bits",
+        "after": 1,
+        "passed": true,
+        "at": "02_campamento",
+        "equals": 1
+      },
+      {
+        "field": "in_camp",
+        "after": 1,
+        "passed": true,
+        "at": "02_campamento",
+        "equals": 1
+      }
+    ],
+    "changed_pixels": 11815,
+    "min_changed_pixels": 200
+  },
+  "state_samples": {
+    "00_selector": {
+      "frames": 30,
+      "error": 0,
+      "quest_delivered": 0,
+      "quest_carrying": 0,
+      "quest_offered": 0,
+      "altar_bits": 0,
+      "camp_selector": 1,
+      "in_camp": 1
+    },
+    "01_m3": {
+      "frames": 48,
+      "error": 0,
+      "quest_delivered": 0,
+      "quest_carrying": 0,
+      "quest_offered": 0,
+      "altar_bits": 0,
+      "camp_selector": 1,
+      "in_camp": 1
+    },
+    "02_campamento": {
+      "frames": 112,
+      "error": 0,
+      "quest_delivered": 3,
+      "quest_carrying": 0,
+      "quest_offered": 2,
+      "altar_bits": 1,
+      "camp_selector": 0,
+      "in_camp": 1
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "skip_render": false,
+  "debug_capture": true,
+  "map_path": "/mnt/c/codexlocal/dungeonds/.worktrees/campana-esqueleto/.ds-game-dev/build/out/dungeonds-mini-campana_v5.elf",
+  "symbol_source": {
+    "source": "explicit",
+    "elf": "/mnt/c/codexlocal/dungeonds/.worktrees/campana-esqueleto/.ds-game-dev/build/out/dungeonds-mini-campana_v5.elf",
+    "map": null
+  }
+}

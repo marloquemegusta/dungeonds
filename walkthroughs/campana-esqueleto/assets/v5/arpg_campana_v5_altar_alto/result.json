@@ -1,0 +1,34 @@
+{
+  "name": "arpg_campana_v5_altar_alto",
+  "scenario": "arpg_campana_v5_altar_alto.json",
+  "status": "PASS",
+  "failed": [],
+  "error": null,
+  "warnings": [],
+  "frames": 913,
+  "wall_ms": 7394,
+  "captures": [
+    "e1_lista_viaje",
+    "e2_altar_alto",
+    "e3_sin_denuncia",
+    "e4_con_denuncia"
+  ],
+  "map": {
+    "source": "explicit",
+    "elf": "/mnt/c/codexlocal/dungeonds/.worktrees/campana-esqueleto/.ds-game-dev/build/out/dungeonds.elf",
+    "map": null
+  },
+  "debug_capture": true,
+  "skip_render": false,
+  "symbol_addresses": {
+    "pl": "0x020d2ad0",
+    "dbg": "0x022fb620",
+    "stats": "0x022fb55c",
+    "q": "0x020c9ecc",
+    "ga": "0x022897f0",
+    "en": "0x020d1ed4",
+    "nt": "0x022f688c",
+    "mp": "0x0228b3c4",
+    "al": "0x0228c5ac"
+  }
+}

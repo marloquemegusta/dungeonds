@@ -1,0 +1,28 @@
+{
+  "name": "arpg_bot_campana_v5",
+  "scenario": "arpg_bot_campana_v5.json",
+  "status": "PASS",
+  "failed": [],
+  "error": null,
+  "warnings": [
+    "evidence_only"
+  ],
+  "frames": 120036,
+  "wall_ms": 265760,
+  "captures": [],
+  "map": {
+    "source": "explicit",
+    "elf": "/mnt/c/codexlocal/dungeonds/.worktrees/campana-esqueleto/.ds-game-dev/build/out/dungeonds-arpg-bot.elf",
+    "map": null
+  },
+  "debug_capture": true,
+  "skip_render": true,
+  "symbol_addresses": {
+    "stats": "0x0230a424",
+    "dbg": "0x020cbf9c",
+    "q": "0x020cde04",
+    "clog": "0x020cdbfc",
+    "pl": "0x020d6a10",
+    "es": "0x022ff50c"
+  }
+}

@@ -25,6 +25,7 @@ DEFAULTS = {
     "depuracion": [],
     "animaciones": "auto",
     "extra_archivos": [],
+    "contrato_completo": False,
 }
 
 
@@ -105,6 +106,9 @@ def validate(spec):
                 fail("enemigos[%d]: dx/dy enteros" % i)
         if len(en) > 16:
             fail("maximo 16 enemigos en la lista")
+    check_type(spec, "contrato_completo", bool, "spec")
+    if is_camp(spec) and (spec["enemigos"] != "como_en_el_juego" or spec["pruebas"] != DEFAULTS["pruebas"]):
+        fail("'sala': 'campamento' juega como el juego: sin lista de enemigos ni pruebas")
     for k in ("depuracion", "extra_archivos"):
         if not isinstance(spec[k], list) or not all(isinstance(x, str) for x in spec[k]):
             fail("'%s' debe ser una lista de textos" % k)
@@ -114,6 +118,10 @@ def validate(spec):
         if not os.path.exists(os.path.join(ROOT, "nitrofiles", x.rstrip("/"))) and "*" not in x:
             fail("no existe nitrofiles/" + x)
     return spec
+
+
+def is_camp(spec):
+    return spec["sala"].lower() == "campamento"
 
 
 def spec_ident(name):
@@ -128,9 +136,10 @@ def gen_header(spec):
     h, p, en = spec["heroe"], spec["pruebas"], spec["enemigos"]
     pruebas = spec["sala"].lower() == "pruebas"
     lines = [
+        "#define MR_SALA_CAMPAMENTO %s" % c_bool(is_camp(spec)),
         "// GENERADO por tools/minirom.py desde minirom/%s.json. No editar." % spec["nombre"],
         "#define MR_SALA_PRUEBAS %s" % c_bool(pruebas),
-        '#define MR_SALA "%s"' % ("" if pruebas else spec["sala"].replace("\\", "\\\\").replace('"', '\\"')),
+        '#define MR_SALA "%s"' % ("" if pruebas or is_camp(spec) else spec["sala"].replace("\\", "\\\\").replace('"', '\\"')),
         "#define MR_EQUIPO_TODO %s" % c_bool(h["equipo"] == "todo"),
         "#define MR_INVULNERABLE %s" % c_bool(p["invulnerable"]),
         "#define MR_INMORTALES %s" % c_bool(p["enemigos_inmortales"]),
@@ -148,7 +157,45 @@ def gen_header(spec):
     return "\n".join(lines) + "\n"
 
 
+def gen_scenario_camp(spec):
+    """Camp ROM: the panel M1..M6 opens at boot; the scenario picks M3 (DOWN, DOWN, A) and checks that M1 and M2 are delivered."""
+    n = spec["nombre"]
+    fields = {
+        "frames": {"offset": 20, "type": "u32"}, "error": {"offset": 14, "type": "u8"},
+        "quest_delivered": {"offset": 78, "type": "u8"}, "quest_carrying": {"offset": 79, "type": "u8"},
+        "quest_offered": {"offset": 80, "type": "u8"}, "altar_bits": {"offset": 81, "type": "u8"},
+        "camp_selector": {"offset": 82, "type": "u8"}, "in_camp": {"offset": 83, "type": "u8"},
+    }
+    steps = [{"wait_until": {"field": "frames", "min_value": 30, "timeout_frames": 900}, "capture": "00_selector", "state_capture": "00_selector"},
+             {"button_down": "DOWN", "frames": 3}, {"button_up": "DOWN", "frames": 6},
+             {"button_down": "DOWN", "frames": 3}, {"button_up": "DOWN", "frames": 6, "capture": "01_m3", "state_capture": "01_m3"},
+             {"button_down": "A", "frames": 3}, {"button_up": "A", "frames": 30, "capture": "02_campamento", "state_capture": "02_campamento"}]
+    return {
+        "name": "minirom_" + n,
+        "description": "Mini ROM %s: arranca en el campamento con el panel M1..M6, elige M3 (M1 y M2 entregadas) y queda en el campamento." % n,
+        "suite": False,
+        "state": {"elf": "../.ds-game-dev/build/out/dungeonds-mini-%s.elf" % n, "symbols": {"dbg": "g_minirom_dbg"}, "default_symbol": "dbg", "fields": fields},
+        "steps": steps,
+        "assertions": {
+            "screen_changes": [{"from": "00_selector", "to": "02_campamento", "min_changed_pixels": 200}],
+            "state_changes": [
+                {"at": "00_selector", "field": "error", "equals": 0},
+                {"at": "00_selector", "field": "in_camp", "equals": 1},
+                {"at": "00_selector", "field": "camp_selector", "equals": 1},
+                {"at": "00_selector", "field": "quest_delivered", "equals": 0},
+                {"at": "02_campamento", "field": "camp_selector", "equals": 0},
+                {"at": "02_campamento", "field": "quest_delivered", "equals": 3},
+                {"at": "02_campamento", "field": "quest_offered", "equals": 2},
+                {"at": "02_campamento", "field": "altar_bits", "equals": 1},
+                {"at": "02_campamento", "field": "in_camp", "equals": 1},
+            ],
+        },
+    }
+
+
 def gen_scenario(spec):
+    if is_camp(spec):
+        return gen_scenario_camp(spec)
     n, p, en = spec["nombre"], spec["pruebas"], spec["enemigos"]
     listed = en != "como_en_el_juego"
     sym = {"dbg": "g_minirom_dbg", "gps": "g_player_state", "en": "g_enemies"}
@@ -270,7 +317,7 @@ def main():
     write("include/minirom_gen/%s.h" % spec_ident(n), gen_header(spec))
     write("scenarios/minirom_%s.json" % n, json.dumps(gen_scenario(spec), indent=2) + "\n")
     variant = "mini-" + n
-    defines = ["MINIROM=1", "MINIROM_SPEC=" + spec_ident(n), "SKIP_TITLE=1"] + [d if "=" in d else d + "=1" for d in spec["depuracion"]]
+    defines = ["MINIROM=1", "MINIROM_SPEC=" + spec_ident(n), "SKIP_TITLE=1"] + (["MINIROM_CAMP=1"] if is_camp(spec) else []) + [d if "=" in d else d + "=1" for d in spec["depuracion"]]
     dstr = ",".join(defines)
     rom_name = "dungeonds-mini-%s.nds" % n
 
@@ -292,6 +339,13 @@ def main():
     if extra:
         with open(os.path.join(ROOT, contract), "a", encoding="utf-8", newline="") as f:
             f.write("".join("archivo: %s\n" % x for x in extra))
+    if spec["contrato_completo"] or is_camp(spec):
+        # The campaign ROM walks the whole cathedral: the scenario only opens the camp, so the contract adds every concept of the
+        # catalog the demo can reach (all but the intro cinematic and the Campanero, which no room of the demo uses).
+        with open(os.path.join(ROOT, ".ds-game-dev/partial/catalogo.json"), encoding="utf-8") as f:
+            concepts = [c for c in json.load(f)["conceptos"] if c not in ("intro", "campanero")]
+        with open(os.path.join(ROOT, contract), "a", encoding="utf-8", newline="") as f:
+            f.write("# conceptos de la demo completa\n" + " ".join(concepts) + "\n")
     code, out, _ = run_ps("build-partial-rom.ps1", ["-Variant", variant, "-Define", dstr, "-Contract", variant,
                                                     "-Scenarios", scen, "-OutputRom", rom_name])
     m = re.search(r"PARTIAL_VERIFY=PASS .*?rom=(.+?) size_mb=([\d.,]+)", out)

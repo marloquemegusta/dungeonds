@@ -10,6 +10,9 @@
 #include "bestiary_font.h"
 #include "arpg_progress.h"
 #include "perfprof.h"
+#if MINIROM_CAMP
+#include "minirom.h"
+#endif
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -255,10 +258,10 @@ static int prop_hit(int i, int tx, int ty) {
 }
 
 // Altar travel list (DESIGN.md 7, "Viaje entre altares"): with several altars touched, the door opens a small
-// menu on the bottom screen instead of walking straight in. Rooms 0 and 2 (Nave 1 and Nave 3) are the only ones listed.
+// menu on the bottom screen instead of walking straight in. Rooms 0, 2 and 3 (Nave 1, Nave 3 and the high altar of Nave 4) are the only ones listed.
 static void draw_centered(uint16_t *buffer, int cx, int y, const char *s, uint16_t ink);
 #define CAMP_ALTAR_ROOMS 4
-#define CAMP_ALTAR_MASK 0x5u        // only the Nave 1 (room 0) and the Nave 3 (room 2) have a travel altar in the demo
+#define CAMP_ALTAR_MASK 0xDu        // travel altars of the demo: Nave 1 (room 0), Nave 3 (room 2) and the high altar of Nave 4 (room 3, before the reja of the Cripta)
 static int s_altar_n = 0;
 static int s_altar_sel = 0;
 static uint8_t s_altar_room[CAMP_ALTAR_ROOMS];
@@ -268,6 +271,13 @@ static uint8_t s_altar_room[CAMP_ALTAR_ROOMS];
 #define ALT_Y0 52
 
 int camp_altar_list_open(void) { return s_altar_open; }
+
+#if MINIROM_CAMP
+// Mini ROM of the campaign (minirom/campana_v5.json): at boot the same panel lists M1..M6; A fixes the previous missions as delivered.
+#define CAMP_SEL_N 6
+static int s_sel_mode = 0;
+void camp_minirom_selector_open(void) { s_sel_mode = 1; s_altar_n = CAMP_SEL_N; s_altar_sel = 0; s_altar_open = 1; }
+#endif
 
 static void altar_list_try_open(void) {
     s_altar_n = 0;
@@ -283,6 +293,19 @@ static void altar_list_try_open(void) {
 
 // Returns CAMP_ACT_DOOR when a nave is chosen (last_altar set), CAMP_ACT_NONE otherwise.
 static int altar_list_update(uint32_t keys_down, int touch_pressed, int touch_x, int touch_y) {
+#if MINIROM_CAMP
+    if (s_sel_mode) {                    // the progress selector: no cancelling, the choice is applied and the camp goes on
+        keys_down &= ~KEY_B;
+        if (keys_down & KEY_UP) s_altar_sel = (s_altar_sel + s_altar_n - 1) % s_altar_n;
+        else if (keys_down & KEY_DOWN) s_altar_sel = (s_altar_sel + 1) % s_altar_n;
+        int pick = (keys_down & KEY_A) != 0;
+        if (touch_pressed && touch_x >= ALT_X && touch_x < ALT_X + ALT_W)
+            for (int i = 0; i < s_altar_n; i++)
+                if (touch_y >= ALT_Y0 + i * ALT_ROW_H && touch_y < ALT_Y0 + i * ALT_ROW_H + ALT_ROW_H - 2) { s_altar_sel = i; pick = 1; }
+        if (pick) { minirom_apply_mission(s_altar_sel); s_sel_mode = 0; s_altar_open = 0; }
+        return CAMP_ACT_NONE;
+    }
+#endif
     if (keys_down & KEY_B) { s_altar_open = 0; return CAMP_ACT_NONE; }
     if (keys_down & KEY_UP) s_altar_sel = (s_altar_sel + s_altar_n - 1) % s_altar_n;
     else if (keys_down & KEY_DOWN) s_altar_sel = (s_altar_sel + 1) % s_altar_n;
@@ -323,7 +346,12 @@ static void altar_list_draw(uint16_t *buf) {
         smoke_panel(buf, ALT_X, y0, ALT_W, ALT_ROW_H - 2,
                     sel ? (RGB15(27, 20, 11) | BIT(15)) : (RGB15(10, 9, 8) | BIT(15)));
         char s[16];
-        snprintf(s, sizeof(s), "Nave %d", s_altar_room[i] + 1);
+#if MINIROM_CAMP
+        if (s_sel_mode) snprintf(s, sizeof(s), "M%d", i + 1);
+        else
+#endif
+        if (s_altar_room[i] == 3) snprintf(s, sizeof(s), "Nave 4 alto");
+        else snprintf(s, sizeof(s), "Nave %d", s_altar_room[i] + 1);
         draw_centered(buf, ALT_X + ALT_W / 2, y0 + (ALT_ROW_H - 2 - bestiary_font_line_height()) / 2, s,
                       sel ? COL_INK : (RGB15(15, 13, 12) | BIT(15)));
     }

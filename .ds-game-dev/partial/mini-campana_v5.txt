@@ -1,0 +1,29 @@
+# Contrato AUTOGENERADO por build-partial-rom.ps1 -Record (variante mini-campana_v5): archivos que abrieron los escenarios. No es de conceptos; regenerar en vez de editar.
+archivo: bgm.raw
+archivo: camp/arcon.bin
+archivo: camp/arcon_shadow.bin
+archivo: camp/atril.bin
+archivo: camp/atril_shadow.bin
+archivo: camp/floor_tiles.bin
+archivo: camp/hero_a0.bin
+archivo: camp/hoguera.bin
+archivo: camp/hoguera_fuego.bin
+archivo: camp/hoguera_shadow.bin
+archivo: camp/jergon.bin
+archivo: camp/jergon_shadow.bin
+archivo: camp/marco_der.bin
+archivo: camp/marco_izq.bin
+archivo: camp/marco_norte.bin
+archivo: camp/mesa.bin
+archivo: camp/mesa_shadow.bin
+archivo: chars/exvoto.bin
+archivo: chars/exvoto_bebe.bin
+archivo: chars/exvoto_pray_kneel.bin
+archivo: chars/exvoto_pray_stand.bin
+archivo: chars/exvoto_stand_up.bin
+archivo: rooms/sala_00.rmk
+archivo: punch/gancho_*
+archivo: punch/punch_*
+archivo: punch/pray_*
+# conceptos de la demo completa
+golpes glifo levantar remates salas musica luz monaguillo exvoto bebe parroco smonja ojo charger abanderado cireneo aranas bestiario campamento cartas inventario

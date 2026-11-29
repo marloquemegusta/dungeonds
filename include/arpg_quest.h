@@ -1,21 +1,24 @@
 #ifndef ARPG_QUEST_H
 #define ARPG_QUEST_H
-// Campaign penances (mission objects). Contract shared by encounters and camp/progress.
+// Campaign penances (DESIGN.md 7, "Seis penitencias" v5): six missions in strict order, the voice offers the next undelivered one.
+// Contract shared by encounters and camp/progress.
 #include <stdint.h>
 
 enum {
-    QUEST_TOMAS      = 0,   // Don Tomas: the choir list (Capilla del parroco)
-    QUEST_MISA       = 1,   // optional: the chapel key (Galeria de la Misa)
-    QUEST_LEONOR     = 2,   // Sor Leonor: her denunciation (Galeria de la monjarana)
-    QUEST_ABANDERADO = 3,
-    QUEST_COUNT      = 4
+    QUEST_SELLO      = 0,   // M1: Sello del Claustro (Galeria del secreto, room 5)
+    QUEST_LISTA      = 1,   // M2: Lista del Coro, from don Tomas (Capilla del parroco, room 10)
+    QUEST_CLAVO      = 2,   // M3: Clavo de Tadeo (Nave 3, north block)
+    QUEST_LLAVE      = 3,   // M4: Llave de la Capilla (Galeria de la Misa, room 11)
+    QUEST_DENUNCIA   = 4,   // M5: Denuncia de Sor Leonor (Galeria de la monjarana, room 14)
+    QUEST_ABANDERADO = 5,   // M6: El Abanderado (Cripta, room 15): no object, the end of the demo
+    QUEST_COUNT      = 6
 };
 
 typedef struct {
     uint8_t delivered;  // bit per quest, permanent (saved)
     uint8_t carrying;   // bit per quest, picked up this run and not delivered yet
     uint8_t boss_tier;  // 1 while carrying an object, else 0
-    uint8_t offered;    // next penance the voice has given (0..QUEST_COUNT)
+    uint8_t offered;    // penances the voice has named so far (0..QUEST_COUNT); the penance in force is the first undelivered one
 } ArpgQuest;
 
 extern ArpgQuest g_quest;
