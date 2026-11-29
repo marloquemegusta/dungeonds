@@ -49,19 +49,19 @@ static const char *const s_mech_desc[] = {
     "Los enemigos cercanos atacan al levantado.",
     "Permite levantar Párrocos y Súper Monjas.",
     "L sobre un levantado: lo despedaza y remata (x1,5).",
-    "Tras rematar, el siguiente Rayo sale cargado",
+    "Tras rematar, el siguiente Rayo empieza cargado",
     "Puedes andar mientras cargas el Rayo",
     "Los de dentro del glifo quedan sentenciados: se tambalean antes"
 };
 // Cifra propia del aura, en línea aparte: nombre de la línea y formato (%d = mech_val). NULL = sin cifra.
 static const char *const s_mech_stat_name[] = {
     0, 0, 0, 0, "Quemadura", "Daño", "Daño", 0, "Quemadura", "Explosión", 0, 0, "Explosión",
-    "Vida", "Onda", "Explosión", "Daño", 0, 0, "Daño", 0, 0, 0,
+    "Vida", "Onda", "Explosión", "Daño", "Fuerza", 0, "Daño", 0, 0, 0,
     "Carga devuelta", "Vel. al cargar", "Tambaleo"
 };
 static const char *const s_mech_stat_fmt[] = {
     0, 0, 0, "+%d %%", "%d pts/s", "+%d %%", "+%d %%", 0, "%d pts/s", "%d pts", 0, 0, "%d pts",
-    "+%d pts", "%d pts", "%d pts", "+%d %% por quinto", 0, 0, "%d pts", 0, 0, 0,
+    "+%d pts", "%d pts", "%d pts", "+%d %% por quinto", "%d %%", 0, "%d pts", 0, 0, 0,
     "%d %%", "%d %%", "%d %%"
 };
 static const char *const s_line_name[ARPG_LINE_COUNT] = {
@@ -175,7 +175,7 @@ void arpg_inv_init(ArpgInventory *inv) {
     for (int i = 0; i < ARPG_INV_STASH; i++) {      // el alijo solo guarda reliquias validas
         ArpgInvItem *it = &g_arpg.stash[i];
         if (it->kind == ARPG_ITEM_EMPTY) continue;
-        int bad = (it->kind != ARPG_ITEM_RELIC && it->kind != ARPG_ITEM_TOME) || it->school >= ARPG_INV_SCHOOLS || it->rarity >= ARPG_RAR_COUNT ||
+        int bad = (it->kind != ARPG_ITEM_RELIC && it->kind != ARPG_ITEM_TOME) || it->school >= ARPG_INV_SCHOOLS || it->rarity >= ARPG_RAR_COUNT || (it->nlines & 0x0C) != 0 ||
                   (arpg_item_nlines(it) == 3 && it->mech != ARPG_MECH_NONE) || (it->mech >= MECH_COUNT && it->mech != ARPG_MECH_NONE);
         for (int l = 0; !bad && l < arpg_item_nlines(it); l++)
             if (arpg_item_line_kind(it, l) >= ARPG_LINE_COUNT) bad = 1;
@@ -612,6 +612,7 @@ void arpg_inv_sanitize(void) {
             if (arpg_item_line_kind(it, l) >= ARPG_LINE_COUNT) bad = 1;
         if (!bad && strip_retired_lines(it)) bad = 1;
         if (bad) item_clear(it);
+        else if (it->mech == ARPG_MECH_LANZA) it->mech_val = 0;      // inherited Lanza: no hidden damage any more
     }
     // Un engarce o un hueco de hechizo solo admite lo suyo.
     for (int s = 0; s < ARPG_INV_SCHOOLS; s++)
@@ -793,6 +794,7 @@ static void compute_delta(InvModDelta *d) {
             if (bit >= 0) d->relic_bits |= (uint16_t)(1u << bit);
         }
     }
+    if (d->speed > ARPG_SPEED_CAP_PCT) d->speed = ARPG_SPEED_CAP_PCT;           // Velocidad del Pecho: +50 % en total
     int cp = d->charge_pct;
     if (cp > 75) cp = 75;
     if (cp < 0) cp = 0;
@@ -920,6 +922,7 @@ static int default_mech_val(int mech) {
     case ARPG_MECH_LANZA:        return 0;        // legendaria sin cifra: atraviesa y nada más
     case ARPG_MECH_LLAMA_VOTIVA: return 24;
     case ARPG_MECH_ABSOLUCION:   return 60;
+    case ARPG_MECH_REDIL:        return 100;
     case ARPG_MECH_VIA_CRUCIS:   return 30;
     case ARPG_MECH_JUICIO:       return 30;
     case ARPG_MECH_AUTO_FE:      return 100;
@@ -1094,7 +1097,7 @@ static void put_secs(ArpgSheetRow *rows, int *n, int max, const char *name, int 
 }
 
 static int rayo_damage_total(void) {
-    int pct = g_mods.sniper_damage_pct + arpg_inv_mechanic_value(ARPG_MECH_LANZA);
+    int pct = g_mods.sniper_damage_pct;
     return ARPG_RAY_DAMAGE * pct / 100;
 }
 static int rayo_range_total(void) { return 110 + g_mods.sniper_range; }
@@ -1148,7 +1151,10 @@ int arpg_inv_sheet(int school, ArpgSheetRow *rows, int max) {
         put_arrow(rows, &n, max, "Potencia", LEV_POTENCIA_BASE_PCT, lev_potencia_pct(), "%");
         break;
     case ARPG_SCHOOL_PECHO: {
-        int period = (BAL(mana_regen_frames, ARPG_MANA_REGEN_FRAMES) * 100) / (100 + g_mods.mana_regen_pct);
+        int denom = 100 + g_mods.mana_regen_pct;
+        if (denom < 25) denom = 25;                                              // same clamps as player_regen_mana()
+        int period = (BAL(mana_regen_frames, ARPG_MANA_REGEN_FRAMES) * 100) / denom;
+        if (period < 6) period = 6;
         char t[10];
         put_arrow(rows, &n, max, "Nivel", g_arpg_level, g_arpg_level, "");
         put_arrow(rows, &n, max, "Vida", calc_max_hp(), calc_max_hp(), "");
@@ -1225,6 +1231,7 @@ static int16_t roll_line_value(int kind, int level, int rarity, uint32_t *rng) {
     int val = (base * lvl * (100 + rarity * 8) * 10 + 450) / 900;
     if (kind == ARPG_LINE_CHARGE && val > 60) val = 60;
     if ((kind == ARPG_LINE_WAIT || kind == ARPG_LINE_COST) && val > 45) val = 45;
+    if (kind == ARPG_LINE_SPEED && val > ARPG_SPEED_CAP_PCT) val = ARPG_SPEED_CAP_PCT;   // tope por linea
     if (val < 1) val = 1;
     return (int16_t)val;
 }
@@ -1300,7 +1307,8 @@ static uint8_t passive_value(int mech, int lvl, int rarity, uint32_t *rng) {
     case ARPG_MECH_ABSOLUCION: v = 60 + (lvl - 1) * 10; return (uint8_t)(v > 100 ? 100 : v);      // 60 % a Nv.1, tope 100 % (Nv.5)
     case ARPG_MECH_VIA_CRUCIS: v = 30 + (lvl > 4 ? lvl - 4 : 0) * 3; return (uint8_t)(v > 250 ? 250 : v);   // 30 % a Nv.4, +3 por nivel
     case ARPG_MECH_JUICIO:     v = 30 + ((lvl > 4 ? lvl - 4 : 0) * 20) / 26; return (uint8_t)(v > 50 ? 50 : v);   // 30 % a Nv.4 -> 50 % a Nv.30
-    case ARPG_MECH_REDIL:      return 0;                                                          // sin cifra
+    case ARPG_MECH_REDIL:      v = (100 * (100 + (lvl > 1 ? lvl - 1 : 0) * 10 + rarity * 10) + 60) / 120;   // fuerza del tiron: 100 % en la rara Nv.1
+                               return (uint8_t)(v > 250 ? 250 : v);                                  // tope 250 %: el tiron nunca pasa del centro (se pega a el)
     case ARPG_MECH_LLAMA_VOTIVA: base = roll_range(rng, 18, 32); lo = 12; hi = 150; break;
     case ARPG_MECH_CILICIO:      base = roll_range(rng, 16, 28); lo = 12; hi = 140; break;
     case ARPG_MECH_PIRA:         base = roll_range(rng, 55, 85); lo = 40; hi = 220; break;
@@ -1459,7 +1467,7 @@ void arpg_inv_minirom_equip(int mech) {
     ArpgInvItem *it = &inv->socket[school][k];
     arpg_inv_make_reward(it, mech);
     if (it->kind == ARPG_ITEM_EMPTY) arpg_inv_make_fixed_prize(it, mech);
-    if (it->kind == ARPG_ITEM_EMPTY) { item_make(it, ARPG_ITEM_RELIC, (uint8_t)school, ARPG_RAR_RARE, (uint8_t)mech); it->mech_val = 60; }
+    if (it->kind == ARPG_ITEM_EMPTY) { item_make(it, ARPG_ITEM_RELIC, (uint8_t)school, ARPG_RAR_RARE, (uint8_t)mech); { uint32_t r = 0x5EEDu + (uint32_t)mech; const int lv = it->level & ARPG_ITEM_LEVEL_MASK; it->mech_val = passive_value(mech, lv ? lv : 1, ARPG_RAR_RARE, &r); } }   // the real figure of that passive at the piece's level
     it->level &= (uint8_t)ARPG_ITEM_LEVEL_MASK;
     if (school == ARPG_SCHOOL_GLIFO || school == ARPG_SCHOOL_LEVANTAR) {
         int have = 0, free_slot = -1;

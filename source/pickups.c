@@ -180,10 +180,11 @@ void pickups_drop_enemy_loot(int enemy_type, int floor, fixed x, fixed y) {
     int table = ARPG_LOOT_MEDIO;
     int legendary = 0;
     int chance = 7; // ~7% normal enemies
-    int lvl_bonus = 0;
+    int lvl_bonus = 1;     // Monaguillo and Monja de cera (step 2): +1 over the bell (DESIGN.md 5)
     if (enemy_type == ENEMY_TYPE_ABANDERADO) return;   // the elite and the Cripta boss give their prize from the room (encounters_act1.c)
     if (enemy_type == ENEMY_TYPE_BEBE) {
         table = ARPG_LOOT_BEBE;
+        lvl_bonus = 0;       // the Bebe stays at +0
     } else if (enemy_type == ENEMY_TYPE_CAMPANERO) {
         chance = 100;
         legendary = 1;

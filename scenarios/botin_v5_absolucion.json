@@ -1,7 +1,7 @@
 {
  "name": "botin_v5_absolucion",
  "suite": true,
- "description": "ROM por defecto, Nave 1: sin Absolucion, tras rematar el siguiente Rayo empieza a cargar de cero (AIMING); con Absolucion Nv.5 equipada (100 %) sale ya cargado (READY a los 8 frames de tocar) y el aviso de 6 s se gasta.",
+ "description": "ROM por defecto, Nave 1: sin Absolucion, tras rematar el siguiente Rayo empieza a cargar de cero (AIMING); con Absolucion Nv.5 equipada (100 %) sale ya cargado (READY a los 8 frames de tocar) y el aviso de 6 s se gasta al disparar (no al empezar a cargar).",
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds.elf",
   "symbols": {
@@ -668,7 +668,8 @@
   },
   {
    "release": true,
-   "frames": 30
+   "frames": 30,
+   "state_capture": "fired"
   }
  ],
  "assertions": {
@@ -720,6 +721,11 @@
    },
    {
     "at": "aim2",
+    "field": "absol_t",
+    "min_value": 1
+   },
+   {
+    "at": "fired",
     "field": "absol_t",
     "equals": 0
    }

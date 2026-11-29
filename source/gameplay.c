@@ -280,7 +280,7 @@ void enemy_sentence(Enemy *e, int pct) {
     if (slot < 0 || slot >= MAX_GAMEPLAY_ENEMIES || pct <= REEL_PCT_DEFAULT) return;
     g_enemy_sentence_t[slot] = SENTENCE_FRAMES;
     if (pct > 100) pct = 100;
-    if (g_enemy_sentence_t[slot] && pct > g_enemy_sentence_pct[slot]) g_enemy_sentence_pct[slot] = (uint8_t)pct;
+    if (pct > g_enemy_sentence_pct[slot]) g_enemy_sentence_pct[slot] = (uint8_t)pct;
 }
 
 void enemy_sentence_update(const Enemy *enemies, int max_enemies) {
@@ -336,6 +336,7 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
     }
     CRASH_MARK(e->hp <= 0 ? CL_ENEMY_KILL : CL_ENEMY_HIT, e->type, e->hp <= 0 ? e->char_id : e->hp);
     if (e->hp <= 0) {
+        { const int sl = (int)(e - g_enemies); if (sl >= 0 && sl < MAX_GAMEPLAY_ENEMIES) { g_enemy_sentence_t[sl] = 0; g_enemy_sentence_pct[sl] = 0; } }   // a new enemy in this slot must not inherit the sentence
         // A finisher kill has its own sound (remate.c cues): no generic death sound on top.
         if (!quiet && !remate_killing()) sfx_play(SND_ENEMY_DEATH, TO_INT(e->x));
         if (e->suspend_req) {
@@ -472,16 +473,7 @@ void burn_update(Enemy *enemies, int max_enemies) {
         if (e->burn_timer == 0) { burn_clear(e); continue; }
         if (++e->burn_tick >= BURN_TICK_FRAMES) {
             e->burn_tick = 0;
-            int tick_base = BURN_TICK_DAMAGE;
-#if ENCOUNTERS_PROTO
-            int v1 = arpg_inv_mechanic_value(ARPG_MECH_LLAMA_VOTIVA);
-            int v2 = arpg_inv_mechanic_value(ARPG_MECH_CILICIO);
-            int dps = v1 > v2 ? v1 : v2;
-            if (dps > 0) {
-                tick_base = (dps + 2) / 4;
-                if (tick_base < 1) tick_base = 1;
-            }
-#endif
+            const int tick_base = BURN_TICK_DAMAGE;   // Llama Votiva / Cilicio only light the fire (DESIGN.md 5): their figure never replaces the tick of other burns
             enemy_hit_quiet(e, upgrades_fire_damage(tick_base * e->burn_layers));
         }
     }

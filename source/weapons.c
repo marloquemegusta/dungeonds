@@ -1092,6 +1092,8 @@ int weapons_aim_line(int *mx, int *my, int *gx, int *gy) {
     return 1;
 }
 
+void weapons_absol_clear(void) { g_absol_pct = g_absol_t = 0; }   // death / room change: the head start does not travel
+
 void weapons_remate_charged(int pct) {
     if (pct <= 0) return;                        // without Absolucion the finisher gives no head start: the next charge is the full one
     g_absol_pct = pct > 100 ? 100 : pct;
@@ -1139,8 +1141,7 @@ int weapons_input(PlayerState *player, const WeaponInput *in, Enemy *enemies, in
             if (s_instant_pending) s_aim_timer = s_charge_frames;       // Corazon Flagelado: READY on press
             if (g_absol_t > 0) {                                        // Absolucion: part of the charge is returned (100 % = READY on press)
                 const int back = s_charge_frames * g_absol_pct / 100;
-                if (back > s_aim_timer) s_aim_timer = back;
-                g_absol_t = 0;
+                if (back > s_aim_timer) s_aim_timer = back;   // spent when the shot leaves, not here: cancelling keeps it until the 6 s lapse
             }
             sfx_start_charge();
         }
@@ -1149,6 +1150,7 @@ int weapons_input(PlayerState *player, const WeaponInput *in, Enemy *enemies, in
 
     if (!in->touch_down) {
         if (s_aim_state == AIM_READY) {
+            g_absol_t = 0;
             result = fire_weapon(player, in, s_aim_dir_x, s_aim_dir_y, enemies, max_enemies);
         } else {
             sfx_stop_charge();

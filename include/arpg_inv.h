@@ -85,6 +85,7 @@ enum {
 #define ARPG_MECH_ABSOLUCION 23          // Ejecución: Absolución (tras rematar, el siguiente Rayo sale cargado)
 #define ARPG_MECH_VIA_CRUCIS 24          // Rayo: Vía Crucis (andas mientras cargas el Rayo)
 #define ARPG_MECH_JUICIO    25           // Glifo: Juicio (al detonar, los de dentro quedan sentenciados)
+#define ARPG_SPEED_CAP_PCT 50            // tope de la linea Velocidad del Pecho (por linea y en la suma)
 #define ARPG_MECH_COUNT     26
 
 // Bit 7 de ArpgInvItem.level: premio fijo o de penitencia; no se pierde al morir. El nivel es level & MASK.

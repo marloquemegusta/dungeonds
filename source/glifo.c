@@ -55,6 +55,7 @@ typedef struct {
     int t_open, t_det, t_end;   // apertura ends, detonation, cycle ends
     int tick;               // frames until the next Zarza layer
     uint8_t aura;           // GLIFO_AURA_* bits
+    uint8_t redil_pct;      // Redil: strength of the pull, % of ARPG_GLIFO_REDIL_SPEED (read once at cast)
     uint8_t reopen;         // Doble Sello: reopens once, free, when this cycle ends
     uint8_t seed;
     uint8_t det_sound;          // the detonation sound already played (Doble Sello: once per glifo)
@@ -224,12 +225,13 @@ static void redil_pull(Enemy *en, const GlifoZone *z) {
     const int dyf = TO_FIXED(z->cy) - en->y;
     const int dist = (int)sqrt32((unsigned)(dxf * dxf + 4 * dyf * dyf));   // ground distance, 8.8
     int vx, vy;
-    if (dist <= ARPG_GLIFO_REDIL_SPEED) {
+    const int spd = ARPG_GLIFO_REDIL_SPEED * (z->redil_pct ? z->redil_pct : 100) / 100;   // never overshoots: it snaps to the centre when closer than one step
+    if (dist <= spd) {
         vx = dxf;
         vy = dyf;
     } else {
-        vx = div32(dxf * ARPG_GLIFO_REDIL_SPEED, dist);
-        vy = div32(dyf * ARPG_GLIFO_REDIL_SPEED, dist);
+        vx = div32(dxf * spd, dist);
+        vy = div32(dyf * spd, dist);
     }
     if (vx) sweep_position(&en->x, &en->y, vx, 0);
     if (vy) sweep_position(&en->x, &en->y, 0, vy);
@@ -327,6 +329,7 @@ static void zone_spawn(int tx, int ty) {
         z->xh = ((44 * z->sc) >> 8) + 3;
         z->aura = (uint8_t)((arpg_inv_has_mechanic(ARPG_MECH_REDIL) ? GLIFO_AURA_REDIL : 0) |
                             (arpg_inv_has_mechanic(ARPG_MECH_ZARZA) ? GLIFO_AURA_ZARZA : 0));
+        z->redil_pct = (uint8_t)(arpg_inv_has_mechanic(ARPG_MECH_REDIL) ? arpg_inv_mechanic_value(ARPG_MECH_REDIL) : 0);
         z->reopen = (uint8_t)(arpg_inv_has_mechanic(ARPG_MECH_DOBLE_SELLO) ? 1 : 0);
         z->det_sound = 0;
         z->sil_t = -1;

@@ -90,6 +90,7 @@ int weapons_aim_line(int *mx, int *my, int *gx, int *gy);
 int weapons_aim_progress(void);
 // Absolucion: after a finisher, the next charge starts with `pct` % of its time done (0 = no effect); lapses after 6 s.
 void weapons_remate_charged(int pct);
+void weapons_absol_clear(void);
 extern int g_absol_t;                   // frames left of that head start (0 = none); g_absol_pct = its %
 int weapons_input(PlayerState *player, const WeaponInput *in, Enemy *enemies, int max_enemies);
 void weapons_update(Enemy *enemies, int max_enemies);

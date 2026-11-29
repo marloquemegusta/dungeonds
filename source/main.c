@@ -3860,6 +3860,7 @@ static void room_reload_light(void) {
     s_player.is_moving = 0;
     s_player.anim_timer = 0;
     weapons_cancel_aim();
+    weapons_absol_clear();
     glifo_reset();
     cfx_reset();
     allies_reset();
@@ -4017,6 +4018,7 @@ static void enter_camp_scene(void) {
     g_player_state.is_dead = 0;
     g_player_state.invuln_timer = 0;
     weapons_cancel_aim();
+    weapons_absol_clear();
     glifo_reset();
     cfx_reset();
     remate_reset();
