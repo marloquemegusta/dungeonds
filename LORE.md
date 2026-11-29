@@ -60,7 +60,7 @@ Orden de los hechos, de más antiguo a más reciente.
 
 - **La Iglesia de la Catedral.** Promete el Altar a quien obedece y mide la fe en obediencia. Encubre a los suyos.
 - **El Tribunal de la Luz.** Su inquisición. Juzga con faroles. Gran Inquisidor: Gaspar Valcárcel.
-- **La Columna de Lázaro.** La compañía cruzada de Valdenoche, con fusil y bayoneta. Lleva el nombre del que resucitó: ninguno de sus hombres ha podido morir del todo.
+- **La Columna de Lázaro.** La compañía cruzada de Valdenoche, con fusil y bayoneta. Lleva el nombre del que resucitó: ninguno de sus hombres ha podido morir del todo, salvo Martín Arce.
 
 ## 8. Personajes
 
@@ -69,7 +69,7 @@ Capellán de Valdenoche y de la Columna. En secreto bendecía a quienes el Tribu
 *Ficha oficial:* «No es mi corazón. Solo lo llevo.»
 
 ### Martín Arce
-Hijo de Inés. Soldado de la Columna. Amaba a Bartolomé. La noche de la Quiebra cubrió su huida y murió por ello. No tiene exvoto ni sepultura: su corazón late en el pecho de Elías y su mortaja está vacía en el estandarte de Íñigo.
+Hijo de Inés. Soldado de la Columna. Amaba a Bartolomé. La noche de la Quiebra cubrió su huida y murió por ello. No tiene exvoto ni sepultura: su corazón late en el pecho de Elías y su mortaja está vacía en el estandarte de Íñigo. Es el único caído de la Columna que no se levantó: lo que le habría levantado late en otro pecho. De todos ellos, es el único que descansa.
 
 ### El padre Anselmo Ribas
 Confesor de la Sacristía de los Faroles. Le gustaban demasiado los muchachos del coro, y quien se negaba acababa castigado. La Iglesia lo sabía y lo protegió. No es (aún) un personaje del Códice. Qué fue de él: [ABIERTO]; candidato a enemigo o jefe.
