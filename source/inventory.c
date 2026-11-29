@@ -1769,7 +1769,7 @@ void inventory_render_top(uint16_t *buf) {
         // Vista previa en el engarce al que iría con A (el mismo que elige act_equip).
         if (arpg_inv_preview_socket(s_inv_sel, sel_it->school, equip_target(sel_it), &pv)) {
             int shown = 0;
-            for (int k = 0; k < ARPG_LINE_COUNT && shown < 2 && ycur <= 167; k++) {
+            for (int k = 0; k < ARPG_LINE_COUNT && shown < 3 && ycur <= 167; k++) {
                 int d = pv.after[k] - pv.before[k];
                 if (d == 0) continue;
                 uint16_t col = d > 0 ? INV_GREEN : INV_RED;

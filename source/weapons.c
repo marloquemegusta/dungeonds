@@ -1413,7 +1413,7 @@ static void votive_update(Enemy *enemies, int max_enemies) {
         if (cross > r * dlen) continue;
         if (++e->votive_hits >= VOTIVA_FRAMES) {
             e->votive_hits = 0;
-            burn_apply(e, 1);
+            burn_apply_src(e, 1, arpg_inv_mechanic_value(ARPG_MECH_LLAMA_VOTIVA));
         }
     }
 }
@@ -1492,11 +1492,12 @@ static void cilicio_update(Enemy *enemies, int max_enemies) {
     s_cilicio_tick = 0;
     int prog = aura_charging() ? (s_aim_prog > 160 ? s_aim_prog : 160) : 160;
     const int r = cilicio_radius(prog), r2 = r * r;
+    const int fig = arpg_inv_mechanic_value(ARPG_MECH_CILICIO);   // once per pulse, not per enemy
     for (int i = 0; i < max_enemies; i++) {
         Enemy *e = &enemies[i];
         if (!e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || g_enemy_ally[i]) continue;
         int dx = TO_INT(e->x) - s_hero_x, dy = TO_INT(e->y) - s_hero_y;
-        if (dx * dx + GROUND_DY2(dy) <= r2) burn_apply(e, 1);
+        if (dx * dx + GROUND_DY2(dy) <= r2) burn_apply_src(e, 1, fig);
     }
 }
 

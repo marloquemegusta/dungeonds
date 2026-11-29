@@ -1,0 +1,593 @@
+{
+ "name": "botin_v5_mini_llama_fuego",
+ "suite": false,
+ "description": "Mini ROM botin-v5: Llama Votiva Nv.2 (cifra 24 pts/s = 6 por golpe de fuego y capa) prende a un enemigo con la mira; otro enemigo con una quemadura de otro origen (1 capa) quema con el valor base 3. La casilla g_enemy_burn_tick guarda 6 solo en el primero.",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-botin-v5.elf",
+  "symbols": {
+   "pl": "s_player",
+   "gps": "g_player_state",
+   "arpg": "g_arpg",
+   "en": "g_enemies",
+   "aimst": "s_aim_state",
+   "aimtm": "s_aim_timer",
+   "absol": "g_absol_t",
+   "lvl": "g_arpg_level",
+   "dbg": "g_minirom_dbg",
+   "sent_t": "g_enemy_sentence_t",
+   "sent_pct": "g_enemy_sentence_pct",
+   "absolp": "g_absol_pct",
+   "bt": "g_enemy_burn_tick"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "spell": {
+    "symbol": "arpg",
+    "offset": 18,
+    "type": "u16"
+   },
+   "aim": {
+    "symbol": "aimst",
+    "offset": 0,
+    "type": "s32"
+   },
+   "aim_t": {
+    "symbol": "aimtm",
+    "offset": 0,
+    "type": "s32"
+   },
+   "absol_t": {
+    "symbol": "absol",
+    "offset": 0,
+    "type": "s32"
+   },
+   "lvl": {
+    "symbol": "lvl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "hits": {
+    "symbol": "dbg",
+    "offset": 76,
+    "type": "u16"
+   },
+   "rayo_kind": {
+    "symbol": "arpg",
+    "offset": 294,
+    "type": "u8"
+   },
+   "rayo_school": {
+    "symbol": "arpg",
+    "offset": 295,
+    "type": "u8"
+   },
+   "rayo_rarity": {
+    "symbol": "arpg",
+    "offset": 296,
+    "type": "u8"
+   },
+   "rayo_mech": {
+    "symbol": "arpg",
+    "offset": 297,
+    "type": "u8"
+   },
+   "rayo_mval": {
+    "symbol": "arpg",
+    "offset": 301,
+    "type": "u8"
+   },
+   "rayo_level": {
+    "symbol": "arpg",
+    "offset": 306,
+    "type": "u8"
+   },
+   "ejec_kind": {
+    "symbol": "arpg",
+    "offset": 336,
+    "type": "u8"
+   },
+   "ejec_school": {
+    "symbol": "arpg",
+    "offset": 337,
+    "type": "u8"
+   },
+   "ejec_rarity": {
+    "symbol": "arpg",
+    "offset": 338,
+    "type": "u8"
+   },
+   "ejec_mech": {
+    "symbol": "arpg",
+    "offset": 339,
+    "type": "u8"
+   },
+   "ejec_mval": {
+    "symbol": "arpg",
+    "offset": 343,
+    "type": "u8"
+   },
+   "ejec_level": {
+    "symbol": "arpg",
+    "offset": 348,
+    "type": "u8"
+   },
+   "glifo_kind": {
+    "symbol": "arpg",
+    "offset": 378,
+    "type": "u8"
+   },
+   "glifo_school": {
+    "symbol": "arpg",
+    "offset": 379,
+    "type": "u8"
+   },
+   "glifo_rarity": {
+    "symbol": "arpg",
+    "offset": 380,
+    "type": "u8"
+   },
+   "glifo_mech": {
+    "symbol": "arpg",
+    "offset": 381,
+    "type": "u8"
+   },
+   "glifo_mval": {
+    "symbol": "arpg",
+    "offset": 385,
+    "type": "u8"
+   },
+   "glifo_level": {
+    "symbol": "arpg",
+    "offset": 390,
+    "type": "u8"
+   },
+   "e8_x": {
+    "symbol": "en",
+    "offset": 992,
+    "type": "s32"
+   },
+   "e8_y": {
+    "symbol": "en",
+    "offset": 996,
+    "type": "s32"
+   },
+   "e8_act": {
+    "symbol": "en",
+    "offset": 1016,
+    "type": "s32"
+   },
+   "e8_hp": {
+    "symbol": "en",
+    "offset": 1020,
+    "type": "s32"
+   },
+   "e8_max": {
+    "symbol": "en",
+    "offset": 1024,
+    "type": "s32"
+   },
+   "e8_st": {
+    "symbol": "en",
+    "offset": 1033,
+    "type": "u8"
+   },
+   "e8_stt": {
+    "symbol": "en",
+    "offset": 1036,
+    "type": "s32"
+   },
+   "e10_x": {
+    "symbol": "en",
+    "offset": 1240,
+    "type": "s32"
+   },
+   "e10_y": {
+    "symbol": "en",
+    "offset": 1244,
+    "type": "s32"
+   },
+   "e10_act": {
+    "symbol": "en",
+    "offset": 1264,
+    "type": "s32"
+   },
+   "e10_hp": {
+    "symbol": "en",
+    "offset": 1268,
+    "type": "s32"
+   },
+   "e10_max": {
+    "symbol": "en",
+    "offset": 1272,
+    "type": "s32"
+   },
+   "e10_st": {
+    "symbol": "en",
+    "offset": 1281,
+    "type": "u8"
+   },
+   "e10_stt": {
+    "symbol": "en",
+    "offset": 1284,
+    "type": "s32"
+   },
+   "sent0_t": {
+    "symbol": "sent_t",
+    "offset": 0,
+    "type": "u16"
+   },
+   "sent0_pct": {
+    "symbol": "sent_pct",
+    "offset": 0,
+    "type": "u8"
+   },
+   "sent10_t": {
+    "symbol": "sent_t",
+    "offset": 20,
+    "type": "u16"
+   },
+   "sent10_pct": {
+    "symbol": "sent_pct",
+    "offset": 10,
+    "type": "u8"
+   },
+   "absol_pct": {
+    "symbol": "absolp",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e9_x": {
+    "symbol": "en",
+    "offset": 1116,
+    "type": "s32"
+   },
+   "e9_y": {
+    "symbol": "en",
+    "offset": 1120,
+    "type": "s32"
+   },
+   "e9_act": {
+    "symbol": "en",
+    "offset": 1140,
+    "type": "s32"
+   },
+   "e9_hp": {
+    "symbol": "en",
+    "offset": 1144,
+    "type": "s32"
+   },
+   "e9_max": {
+    "symbol": "en",
+    "offset": 1148,
+    "type": "s32"
+   },
+   "e9_layers": {
+    "symbol": "en",
+    "offset": 1232,
+    "type": "u8"
+   },
+   "e9_btimer": {
+    "symbol": "en",
+    "offset": 1236,
+    "type": "u16"
+   },
+   "bt9": {
+    "symbol": "bt",
+    "offset": 9,
+    "type": "u8"
+   },
+   "e10_layers": {
+    "symbol": "en",
+    "offset": 1356,
+    "type": "u8"
+   },
+   "e10_btimer": {
+    "symbol": "en",
+    "offset": 1360,
+    "type": "u16"
+   },
+   "bt10": {
+    "symbol": "bt",
+    "offset": 10,
+    "type": "u8"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 40
+  },
+  {
+   "poke": [
+    {
+     "symbol": "en",
+     "offset": 41,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 165,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 289,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 413,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 537,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 661,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 785,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 909,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 1033,
+     "type": "u8",
+     "value": 14
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "rayo_kind",
+     "value": 1
+    },
+    {
+     "field": "rayo_school",
+     "value": 0
+    },
+    {
+     "field": "rayo_rarity",
+     "value": 2
+    },
+    {
+     "field": "rayo_mech",
+     "value": 4
+    },
+    {
+     "field": "rayo_mval",
+     "value": 24
+    },
+    {
+     "field": "rayo_level",
+     "value": 2
+    },
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e10_hp",
+     "value": 5000
+    },
+    {
+     "field": "e10_max",
+     "value": 5000
+    },
+    {
+     "field": "e10_act",
+     "value": 1
+    },
+    {
+     "field": "e9_x",
+     "value": 50176
+    },
+    {
+     "field": "e9_y",
+     "value": 390656
+    },
+    {
+     "field": "e9_hp",
+     "value": 5000
+    },
+    {
+     "field": "e9_max",
+     "value": 5000
+    },
+    {
+     "field": "e9_act",
+     "value": 1
+    },
+    {
+     "field": "e9_layers",
+     "value": 1
+    },
+    {
+     "field": "e9_btimer",
+     "value": 600
+    }
+   ],
+   "frames": 3,
+   "capture": "q0_antes",
+   "state_capture": "q0"
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 3
+  },
+  {
+   "button_down": "L",
+   "frames": 3
+  },
+  {
+   "button_up": "L",
+   "frames": 3
+  },
+  {
+   "button_down": "R",
+   "frames": 3
+  },
+  {
+   "button_up": "R",
+   "frames": 3
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 3
+  },
+  {
+   "tap": {
+    "x": 240,
+    "y": 150
+   },
+   "frames": 22,
+   "capture": "q1_carga",
+   "state_capture": "q1"
+  },
+  {
+   "release": true,
+   "frames": 4,
+   "state_capture": "q2"
+  },
+  {
+   "frames": 8,
+   "capture": "q3_0",
+   "state_capture": "q3_0"
+  },
+  {
+   "frames": 8,
+   "capture": "q3_1",
+   "state_capture": "q3_1"
+  },
+  {
+   "frames": 8,
+   "capture": "q3_2",
+   "state_capture": "q3_2"
+  },
+  {
+   "frames": 8,
+   "capture": "q3_3",
+   "state_capture": "q3_3"
+  },
+  {
+   "frames": 8,
+   "capture": "q3_4",
+   "state_capture": "q3_4"
+  },
+  {
+   "frames": 8,
+   "capture": "q3_5",
+   "state_capture": "q3_5"
+  },
+  {
+   "frames": 8,
+   "capture": "q3_6",
+   "state_capture": "q3_6"
+  },
+  {
+   "frames": 8,
+   "capture": "q3_7",
+   "state_capture": "q3_7"
+  },
+  {
+   "frames": 2,
+   "state_capture": "q9"
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "q0",
+    "field": "rayo_mech",
+    "equals": 4
+   },
+   {
+    "at": "q2",
+    "field": "bt10",
+    "equals": 6
+   },
+   {
+    "at": "q9",
+    "field": "bt10",
+    "equals": 6
+   },
+   {
+    "at": "q9",
+    "field": "bt9",
+    "equals": 0
+   },
+   {
+    "at": "q9",
+    "field": "e10_layers",
+    "min_value": 1
+   },
+   {
+    "at": "q9",
+    "field": "e9_layers",
+    "equals": 1
+   },
+   {
+    "from": "q2",
+    "to": "q9",
+    "field": "e10_hp",
+    "max_delta": -1
+   },
+   {
+    "from": "q2",
+    "to": "q9",
+    "field": "e9_hp",
+    "max_delta": -1
+   }
+  ]
+ }
+}

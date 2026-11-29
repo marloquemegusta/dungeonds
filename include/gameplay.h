@@ -241,6 +241,7 @@ static inline int *enemy_home_y(struct Enemy *e) { return e->type == ENEMY_TYPE_
 #define BURN_TICK_FRAMES 15      // [TUNABLE-PLACEHOLDER] frames between fire ticks
 #define BURN_TICK_DAMAGE 3       // [TUNABLE-PLACEHOLDER] fire damage per layer per tick
 void burn_apply(struct Enemy *e, int layers);
+void burn_apply_src(struct Enemy *e, int layers, int dps);   // + the fire figure of the relic that lit it (Llama Votiva, Cilicio)
 void burn_clear(struct Enemy *e);
 void burn_update(struct Enemy *enemies, int max_enemies);
 
