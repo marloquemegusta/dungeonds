@@ -3521,9 +3521,15 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     const int cur_char = CHAR_HERO;
     fixed current_speed = g_characters[cur_char].speed * g_mods.speed_pct / 100;
     if (s_crouched) current_speed = current_speed * CROUCH_SPEED_PCT / 100;
-    // Paso de Procesion (DESIGN-ROGUELIKE.md 6.12.10): while charging the hero walks at 35 % of that speed.
-    const int procession = s_rooted && upgrades_has_relic(RELIC_PROCESION);
-    if (procession) current_speed = current_speed * 35 / 100;
+    // Paso de Procesion (DESIGN-ROGUELIKE.md 6.12.10): while charging the hero walks at 35 % of that speed. Via Crucis (ARPG, DESIGN.md 5)
+    // is the same walk with the figure of its relic (30 % at Nv.4, +3 per level, can pass 100 %); with both, the higher one.
+    int procession_pct = s_rooted && upgrades_has_relic(RELIC_PROCESION) ? 35 : 0;
+    if (s_rooted && arpg_inv_has_mechanic(ARPG_MECH_VIA_CRUCIS)) {
+        const int via = arpg_inv_mechanic_value(ARPG_MECH_VIA_CRUCIS);
+        if (via > procession_pct) procession_pct = via;
+    }
+    const int procession = procession_pct > 0;
+    if (procession) current_speed = current_speed * procession_pct / 100;
     // Pegando andando el heroe avanza al PUNCH_WALK_SPEED_PCT %; la cadencia del andar se alarga en la misma
     // proporcion para que la zancada siga cuadrando con el avance y los pies no deslicen.
     if (punch_active()) current_speed = current_speed * PUNCH_WALK_PCT_V / 100;      // 0 = pies plantados
@@ -4285,6 +4291,13 @@ int main(void) {
         uint32_t keys_down = keysDown();
         touchPosition touch;
         touchRead(&touch);
+#if MINIROM
+        if (minirom_level_chord(keys_down, keys_held)) {      // SELECT + L/R change the hero level: the game does not see L/R then
+            keys_down &= ~(uint32_t)(KEY_L | KEY_R);
+            keys_held &= ~(uint32_t)(KEY_L | KEY_R);
+        }
+        if (minirom_owns_select()) keys_down &= ~(uint32_t)KEY_SELECT;      // and the map does not open on SELECT
+#endif
 #if LASER_LOOK_TEST
         // Variant rayos-test: SELECT cycles the three laser shots (Saeta, Grieta, Gloria) and shows the name for ~1.5 s.
         if (keys_down & KEY_SELECT) {

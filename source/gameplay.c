@@ -267,6 +267,37 @@ static void wobble_cue_update(void) {
 }
 
 extern Enemy g_enemies[];   // main.c
+
+// Sentencia (Juicio, DESIGN.md 5): un sentenciado se tambalea con vida <= su umbral (REEL_PCT_DEFAULT % si no lo esta). Por casilla de
+// g_enemies (sizeof(Enemy) no puede crecer: los escenarios leen la tabla por offset); caduca sola a los 10 s.
+#define REEL_PCT_DEFAULT 25
+#define SENTENCE_FRAMES 600
+uint16_t g_enemy_sentence_t[MAX_GAMEPLAY_ENEMIES];     // frames left (0 = not sentenced); not static: scenarios read it by symbol
+uint8_t g_enemy_sentence_pct[MAX_GAMEPLAY_ENEMIES];    // reel threshold while sentenced (% of max life)
+
+void enemy_sentence(Enemy *e, int pct) {
+    const int slot = (int)(e - g_enemies);
+    if (slot < 0 || slot >= MAX_GAMEPLAY_ENEMIES || pct <= REEL_PCT_DEFAULT) return;
+    g_enemy_sentence_t[slot] = SENTENCE_FRAMES;
+    if (pct > 100) pct = 100;
+    if (g_enemy_sentence_t[slot] && pct > g_enemy_sentence_pct[slot]) g_enemy_sentence_pct[slot] = (uint8_t)pct;
+}
+
+void enemy_sentence_update(const Enemy *enemies, int max_enemies) {
+    const int n = max_enemies < MAX_GAMEPLAY_ENEMIES ? max_enemies : MAX_GAMEPLAY_ENEMIES;
+    for (int i = 0; i < n; i++) {
+        if (!g_enemy_sentence_t[i]) continue;
+        if (!enemies[i].active || enemies[i].hp <= 0 || --g_enemy_sentence_t[i] == 0) { g_enemy_sentence_t[i] = 0; g_enemy_sentence_pct[i] = 0; }
+    }
+}
+
+void enemy_sentence_clear(void) {
+    for (int i = 0; i < MAX_GAMEPLAY_ENEMIES; i++) { g_enemy_sentence_t[i] = 0; g_enemy_sentence_pct[i] = 0; }
+}
+
+static int reel_pct(int slot) {
+    return (slot >= 0 && slot < MAX_GAMEPLAY_ENEMIES && g_enemy_sentence_t[slot]) ? (int)g_enemy_sentence_pct[slot] : REEL_PCT_DEFAULT;
+}
 #if ENCOUNTERS_PROTO
 // Don Tomas (the Parroco of the Capilla del parroco). Enemy.kneel is his stage: 0 fighting, 1 kneeling, 2 got up after the lucid
 // scene (then he is a normal reeling enemy and the finisher kills him). Returns 1 when the blow is swallowed here.
@@ -339,11 +370,12 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
         const int slot = (int)(e - g_enemies);
         const int ally = slot >= 0 && slot < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[slot];
         // Tambaleo solo por vida baja (DESIGN.md 2): ningun golpe lo provoca por si solo; el enemigo se
-        // tambalea al quedarle un 25 % de vida o menos, le de lo que le de (rayo, punetazo, zona/quemadura).
+        // tambalea al quedarle un 25 % de vida o menos (o el umbral de su Sentencia), le de lo que le de (rayo, punetazo, zona/quemadura).
+        const int reel = reel_pct(slot);
         if ((e->type == ENEMY_TYPE_EXVOTO || e->type == ENEMY_TYPE_CHARGER || e->type == ENEMY_TYPE_SHOOTER ||
              e->type == ENEMY_TYPE_BEBE || e->type == ENEMY_TYPE_PARROCO ||
              e->type == ENEMY_TYPE_MONJA || e->type == ENEMY_TYPE_MONAGUILLO) &&
-            !ally && ((e->hp * 4 <= e->max_hp && (!quiet || (e->hp + damage) * 4 > e->max_hp)) || nun_praying) &&   // silent damage reels only on crossing the 25 %: no re-reel loop
+            !ally && ((e->hp * 100 <= e->max_hp * reel && (!quiet || (e->hp + damage) * 100 > e->max_hp * reel)) || nun_praying) &&   // silent damage reels only on crossing the threshold: no re-reel loop
             (e->state == ENEMY_STATE_CHASE || e->state == ENEMY_STATE_ATTACK ||
              e->state == ENEMY_STATE_TELEGRAPH || e->state == ENEMY_STATE_CHARGE ||
              e->state == ENEMY_STATE_RECOVER || e->state == ENEMY_STATE_STUNNED ||

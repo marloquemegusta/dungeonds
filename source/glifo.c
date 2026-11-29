@@ -114,6 +114,7 @@ void glifo_reset(void) {
     for (int i = 0; i < ARPG_GLIFO_MAX; i++) { s_zones[i].active = 0; s_zones[i].sil_t = -1; }
     s_aiming = 0;
     s_pray_active = 0;
+    enemy_sentence_clear();
 }
 
 void glifo_cancel_aim(void) { s_aiming = 0; }
@@ -236,9 +237,11 @@ static void redil_pull(Enemy *en, const GlifoZone *z) {
 
 static void zone_detonate(GlifoZone *z, Enemy *enemies, int max_enemies) {
     const int dmg = ARPG_GLIFO_DAMAGE * (100 + arpg_inv_glifo_line(ARPG_LINE_DAMAGE)) / 100;
+    const int juicio = arpg_inv_has_mechanic(ARPG_MECH_JUICIO) ? arpg_inv_mechanic_value(ARPG_MECH_JUICIO) : 0;   // reel threshold of the sentence, %
     for (int e = 0; e < max_enemies; e++) {
         Enemy *en = &enemies[e];
         if (!enemy_in_zone(en, e, z)) continue;
+        if (juicio) enemy_sentence(en, juicio);         // before the hit: the same blow already reels at the sentence's threshold
         if (z->aura & GLIFO_AURA_ZARZA) burn_apply(en, ARPG_GLIFO_ZARZA_DET);   // before the hit: Martirio sees the layers
         enemy_hit(en, dmg, 0, 0);
     }
@@ -337,6 +340,7 @@ static void zone_spawn(int tx, int ty) {
 }
 
 void glifo_update(Enemy *enemies, int max_enemies) {
+    enemy_sentence_update(enemies, max_enemies);       // Juicio: the 10 s of every sentence run here
     // Prayer: the hands close on frame GLIFO_PRAY_CLOSE and the seal appears at the touched point.
     if (s_pray_active) {
         if (s_pray_t == 0 && s_pray_frame == GLIFO_PRAY_CLOSE) zone_spawn(s_pray_tx, s_pray_ty);

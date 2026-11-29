@@ -173,6 +173,10 @@ static const uint16_t s_fx_rgb[FX_NUM_COLORS] = {
 static int s_hero_x = 0, s_hero_y = 0;    // hero feet, world px
 static int s_hit_pending = 0;             // Corazon Flagelado: a hit landed, the wave is resolved in weapons_update
 static int s_instant_pending = 0;         // Corazon Flagelado: the next sniper charge is READY on press
+// Absolucion (DESIGN.md 5): after a finisher the next charge starts with `g_absol_pct` % of its time already done; it lapses after 6 s.
+#define ABSOL_FRAMES 360
+int g_absol_pct = 0;                      // not static: headless scenarios read it by symbol
+int g_absol_t = 0;
 static int s_cilicio_tick = 0;
 static int s_llaga_missing = 0;           // hearts below 5 while Llaga Abierta is owned (0 = off); drives its three looks
 
@@ -364,6 +368,7 @@ void weapons_init(void) {
     s_mark_n = 0;
     s_mq_head = s_mq_count = 0;
     s_hit_pending = s_instant_pending = 0;
+    g_absol_pct = g_absol_t = 0;
     s_cilicio_tick = s_llaga_missing = 0;
     for (int i = 0; i < MAX_SIPHONS; i++) s_siphons[i].active = 0;
     for (int i = 0; i < MAX_CONSUME; i++) s_consume[i].active = 0;
@@ -1087,8 +1092,10 @@ int weapons_aim_line(int *mx, int *my, int *gx, int *gy) {
     return 1;
 }
 
-void weapons_ready_instant(void) {
-    s_instant_pending = 1;
+void weapons_remate_charged(int pct) {
+    if (pct <= 0) return;                        // without Absolucion the finisher gives no head start: the next charge is the full one
+    g_absol_pct = pct > 100 ? 100 : pct;
+    g_absol_t = ABSOL_FRAMES;
 }
 
 int weapons_aim_progress(void) {
@@ -1130,6 +1137,11 @@ int weapons_input(PlayerState *player, const WeaponInput *in, Enemy *enemies, in
             s_charge_frames = frames < 4 ? 4 : frames;
             s_next_charge_pct = 0;
             if (s_instant_pending) s_aim_timer = s_charge_frames;       // Corazon Flagelado: READY on press
+            if (g_absol_t > 0) {                                        // Absolucion: part of the charge is returned (100 % = READY on press)
+                const int back = s_charge_frames * g_absol_pct / 100;
+                if (back > s_aim_timer) s_aim_timer = back;
+                g_absol_t = 0;
+            }
             sfx_start_charge();
         }
     }
@@ -1591,6 +1603,7 @@ void weapons_update(Enemy *enemies, int max_enemies) {
     }
 
     fx_update();
+    if (g_absol_t > 0) g_absol_t--;
 
     if (s_instant_pending && upgrades_has_relic(RELIC_FLAGELADO)) g_aura_force_mask |= 1 << AURA_STYLE_L;   // Corazon Flagelado: flames while the instant shot waits
     else g_aura_force_mask &= ~(1 << AURA_STYLE_L);

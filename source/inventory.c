@@ -582,7 +582,7 @@ static void item_display_name(const ArpgInvItem *it, char *buf, int n) {
 
 static void card_item_name(const ArpgInvItem *it, int max_w, char *buf, int n) {
     item_display_name(it, buf, n);
-    if (it && max_w < 95 && it->name_id == 1 && inv_font_measure_utf8(buf) > max_w) {
+    if (it && max_w < 95 && it->rarity == ARPG_RAR_LEGENDARY && it->name_id == 1 && inv_font_measure_utf8(buf) > max_w) {
         snprintf(buf, (size_t)n, "Sello del Corazón");
     }
 }
@@ -1449,13 +1449,14 @@ static void render_item_card(uint16_t *buf, int x, int y, int w, int h, const ch
     int row_y = render_card_header_and_mech(buf, x, y, w, tag, it, tag_col);
     if (row_y < 0) return;
 
-    for (int i = 0; i < it->nlines && i < 2 && row_y <= y + TOP_CARD_H - 16; i++) {
+    for (int i = 0; i < arpg_item_nlines(it) && row_y <= y + TOP_CARD_H - 16; i++) {
         char val[28];
-        arpg_inv_line_format_real((int)it->school, it->line_kind[i], (int)it->line_val[i], val, sizeof(val));
-        if (inv_font_measure_utf8(val) + inv_font_measure_utf8(arpg_inv_line_name(it->line_kind[i])) + 12 > w - 8)
-            arpg_inv_line_format(it->line_kind[i], (int)it->line_val[i], val, sizeof(val));   // en la tarjeta estrecha, sin el valor real
+        const int lk = arpg_item_line_kind(it, i), lv = arpg_item_line_val(it, i);
+        arpg_inv_line_format_real((int)it->school, lk, lv, val, sizeof(val));
+        if (inv_font_measure_utf8(val) + inv_font_measure_utf8(arpg_inv_line_name(lk)) + 12 > w - 8)
+            arpg_inv_line_format(lk, lv, val, sizeof(val));   // en la tarjeta estrecha, sin el valor real
         d2_stat_box(buf, x + 4, row_y, w - 8,
-                    arpg_inv_line_name(it->line_kind[i]), val, INV_TXT);
+                    arpg_inv_line_name(lk), val, INV_TXT);
         row_y += 15;
     }
 }
@@ -1755,11 +1756,11 @@ void inventory_render_top(uint16_t *buf) {
         ycur += 3;
     }
 
-    for (int i = 0; i < sel_it->nlines && i < 2 && ycur <= 167; i++) {
+    for (int i = 0; i < arpg_item_nlines(sel_it) && ycur <= 167; i++) {
         char val[28];
-        arpg_inv_line_format_real((int)sel_it->school, sel_it->line_kind[i], (int)sel_it->line_val[i], val, sizeof(val));
+        arpg_inv_line_format_real((int)sel_it->school, arpg_item_line_kind(sel_it, i), arpg_item_line_val(sel_it, i), val, sizeof(val));
         d2_stat_box(buf, TOP_RX, ycur, TOP_RW,
-                    arpg_inv_line_name(sel_it->line_kind[i]), val, INV_TXT);
+                    arpg_inv_line_name(arpg_item_line_kind(sel_it, i)), val, INV_TXT);
         ycur += 15;
     }
 

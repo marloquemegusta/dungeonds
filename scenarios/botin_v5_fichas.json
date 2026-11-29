@@ -1,0 +1,157 @@
+{
+ "name": "botin_v5_fichas",
+ "suite": false,
+ "evidence_only": true,
+ "description": "Mini ROM botin-v5: abre el inventario y recorre la bolsa para ver las fichas de las pasivas nuevas, las legendarias y las comunes de Nv.1 y Nv.6 (solo capturas).",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-botin-v5.elf",
+  "symbols": {
+   "pl": "s_player"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 120
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 30
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 4
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 10
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 40
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 30
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "01_absolucion_nv1"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "02_absolucion_nv5"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "03_via_crucis_nv4"
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 6
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 14,
+   "capture": "04_lanza"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 6
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 14,
+   "capture": "05_juicio_nv25"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 6
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 14,
+   "capture": "06_juicio_nv4"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 6
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 14,
+   "capture": "07_via_crucis_nv20"
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 6
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 14,
+   "capture": "08_ampolla"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "09_comun_nv1"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "10_comun_nv6"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "11_llama_votiva_nv2"
+  }
+ ],
+ "assertions": {}
+}
