@@ -1120,6 +1120,10 @@ static void dungeon_step(const ArpgBotView *v, Enemy *en, int n, ArpgBotInput *o
             have_goal = 1;
             rule = 12;
             s_altar_frames++;
+        } else if (ri.locked && ri.live_y && awake_count == 0 && !s_give_up) {
+            gx = 256;                                             // reja de cierre: every exit is shut, go and wake the group that has not come out
+            gy = ri.live_y;
+            have_goal = 1;
         } else if (tcamp) {
             gx = 256;                                             // the exit is the bottom edge of the first block
             gy = ri.foot_y - 4;

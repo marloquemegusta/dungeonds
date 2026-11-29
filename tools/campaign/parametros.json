@@ -1,0 +1,72 @@
+{
+  "andar": {
+    "factor_trayecto": 1.15
+  },
+  "combate": {
+    "t_remate_s": 0.8,
+    "t_rayo_extra_s": 0.35,
+    "t_combo_puno_s": 1.4,
+    "t_fijo_grupo_s": 3.0,
+    "fraccion_vida_antes_de_remate": 0.75,
+    "parroco_mult_puno": 5,
+    "parroco_inmune_rayo": true
+  },
+  "ritmos": {
+    "rapido": {
+      "ruta": "principal", "andar_x": 1.1, "combate_x": 1.2, "fallos_por_jefe_duro": 1,
+      "s_por_reliquia": 0, "s_campamento_por_mision": 0
+    },
+    "normal": {
+      "ruta": "principal", "andar_x": 1.25, "combate_x": 1.8, "fallos_por_jefe_duro": 2,
+      "s_por_reliquia": 15, "s_campamento_por_mision": 60
+    },
+    "completista": {
+      "ruta": "completa", "andar_x": 1.25, "combate_x": 2.0, "fallos_por_jefe_duro": 3,
+      "s_por_reliquia": 15, "s_campamento_por_mision": 60
+    }
+  },
+  "jefe": {
+    "uptime": 0.5,
+    "uptime_sensibilidad": [0.35, 0.5, 0.65],
+    "mana_neto_esbirros_por_s": 1.5,
+    "fraccion_dps_escolta": 0.25,
+    "escolta_inventada_reaparece": false,
+    "jefe_inventado_contacto_como": "cireneo",
+    "pausa_cambio_fase_s": 1.0,
+    "curacion_por_s": 0.6,
+    "monaguillos_vivos_medios": 3,
+    "intervalo_golpe_primer_intento_s": 4.0,
+    "intervalo_golpe_aprendido_s": 9.0,
+    "fraccion_intento_fallido": 0.6,
+    "reliquia_mejor_rayo_pct": 20
+  },
+  "grupos_jefe": {
+    "MONJARANA": {"smonja": 1, "exvoto": 4, "monaguillo": 4}
+  },
+  "explicaciones": {
+    "andar.factor_trayecto": "Nadie anda en línea recta: el trayecto real es un 15 % más largo que la polilínea limpia (lo aplica el simulador).",
+    "combate.t_remate_s": "Lo que tarda el remate de un enemigo tambaleado.",
+    "combate.t_rayo_extra_s": "Tiempo añadido a la carga de cada rayo (apuntar, soltar, recuperarse).",
+    "combate.t_combo_puno_s": "Duración de un combo completo de puños (el que hace el daño de combo).",
+    "combate.t_fijo_grupo_s": "Segundos fijos por grupo para acercarse y recolocarse (no se multiplican por el ritmo).",
+    "combate.fraccion_vida_antes_de_remate": "Se pega hasta quitar el 75 % de la vida; el resto lo hace el remate (tambaleo al 25 %).",
+    "combate.parroco_mult_puno": "El puño hace este múltiplo de daño contra el Párroco (cifra del juego).",
+    "combate.parroco_inmune_rayo": "El rayo se rompe contra el Párroco (como en el juego): solo cae a puñetazos.",
+    "ritmos.rapido": "Jugador que sabe lo que hace: anda un 10 % más lento que el ideal, pelea un 20 % más lento, muere 1 vez en cada jefe muy duro, sin opcionales ni pausas.",
+    "ritmos.normal": "Primera partida típica: anda ×1,25, pelea ×1,8 (maniobra y esquivas), 15 s por reliquia notable, 60 s de campamento por misión y 2 intentos fallidos en cada jefe muy duro.",
+    "ritmos.completista": "Ruta con las salas opcionales, pelea ×2,0 y 3 intentos fallidos en cada jefe muy duro; mismas pausas que el normal.",
+    "jefe.uptime": "Se golpea al jefe la mitad del tiempo; el resto se esquiva. El multiplicador de combate del ritmo no se aplica además a los jefes con vida propia.",
+    "jefe.mana_neto_esbirros_por_s": "Maná neto que dejan los esbirros (lo ganado al rematarlos menos lo gastado en ellos). El depósito inicial de maná no se cuenta.",
+    "jefe.fraccion_dps_escolta": "Parte del daño del héroe que se va en la escolta que reaparece en vez de en el jefe (solo escoltas que reaparecen). Matarla siempre exigiría más daño del que hay.",
+    "jefe.escolta_inventada_reaparece": "La escolta del Prisionero (que aún no existe) es un grupo que se mata una sola vez, con el mismo daño por segundo que al jefe.",
+    "jefe.jefe_inventado_contacto_como": "El Prisionero es un Cireneo élite: golpea como un Cireneo.",
+    "jefe.pausa_cambio_fase_s": "El Abanderado es invulnerable este tiempo en cada cambio de fase.",
+    "jefe.curacion_por_s": "Vida recuperada por segundo de combate (orbes de los remates de esbirros).",
+    "jefe.monaguillos_vivos_medios": "Monaguillos invocados vivos de media (tope 8); pesan en el golpe medio.",
+    "jefe.intervalo_golpe_primer_intento_s": "Quien no conoce el jefe recibe un golpe cada 4 s: si aguantarlo exige menos golpes que eso, es muy duro a la primera.",
+    "jefe.intervalo_golpe_aprendido_s": "Con el jefe aprendido se recibe un golpe cada 9 s: es vencible si con eso basta.",
+    "jefe.fraccion_intento_fallido": "Un intento fallido dura de media el 60 % del combate; luego hay que volver andando y matar otra vez los grupos del camino. Solo hay fallos en los jefes muy duros a la primera.",
+    "jefe.reliquia_mejor_rayo_pct": "Para el veredicto se compara con llevar una reliquia mejor, que suma este daño al rayo.",
+    "grupos_jefe.MONJARANA": "Composición de reserva de la monjaraña. Solo se usa si el recorrido no trae el grupo que de verdad está colocado en la galería (4 Monjas de cera rezando, no 4 Exvotos), que es el que manda."
+  }
+}

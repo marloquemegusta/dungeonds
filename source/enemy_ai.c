@@ -303,6 +303,8 @@ static void exvoto_wake_one(Enemy *e) {
     }
 }
 
+void enemy_exvoto_wake(Enemy *e) { exvoto_wake_one(e); }
+
 // Wakes enemies[idx] and, in chain, every praying Exvoto within EXVOTO_CHAIN_WAKE_RADIUS (ground metric)
 // of one that has just woken, so a procession starts at once. Runs only on a wake event; the work list
 // is bounded by the pool.
@@ -2356,6 +2358,22 @@ static void update_campanero(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 }
 #endif  // ENCOUNTERS_PROTO
 
+// Sor Leonor's bridge body, kept out of the ITCM (not hot). Returns 1 when it handled the enemy this frame.
+__attribute__((noinline)) static int leonor_bridge_step(Enemy *e, fixed player_x, fixed player_y) {
+    if (!(e->type == ENEMY_TYPE_MONJA && (e->char_id == CHAR_SMONJA_ARANA_TRANS || e->char_id == CHAR_SMONJA_ARANA_TRANS2))) return 0;
+    e->dir = DIR_SOUTH;   // the bridge clips only carry the front view (the gallery's pool has no room for 8 directions); (player_x, player_y) unused
+    (void)player_x; (void)player_y;
+    int period = g_characters[e->char_id].anim_period;
+    if (period <= 0) period = 3;
+    if (++e->anim_timer >= period) {
+        e->anim_timer = 0;
+        if (e->frame < PLAYER_NUM_FRAMES - 1) e->frame++;
+        else if (e->char_id == CHAR_SMONJA_ARANA_TRANS) e->frame = 0, e->char_id = CHAR_SMONJA_ARANA_TRANS2;   // 16 frames = two clips of 8 in a row
+        else { e->char_id = enemy_type_char_id(ENEMY_TYPE_MONJA); e->frame = 0; }   // she stays a spider: no way back
+    }
+    return 1;
+}
+
 ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, fixed player_y) {
     if (!enemies || num_enemies <= 0) return;
 
@@ -2445,6 +2463,9 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
 
         // Possessed and lying down (or getting up): still, no AI, no bite until the transition ends.
         if (possess_phase(e) == 1 && possession_step(e)) continue;
+
+        // Sor Leonor's bridge (encounters_act1.c wake_owner starts it): standing -> spider, once, still, facing the hero; then her normal AI.
+        if (leonor_bridge_step(e, player_x, player_y)) continue;
 
         // Level of detail: off-screen enemies that are only walking (CHASE / POSITION) think every 2nd frame,
         // staggered by index, and cover twice the distance on that frame.

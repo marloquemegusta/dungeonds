@@ -1,0 +1,639 @@
+{
+ "name": "arpg_leonor_video",
+ "description": "Escena de Sor Leonor a 60 fps (todas las pantallas, sin saltos) para el video de las dos pantallas.",
+ "suite": false,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds.elf",
+  "symbols": {
+   "pl": "s_player",
+   "dbg": "g_enc_debug",
+   "stats": "g_enc_stats",
+   "arpg": "g_arpg",
+   "dlg": "g_dialog_dbg",
+   "leo": "g_leo_dbg",
+   "en": "g_enemies",
+   "pf": "g_perf",
+   "pm": "g_pool_misses",
+   "cl": "g_chars_loaded"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dbg_restart": {
+    "symbol": "dbg",
+    "offset": 12,
+    "type": "u8"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   },
+   "room": {
+    "symbol": "stats",
+    "offset": 60,
+    "type": "u8"
+   },
+   "alive": {
+    "symbol": "stats",
+    "offset": 61,
+    "type": "u8"
+   },
+   "tips": {
+    "symbol": "arpg",
+    "offset": 14,
+    "type": "u16"
+   },
+   "dlg_open": {
+    "symbol": "dlg",
+    "offset": 0,
+    "type": "u8"
+   },
+   "dlg_line": {
+    "symbol": "dlg",
+    "offset": 1,
+    "type": "u8"
+   },
+   "dlg_done": {
+    "symbol": "dlg",
+    "offset": 3,
+    "type": "u8"
+   },
+   "dlg_times": {
+    "symbol": "dlg",
+    "offset": 5,
+    "type": "u8"
+   },
+   "leo_st": {
+    "symbol": "leo",
+    "offset": 0,
+    "type": "u8"
+   },
+   "leo_shell": {
+    "symbol": "leo",
+    "offset": 1,
+    "type": "u8"
+   },
+   "leo_placed": {
+    "symbol": "leo",
+    "offset": 2,
+    "type": "u8"
+   },
+   "leo_t": {
+    "symbol": "leo",
+    "offset": 3,
+    "type": "u8"
+   },
+   "wake_frames": {
+    "symbol": "stats",
+    "offset": 8,
+    "type": "u16"
+   },
+   "frame": {
+    "symbol": "pf",
+    "offset": 4,
+    "type": "u32"
+   },
+   "misses": {
+    "symbol": "pm",
+    "offset": 0,
+    "type": "u32"
+   },
+   "loaded": {
+    "symbol": "cl",
+    "offset": 0,
+    "type": "u32"
+   },
+   "sh_x": {
+    "symbol": "en",
+    "offset": 248,
+    "type": "s32"
+   },
+   "sh_y": {
+    "symbol": "en",
+    "offset": 252,
+    "type": "s32"
+   },
+   "sh_hp": {
+    "symbol": "en",
+    "offset": 276,
+    "type": "s32"
+   },
+   "sh_state": {
+    "symbol": "en",
+    "offset": 289,
+    "type": "u8"
+   },
+   "le_x": {
+    "symbol": "en",
+    "offset": 1240,
+    "type": "s32"
+   },
+   "le_y": {
+    "symbol": "en",
+    "offset": 1244,
+    "type": "s32"
+   },
+   "le_hp": {
+    "symbol": "en",
+    "offset": 1268,
+    "type": "s32"
+   },
+   "le_state": {
+    "symbol": "en",
+    "offset": 1281,
+    "type": "u8"
+   },
+   "le_char": {
+    "symbol": "leo",
+    "offset": 4,
+    "type": "u8"
+   },
+   "m_char": {
+    "symbol": "en",
+    "offset": 1136,
+    "type": "s32"
+   },
+   "m_state": {
+    "symbol": "en",
+    "offset": 1157,
+    "type": "u8"
+   },
+   "m_frame": {
+    "symbol": "en",
+    "offset": 1128,
+    "type": "s32"
+   },
+   "m_hp": {
+    "symbol": "en",
+    "offset": 1144,
+    "type": "s32"
+   },
+   "le_frame": {
+    "symbol": "leo",
+    "offset": 5,
+    "type": "u8"
+   },
+   "t0": {
+    "symbol": "en",
+    "offset": 40,
+    "type": "u8"
+   },
+   "t1": {
+    "symbol": "en",
+    "offset": 164,
+    "type": "u8"
+   },
+   "t2": {
+    "symbol": "en",
+    "offset": 288,
+    "type": "u8"
+   },
+   "t3": {
+    "symbol": "en",
+    "offset": 412,
+    "type": "u8"
+   },
+   "t4": {
+    "symbol": "en",
+    "offset": 536,
+    "type": "u8"
+   },
+   "t5": {
+    "symbol": "en",
+    "offset": 660,
+    "type": "u8"
+   },
+   "t6": {
+    "symbol": "en",
+    "offset": 784,
+    "type": "u8"
+   },
+   "t7": {
+    "symbol": "en",
+    "offset": 908,
+    "type": "u8"
+   },
+   "t8": {
+    "symbol": "en",
+    "offset": 1032,
+    "type": "u8"
+   },
+   "t9": {
+    "symbol": "en",
+    "offset": 1156,
+    "type": "u8"
+   },
+   "t10": {
+    "symbol": "en",
+    "offset": 1280,
+    "type": "u8"
+   },
+   "t11": {
+    "symbol": "en",
+    "offset": 1404,
+    "type": "u8"
+   },
+   "t12": {
+    "symbol": "en",
+    "offset": 1528,
+    "type": "u8"
+   },
+   "t13": {
+    "symbol": "en",
+    "offset": 1652,
+    "type": "u8"
+   },
+   "c0": {
+    "symbol": "en",
+    "offset": 20,
+    "type": "s32"
+   },
+   "c1": {
+    "symbol": "en",
+    "offset": 144,
+    "type": "s32"
+   },
+   "c2": {
+    "symbol": "en",
+    "offset": 268,
+    "type": "s32"
+   },
+   "c3": {
+    "symbol": "en",
+    "offset": 392,
+    "type": "s32"
+   },
+   "c4": {
+    "symbol": "en",
+    "offset": 516,
+    "type": "s32"
+   },
+   "c5": {
+    "symbol": "en",
+    "offset": 640,
+    "type": "s32"
+   },
+   "c6": {
+    "symbol": "en",
+    "offset": 764,
+    "type": "s32"
+   },
+   "c7": {
+    "symbol": "en",
+    "offset": 888,
+    "type": "s32"
+   },
+   "c8": {
+    "symbol": "en",
+    "offset": 1012,
+    "type": "s32"
+   },
+   "c9": {
+    "symbol": "en",
+    "offset": 1136,
+    "type": "s32"
+   },
+   "c10": {
+    "symbol": "en",
+    "offset": 1260,
+    "type": "s32"
+   },
+   "c11": {
+    "symbol": "en",
+    "offset": 1384,
+    "type": "s32"
+   },
+   "c12": {
+    "symbol": "en",
+    "offset": 1508,
+    "type": "s32"
+   },
+   "c13": {
+    "symbol": "en",
+    "offset": 1632,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 60
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 40
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 90
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 29696
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 40
+  },
+  {
+   "poke": [
+    {
+     "field": "tips",
+     "value": 0
+    }
+   ],
+   "frames": 1
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 15
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "tips",
+     "value": 0
+    }
+   ],
+   "frames": 90
+  },
+  {
+   "poke": [
+    {
+     "field": "tips",
+     "value": 0
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 281600
+    }
+   ],
+   "frames": 70,
+   "capture_sequence": "v000",
+   "capture_every": 1
+  },
+  {
+   "frames": 15,
+   "capture_sequence": "v001",
+   "capture_every": 1
+  },
+  {
+   "button_down": "UP",
+   "frames": 35,
+   "capture_sequence": "v002",
+   "capture_every": 1
+  },
+  {
+   "button_up": "UP",
+   "frames": 1,
+   "capture_sequence": "v003",
+   "capture_every": 1
+  },
+  {
+   "frames": 165,
+   "capture_sequence": "v004",
+   "capture_every": 1
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 300
+   },
+   "capture_sequence": "v005",
+   "capture_every": 1
+  },
+  {
+   "button_down": "A",
+   "frames": 3,
+   "capture_sequence": "v006",
+   "capture_every": 1
+  },
+  {
+   "button_up": "A",
+   "frames": 1,
+   "capture_sequence": "v007",
+   "capture_every": 1
+  },
+  {
+   "frames": 165,
+   "capture_sequence": "v008",
+   "capture_every": 1
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 300
+   },
+   "capture_sequence": "v009",
+   "capture_every": 1
+  },
+  {
+   "button_down": "A",
+   "frames": 3,
+   "capture_sequence": "v010",
+   "capture_every": 1
+  },
+  {
+   "button_up": "A",
+   "frames": 1,
+   "capture_sequence": "v011",
+   "capture_every": 1
+  },
+  {
+   "frames": 165,
+   "capture_sequence": "v012",
+   "capture_every": 1
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 300
+   },
+   "capture_sequence": "v013",
+   "capture_every": 1
+  },
+  {
+   "button_down": "A",
+   "frames": 3,
+   "capture_sequence": "v014",
+   "capture_every": 1
+  },
+  {
+   "button_up": "A",
+   "frames": 1,
+   "capture_sequence": "v015",
+   "capture_every": 1
+  },
+  {
+   "frames": 257,
+   "capture_sequence": "v016",
+   "capture_every": 1
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 300
+   },
+   "capture_sequence": "v017",
+   "capture_every": 1
+  },
+  {
+   "button_down": "A",
+   "frames": 3,
+   "capture_sequence": "v018",
+   "capture_every": 1
+  },
+  {
+   "button_up": "A",
+   "frames": 1,
+   "capture_sequence": "v019",
+   "capture_every": 1
+  },
+  {
+   "frames": 165,
+   "capture_sequence": "v020",
+   "capture_every": 1
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 300
+   },
+   "capture_sequence": "v021",
+   "capture_every": 1
+  },
+  {
+   "button_down": "A",
+   "frames": 3,
+   "capture_sequence": "v022",
+   "capture_every": 1
+  },
+  {
+   "button_up": "A",
+   "frames": 1,
+   "capture_sequence": "v023",
+   "capture_every": 1
+  },
+  {
+   "frames": 165,
+   "capture_sequence": "v024",
+   "capture_every": 1
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 300
+   },
+   "capture_sequence": "v025",
+   "capture_every": 1
+  },
+  {
+   "button_down": "A",
+   "frames": 3,
+   "capture_sequence": "v026",
+   "capture_every": 1
+  },
+  {
+   "button_up": "A",
+   "frames": 1,
+   "capture_sequence": "v027",
+   "capture_every": 1
+  },
+  {
+   "frames": 165,
+   "capture_sequence": "v028",
+   "capture_every": 1
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 300
+   },
+   "capture_sequence": "v029",
+   "capture_every": 1
+  },
+  {
+   "button_down": "A",
+   "frames": 3,
+   "capture_sequence": "v030",
+   "capture_every": 1
+  },
+  {
+   "button_up": "A",
+   "frames": 1,
+   "capture_sequence": "v031",
+   "capture_every": 1
+  },
+  {
+   "frames": 50,
+   "capture_sequence": "v032",
+   "capture_every": 1
+  },
+  {
+   "frames": 260,
+   "capture_sequence": "v033",
+   "capture_every": 1,
+   "state_capture": "fin"
+  }
+ ],
+ "evidence_only": true,
+ "render_all_frames": true
+}

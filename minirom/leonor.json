@@ -1,0 +1,10 @@
+{
+  "nombre": "leonor",
+  "sala": "Galería de la monjaraña",
+  "enemigos": "como_en_el_juego",
+  "heroe": { "equipo": "todo", "mecanicas": [] },
+  "pruebas": { "invulnerable": false, "enemigos_inmortales": false, "reaparecen": false, "vida_jefe": 0 },
+  "depuracion": ["ROOM_POOL_BYTES=1702000"],
+  "animaciones": "auto",
+  "extra_archivos": []
+}

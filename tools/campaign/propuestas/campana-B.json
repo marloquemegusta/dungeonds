@@ -1,0 +1,316 @@
+{
+  "mapa": "rom",
+  "fuentes": "C:\\codexlocal\\dungeonds\\.worktrees\\campana",
+  "curva": {
+    "tipo": "geometrica",
+    "primero": 45,
+    "factor": 2.0
+  },
+  "poblacion": {
+    "regla": "peldano",
+    "tope": 5,
+    "peldano5": {
+      "cantidad": 1.3,
+      "ascensos_por_grupo": {
+        "monaguillo": "parroco",
+        "monja_cera": "smonja"
+      },
+      "supuesto": "Peldaño 5 sin diseñar"
+    },
+    "salas": {
+      "2": {
+        "2": {
+          "monaguillo": 3,
+          "monja_cera": 2,
+          "ojo": 1
+        }
+      }
+    },
+    "listas": {
+      "2": [
+        {
+          "monja_cera": 2,
+          "ojo": 1,
+          "monaguillo": 1,
+          "bebe": 1
+        },
+        {
+          "ojo": 1,
+          "monaguillo": 3,
+          "bebe": 1
+        },
+        {
+          "monja_cera": 2,
+          "monaguillo": 2,
+          "bebe": 1
+        }
+      ]
+    },
+    "supuesto_listas": "Peldaño 2 sin Cireneo: aparece por primera vez en la Nave 3 / Osario"
+  },
+  "campamento": {
+    "sala": 0,
+    "x": 104,
+    "y": 24
+  },
+  "jefes": {
+    "leonor": {
+      "nombre": "Sor Leonor (miniboss)",
+      "sala": 14,
+      "momento": "mision",
+      "grupo": "MONJARANA",
+      "supuesto": "Miniboss: el grupo tal como está en el juego",
+      "escolta": {
+        "smonja": 2,
+        "exvoto": 3,
+        "parroco": 1,
+        "ojo": 1,
+        "monaguillo": 4
+      }
+    },
+    "abanderado": {
+      "nombre": "El Abanderado",
+      "sala": 15,
+      "momento": "final",
+      "de_la_rom": true,
+      "premio": {
+        "rareza_min": 4,
+        "nivel_extra": 1
+      }
+    }
+  },
+  "premios_fijos": {
+    "5": {
+      "escuela": "glifo",
+      "aura": "REDIL",
+      "rareza": 2
+    },
+    "4": {
+      "escuela": "pecho",
+      "aura": "CILICIO",
+      "rareza": 2
+    },
+    "11": {
+      "escuela": "rayo",
+      "aura": "LANZA",
+      "rareza": 3
+    }
+  },
+  "id": "campana-B",
+  "nombre": "B · Tres penitencias: la Misa pasa a opcional; sube de nivel antes",
+  "altares": [
+    0,
+    3
+  ],
+  "cerraduras": [
+    {
+      "de": 0,
+      "a": 1,
+      "pide": [
+        "lista_coro"
+      ]
+    },
+    {
+      "de": 2,
+      "a": 13,
+      "pide": [
+        "llave_capilla"
+      ]
+    },
+    {
+      "de": 3,
+      "a": 15,
+      "pide": [
+        "denuncia"
+      ]
+    }
+  ],
+  "misiones": [
+    {
+      "id": "m1",
+      "nombre": "Don Tomás",
+      "color": "#d9a441",
+      "ida": [
+        0,
+        8,
+        9,
+        10
+      ],
+      "vuelta": [
+        10,
+        9,
+        8,
+        0
+      ],
+      "jefe": null,
+      "da": [
+        "lista_coro"
+      ],
+      "repuebla_vuelta": false,
+      "premio_entrega": {
+        "escuela": "rayo",
+        "aura": "LLAMA_VOTIVA",
+        "rareza": 2
+      }
+    },
+    {
+      "id": "m2",
+      "nombre": "Sor Leonor",
+      "color": "#8f6fb3",
+      "ida": [
+        0,
+        1,
+        2,
+        3,
+        14
+      ],
+      "vuelta": [
+        14,
+        3,
+        2,
+        1,
+        0
+      ],
+      "jefe": "leonor",
+      "da": [
+        "denuncia"
+      ],
+      "repuebla_vuelta": false,
+      "premio_entrega": {
+        "escuela": "ejecucion",
+        "aura": "PIRA",
+        "rareza": 2
+      }
+    },
+    {
+      "id": "m3",
+      "nombre": "El Abanderado",
+      "color": "#b33f4e",
+      "ida": [
+        3,
+        15
+      ],
+      "vuelta": [],
+      "jefe": "abanderado",
+      "da": [
+        "estandarte"
+      ],
+      "repuebla_vuelta": false
+    }
+  ],
+  "opcionales": [
+    11,
+    6,
+    4,
+    7,
+    5
+  ],
+  "novedades": [
+    {
+      "nombre": "Rayo",
+      "tipo": "habilidad",
+      "mision": "m1",
+      "sala": 0,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Glifo (tomo)",
+      "tipo": "habilidad",
+      "mision": "m1",
+      "sala": 10,
+      "momento": "cofre"
+    },
+    {
+      "nombre": "Llama Votiva",
+      "tipo": "aura",
+      "mision": "m1",
+      "momento": "entrega"
+    },
+    {
+      "nombre": "Redil",
+      "tipo": "aura",
+      "sala": 5,
+      "momento": "cofre"
+    },
+    {
+      "nombre": "Aura de Cilicio",
+      "tipo": "aura",
+      "sala": 4,
+      "momento": "cofre"
+    },
+    {
+      "nombre": "Segundo engarce",
+      "tipo": "hueco",
+      "momento": "nivel",
+      "nivel": 5
+    },
+    {
+      "nombre": "Lanza de Longinos",
+      "tipo": "aura",
+      "sala": 11,
+      "momento": "fin"
+    },
+    {
+      "nombre": "Pira",
+      "tipo": "aura",
+      "mision": "m2",
+      "momento": "entrega"
+    },
+    {
+      "nombre": "El Abanderado",
+      "tipo": "jefe",
+      "mision": "m3",
+      "sala": 15,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Nuevo: Monja de cera",
+      "tipo": "enemigo",
+      "mision": "m1",
+      "sala": 0,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Nuevo: Monaguillo",
+      "tipo": "enemigo",
+      "mision": "m1",
+      "sala": 0,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Nuevo: Ojo del Tribunal",
+      "tipo": "enemigo",
+      "mision": "m1",
+      "sala": 8,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Nuevo: Cireneo",
+      "tipo": "enemigo",
+      "mision": "m1",
+      "sala": 9,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Nuevo: Párroco",
+      "tipo": "enemigo",
+      "mision": "m1",
+      "sala": 10,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Nuevo: Súper Monja",
+      "tipo": "enemigo",
+      "mision": "m2",
+      "sala": 3,
+      "momento": "entrar"
+    },
+    {
+      "nombre": "Nuevo: Exvoto",
+      "tipo": "enemigo",
+      "mision": "m2",
+      "sala": 14,
+      "momento": "entrar"
+    }
+  ]
+}

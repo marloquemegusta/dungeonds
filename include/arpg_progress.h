@@ -41,7 +41,8 @@ _Static_assert(offsetof(ArpgProgress, stash) == offsetof(ArpgProgress, dead_grou
 #define ARPG_TIP_GLIFO      0x04
 #define ARPG_TIP_DORMIR     0x08
 #define ARPG_TIP_INVENTARIO 0x10
-#define ARPG_TIP_LEVANTAR   0x20      // primer tambaleante con el tomo de Levantar puesto (DESIGN.md 18)
+#define ARPG_TIP_LEONOR     0x20   // la escena de entrada de Sor Leonor (Galeria de la monjarana) ya se vio: no se repite
+#define ARPG_TIP_LEVANTAR   0x40      // primer tambaleante con el tomo de Levantar puesto (DESIGN.md 18)
 
 extern ArpgProgress g_arpg;
 

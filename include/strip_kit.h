@@ -108,8 +108,9 @@ typedef struct {
     const uint8_t *floor_collision; // STRIP_W_CELLS * (floor_h_tiles * 2) cells, packed like
                                     // Arena.collision (4 cells per byte, low bits first)
     uint8_t end_w_tiles, end_h_tiles; // back wall of a room: 32 x 19 tiles covering world x 128..384, base on its last row
-    uint8_t hole_h_tiles;         // lateral opening (two modules removed): 3 x 33 tiles = 24 x 264 px, rows -24..239 from its first row (G0)
-    const uint16_t *hole_map;     // the cut face (canto) of the north module, the void and the first rows of the south one; the right side is the H-flip
+    uint8_t hole_h_tiles;         // lateral opening (two modules removed): 35 rows of 6 tiles (left 3 + right 3, each in its final orientation); 24 x 280 px per side, rows -hole_top_px..239 of the block
+    uint8_t hole_top_px;          // rows of the hole window above the block top (40)
+    const uint16_t *hole_map;     // tapa and south-facing cut face of the north module, the cathedral floor inside the wall strip (art composited over it) and the top of the south one
     const StripStamp *hole_occ;   // [0] left, [1] right: depth runs of the south module (no tiles) so the hero and the enemies hide behind it
     const uint16_t *end_map[2];   // [0] closed (all blind arches), [1] with the through arch in the centre; DS flip bits, 0 = the void
     uint8_t num_stamps;

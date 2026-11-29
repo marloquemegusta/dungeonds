@@ -38,13 +38,6 @@
    },
    {
     "piece": "banco_entero",
-    "k": 0,
-    "lx": 144,
-    "ly": 320,
-    "mirror": 1
-   },
-   {
-    "piece": "banco_entero",
     "k": 1,
     "lx": 8,
     "ly": 8,
@@ -1753,17 +1746,10 @@
   ],
   "14": [
    {
-    "piece": "calaveras_pila",
-    "k": 0,
-    "lx": 80,
-    "ly": 208,
-    "mirror": 0
-   },
-   {
     "piece": "capullo",
     "k": 0,
-    "lx": 48,
-    "ly": 152,
+    "lx": 16,
+    "ly": 144,
     "mirror": 0
    },
    {
@@ -1776,7 +1762,7 @@
    {
     "piece": "columna_entera",
     "k": 0,
-    "lx": 112,
+    "lx": 128,
     "ly": 0,
     "mirror": 0
    },
@@ -1867,15 +1853,15 @@
    {
     "piece": "capullo",
     "k": 1,
-    "lx": 56,
-    "ly": 240,
+    "lx": 104,
+    "ly": 256,
     "mirror": 0
    },
    {
     "piece": "capullo",
     "k": 1,
-    "lx": 40,
-    "ly": 304,
+    "lx": 104,
+    "ly": 312,
     "mirror": 0
    },
    {

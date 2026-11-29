@@ -1,0 +1,66 @@
+{
+  "id": "campana-demo",
+  "nombre": "Campaña de la demo · curva ×2",
+  "mapa": "mapa_c",
+  "curva": {"tipo": "geometrica", "primero": 60, "factor": 2.0},
+  "poblacion": {
+    "regla": "peldano", "tope": 5,
+    "peldano5": {"cantidad": 1.3, "ascensos_por_grupo": {"monaguillo": "parroco", "monja_cera": "smonja"},
+      "supuesto": "El peldaño 5 no está diseñado: en cada grupo un Monaguillo pasa a Párroco y una Monja de cera a Súper Monja"}
+  },
+  "campamento": {"sala": 0, "x": 104, "y": 24},
+  "altares": [0, 2],
+  "cerraduras": [
+    {"de": 0, "a": 1, "pide": ["sello_hospital", "sello_claustro"]},
+    {"de": 3, "a": 13, "pide": ["llave_capilla"]},
+    {"de": 3, "a": 15, "pide": ["llave_cripta"]}
+  ],
+  "jefes": {
+    "prisionero": {
+      "nombre": "El Prisionero", "sala": 2, "bloque": 2, "momento": "mision", "vida": 1500, "xp": 60,
+      "escolta": {"monaguillo": 4, "monja_cera": 2, "ojo": 1},
+      "supuesto": "Es un Cireneo élite que aún no existe: su vida, su grupo y su experiencia son inventados"
+    },
+    "monjarana": {
+      "nombre": "La monjaraña", "sala": 14, "momento": "mision", "grupo": "MONJARANA",
+      "supuesto": "Se simula en la galería de la monjaraña (junto a la Nave 4) con el grupo que ya está en el juego"
+    },
+    "abanderado": {"nombre": "El Abanderado", "sala": 15, "momento": "final", "de_la_rom": true, "premio": {"rareza_min": 4, "nivel_extra": 1}}
+  },
+  "misiones": [
+    {"id": "m1", "nombre": "Sello del Hospital", "color": "#d9a441", "ida": [0, 8, 9, 10], "vuelta": [10, 9, 8, 0],
+     "jefe": null, "da": ["sello_hospital"], "repuebla_vuelta": false,
+     "premio_entrega": {"escuela": "rayo", "aura": "LLAMA_VOTIVA", "rareza": 2}},
+    {"id": "m2", "nombre": "Sello del Claustro", "color": "#5fa8a0", "ida": [0, 6, 7, 5], "vuelta": [5, 7, 6, 0],
+     "jefe": null, "da": ["sello_claustro"], "repuebla_vuelta": false,
+     "premio_entrega": {"escuela": "glifo", "aura": "REDIL", "rareza": 2}},
+    {"id": "m3", "nombre": "El Prisionero", "color": "#b5654a", "ida": [0, 1, 2], "vuelta": [2, 0],
+     "jefe": "prisionero", "da": ["llave_capilla"], "repuebla_vuelta": true, "abre_atajos": true,
+     "premio_entrega": {"escuela": "rayo", "aura": "LANZA", "rareza": 2}},
+    {"id": "m4", "nombre": "La monjaraña", "color": "#8f6fb3", "ida": [2, 3, 14], "vuelta": [14, 3, 2, 0],
+     "jefe": "monjarana", "da": ["llave_cripta"], "repuebla_vuelta": true,
+     "premio_entrega": {"escuela": "ejecucion", "aura": "PIRA", "rareza": 2}},
+    {"id": "m5", "nombre": "El Abanderado", "color": "#b33f4e", "ida": [2, 3, 15], "vuelta": [],
+     "jefe": "abanderado", "da": ["estandarte"], "repuebla_vuelta": false}
+  ],
+  "misiones_libres": [["m1", "m2"]],
+  "opcionales": [11, 4, 13],
+  "premios_fijos": {
+    "11": {"escuela": "glifo", "aura": "ZARZA", "rareza": 3},
+    "4": {"escuela": "pecho", "aura": "CILICIO", "rareza": 2},
+    "13": {"escuela": "pecho", "aura": "LLAGA", "rareza": 4}
+  },
+  "novedades": [
+    {"nombre": "Rayo", "tipo": "habilidad", "mision": "m1", "sala": 0, "momento": "entrar"},
+    {"nombre": "Glifo (tomo)", "tipo": "habilidad", "mision": "m1", "sala": 10, "momento": "cofre"},
+    {"nombre": "Llama Votiva", "tipo": "aura", "mision": "m1", "momento": "entrega"},
+    {"nombre": "Redil", "tipo": "aura", "mision": "m2", "momento": "entrega"},
+    {"nombre": "Aura de Cilicio", "tipo": "aura", "sala": 4, "momento": "cofre"},
+    {"nombre": "Atajo a la Nave 1", "tipo": "atajo", "mision": "m3", "momento": "atajo"},
+    {"nombre": "Lanza de Longinos", "tipo": "aura", "mision": "m3", "momento": "entrega"},
+    {"nombre": "Zarza Ardiente", "tipo": "aura", "sala": 11, "momento": "fin"},
+    {"nombre": "Llaga Abierta", "tipo": "pasiva", "sala": 13, "momento": "cofre"},
+    {"nombre": "Segundo engarce", "tipo": "hueco", "momento": "nivel", "nivel": 5},
+    {"nombre": "Pira", "tipo": "aura", "mision": "m4", "momento": "entrega"}
+  ]
+}

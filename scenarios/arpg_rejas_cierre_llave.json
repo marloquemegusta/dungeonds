@@ -1,0 +1,2509 @@
+{
+  "name": "arpg_rejas_cierre_llave",
+  "description": "Reja de llave y reja de cierre en la misma salida: Nave 1 con vivos y con el objeto no cruza la roja ni sube la negra; limpia sin el objeto no cruza la negra; en la Capilla con llave, la puerta de atajo sigue cerrada por la roja aunque la reja de la llave haya subido.",
+  "state": {
+    "elf": "../.ds-game-dev/build/out/dungeonds-arpg-todo.elf",
+    "symbols": {
+      "pl": "s_player",
+      "dbg": "g_enc_debug",
+      "stats": "g_enc_stats",
+      "arpg": "g_arpg",
+      "en": "g_enemies",
+      "cl": "s_cl_mask",
+      "clo": "s_cl_opening",
+      "cll": "s_cl_lift",
+      "q": "g_quest",
+      "go": "s_gate_open"
+    },
+    "default_symbol": "pl",
+    "fields": {
+      "px": {
+        "symbol": "pl",
+        "offset": 0,
+        "type": "s32"
+      },
+      "py": {
+        "symbol": "pl",
+        "offset": 4,
+        "type": "s32"
+      },
+      "dbg_god": {
+        "symbol": "dbg",
+        "offset": 2,
+        "type": "u8"
+      },
+      "dbg_restart": {
+        "symbol": "dbg",
+        "offset": 12,
+        "type": "u8"
+      },
+      "dbg_start_room": {
+        "symbol": "dbg",
+        "offset": 20,
+        "type": "u8"
+      },
+      "dbg_start_boss": {
+        "symbol": "dbg",
+        "offset": 16,
+        "type": "u8"
+      },
+      "dbg_boss_damage": {
+        "symbol": "dbg",
+        "offset": 18,
+        "type": "u16"
+      },
+      "room": {
+        "symbol": "stats",
+        "offset": 60,
+        "type": "u8"
+      },
+      "altars": {
+        "symbol": "arpg",
+        "offset": 20,
+        "type": "u32"
+      },
+      "key_have": {
+        "symbol": "arpg",
+        "offset": 513,
+        "type": "u8"
+      },
+      "boss_ever": {
+        "symbol": "arpg",
+        "offset": 508,
+        "type": "u16"
+      },
+      "dead10": {
+        "symbol": "arpg",
+        "offset": 524,
+        "type": "u8"
+      },
+      "room_now": {
+        "symbol": "stats",
+        "offset": 60,
+        "type": "u8"
+      },
+      "hp0": {
+        "symbol": "en",
+        "offset": 28,
+        "type": "s32"
+      },
+      "hp1": {
+        "symbol": "en",
+        "offset": 152,
+        "type": "s32"
+      },
+      "hp2": {
+        "symbol": "en",
+        "offset": 276,
+        "type": "s32"
+      },
+      "hp3": {
+        "symbol": "en",
+        "offset": 400,
+        "type": "s32"
+      },
+      "hp4": {
+        "symbol": "en",
+        "offset": 524,
+        "type": "s32"
+      },
+      "hp5": {
+        "symbol": "en",
+        "offset": 648,
+        "type": "s32"
+      },
+      "hp6": {
+        "symbol": "en",
+        "offset": 772,
+        "type": "s32"
+      },
+      "hp7": {
+        "symbol": "en",
+        "offset": 896,
+        "type": "s32"
+      },
+      "hp8": {
+        "symbol": "en",
+        "offset": 1020,
+        "type": "s32"
+      },
+      "hp9": {
+        "symbol": "en",
+        "offset": 1144,
+        "type": "s32"
+      },
+      "hp10": {
+        "symbol": "en",
+        "offset": 1268,
+        "type": "s32"
+      },
+      "hp11": {
+        "symbol": "en",
+        "offset": 1392,
+        "type": "s32"
+      },
+      "hp12": {
+        "symbol": "en",
+        "offset": 1516,
+        "type": "s32"
+      },
+      "hp13": {
+        "symbol": "en",
+        "offset": 1640,
+        "type": "s32"
+      },
+      "hp14": {
+        "symbol": "en",
+        "offset": 1764,
+        "type": "s32"
+      },
+      "hp15": {
+        "symbol": "en",
+        "offset": 1888,
+        "type": "s32"
+      },
+      "hp16": {
+        "symbol": "en",
+        "offset": 2012,
+        "type": "s32"
+      },
+      "hp17": {
+        "symbol": "en",
+        "offset": 2136,
+        "type": "s32"
+      },
+      "hp18": {
+        "symbol": "en",
+        "offset": 2260,
+        "type": "s32"
+      },
+      "hp19": {
+        "symbol": "en",
+        "offset": 2384,
+        "type": "s32"
+      },
+      "hp20": {
+        "symbol": "en",
+        "offset": 2508,
+        "type": "s32"
+      },
+      "hp21": {
+        "symbol": "en",
+        "offset": 2632,
+        "type": "s32"
+      },
+      "hp22": {
+        "symbol": "en",
+        "offset": 2756,
+        "type": "s32"
+      },
+      "hp23": {
+        "symbol": "en",
+        "offset": 2880,
+        "type": "s32"
+      },
+      "alive": {
+        "symbol": "stats",
+        "offset": 61,
+        "type": "u8"
+      },
+      "block": {
+        "symbol": "stats",
+        "offset": 1,
+        "type": "u8"
+      },
+      "cl_mask": {
+        "symbol": "cl",
+        "offset": 0,
+        "type": "u8"
+      },
+      "cl_opening": {
+        "symbol": "clo",
+        "offset": 0,
+        "type": "u8"
+      },
+      "lift_back": {
+        "symbol": "cll",
+        "offset": 0,
+        "type": "u16"
+      },
+      "lift_foot": {
+        "symbol": "cll",
+        "offset": 2,
+        "type": "u16"
+      },
+      "lift_s0": {
+        "symbol": "cll",
+        "offset": 4,
+        "type": "u16"
+      },
+      "lift_s1": {
+        "symbol": "cll",
+        "offset": 6,
+        "type": "u16"
+      },
+      "alive_now": {
+        "symbol": "stats",
+        "offset": 61,
+        "type": "u8"
+      },
+      "q_carrying": {
+        "symbol": "q",
+        "offset": 1,
+        "type": "u8"
+      },
+      "gate_open": {
+        "symbol": "go",
+        "offset": 0,
+        "type": "u8"
+      },
+      "dead0": {
+        "symbol": "arpg",
+        "offset": 514,
+        "type": "u8"
+      },
+      "dead2": {
+        "symbol": "arpg",
+        "offset": 516,
+        "type": "u8"
+      },
+      "dead3": {
+        "symbol": "arpg",
+        "offset": 517,
+        "type": "u8"
+      },
+      "dead1": {
+        "symbol": "arpg",
+        "offset": 515,
+        "type": "u8"
+      },
+      "dead13": {
+        "symbol": "arpg",
+        "offset": 527,
+        "type": "u8"
+      }
+    }
+  },
+  "steps": [
+    {
+      "frames": 60
+    },
+    {
+      "tap": {
+        "x": 128,
+        "y": 66
+      },
+      "frames": 6
+    },
+    {
+      "release": true,
+      "frames": 40
+    },
+    {
+      "button_down": "START",
+      "frames": 4
+    },
+    {
+      "button_up": "START",
+      "frames": 90
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 32768
+        },
+        {
+          "field": "py",
+          "value": 29696
+        }
+      ],
+      "frames": 20
+    },
+    {
+      "button_down": "A",
+      "frames": 4
+    },
+    {
+      "button_up": "A",
+      "frames": 40
+    },
+    {
+      "button_up": "A",
+      "frames": 40
+    },
+    {
+      "poke": [
+        {
+          "field": "dead0",
+          "value": 0
+        },
+        {
+          "field": "dead1",
+          "value": 0
+        },
+        {
+          "field": "dead2",
+          "value": 0
+        },
+        {
+          "field": "dead3",
+          "value": 0
+        },
+        {
+          "field": "dead13",
+          "value": 0
+        },
+        {
+          "field": "q_carrying",
+          "value": 0
+        },
+        {
+          "field": "q_carrying",
+          "value": 1
+        },
+        {
+          "field": "dbg_god",
+          "value": 1
+        },
+        {
+          "field": "dbg_start_room",
+          "value": 1
+        },
+        {
+          "field": "dbg_restart",
+          "value": 1
+        }
+      ],
+      "frames": 90
+    },
+    {
+      "frames": 30,
+      "state_capture": "n1_inicio"
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 65536
+        },
+        {
+          "field": "py",
+          "value": 120320
+        }
+      ],
+      "frames": 10
+    },
+    {
+      "button_down": "UP",
+      "frames": 150,
+      "state_capture": "n1_vivos_con_objeto"
+    },
+    {
+      "button_up": "UP",
+      "frames": 2
+    },
+    {
+      "poke": [
+        {
+          "field": "dead0",
+          "value": 0
+        },
+        {
+          "field": "dead1",
+          "value": 0
+        },
+        {
+          "field": "dead2",
+          "value": 0
+        },
+        {
+          "field": "dead3",
+          "value": 0
+        },
+        {
+          "field": "dead13",
+          "value": 0
+        },
+        {
+          "field": "q_carrying",
+          "value": 0
+        },
+        {
+          "field": "dbg_god",
+          "value": 1
+        },
+        {
+          "field": "dbg_start_room",
+          "value": 1
+        },
+        {
+          "field": "dbg_restart",
+          "value": 1
+        }
+      ],
+      "frames": 90
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 65536
+        },
+        {
+          "field": "py",
+          "value": 346112
+        }
+      ],
+      "frames": 40
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "frames": 20
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 65536
+        },
+        {
+          "field": "py",
+          "value": 247808
+        }
+      ],
+      "frames": 40
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "frames": 20
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 65536
+        },
+        {
+          "field": "py",
+          "value": 151040
+        }
+      ],
+      "frames": 40
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "frames": 20
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "poke": [
+        {
+          "field": "hp0",
+          "value": 0
+        },
+        {
+          "field": "hp1",
+          "value": 0
+        },
+        {
+          "field": "hp2",
+          "value": 0
+        },
+        {
+          "field": "hp3",
+          "value": 0
+        },
+        {
+          "field": "hp4",
+          "value": 0
+        },
+        {
+          "field": "hp5",
+          "value": 0
+        },
+        {
+          "field": "hp6",
+          "value": 0
+        },
+        {
+          "field": "hp7",
+          "value": 0
+        },
+        {
+          "field": "hp8",
+          "value": 0
+        },
+        {
+          "field": "hp9",
+          "value": 0
+        },
+        {
+          "field": "hp10",
+          "value": 0
+        },
+        {
+          "field": "hp11",
+          "value": 0
+        },
+        {
+          "field": "hp12",
+          "value": 0
+        },
+        {
+          "field": "hp13",
+          "value": 0
+        },
+        {
+          "field": "hp14",
+          "value": 0
+        },
+        {
+          "field": "hp15",
+          "value": 0
+        },
+        {
+          "field": "hp16",
+          "value": 0
+        },
+        {
+          "field": "hp17",
+          "value": 0
+        },
+        {
+          "field": "hp18",
+          "value": 0
+        },
+        {
+          "field": "hp19",
+          "value": 0
+        },
+        {
+          "field": "hp20",
+          "value": 0
+        },
+        {
+          "field": "hp21",
+          "value": 0
+        },
+        {
+          "field": "hp22",
+          "value": 0
+        },
+        {
+          "field": "hp23",
+          "value": 0
+        }
+      ],
+      "frames": 12
+    },
+    {
+      "wait_until": {
+        "field": "cl_mask",
+        "equals": 0,
+        "timeout_frames": 300
+      },
+      "state_capture": "n1_abierta_roja"
+    },
+    {
+      "frames": 10
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 65536
+        },
+        {
+          "field": "py",
+          "value": 120320
+        }
+      ],
+      "frames": 10
+    },
+    {
+      "button_down": "UP",
+      "frames": 150,
+      "capture": "n1_limpia_sin_objeto",
+      "state_capture": "n1_limpia_sin_objeto"
+    },
+    {
+      "button_up": "UP",
+      "frames": 2
+    },
+    {
+      "poke": [
+        {
+          "field": "dead0",
+          "value": 0
+        },
+        {
+          "field": "dead1",
+          "value": 0
+        },
+        {
+          "field": "dead2",
+          "value": 0
+        },
+        {
+          "field": "dead3",
+          "value": 0
+        },
+        {
+          "field": "dead13",
+          "value": 0
+        },
+        {
+          "field": "q_carrying",
+          "value": 0
+        },
+        {
+          "field": "q_carrying",
+          "value": 2
+        },
+        {
+          "field": "dbg_god",
+          "value": 1
+        },
+        {
+          "field": "dbg_start_room",
+          "value": 14
+        },
+        {
+          "field": "dbg_restart",
+          "value": 1
+        }
+      ],
+      "frames": 90
+    },
+    {
+      "frames": 30,
+      "state_capture": "cap_inicio"
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 65536
+        },
+        {
+          "field": "py",
+          "value": 335872
+        }
+      ],
+      "frames": 90,
+      "state_capture": "cap_reja_sube"
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 76800
+        },
+        {
+          "field": "py",
+          "value": 352256
+        }
+      ],
+      "frames": 10
+    },
+    {
+      "button_down": "RIGHT",
+      "frames": 120,
+      "capture": "cap_atajo_cerrado",
+      "state_capture": "cap_atajo_empuja"
+    }
+  ],
+  "assertions": {
+    "state_changes": [
+      {
+        "at": "n1_inicio",
+        "field": "cl_mask",
+        "equals": 13
+      },
+      {
+        "at": "n1_vivos_con_objeto",
+        "field": "room",
+        "equals": 0
+      },
+      {
+        "at": "n1_vivos_con_objeto",
+        "field": "gate_open",
+        "equals": 0
+      },
+      {
+        "at": "n1_vivos_con_objeto",
+        "field": "cl_mask",
+        "equals": 13
+      },
+      {
+        "at": "n1_vivos_con_objeto",
+        "field": "py",
+        "min_value": 99840
+      },
+      {
+        "at": "n1_abierta_roja",
+        "field": "cl_mask",
+        "equals": 0
+      },
+      {
+        "at": "n1_limpia_sin_objeto",
+        "field": "room",
+        "equals": 0
+      },
+      {
+        "at": "n1_limpia_sin_objeto",
+        "field": "gate_open",
+        "equals": 0
+      },
+      {
+        "at": "n1_limpia_sin_objeto",
+        "field": "py",
+        "min_value": 99840
+      },
+      {
+        "at": "cap_inicio",
+        "field": "cl_mask",
+        "equals": 12
+      },
+      {
+        "at": "cap_reja_sube",
+        "field": "gate_open",
+        "equals": 1
+      },
+      {
+        "at": "cap_reja_sube",
+        "field": "cl_mask",
+        "equals": 12
+      },
+      {
+        "at": "cap_atajo_empuja",
+        "field": "room",
+        "equals": 13
+      },
+      {
+        "at": "cap_atajo_empuja",
+        "field": "px",
+        "max_value": 92160
+      },
+      {
+        "at": "cap_atajo_empuja",
+        "field": "px",
+        "min_value": 87040
+      }
+    ]
+  }
+}

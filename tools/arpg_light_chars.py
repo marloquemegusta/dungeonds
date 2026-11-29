@@ -65,6 +65,7 @@ def room_enemies(rooms):
         for g in getattr(m, "GRUPOS", []):
             for mi in g.get("miembros", []):
                 types.add(mi[0])
+        types.update(getattr(m, "LUZ_TIPOS", ()))   # tipos que la sala suelta fuera de GRUPOS (escena, miniboss): tambien llevan la luz de la sala
     return types
 
 
