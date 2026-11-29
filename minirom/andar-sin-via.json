@@ -1,0 +1,159 @@
+{
+  "nombre": "andar-sin-via",
+  "sala": "pruebas",
+  "enemigos": [
+    {
+      "tipo": "bebe",
+      "dx": 70,
+      "dy": -70,
+      "estado": "awake"
+    },
+    {
+      "tipo": "bebe",
+      "dx": 90,
+      "dy": -60,
+      "estado": "awake"
+    },
+    {
+      "tipo": "bebe",
+      "dx": 80,
+      "dy": -45,
+      "estado": "awake"
+    },
+    {
+      "tipo": "bebe",
+      "dx": 100,
+      "dy": -75,
+      "estado": "awake"
+    },
+    {
+      "tipo": "bebe",
+      "dx": 60,
+      "dy": -90,
+      "estado": "awake"
+    },
+    {
+      "tipo": "monaguillo",
+      "dx": -70,
+      "dy": -70,
+      "estado": "awake"
+    },
+    {
+      "tipo": "monaguillo",
+      "dx": -90,
+      "dy": -55,
+      "estado": "awake"
+    },
+    {
+      "tipo": "monaguillo",
+      "dx": -60,
+      "dy": -90,
+      "estado": "awake"
+    },
+    {
+      "tipo": "exvoto",
+      "dx": 0,
+      "dy": -100,
+      "estado": "awake"
+    },
+    {
+      "tipo": "exvoto",
+      "dx": 25,
+      "dy": -110,
+      "estado": "awake"
+    },
+    {
+      "tipo": "parroco",
+      "dx": -10,
+      "dy": -130,
+      "estado": "awake"
+    }
+  ],
+  "heroe": {
+    "equipo": "inicial",
+    "nivel": 6,
+    "tomos": [
+      "glifo"
+    ],
+    "mecanicas": [],
+    "bolsa": [
+      {
+        "escuela": "ejecucion",
+        "rareza": "rara",
+        "nivel": 1,
+        "pasiva": "absolucion"
+      },
+      {
+        "escuela": "ejecucion",
+        "rareza": "rara",
+        "nivel": 5,
+        "pasiva": "absolucion"
+      },
+      {
+        "escuela": "glifo",
+        "rareza": "rara",
+        "nivel": 4,
+        "pasiva": "juicio"
+      },
+      {
+        "escuela": "glifo",
+        "rareza": "rara",
+        "nivel": 25,
+        "pasiva": "juicio"
+      },
+      {
+        "escuela": "rayo",
+        "rareza": "legendaria",
+        "nivel": 8,
+        "pasiva": "lanza"
+      },
+      {
+        "escuela": "glifo",
+        "rareza": "legendaria",
+        "nivel": 8,
+        "pasiva": "doble_sello"
+      },
+      {
+        "escuela": "rayo",
+        "rareza": "comun",
+        "nivel": 1,
+        "lineas": [
+          [
+            "damage",
+            10
+          ]
+        ]
+      },
+      {
+        "escuela": "rayo",
+        "rareza": "comun",
+        "nivel": 6,
+        "lineas": [
+          [
+            "damage",
+            60
+          ]
+        ]
+      },
+      {
+        "escuela": "rayo",
+        "rareza": "rara",
+        "nivel": 2,
+        "pasiva": "llama_votiva"
+      }
+    ]
+  },
+  "botin": {
+    "peldano": 3,
+    "prob": 60
+  },
+  "pruebas": {
+    "invulnerable": true,
+    "enemigos_inmortales": false,
+    "reaparecen": true,
+    "vida_jefe": 0
+  },
+  "depuracion": [],
+  "animaciones": "auto",
+  "extra_archivos": []
+}

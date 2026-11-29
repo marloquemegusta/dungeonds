@@ -134,6 +134,15 @@ uint32_t minirom_art_mask(void) {
     return mask;
 }
 
+// The bag holds Via Crucis: the player will socket it in the room, so the hero's walking clip is loaded with the room from the start.
+int minirom_hero_cargado(void) {
+#if MR_N_BOLSA > 0
+    static const MiniromRelic bolsa[] = MR_BOLSA_DATOS;
+    for (int i = 0; i < MR_N_BOLSA; i++) if (bolsa[i].mech == ARPG_MECH_VIA_CRUCIS) return 1;
+#endif
+    return 0;
+}
+
 static void place_at(Enemy *enemies, int max_enemies, int i, int x, int y) {
     const EncEnemyDef d = { MR_ENEMIGOS[i].tipo, MR_ENEMIGOS[i].estado, 0, 0 };
     const int slot = enc_minirom_place(enemies, max_enemies, &d, x, y, i);

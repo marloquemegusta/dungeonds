@@ -136,6 +136,11 @@ extern uint8_t g_exvoto_parroco_stand_up_frame_bounds[];
 extern uint8_t g_exvoto_parroco_stand_up_run_offsets[];
 extern uint8_t g_exvoto_parroco_stand_up_shadow_offsets[];
 extern uint8_t g_exvoto_parroco_stand_up_shadow_bounds[];
+extern uint8_t g_hero_cargado_andar_frame_offsets[];
+extern uint8_t g_hero_cargado_andar_frame_bounds[];
+extern uint8_t g_hero_cargado_andar_run_offsets[];
+extern uint8_t g_hero_cargado_andar_shadow_offsets[];
+extern uint8_t g_hero_cargado_andar_shadow_bounds[];
 extern uint8_t g_charger_charge_frame_offsets[];
 extern uint8_t g_charger_charge_frame_bounds[];
 extern uint8_t g_charger_charge_run_offsets[];
@@ -303,6 +308,11 @@ const RoomLightSlot g_room_light_slots[] = {
     { g_exvoto_parroco_stand_up_run_offsets, 256 },
     { g_exvoto_parroco_stand_up_shadow_offsets, 256 },
     { g_exvoto_parroco_stand_up_shadow_bounds, 256 },
+    { g_hero_cargado_andar_frame_offsets, 256 },
+    { g_hero_cargado_andar_frame_bounds, 256 },
+    { g_hero_cargado_andar_run_offsets, 256 },
+    { g_hero_cargado_andar_shadow_offsets, 256 },
+    { g_hero_cargado_andar_shadow_bounds, 256 },
     { g_charger_charge_frame_offsets, 128 },
     { g_charger_charge_frame_bounds, 128 },
     { g_charger_charge_run_offsets, 128 },
@@ -335,4 +345,4 @@ const RoomLightSlot g_room_light_slots[] = {
     { g_abanderado_point_shadow_offsets, 256 },
     { g_abanderado_point_shadow_bounds, 256 },
 };
-const uint32_t g_room_light_slot_count = 165;
+const uint32_t g_room_light_slot_count = 170;

@@ -1457,6 +1457,16 @@ static void room_art_prepare_current(void) {
     }
     room_art_prepare(mask, campanero);
     room_kit_load(s_room);                      // the props only this room uses (nitrofiles/rooms/sala_NN.rmk) after its enemy art
+    // Via Crucis (DESIGN.md 5): the hero's walk-while-charging clip (~140 KB) goes into the pool LAST, after the enemies, the Campanero and the room's
+    // props, and only if the relic is socketed as the room loads (one socketed inside a room shows it from the next one). Whatever the room has already taken
+    // wins: if the clip does not fit (the Campanero's room, the Galeria de la monjaraña) the load fails whole and the hero walks with the plain walk.
+    {
+        int want = !campanero && arpg_inv_has_mechanic(ARPG_MECH_VIA_CRUCIS);
+#if MINIROM
+        want |= minirom_hero_cargado();         // mini ROM: the bag holds Via Crucis and the player will socket it in the room
+#endif
+        if (want) chars_load_group(CG_HERO_CARGADO);
+    }
 }
 
 // Slot of each member in the 4 x 3 grid of the block: kinds[slot] = RK_*, -1 = empty. Ojos take spread-out slots.

@@ -1,0 +1,334 @@
+{
+ "name": "botin_v5_andar_cargado_parado",
+ "suite": false,
+ "description": "Via Crucis Nv4: cargando parado (pose de carga), anda, se para y dispara: sin saltos.",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-botin-v5.elf",
+  "symbols": {
+   "pl": "s_player",
+   "gps": "g_player_state",
+   "arpg": "g_arpg",
+   "en": "g_enemies",
+   "aimst": "s_aim_state",
+   "aimtm": "s_aim_timer",
+   "cl": "g_chars_loaded"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "gps_hp": {
+    "symbol": "gps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "aim": {
+    "symbol": "aimst",
+    "offset": 0,
+    "type": "s32"
+   },
+   "aim_t": {
+    "symbol": "aimtm",
+    "offset": 0,
+    "type": "s32"
+   },
+   "rayo_kind": {
+    "symbol": "arpg",
+    "offset": 294,
+    "type": "u8"
+   },
+   "rayo_school": {
+    "symbol": "arpg",
+    "offset": 295,
+    "type": "u8"
+   },
+   "rayo_rarity": {
+    "symbol": "arpg",
+    "offset": 296,
+    "type": "u8"
+   },
+   "rayo_mech": {
+    "symbol": "arpg",
+    "offset": 297,
+    "type": "u8"
+   },
+   "rayo_mval": {
+    "symbol": "arpg",
+    "offset": 301,
+    "type": "u8"
+   },
+   "rayo_level": {
+    "symbol": "arpg",
+    "offset": 306,
+    "type": "u8"
+   },
+   "ejec_kind": {
+    "symbol": "arpg",
+    "offset": 336,
+    "type": "u8"
+   },
+   "ejec_school": {
+    "symbol": "arpg",
+    "offset": 337,
+    "type": "u8"
+   },
+   "ejec_rarity": {
+    "symbol": "arpg",
+    "offset": 338,
+    "type": "u8"
+   },
+   "ejec_mech": {
+    "symbol": "arpg",
+    "offset": 339,
+    "type": "u8"
+   },
+   "ejec_mval": {
+    "symbol": "arpg",
+    "offset": 343,
+    "type": "u8"
+   },
+   "ejec_level": {
+    "symbol": "arpg",
+    "offset": 348,
+    "type": "u8"
+   },
+   "glifo_kind": {
+    "symbol": "arpg",
+    "offset": 378,
+    "type": "u8"
+   },
+   "glifo_school": {
+    "symbol": "arpg",
+    "offset": 379,
+    "type": "u8"
+   },
+   "glifo_rarity": {
+    "symbol": "arpg",
+    "offset": 380,
+    "type": "u8"
+   },
+   "glifo_mech": {
+    "symbol": "arpg",
+    "offset": 381,
+    "type": "u8"
+   },
+   "glifo_mval": {
+    "symbol": "arpg",
+    "offset": 385,
+    "type": "u8"
+   },
+   "glifo_level": {
+    "symbol": "arpg",
+    "offset": 390,
+    "type": "u8"
+   },
+   "dir": {
+    "symbol": "pl",
+    "offset": 8,
+    "type": "s32"
+   },
+   "frame": {
+    "symbol": "pl",
+    "offset": 12,
+    "type": "s32"
+   },
+   "moving": {
+    "symbol": "pl",
+    "offset": 16,
+    "type": "s32"
+   },
+   "char_id": {
+    "symbol": "pl",
+    "offset": 24,
+    "type": "s32"
+   },
+   "loaded": {
+    "symbol": "cl",
+    "offset": 0,
+    "type": "u32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 40
+  },
+  {
+   "poke": [
+    {
+     "symbol": "en",
+     "offset": 41,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 165,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 289,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 413,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 537,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 661,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 785,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 909,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 1033,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 1157,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 1281,
+     "type": "u8",
+     "value": 14
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "frames": 20,
+   "capture": "v0_arranque",
+   "state_capture": "v0"
+  },
+  {
+   "tap": {
+    "x": 200,
+    "y": 110
+   },
+   "frames": 3
+  },
+  {
+   "poke": [
+    {
+     "field": "rayo_kind",
+     "value": 1
+    },
+    {
+     "field": "rayo_school",
+     "value": 0
+    },
+    {
+     "field": "rayo_rarity",
+     "value": 2
+    },
+    {
+     "field": "rayo_mech",
+     "value": 24
+    },
+    {
+     "field": "rayo_mval",
+     "value": 30
+    },
+    {
+     "field": "rayo_level",
+     "value": 4
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "tap": {
+    "x": 40,
+    "y": 135
+   },
+   "frames": 3
+  },
+  {
+   "frames": 40,
+   "capture_sequence": "p1_quieto",
+   "capture_every": 2,
+   "state_capture": "quieto"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 50,
+   "capture_sequence": "p2_anda",
+   "capture_every": 2,
+   "state_capture": "anda"
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 40,
+   "capture_sequence": "p3_parado",
+   "capture_every": 2,
+   "state_capture": "parado"
+  },
+  {
+   "release": true,
+   "frames": 30,
+   "capture_sequence": "p4_dispara",
+   "capture_every": 2
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "quieto",
+    "field": "char_id",
+    "equals": 0
+   },
+   {
+    "at": "anda",
+    "field": "char_id",
+    "equals": 27
+   },
+   {
+    "at": "parado",
+    "field": "char_id",
+    "equals": 0
+   }
+  ]
+ }
+}

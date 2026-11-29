@@ -57,6 +57,7 @@ int minirom_teleport(int *x, int *y);
 
 int minirom_skip_population(void);     // 1 = encounters_act1.c does not populate the room (list given, or "pruebas")
 uint32_t minirom_art_mask(void);       // character groups of the listed enemies (room_art_prepare)
+int minirom_hero_cargado(void);        // 1 when the bag holds Via Crucis (its walking clip is loaded with the room)
 int enc_room_find(const char *name);   // index in s_rooms[] by name, -1 if none (encounters_act1.c)
 // Places one listed enemy in a free slot; returns the slot or -1 (encounters_act1.c).
 int enc_minirom_place(Enemy *enemies, int max_enemies, const EncEnemyDef *d, int x, int y, int ordinal);

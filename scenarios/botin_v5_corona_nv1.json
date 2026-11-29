@@ -1,0 +1,523 @@
+{
+ "name": "botin_v5_corona_nv1",
+ "suite": false,
+ "description": "Capturas de la aureola de la Absolucion (Nv5 y Nv1, andando, parpadeo y desaparicion).",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-botin-v5.elf",
+  "symbols": {
+   "pl": "s_player",
+   "gps": "g_player_state",
+   "arpg": "g_arpg",
+   "en": "g_enemies",
+   "aimst": "s_aim_state",
+   "aimtm": "s_aim_timer",
+   "absol": "g_absol_t",
+   "lvl": "g_arpg_level",
+   "dbg": "g_minirom_dbg",
+   "sent_t": "g_enemy_sentence_t",
+   "sent_pct": "g_enemy_sentence_pct",
+   "absolp": "g_absol_pct"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "spell": {
+    "symbol": "arpg",
+    "offset": 18,
+    "type": "u16"
+   },
+   "aim": {
+    "symbol": "aimst",
+    "offset": 0,
+    "type": "s32"
+   },
+   "aim_t": {
+    "symbol": "aimtm",
+    "offset": 0,
+    "type": "s32"
+   },
+   "absol_t": {
+    "symbol": "absol",
+    "offset": 0,
+    "type": "s32"
+   },
+   "lvl": {
+    "symbol": "lvl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "hits": {
+    "symbol": "dbg",
+    "offset": 76,
+    "type": "u16"
+   },
+   "rayo_kind": {
+    "symbol": "arpg",
+    "offset": 294,
+    "type": "u8"
+   },
+   "rayo_school": {
+    "symbol": "arpg",
+    "offset": 295,
+    "type": "u8"
+   },
+   "rayo_rarity": {
+    "symbol": "arpg",
+    "offset": 296,
+    "type": "u8"
+   },
+   "rayo_mech": {
+    "symbol": "arpg",
+    "offset": 297,
+    "type": "u8"
+   },
+   "rayo_mval": {
+    "symbol": "arpg",
+    "offset": 301,
+    "type": "u8"
+   },
+   "rayo_level": {
+    "symbol": "arpg",
+    "offset": 306,
+    "type": "u8"
+   },
+   "ejec_kind": {
+    "symbol": "arpg",
+    "offset": 336,
+    "type": "u8"
+   },
+   "ejec_school": {
+    "symbol": "arpg",
+    "offset": 337,
+    "type": "u8"
+   },
+   "ejec_rarity": {
+    "symbol": "arpg",
+    "offset": 338,
+    "type": "u8"
+   },
+   "ejec_mech": {
+    "symbol": "arpg",
+    "offset": 339,
+    "type": "u8"
+   },
+   "ejec_mval": {
+    "symbol": "arpg",
+    "offset": 343,
+    "type": "u8"
+   },
+   "ejec_level": {
+    "symbol": "arpg",
+    "offset": 348,
+    "type": "u8"
+   },
+   "glifo_kind": {
+    "symbol": "arpg",
+    "offset": 378,
+    "type": "u8"
+   },
+   "glifo_school": {
+    "symbol": "arpg",
+    "offset": 379,
+    "type": "u8"
+   },
+   "glifo_rarity": {
+    "symbol": "arpg",
+    "offset": 380,
+    "type": "u8"
+   },
+   "glifo_mech": {
+    "symbol": "arpg",
+    "offset": 381,
+    "type": "u8"
+   },
+   "glifo_mval": {
+    "symbol": "arpg",
+    "offset": 385,
+    "type": "u8"
+   },
+   "glifo_level": {
+    "symbol": "arpg",
+    "offset": 390,
+    "type": "u8"
+   },
+   "e8_x": {
+    "symbol": "en",
+    "offset": 992,
+    "type": "s32"
+   },
+   "e8_y": {
+    "symbol": "en",
+    "offset": 996,
+    "type": "s32"
+   },
+   "e8_act": {
+    "symbol": "en",
+    "offset": 1016,
+    "type": "s32"
+   },
+   "e8_hp": {
+    "symbol": "en",
+    "offset": 1020,
+    "type": "s32"
+   },
+   "e8_max": {
+    "symbol": "en",
+    "offset": 1024,
+    "type": "s32"
+   },
+   "e8_st": {
+    "symbol": "en",
+    "offset": 1033,
+    "type": "u8"
+   },
+   "e8_stt": {
+    "symbol": "en",
+    "offset": 1036,
+    "type": "s32"
+   },
+   "e10_x": {
+    "symbol": "en",
+    "offset": 1240,
+    "type": "s32"
+   },
+   "e10_y": {
+    "symbol": "en",
+    "offset": 1244,
+    "type": "s32"
+   },
+   "e10_act": {
+    "symbol": "en",
+    "offset": 1264,
+    "type": "s32"
+   },
+   "e10_hp": {
+    "symbol": "en",
+    "offset": 1268,
+    "type": "s32"
+   },
+   "e10_max": {
+    "symbol": "en",
+    "offset": 1272,
+    "type": "s32"
+   },
+   "e10_st": {
+    "symbol": "en",
+    "offset": 1281,
+    "type": "u8"
+   },
+   "e10_stt": {
+    "symbol": "en",
+    "offset": 1284,
+    "type": "s32"
+   },
+   "sent0_t": {
+    "symbol": "sent_t",
+    "offset": 0,
+    "type": "u16"
+   },
+   "sent0_pct": {
+    "symbol": "sent_pct",
+    "offset": 0,
+    "type": "u8"
+   },
+   "sent10_t": {
+    "symbol": "sent_t",
+    "offset": 20,
+    "type": "u16"
+   },
+   "sent10_pct": {
+    "symbol": "sent_pct",
+    "offset": 10,
+    "type": "u8"
+   },
+   "absol_pct": {
+    "symbol": "absolp",
+    "offset": 0,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 40
+  },
+  {
+   "poke": [
+    {
+     "symbol": "en",
+     "offset": 41,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 165,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 289,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 413,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 537,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 661,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 785,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 909,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 1157,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 1281,
+     "type": "u8",
+     "value": 14
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "frames": 10,
+   "capture": "a0_arranque"
+  },
+  {
+   "poke": [
+    {
+     "field": "mana",
+     "value": 110
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "ejec_kind",
+     "value": 1
+    },
+    {
+     "field": "ejec_school",
+     "value": 1
+    },
+    {
+     "field": "ejec_rarity",
+     "value": 2
+    },
+    {
+     "field": "ejec_mech",
+     "value": 23
+    },
+    {
+     "field": "ejec_mval",
+     "value": 60
+    },
+    {
+     "field": "ejec_level",
+     "value": 1
+    },
+    {
+     "field": "e8_x",
+     "value": 73216
+    },
+    {
+     "field": "e8_y",
+     "value": 382976
+    },
+    {
+     "field": "e8_hp",
+     "value": 60
+    },
+    {
+     "field": "e8_max",
+     "value": 250
+    },
+    {
+     "field": "e8_st",
+     "value": 18
+    },
+    {
+     "field": "e8_stt",
+     "value": 400
+    }
+   ],
+   "frames": 10
+  },
+  {
+   "button_down": "L",
+   "frames": 1
+  },
+  {
+   "button_up": "L",
+   "frames": 5,
+   "wait_until": {
+    "field": "e8_act",
+    "equals": 0,
+    "timeout_frames": 600
+   }
+  },
+  {
+   "poke": [
+    {
+     "symbol": "en",
+     "offset": 24,
+     "type": "s32",
+     "value": 0
+    },
+    {
+     "symbol": "en",
+     "offset": 148,
+     "type": "s32",
+     "value": 0
+    },
+    {
+     "symbol": "en",
+     "offset": 272,
+     "type": "s32",
+     "value": 0
+    },
+    {
+     "symbol": "en",
+     "offset": 396,
+     "type": "s32",
+     "value": 0
+    },
+    {
+     "symbol": "en",
+     "offset": 520,
+     "type": "s32",
+     "value": 0
+    },
+    {
+     "symbol": "en",
+     "offset": 644,
+     "type": "s32",
+     "value": 0
+    },
+    {
+     "symbol": "en",
+     "offset": 768,
+     "type": "s32",
+     "value": 0
+    },
+    {
+     "symbol": "en",
+     "offset": 892,
+     "type": "s32",
+     "value": 0
+    },
+    {
+     "symbol": "en",
+     "offset": 1016,
+     "type": "s32",
+     "value": 0
+    },
+    {
+     "symbol": "en",
+     "offset": 1140,
+     "type": "s32",
+     "value": 0
+    },
+    {
+     "symbol": "en",
+     "offset": 1264,
+     "type": "s32",
+     "value": 0
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "frames": 6,
+   "capture": "c2_nv1_tras_remate",
+   "state_capture": "nv1"
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 30,
+   "capture": "c3_nv1_andando"
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 2
+  },
+  {
+   "frames": 2,
+   "capture_sequence": "c4_corte_a",
+   "capture_every": 2
+  },
+  {
+   "frames": 250
+  },
+  {
+   "frames": 90,
+   "capture_sequence": "c5_parpadeo",
+   "capture_every": 2,
+   "state_capture": "fin"
+  },
+  {
+   "frames": 2
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "nv1",
+    "field": "absol_t",
+    "min_value": 100
+   },
+   {
+    "at": "fin",
+    "field": "absol_t",
+    "equals": 0
+   }
+  ]
+ }
+}

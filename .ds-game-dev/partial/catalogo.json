@@ -10,6 +10,7 @@
     "luz":        { "opcional": true, "archivos": ["arpg_luz/"] },
     "monaguillo": { "archivos": ["chars/monaguillo.bin", { "patron": "remate/monaguillo_*", "con": "remates" }] },
     "exvoto":     { "archivos": ["chars/exvoto.bin", "chars/exvoto_pray_*", "chars/exvoto_stand_up.bin", { "patron": "remate/exvoto_d*", "con": "remates" }] },
+    "heroe_cargado": { "archivos": ["chars/hero_cargado_andar.bin"] },
     "bebe":       { "archivos": ["chars/exvoto_bebe.bin", { "patron": "remate/exvoto_bebe_*", "con": "remates" }] },
     "parroco":    { "archivos": ["chars/exvoto_parroco_run.bin", "chars/exvoto_parroco_guardia.bin", "chars/exvoto_parroco_mazazo.bin", "chars/exvoto_parroco_pray_kneel.bin", "chars/exvoto_parroco_stand_up.bin", { "patron": "remate/parroco_*", "con": "remates" }] },
     "smonja":     { "archivos": ["chars/exvoto_super_monja*", { "patron": "remate/smonja_*", "con": "remates" }] },

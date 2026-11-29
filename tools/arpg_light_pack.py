@@ -29,7 +29,8 @@ MUTABLE_SUFFIXES = ("_frames", "_frame_offsets", "_frame_bounds", "_runs", "_run
 ARRAY_RE = re.compile(
     r"^(?:const\s+|PS_CONST\s+)?(uint16_t|uint32_t|uint8_t)\s+(g_[a-zA-Z0-9_]+)((?:\[[^\]]*\])+)\s*(?:__attribute__\(\(.*?\)\)\s*)?=\s*\{(.*?)\};",
     re.MULTILINE | re.DOTALL)
-CLIP_OF_DIR = {"cireneo": "charger", "cireneo_charge": "charger_charge", "cireneo_telegraph": "charger_telegraph"}
+CLIP_OF_DIR = {"cireneo": "charger", "cireneo_charge": "charger_charge", "cireneo_telegraph": "charger_telegraph",
+               "corazon_cargado_andar": "hero_cargado_andar"}   # el unico clip del heroe fuera del programa (grupo CG_HERO_CARGADO)
 REMATE_OF = {"monja": "exvoto", "bebe": "exvoto_bebe", "monaguillo": "monaguillo", "cireneo": "cireneo",
              "ojo": "ojo", "parroco": "parroco", "smonja": "smonja"}
 SMONJA_DIRS = ["exvoto_super_monja", "exvoto_super_monja_pray_stand", "exvoto_super_monja_pray_kneel", "exvoto_super_monja_stand_up"]

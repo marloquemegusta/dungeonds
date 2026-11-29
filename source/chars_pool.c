@@ -38,6 +38,7 @@ const int8_t g_char_group[NUM_CHARACTERS] = {
     [CHAR_PARROCO_MAZAZO] = CG_TOMAS,
     [CHAR_PARROCO_KNEEL] = CG_TOMAS,
     [CHAR_PARROCO_STAND_UP] = CG_TOMAS,
+    [CHAR_HERO_CARGADO_ANDAR] = CG_HERO_CARGADO,
 };
 
 // Bin of a clip: "CHR1", frames/runs/mask byte counts, then the three blocks each padded to 4 bytes.

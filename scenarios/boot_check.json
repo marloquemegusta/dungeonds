@@ -125,7 +125,7 @@
       },
       {
         "field": "enemies",
-        "at": "sala1",
+        "at": "despues",
         "min_value": 1
       },
       {

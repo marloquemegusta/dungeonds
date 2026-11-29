@@ -18,7 +18,7 @@ CHARS = ROOT / "assets/sprites/characters"
 EXPORT = ROOT / "tools/lab/fast/export_character_fast.cjs"
 
 # Clip del juego (chars_meta de generate_player_sprites_c.py) -> entrada de characters.json que lo renderiza.
-HERO = ["corazon", "corazon_disparo", "corazon_pray", "corazon_punch_a", "corazon_punch_b", "corazon_gancho", "corazon_agachado_andar"]
+HERO = ["corazon", "corazon_disparo", "corazon_pray", "corazon_punch_a", "corazon_punch_b", "corazon_gancho", "corazon_agachado_andar", "corazon_cargado_andar"]
 # Tipo de enemigo de GRUPOS de tools/poster/salas/sala_NN.py -> entradas de characters.json
 ENEMY_CHARS = {
     "monja": ["exvoto", "exvoto_pray_stand", "exvoto_pray_kneel", "exvoto_stand_up"],

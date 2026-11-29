@@ -225,6 +225,8 @@ static int s_aura_flash = 0;               // READY flash frames left
 #define AURA_FADE_FRAMES 3               // G/E/H keep drawing this many frames after the release (the shot)
 typedef struct { int active, x, y, life, color; } AuraMote;          // one-px mote: thorn drop, ember
 typedef struct { int active, ax, ay, age, life, ph; } AshVolute;     // smoke column from a shoulder
+#define LK_HALO_UP 19                              // px above the chest
+static int s_absol_seen = 0;               // the Rayo input placed the Absolucion halo this frame
 static int s_aura_cx = 0, s_aura_cy = 0;   // chest (world px): the muzzle point at its height
 static int s_aura_prog_live = 0;           // charge of the last charging frame (G/E/H draw with it)
 static int s_aura_fade = 0;                // frames left to draw G/E/H after the release
@@ -1092,7 +1094,7 @@ int weapons_aim_line(int *mx, int *my, int *gx, int *gy) {
     return 1;
 }
 
-void weapons_absol_clear(void) { g_absol_pct = g_absol_t = 0; }   // death / room change: the head start does not travel
+void weapons_absol_clear(void) { g_absol_pct = g_absol_t = 0; s_absol_seen = 0; }   // death / room change: the head start does not travel
 
 void weapons_remate_charged(int pct) {
     if (pct <= 0) return;                        // without Absolucion the finisher gives no head start: the next charge is the full one
@@ -1146,7 +1148,14 @@ int weapons_input(PlayerState *player, const WeaponInput *in, Enemy *enemies, in
             sfx_start_charge();
         }
     }
-    if (s_aim_state == AIM_IDLE) return 0;
+    if (s_aim_state == AIM_IDLE) {
+        if (g_absol_t > 0) {                                            // Absolucion sign: the halo follows the chest at rest
+            s_aura_cx = TO_INT(in->muzzle_x);
+            s_aura_cy = TO_INT(in->muzzle_y) - in->muzzle_h;
+            s_absol_seen = 1;                                           // only frames that placed it draw it (Glifo selected: no Rayo input, no halo)
+        }
+        return 0;
+    }
 
     if (!in->touch_down) {
         if (s_aim_state == AIM_READY) {
@@ -1779,7 +1788,15 @@ static void votive_sparks(const FxTarget *t, int cam_x, int cam_y, int clumpy) {
 // Sniper fuego (DESIGN.md 17.2): desaturated sacred-fire collimated band (deep crimson/terracotta glow
 // narrowing to a warm ivory/gold filament when armed), with rising ember motes.
 static void lk_aim(const FxTarget *t, int cam_x, int cam_y);   // laser looks, below
+static void lk_halo(const FxTarget *t, int hx, int hy, int steps, int lvl_body, int lvl_tip);
 static void render_aim_line(const FxTarget *t, int cam_x, int cam_y) {
+    const int seen = s_absol_seen;                                  // read and cleared in every case: a stale 1 never survives to a later frame
+    s_absol_seen = 0;
+    if (s_aim_state == AIM_IDLE && g_absol_t > 0) {                 // Absolucion sign: halo drawn up to g_absol_pct %, blinking in the last second
+        if (seen && (g_absol_t >= 60 || ((g_absol_t >> 2) & 1)))
+            lk_halo(t, s_aura_cx - cam_x, s_aura_cy - cam_y - LK_HALO_UP, g_absol_pct >= 100 ? 32 : g_absol_pct * 32 / 100, g_absol_pct >= 100 ? 1 : 2, 0);
+        return;
+    }
     if (s_aim_state != AIM_AIMING && s_aim_state != AIM_READY) return;
     int ready = s_aim_state == AIM_READY;
     int w = (6 * (256 - s_aim_prog)) >> 8;          // lateral half-width in px (6 at 0 %, 0 when armed)
@@ -2259,7 +2276,6 @@ static void lk_trail(const FxTarget *t, int cam_x, int cam_y) {
 }
 
 // C: the halo, 12x6 px, a 2:1 ellipse over the head. steps = 0..32 of its 32 points, drawn clockwise from the top.
-#define LK_HALO_UP 19                              // px above the chest
 static void lk_halo(const FxTarget *t, int hx, int hy, int steps, int lvl_body, int lvl_tip) {
     for (int k = 0; k < steps; k++) {
         int a = (24 + k) & 31;
