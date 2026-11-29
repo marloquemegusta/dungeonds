@@ -1,0 +1,29 @@
+# EJEMPLO INVENTADO: no es una partida real. Sirve para probar compara_log.py.
+t=0 ev=START sala=-1
+t=20 ev=CAMP_OUT sala=-1
+t=22 ev=ROOM sala=0
+t=95 ev=ROOM sala=8
+t=170 ev=LEVEL sala=8 arg=2
+t=260 ev=ROOM sala=10
+t=330 ev=PICK sala=10 arg=tomas
+t=420 ev=CAMP_IN sala=-1 arg=pie
+t=430 ev=DELIVER sala=-1 arg=tomas
+t=440 ev=LEVEL sala=-1 arg=3
+t=470 ev=CAMP_OUT sala=-1
+t=520 ev=ROOM sala=1
+t=700 ev=LEVEL sala=2 arg=4
+t=900 ev=ROOM sala=14
+t=1000 ev=DEATH sala=14
+t=1060 ev=CAMP_IN sala=-1 arg=muerte
+t=1090 ev=CAMP_OUT sala=-1
+t=1300 ev=MINIBOSS sala=14 arg=leonor
+t=1305 ev=PICK sala=14 arg=leonor
+t=1500 ev=CAMP_IN sala=-1 arg=pie
+t=1520 ev=DELIVER sala=-1 arg=leonor
+t=1530 ev=LEVEL sala=-1 arg=5
+t=1560 ev=CAMP_OUT sala=-1
+t=1700 ev=ROOM sala=15
+t=1850 ev=DEATH sala=15
+t=1900 ev=CAMP_IN sala=-1 arg=muerte
+t=1920 ev=CAMP_OUT sala=-1
+t=2150 ev=BOSS sala=15

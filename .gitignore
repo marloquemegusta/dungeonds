@@ -38,6 +38,10 @@ assets/models/archive/legacy/monster/Walking.fbx
 
 # Archive directory
 archive/
+
+# Campaign simulator generated outputs
+tools/campaign/out_*/
+
 !archive/README.md
 
 graphify-out/

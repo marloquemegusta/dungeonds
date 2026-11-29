@@ -1,0 +1,87 @@
+{
+  "andar": {
+    "factor_trayecto": 1.15
+  },
+  "combate": {
+    "t_remate_s": 0.8,
+    "t_rayo_extra_s": 0.35,
+    "t_combo_puno_s": 1.4,
+    "t_fijo_grupo_s": 3.0,
+    "fraccion_vida_antes_de_remate": 0.75,
+    "parroco_mult_puno": 5,
+    "parroco_inmune_rayo": true
+  },
+  "ritmos": {
+    "rapido": {
+      "ruta": "principal",
+      "andar_x": 1.1,
+      "combate_x": 1.2,
+      "fallos_por_jefe_duro": 1,
+      "fallos_por_miniboss_duro": 1,
+      "s_por_reliquia": 0,
+      "s_campamento_por_mision": 0
+    },
+    "normal": {
+      "ruta": "principal",
+      "andar_x": 1.25,
+      "combate_x": 1.8,
+      "fallos_por_jefe_duro": 2,
+      "fallos_por_miniboss_duro": 1,
+      "s_por_reliquia": 15,
+      "s_campamento_por_mision": 60
+    },
+    "completista": {
+      "ruta": "completa",
+      "andar_x": 1.25,
+      "combate_x": 2.0,
+      "fallos_por_jefe_duro": 3,
+      "fallos_por_miniboss_duro": 1,
+      "s_por_reliquia": 15,
+      "s_campamento_por_mision": 60
+    }
+  },
+  "jefe": {
+    "uptime": 0.5,
+    "uptime_sensibilidad": [0.35, 0.5, 0.65],
+    "mana_neto_esbirros_por_s": 1.5,
+    "fraccion_dps_escolta": 0.25,
+    "escolta_inventada_reaparece": false,
+    "jefe_inventado_contacto_como": "cireneo",
+    "pausa_cambio_fase_s": 1.0,
+    "curacion_por_s": 0.6,
+    "monaguillos_vivos_medios": 3,
+    "intervalo_golpe_primer_intento_s": 4.0,
+    "intervalo_golpe_aprendido_s": 9.0,
+    "fraccion_intento_fallido": 0.6,
+    "reliquia_mejor_rayo_pct": 20
+  },
+  "grupos_jefe": {
+    "PARROQUIA": {"monja_cera": 4, "monaguillo": 4, "parroco": 1},
+    "MONJARANA": {"smonja": 2, "exvoto": 3, "parroco": 1, "ojo": 1, "monaguillo": 4}
+  },
+  "explicaciones": {
+    "andar.factor_trayecto": "Nadie anda en línea recta: el trayecto real es un 15 % más largo que la polilínea limpia (lo aplica el simulador).",
+    "combate.t_remate_s": "Lo que tarda el remate de un enemigo tambaleado.",
+    "combate.t_rayo_extra_s": "Tiempo añadido a la carga de cada rayo (apuntar, soltar, recuperarse).",
+    "combate.t_combo_puno_s": "Duración de un combo completo de puños (el que hace el daño de combo).",
+    "combate.t_fijo_grupo_s": "Segundos fijos por grupo para acercarse y recolocarse (no se multiplican por el ritmo).",
+    "combate.fraccion_vida_antes_de_remate": "Se pega hasta quitar el 75 % de la vida; el resto lo hace el remate (tambaleo al 25 %).",
+    "combate.parroco_mult_puno": "El puño hace este múltiplo de daño contra el Párroco (cifra del juego).",
+    "combate.parroco_inmune_rayo": "El rayo se rompe contra el Párroco (como en el juego): solo cae a puñetazos.",
+    "ritmos.rapido": "Jugador experto: anda ×1,1, pelea ×1,2, 1 fallo en jefes/minibosses duros, sin opcionales ni pausas.",
+    "ritmos.normal": "Primera partida típica: anda ×1,25, pelea ×1,8, 15 s por reliquia, 60 s de campamento, 1 fallo en miniboss duro y 2 en el jefe final.",
+    "ritmos.completista": "Ruta con opcionales, pelea ×2,0, 1 fallo en miniboss duro y 3 en el jefe final.",
+    "jefe.uptime": "Se golpea al jefe la mitad del tiempo; el resto se esquiva.",
+    "jefe.mana_neto_esbirros_por_s": "Maná neto que dejan los esbirros.",
+    "jefe.fraccion_dps_escolta": "Parte del daño del héroe que se va en la escolta que reaparece.",
+    "jefe.escolta_inventada_reaparece": "Las escoltas de minibosses nuevos se matan una sola vez.",
+    "jefe.jefe_inventado_contacto_como": "Minibosses élite nuevos: golpean como un Cireneo salvo que especifiquen contacto_como.",
+    "jefe.pausa_cambio_fase_s": "El Abanderado es invulnerable este tiempo en cada cambio de fase.",
+    "jefe.curacion_por_s": "Vida recuperada por segundo de combate.",
+    "jefe.monaguillos_vivos_medios": "Monaguillos invocados vivos de media.",
+    "jefe.intervalo_golpe_primer_intento_s": "Primer intento: golpe cada 4 s.",
+    "jefe.intervalo_golpe_aprendido_s": "Aprendido: golpe cada 9 s.",
+    "jefe.fraccion_intento_fallido": "Un intento fallido dura el 60 % del combate.",
+    "jefe.reliquia_mejor_rayo_pct": "Para el veredicto se compara con una reliquia +20 % de rayo."
+  }
+}

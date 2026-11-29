@@ -1194,3 +1194,16 @@ Retirado porque la banda verde y el haz de hielo por la boca se leían como un l
 ### Hueco lateral con canto negro (retirado 2026-11-28, sustituido por tapa, cara de corte y suelo continuo)
 
 Se quitaban dos módulos del muro lateral y se veía el canto del módulo norte, negro al fondo; el módulo sur tapaba al héroe y a los enemigos de detrás. Retirado porque el hueco se leía como un agujero y no como un recorte limpio de la catedral. La reja lateral deslizante que se probó para cerrarlo se descartó en A/B/C frente a la cortina de brasas.
+
+### Campaña de la demo vB — «Tres penitencias» (decidido 2026-11-26, archivada el 2026-11-29)
+
+Sustituida por la campaña definitiva de 6 misiones «Seis penitencias» (v4, conciliada con las rejas de cierre). Texto original retirado de `DESIGN.md`:
+
+- **Tres penitencias, en orden (versión B):**
+  1. **Don Tomás** (obligatoria): *la lista del coro*, en la Capilla del párroco. Abre la reja de la Nave 1. Entrega: aura **Llama Votiva**.
+  2. **Sor Leonor** (obligatoria): *la denuncia de Sor Leonor* contra el padre Anselmo, al vencer su grupo en la Galería de la monjaraña. Abre la reja de la Nave 4 a la Cripta. Entrega: **Pira**. Se ofrece a la vez **la Misa** (opcional): *la llave de la capilla*, al vencer el grupo de la Galería de la Misa; abre la reja de la Capilla con llave (Llaga y atajo a la Nave 1). Entrega: **Lanza de Longinos**; la Misa conserva su premio fijo (Zarza).
+  3. **El Abanderado** (Cripta): fin de la demo.
+- **El Claustro es opcional:** Redil en la Galería del secreto y Cilicio en la del cofre, como premios fijos.
+- **Galería de la Misa:** una sala con todo, Monjas de cera, Monaguillos, Párrocos y Súper Monjas, en versión normal. Épica.
+- **Niveles objetivo (vB):** Tomás a nivel 2-3, la Misa 4, Sor Leonor 5, Abanderado pensado para 6.
+- **Mapa / hoguera en vB:** Leonor y la Misa daban dos marcas y dos líneas a la vez.
