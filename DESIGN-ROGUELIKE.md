@@ -425,3 +425,12 @@ Los sistemas (Ojo, flanqueo, Cireneo guardián, remate) se prueban **a través d
 - **Pasadas por sala:** como mucho dos (equipo de referencia; sin Dones en el atrio y la primera ligera). Un cambio por vuelta.
 - **Primera prueba: partida de referencia.** Antes de rediseñar nada se juega la ROM actual 10 min puntuando cada sala (tensión, decisión, ¿repetir?) para tener una línea base de diversión y saber qué sala rediseñar primero. Plan en `walkthroughs/sala-atrio/plan_pruebas.md`.
 
+### 6.14 Demo de 50 pantallas (variante `demo-rogue`)
+Variante de build `demo-rogue` (`DEMO_ROGUE=1` sobre `ENCOUNTERS_PROTO=1`; `source/demo_rogue.c`): una Subida de 50 pantallas con las plantas del roguelike y enemigos portados del ARPG.
+- **Estructura:** cada pantalla es una sala cerrada con reja que se abre al limpiarla; entre pantallas, un pasillo. Morir vuelve a la pantalla 1 sin nada. Jefes: El Campanero en la 25 y El Abanderado en la 50; ganar al Abanderado termina la demo («A o toca: empezar de nuevo»).
+- **Vida:** 5 corazones; +2 al limpiar cada pantalla; entera tras un jefe.
+- **Cartas:** relicario tras cada pantalla par; se elige 1 de 3 y se aplica al momento. Mezcla de Dones y Pira (única pasiva del ARPG portada; Zarza Ardiente, Redil, Doble Sello, Levantar y Ofrenda no, porque dependen de glifo o aliados) y a veces una Reliquia. Tras un jefe, relicario dorado con 3 Reliquias.
+- **Combate:** solo Rayo, sin maná ni puños; remate con `L`. El Párroco solo se daña por la espalda. La Monja de cera cura (+2 % al Párroco, +5 % al resto).
+- **Montaje:** las 6 plantas del roguelike, sin repetir la misma seguida. Tier ligera hasta la 14, media de la 15 a la 32, dura desde la 33 (Ojo y Cireneo con doble vida y 2 golpes). La vida de los enemigos sube del 100 % al 150 % de forma lineal hasta la 49. Respiros (ligera) en 5, 11, 17, 23, 29, 35, 41 y 47. Los enemigos nuevos sustituyen Exvotos según la tabla `k_rows` de `source/demo_rogue.c`: Monja de cera desde la 10, Párroco desde la 16, Súper Monja desde la 26. Memoria: la Súper Monja nunca coincide con Cireneo y Ojo a la vez.
+- **El Campanero (pantalla 25):** 1.200 de vida, 3 fases (cortes al 66 % y 33 %), escolta de Ojo y Cireneo. Tañido cada 1 s con anillo en el suelo (1 corazón); toque mayor telegrafiado que levanta hasta 6 Exvotos (escudo); en la fase III camina. Sala con columnas y 2 santos.
+- **El Abanderado (pantalla 50):** 450 % de su vida base, escolta de 2 Ojos y 1 Cireneo, invoca Monaguillos.
