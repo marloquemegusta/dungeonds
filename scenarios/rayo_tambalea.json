@@ -824,7 +824,7 @@
     "x": 70,
     "y": 106
    },
-   "frames": 60,
+   "frames": 120,
    "capture": "r_carga",
    "state_capture": "r_carga"
   },
