@@ -1212,3 +1212,13 @@ Sustituida por la campaña definitiva de 6 misiones «Seis penitencias» (v4, co
 - **Galería de la Misa:** una sala con todo, Monjas de cera, Monaguillos, Párrocos y Súper Monjas, en versión normal. Épica.
 - **Niveles objetivo (vB):** Tomás a nivel 2-3, la Misa 4, Sor Leonor 5, Abanderado pensado para 6.
 - **Mapa / hoguera en vB:** Leonor y la Misa daban dos marcas y dos líneas a la vez.
+
+### Rareza por nivel y escalado ×1,25 por parte (retirado 2026-11-29, sustituido por «Escalado y botín», DESIGN.md §5)
+- Cada nivel de reliquia empujaba la tirada de rareza hacia arriba (a nivel 30 habría dado un 60 % de legendarias). Se retira: la rareza depende del tipo de enemigo.
+- Propuesta no aprobada del esqueleto del juego completo: todo (enemigos, hechizos, pasivas) ×1,25 por parte y rareza por bioma. Descartada porque, si todo escala a la vez, es como si nada escalara.
+
+### Auras de la protodemo y legendarias con líneas (retirado 2026-11-29, sustituido por «Pasivas de la demo», DESIGN.md §5)
+- *Lanza de Longinos* era aura rara/épica del Rayo con `+N%` de daño; pasa a legendaria sin cifra. *Zarza Ardiente* (Glifo) y *Auto de Fe* salen de la demo al banco.
+- Las legendarias llevaban 2 líneas de stats y algunas repetían una pasiva normal con más cifra (*Brasero de Pira*, *Astilla del Estandarte*). Ahora llevan solo su pasiva.
+- *Llama Votiva* y *Cilicio* sustituían con su cifra el daño de todo el fuego; ahora solo prenden.
+- La recarga del Rayo al rematar era de serie; ahora es la pasiva *Absolución*.
