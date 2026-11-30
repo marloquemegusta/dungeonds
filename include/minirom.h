@@ -72,7 +72,9 @@ int enc_room_find(const char *name);   // index in s_rooms[] by name, -1 if none
 int enc_minirom_place(Enemy *enemies, int max_enemies, const EncEnemyDef *d, int x, int y, int ordinal);
 uint32_t enc_minirom_art(const EncEnemyDef *d);   // 1 << character group of the enemy
 void arpg_inv_minirom_equip(int mech);            // adds a relic of ARPG_MECH_* to its school and equips it (arpg_inv.c)
-void arpg_inv_minirom_bag(const MiniromRelic *r); // adds a relic of the JSON "heroe.bolsa" to the bag, not equipped (arpg_inv.c)
+int arpg_inv_minirom_bag(const MiniromRelic *r);  // (returns the bag slot) adds a relic of the JSON "heroe.bolsa" to the bag, not equipped (arpg_inv.c)
+int arpg_inv_minirom_prize(int mech);             // a fixed mission prize to the bag (slot or -1)
+void arpg_inv_minirom_wear(int slot, int socket); // bag slot -> socket of its school
 void arpg_inv_minirom_glifo(void);                // equips the Glifo tome (arpg_inv.c)
 int minirom_loot_floor(void);                     // "botin.peldano": peldano the enemy loot is rolled for (0 = the room's own)
 int minirom_loot_chance(void);                    // "botin.prob": % chance that a normal kill drops a relic (0 = the game's)
