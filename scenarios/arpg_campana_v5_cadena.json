@@ -1,6 +1,6 @@
 {
  "name": "arpg_campana_v5_cadena",
- "description": "Las seis penitencias de la campana v5 de punta a punta, por pasos. Partida nueva; para cada una (Sello, Lista, Clavo, Llave, Denuncia): rezo en la hoguera (la voz la nombra), bajada por la puerta del campamento, sala de su encuentro, el grupo cae (objeto en la mano), salida a pie por el pie de la Nave 1 y entrega en el campamento. La sexta: rezo, Cripta y caida del Abanderado (BOSS). Lee ademas el registro de partida en RAM (g_clog, con el argumento de cada evento). Los grupos caen poniendo la vida de todos los enemigos a 0. Premios de entrega: Sello da Llama Votiva (mecanica 4), Lista Redil (17), Clavo Pira (15), Llave nada, Denuncia Lanza (3).",
+ "description": "Las seis penitencias de la campana v5 de punta a punta, por pasos. Partida nueva; para cada una (Sello, Lista, Clavo, Llave, Denuncia): rezo en la hoguera (la voz la nombra), bajada por la puerta del campamento, sala de su encuentro, el grupo cae (objeto en la mano), salida a pie por el pie de la Nave 1 y entrega en el campamento. La sexta: rezo, Cripta y caida del Abanderado (BOSS). Lee ademas el registro de partida en RAM (g_clog, con el argumento de cada evento). Los grupos caen poniendo la vida de todos los enemigos a 0. Premios de entrega (bolsa, mecanica): Sello da Absolucion (23), Lista Redil (17), Clavo Via Crucis (24), Llave Juicio (25), Denuncia Lanza (3).",
  "suite": true,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds.elf",
@@ -1966,6 +1966,16 @@
    "bag6_mech": {
     "symbol": "ga",
     "offset": 115,
+    "type": "u8"
+   },
+   "bag7_mech": {
+    "symbol": "ga",
+    "offset": 129,
+    "type": "u8"
+   },
+   "bag8_mech": {
+    "symbol": "ga",
+    "offset": 143,
     "type": "u8"
    }
   }
@@ -4749,7 +4759,7 @@
    {
     "at": "c1_sello_entregada",
     "field": "bag1_mech",
-    "equals": 4
+    "equals": 23
    },
    {
     "at": "c3_clavo_cogida",
@@ -4759,7 +4769,7 @@
    {
     "at": "c3_clavo_entregada",
     "field": "bag3_mech",
-    "equals": 15
+    "equals": 24
    },
    {
     "at": "c4_llave_cogida",
@@ -4769,7 +4779,7 @@
    {
     "at": "c4_llave_entregada",
     "field": "bag3_mech",
-    "equals": 15
+    "equals": 24
    },
    {
     "at": "c4_antes_entrega",
@@ -4784,7 +4794,7 @@
    {
     "at": "c4_llave_entregada",
     "field": "bag1_mech",
-    "equals": 4
+    "equals": 23
    },
    {
     "at": "c4_llave_entregada",
@@ -4794,7 +4804,7 @@
    {
     "at": "c4_llave_entregada",
     "field": "bag5_mech",
-    "equals": 255
+    "equals": 25
    },
    {
     "at": "c5_denuncia_cogida",
@@ -4804,6 +4814,11 @@
    {
     "at": "c5_denuncia_entregada",
     "field": "bag6_mech",
+    "equals": 24
+   },
+   {
+    "at": "c5_denuncia_entregada",
+    "field": "bag7_mech",
     "equals": 3
    }
   ]

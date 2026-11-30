@@ -1,6 +1,6 @@
 {
  "name": "arpg_campana_v5_rejas",
- "description": "Las seis rejas de llave de la campana v5. Nave 1 al fondo (Sello y Lista), Nave 3 al fondo (Llave), Nave 4 al fondo (Denuncia), y las tres interiores: Enfermeria (Sello, pasada la entrada lateral), Galeria de la Misa (Clavo) y Capilla con llave (Llave). El heroe, invulnerable, empuja hacia el norte contra la reja sin el objeto (se queda delante, con el aviso 'Necesitas...') y con el objeto en la mano o entregado (la reja sube y pasa). Los grupos de las salas se dan por muertos.",
+ "description": "Las seis rejas de llave de la campana v5. Nave 1 al fondo (Sello y Lista), Nave 3 al fondo (Llave), Nave 4 al fondo (Denuncia), y las tres interiores: Enfermeria (Sello, pasada la entrada lateral), Galeria de la Misa (Clavo) y Capilla con llave (Llave). El heroe, invulnerable, empuja hacia el norte contra la reja sin el objeto (se queda delante, con el aviso 'Necesitas...') y con el objeto en la mano o entregado (la reja sube y pasa). Los grupos de las salas se dan por muertos. Al final de la Capilla con llave (con la llave en la mano) el heroe abre el cofre y recoge la Ampolla del Santo Oleo (mecanica 18) en la bolsa.",
  "suite": true,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds.elf",
@@ -321,6 +321,26 @@
     "symbol": "en",
     "offset": 2880,
     "type": "s32"
+   },
+   "bag0_mech": {
+    "symbol": "ga",
+    "offset": 31,
+    "type": "u8"
+   },
+   "bag1_mech": {
+    "symbol": "ga",
+    "offset": 45,
+    "type": "u8"
+   },
+   "bag2_mech": {
+    "symbol": "ga",
+    "offset": 59,
+    "type": "u8"
+   },
+   "bag3_mech": {
+    "symbol": "ga",
+    "offset": 73,
+    "type": "u8"
    }
   }
  },
@@ -1100,6 +1120,45 @@
   {
    "button_up": "UP",
    "frames": 5
+  },
+  {
+   "button_down": "UP",
+   "frames": 300
+  },
+  {
+   "button_up": "UP",
+   "frames": 5
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 70656
+    },
+    {
+     "field": "py",
+     "value": 122456
+    }
+   ],
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 67584
+    },
+    {
+     "field": "py",
+     "value": 124000
+    }
+   ],
+   "frames": 40
+  },
+  {
+   "frames": 60,
+   "state_capture": "cap_cofre_ampolla",
+   "capture": "cap_cofre_ampolla"
   },
   {
    "poke": [
@@ -2591,6 +2650,11 @@
     "at": "misa_grupo_despierto",
     "field": "py",
     "min_value": 259840
+   },
+   {
+    "at": "cap_cofre_ampolla",
+    "field": "bag1_mech",
+    "equals": 18
    }
   ]
  }

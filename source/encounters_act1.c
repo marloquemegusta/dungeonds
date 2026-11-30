@@ -172,7 +172,7 @@ static const RoomDef s_rooms[ENC_ROOM_COUNT] = {
     { .name = "Galería de bajada", .blocks = 2, .level = 3, .nave = 3, .type = RT_NORMAL, .chest = 1,
       .n_doors = 2, .doors = { DR(1, 3), DL(2, 2) } },
     { .name = "Capilla con llave", .blocks = 3, .level = 4, .nave = 4, .type = RT_NORMAL, .chest = 1,
-      .prize_min_rar = ARPG_RAR_LEGENDARY, .prize_mech = 1 + ARPG_MECH_LLAGA, .gate = GATE_CAPILLA, .locked_door = 2,
+      .prize_min_rar = ARPG_RAR_LEGENDARY, .prize_mech = 1 + ARPG_MECH_DOBLE_SELLO, .gate = GATE_CAPILLA, .locked_door = 2,
       .n_doors = 2, .doors = { DL(1, 2), DR(5, 0) } },
     { .name = "Galería de la monjaraña", .blocks = 2, .level = 4, .nave = 4, .type = RT_MONJARANA, .special_block = 1,
       .prize_min_rar = ARPG_RAR_EPIC,

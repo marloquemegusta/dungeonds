@@ -4331,10 +4331,13 @@ int main(void) {
         hud_text(s_top_page, 8, 8, "MINIROM: la sala del JSON no existe", 0xFFFF);
         while (1) swiWaitForVBlank();
     }
+#if MINIROM_CAMP
     if (minirom_camp_start()) {         // the campaign ROM: into the camp, with the panel M1..M6 to pick the progress
         enter_camp_scene();
         camp_minirom_selector_open();
-    } else {
+    } else
+#endif
+    {
         arena_restart();
     }
     minirom_boot_done();

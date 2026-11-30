@@ -7,6 +7,12 @@
 #define MR_INMORTALES 0
 #define MR_REAPARECEN 0
 #define MR_VIDA_JEFE 0
+#define MR_NIVEL_HEROE 0
+#define MR_TOMO_GLIFO 0
+#define MR_PELDANO 0
+#define MR_PROB_BOTIN 0
+#define MR_N_BOLSA 0
+#define MR_BOLSA_DATOS { { 0 } }
 #define MR_N_MECANICAS 0
 static const uint8_t MR_MECANICAS[] = { 0 };
 #define MR_N_ENEMIGOS 0

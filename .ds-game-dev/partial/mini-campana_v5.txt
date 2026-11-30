@@ -26,4 +26,4 @@ archivo: punch/gancho_*
 archivo: punch/punch_*
 archivo: punch/pray_*
 # conceptos de la demo completa
-golpes glifo levantar remates salas musica luz monaguillo exvoto bebe parroco smonja ojo charger abanderado cireneo aranas bestiario campamento cartas inventario
+golpes glifo levantar remates salas musica luz monaguillo exvoto heroe_cargado bebe parroco smonja ojo charger abanderado cireneo aranas bestiario campamento cartas inventario

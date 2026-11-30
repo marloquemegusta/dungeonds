@@ -23,14 +23,13 @@ int  arpg_quest_world_tier(void) {
 }
 
 // Tabla única pasiva de premio -> misión que la entrega (M1..M5 de la campaña v5).
-// TODO-tanda2: las misiones v5 aún no existen; cada una cuenta como «no entregada» (QUEST_V5_PENDING). Al crearlas, poner aquí su id real.
 #define QUEST_V5_PENDING 0xFF
 static const struct { uint8_t mech, quest; } s_prize_quest[] = {
-    { ARPG_MECH_ABSOLUCION, QUEST_V5_PENDING },   // M1
-    { ARPG_MECH_REDIL,      QUEST_V5_PENDING },   // M2
-    { ARPG_MECH_VIA_CRUCIS, QUEST_V5_PENDING },   // M3
-    { ARPG_MECH_JUICIO,     QUEST_V5_PENDING },   // M4
-    { ARPG_MECH_LANZA,      QUEST_V5_PENDING },   // M5
+    { ARPG_MECH_ABSOLUCION, QUEST_SELLO },   // M1
+    { ARPG_MECH_REDIL, QUEST_LISTA },   // M2
+    { ARPG_MECH_VIA_CRUCIS, QUEST_CLAVO },   // M3
+    { ARPG_MECH_JUICIO, QUEST_LLAVE },   // M4
+    { ARPG_MECH_LANZA, QUEST_DENUNCIA },   // M5
 };
 int arpg_quest_prize_open(int mech) {
     for (unsigned i = 0; i < sizeof(s_prize_quest) / sizeof(s_prize_quest[0]); i++)

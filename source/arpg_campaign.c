@@ -9,7 +9,7 @@
 // ARPG_MECH_NONE = none), the room where the object waits (ids of encounters_act1.c) and what the voice says in the confessional:
 // every line comes out in order, one notice each (the camp toast is one line wide, so at most ~46 characters), and the last ones say
 // how to get there. Tone: LORE.md 2 (the voice speaks like the dogma; it calls penance what the player sees as a theft; no modern words).
-// Delivery relics (DESIGN.md 7, "Premios por misión"): M1 Llama Votiva, M2 Redil, M3 Pira, M5 Lanza de Longinos; M4 and M6 pay none.
+// Delivery relics (DESIGN.md 7, "Premios por misión"): M1 Absolución, M2 Redil, M3 Vía Crucis, M4 Juicio, M5 Lanza de Longinos; M6 pays none.
 #define QUEST_LINES 6
 typedef struct {
     const char *name;
@@ -22,7 +22,7 @@ typedef struct {
 enum { ROOM_SECRETO = 5, ROOM_NAVE3 = 2, ROOM_CAPILLA = 10, ROOM_MISA = 11, ROOM_MONJARANA = 14, ROOM_CRIPTA = 15 };
 
 static const QuestInfo s_quest[QUEST_COUNT] = {
-    { "Sello del Claustro", ARPG_MECH_LLAMA_VOTIVA, ROOM_SECRETO, "Trae el sello del claustro",
+    { "Sello del Claustro", ARPG_MECH_ABSOLUCION, ROOM_SECRETO, "Trae el sello del claustro",
       { "El Tribunal selló el claustro sin oír a nadie.", "Trae el sello del claustro.",
         "Nave 1: sal por la puerta de la derecha.", "Claustro bajo: la puerta alta de la derecha.",
         "Claustro alto: otra vez a la derecha.", "El sello está en la Galería del secreto." } },
@@ -30,10 +30,10 @@ static const QuestInfo s_quest[QUEST_COUNT] = {
       { "Don Tomás no entregó a sus muchachos.", "Trae la lista del coro de su capilla.",
         "Sube a la Nave 1 y sal por la izquierda.", "Enfermería y Osario: siempre a la izquierda.",
         "La capilla del párroco está al fondo.", 0 } },
-    { "Clavo de Tadeo", ARPG_MECH_PIRA, ROOM_NAVE3, "Trae el clavo de Tadeo",
+    { "Clavo de Tadeo", ARPG_MECH_VIA_CRUCIS, ROOM_NAVE3, "Trae el clavo de Tadeo",
       { "Tadeo clavó la cruz de Bartolomé.", "Trae el clavo de Tadeo.",
         "Sube por las Naves 1 y 2 hasta la Nave 3.", "Bartolomé lo guarda al fondo de la Nave 3.", 0, 0 } },
-    { "Llave de la capilla", ARPG_MECH_NONE, ROOM_MISA, "Trae la llave de la capilla",
+    { "Llave de la capilla", ARPG_MECH_JUICIO, ROOM_MISA, "Trae la llave de la capilla",
       { "Anselmo guarda la llave de la capilla.", "Trae la llave de la capilla.",
         "En la Nave 3, sal por la izquierda.", "Sigue la Galería de la Misa hasta el altar.", 0, 0 } },
     { "Denuncia de Sor Leonor", ARPG_MECH_LANZA, ROOM_MONJARANA, "Trae la denuncia de Sor Leonor",

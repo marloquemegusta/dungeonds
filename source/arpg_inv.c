@@ -211,7 +211,7 @@ void arpg_inv_make_tome(ArpgInvItem *it, int school) {
     item_make(it, ARPG_ITEM_TOME, (uint8_t)school, ARPG_RAR_UNCOMMON, ARPG_MECH_NONE);
 }
 
-// Fixed relic a delivered penance pays (arpg_campaign.c): Llama Votiva, Redil, Lanza de Longinos or Pira.
+// Fixed relic a delivered penance pays (arpg_campaign.c): Absolución, Redil, Vía Crucis, Juicio, Lanza de Longinos (also Llama Votiva, Pira).
 // Same recipes as the sample bag below. Anything else leaves `it` empty.
 void arpg_inv_make_reward(ArpgInvItem *it, int mech) {
     item_clear(it);
@@ -229,6 +229,15 @@ void arpg_inv_make_reward(ArpgInvItem *it, int mech) {
         item_make(it, ARPG_ITEM_RELIC, ARPG_SCHOOL_EJECUCION, ARPG_RAR_RARE, ARPG_MECH_PIRA);
         it->mech_val = 75;
         item_line(it, ARPG_LINE_DAMAGE, 14);
+    } else if (mech == ARPG_MECH_ABSOLUCION) {                                                  // M1: la cifra de Nv.1 (60 %)
+        item_make(it, ARPG_ITEM_RELIC, ARPG_SCHOOL_EJECUCION, ARPG_RAR_RARE, ARPG_MECH_ABSOLUCION);
+        it->mech_val = 60;
+    } else if (mech == ARPG_MECH_VIA_CRUCIS) {                                                  // M3: la cifra base (30 %)
+        item_make(it, ARPG_ITEM_RELIC, ARPG_SCHOOL_RAYO, ARPG_RAR_RARE, ARPG_MECH_VIA_CRUCIS);
+        it->mech_val = 30;
+    } else if (mech == ARPG_MECH_JUICIO) {                                                      // M4: la cifra base (30 %)
+        item_make(it, ARPG_ITEM_RELIC, ARPG_SCHOOL_GLIFO, ARPG_RAR_RARE, ARPG_MECH_JUICIO);
+        it->mech_val = 30;
     }
     if (it->kind != ARPG_ITEM_EMPTY) it->level |= ARPG_ITEM_FIXED;   // never lost on death
 }
@@ -252,6 +261,9 @@ void arpg_inv_make_fixed_prize(ArpgInvItem *it, int mech) {
     } else if (mech == ARPG_MECH_REDIL) {
         item_make(it, ARPG_ITEM_RELIC, ARPG_SCHOOL_GLIFO, ARPG_RAR_RARE, ARPG_MECH_REDIL);
         item_line(it, ARPG_LINE_RADIUS, 12);
+    } else if (mech == ARPG_MECH_DOBLE_SELLO) {
+        item_make(it, ARPG_ITEM_RELIC, ARPG_SCHOOL_GLIFO, ARPG_RAR_LEGENDARY, ARPG_MECH_DOBLE_SELLO);   // Ampolla del Santo Óleo: legendaria, sin líneas
+        it->name_id = 4;
     }
     if (it->kind != ARPG_ITEM_EMPTY) it->level |= ARPG_ITEM_FIXED;
 }
