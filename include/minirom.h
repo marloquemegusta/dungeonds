@@ -17,8 +17,8 @@
 // One enemy of the "enemigos" list of the JSON: dx/dy are screen px from the hero on arrival.
 typedef struct { uint8_t tipo; uint8_t estado; int16_t dx, dy; } MiniromEnemy;
 
-// One relic of "heroe.bolsa": goes to the bag at boot. mech = ARPG_MECH_* or ARPG_MECH_NONE; nl lines given (0 = rolled like the loot does).
-typedef struct { uint8_t escuela, rareza, nivel, mech, nl; uint8_t kind[2]; int16_t val[2]; } MiniromRelic;
+// One relic of "heroe.bolsa": goes to the bag at boot. mech = ARPG_MECH_* or ARPG_MECH_NONE; nl lines given (0 = rolled like the loot does); cifra and aro fix the passive figure and the Cilicio ring (0 = rolled).
+typedef struct { uint8_t escuela, rareza, nivel, mech, nl; uint8_t kind[2]; int16_t val[2]; uint8_t cifra, aro; } MiniromRelic;   // cifra / aro: figure of the passive / ring of the Cilicio in px (0 = rolled)
 
 // Mailbox for the headless scenarios (symbol g_minirom_dbg; offsets are read by scenarios/minirom_<nombre>.json).
 typedef struct {

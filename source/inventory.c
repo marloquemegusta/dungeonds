@@ -1432,13 +1432,19 @@ static int render_card_header_and_mech(uint16_t *buf, int x, int y, int w, const
         if (desc[0]) {
             row_y += text_wrapped(buf, x + 6, row_y, w - 12, 9, desc, INV_TXT);
         }
-        char sn[20], sv[24];
+        char sn[20], sv[24], sn2[20], sv2[24];
+        const int two = arpg_inv_mechanic_stat2(it, sn2, sizeof(sn2), sv2, sizeof(sv2));   // Cilicio: dos cifras, filas más juntas para que quepan las líneas
         if (arpg_inv_mechanic_stat(it, sn, sizeof(sn), sv, sizeof(sv))) {
             text_at(buf, x + 6, row_y, sn, INV_DIM);
             text_right(buf, x + w - 6, row_y, sv, INV_TXT);
-            row_y += 11;
+            row_y += two ? 10 : 11;
         }
-        row_y += 2;
+        if (two) {
+            text_at(buf, x + 6, row_y, sn2, INV_DIM);
+            text_right(buf, x + w - 6, row_y, sv2, INV_TXT);
+            row_y += 10;
+        }
+        row_y += two ? 0 : 2;
     }
     return row_y;
 }
@@ -1449,7 +1455,7 @@ static void render_item_card(uint16_t *buf, int x, int y, int w, int h, const ch
     int row_y = render_card_header_and_mech(buf, x, y, w, tag, it, tag_col);
     if (row_y < 0) return;
 
-    for (int i = 0; i < arpg_item_nlines(it) && row_y <= y + TOP_CARD_H - 16; i++) {
+    for (int i = 0; i < arpg_item_nlines(it) && row_y <= y + TOP_CARD_H - 14; i++) {
         char val[28];
         const int lk = arpg_item_line_kind(it, i), lv = arpg_item_line_val(it, i);
         arpg_inv_line_format_real((int)it->school, lk, lv, val, sizeof(val));
@@ -1748,6 +1754,10 @@ void inventory_render_top(uint16_t *buf) {
         char sn[20], sv[24];
         if (arpg_inv_mechanic_stat(sel_it, sn, sizeof(sn), sv, sizeof(sv))) {
             ycur += 1;
+            d2_stat_box(buf, TOP_RX, ycur, TOP_RW, sn, sv, INV_TXT);
+            ycur += 15;
+        }
+        if (arpg_inv_mechanic_stat2(sel_it, sn, sizeof(sn), sv, sizeof(sv))) {
             d2_stat_box(buf, TOP_RX, ycur, TOP_RW, sn, sv, INV_TXT);
             ycur += 15;
         }

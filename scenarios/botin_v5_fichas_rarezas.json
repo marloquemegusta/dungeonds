@@ -1,0 +1,161 @@
+{
+ "name": "botin_v5_fichas_rarezas",
+ "suite": false,
+ "evidence_only": true,
+ "description": "Mini ROM botin-v5: abre el inventario y recorre la bolsa: comun 1 linea, rara 2 (con y sin pasiva), epica 3, y las dos fichas del Cilicio (aro minimo y maximo). Solo capturas.",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-botin-v5.elf",
+  "symbols": {
+   "pl": "s_player",
+   "arpg": "g_arpg"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   }
+  }
+ },
+ "assertions": {},
+ "steps": [
+  {
+   "frames": 120
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 30
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 4
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 10
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 40
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 30
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 6
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 14
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 6
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 14
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "01_comun_1_linea"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "02_rara_votiva_2_lineas_con_pasiva"
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 6
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 14
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 6
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 14
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 6
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 14
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 6
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 14,
+   "capture": "03_cilicio_rara_aro_minimo"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "04_cilicio_epica_aro_maximo"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "05_rara_2_lineas_sin_pasiva"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 6
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 14,
+   "capture": "06_epica_3_lineas"
+  }
+ ]
+}

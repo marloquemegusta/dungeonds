@@ -24,7 +24,8 @@ enum {
 // Hechizos del menú radial.
 enum { ARPG_SPELL_RAYO = 0, ARPG_SPELL_GLIFO = 1, ARPG_SPELL_LEVANTAR = 2 };
 
-// Rarezas: [TUNABLE-PLACEHOLDER] cera que da desguazar.
+// Rarezas = numero de lineas: Comun 1, Rara 2, Epica 3 (DESIGN.md 5); la Legendaria va aparte. ARPG_RAR_UNCOMMON ("Poco comun") esta RETIRADA: el id sigue
+// reservado para no renumerar, las partidas viejas lo cargan como Rara y nada lo genera. [TUNABLE-PLACEHOLDER] cera que da desguazar.
 enum { ARPG_RAR_COMMON = 0, ARPG_RAR_UNCOMMON, ARPG_RAR_RARE, ARPG_RAR_EPIC, ARPG_RAR_LEGENDARY, ARPG_RAR_COUNT };
 
 // Tipos de objeto.
@@ -85,6 +86,9 @@ enum {
 #define ARPG_MECH_ABSOLUCION 23          // Ejecución: Absolución (tras rematar, el siguiente Rayo sale cargado)
 #define ARPG_MECH_VIA_CRUCIS 24          // Rayo: Vía Crucis (andas mientras cargas el Rayo)
 #define ARPG_MECH_JUICIO    25           // Glifo: Juicio (al detonar, los de dentro quedan sentenciados)
+#define ARPG_CILICIO_RING_BASE 29        // aro de siempre (px de suelo, en reposo); un Cilicio sin tamano guardado (name_id 0) lo conserva
+#define ARPG_CILICIO_RING_MIN  14        // la mitad del aro de siempre
+#define ARPG_CILICIO_RING_MAX  87        // el triple: tope
 #define ARPG_SPEED_CAP_PCT 50            // tope de la linea Velocidad del Pecho (por linea y en la suma)
 #define ARPG_MECH_COUNT     26
 
@@ -102,7 +106,7 @@ typedef struct {
     uint8_t mech_val;             // cifra propia del aura/mecánica (para comparar dos con la misma aura)
     int16_t line_val[2];          // valor entero (con signo)
     uint8_t level;                // nivel de objeto (1..99; 0 = 1) | ARPG_ITEM_FIXED (bit 7)
-    uint8_t name_id;              // 0 = genérico, >0 = nombre propio legendario
+    uint8_t name_id;              // 0 = generico, >0 = nombre propio legendario. En un Cilicio (no legendario): tamano del aro en px de suelo (0 = el de siempre, ARPG_CILICIO_RING_BASE)
 } ArpgInvItem;
 
 // Líneas de una reliquia: 0..2 en line_kind/line_val. Una reliquia SIN pasiva (mech == NONE) puede llevar una 3.ª línea
@@ -204,7 +208,8 @@ int arpg_inv_preview_socket(int bag_index, int school, int socket, ArpgInvPrevie
 // (arpg_loot_level lo saca de la campana sobre el peldaño). arpg_relic_roll / _school tiran la rareza en la tabla de
 // cofres con `min_rarity` de suelo; arpg_relic_roll_rarity fija la rareza (school -1 = escuela al azar).
 // Una legendaria es siempre Lanza de Longinos (si su misión está entregada) o Ampolla del Santo Óleo.
-enum { ARPG_LOOT_BEBE = 0, ARPG_LOOT_MEDIO, ARPG_LOOT_GRANDE, ARPG_LOOT_COFRE };   // tablas de rareza por tipo de enemigo
+enum { ARPG_LOOT_BEBE = 0, ARPG_LOOT_MEDIO, ARPG_LOOT_GRANDE, ARPG_LOOT_COFRE, ARPG_LOOT_JEFE };   // tablas de rareza por tipo de enemigo
+int  arpg_rarity_lines(int rarity);                                                 // Comun 1, Rara 2, Epica 3
 int  arpg_loot_rarity(int table, uint32_t *rng);                                   // ARPG_RAR_COMMON..EPIC
 int  arpg_loot_level(int peldano, int escalon, uint32_t *rng);                     // campana sobre el peldaño (1..4) + escalón
 void arpg_relic_roll(ArpgInvItem *out, int level, int min_rarity, uint32_t *rng);
@@ -225,6 +230,8 @@ void        arpg_inv_line_format_delta(int kind, int before, int after, char *bu
 const char *arpg_inv_item_name(const ArpgInvItem *it);
 // Cifra propia del aura en linea aparte (p. ej. "Dano" / "+23 %"). 0 si el aura no lleva cifra.
 int         arpg_inv_mechanic_stat(const ArpgInvItem *it, char *name, int nn, char *val, int nv);
+int         arpg_inv_mechanic_stat2(const ArpgInvItem *it, char *name, int nn, char *val, int nv);   // segunda cifra (solo el Cilicio: tamano del aro); 0 = no tiene
+int         arpg_inv_cilicio_ring(void);            // radio (px de suelo) del aro del Cilicio equipado; el que prende y el que se dibuja
 // Como arpg_inv_line_format, con el valor real entre parentesis si hay base conocida ("+14 % (+15 px)").
 void        arpg_inv_line_format_real(int school, int kind, int val, char *buf, int n);
 // Parte idx (0..) de lo que aporta una reliquia: primero la cifra del aura, luego sus lineas. 0 si no hay mas.

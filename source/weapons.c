@@ -351,7 +351,10 @@ static uint32_t int_sqrt(uint32_t n) {
     return root;
 }
 
+static int s_cilicio_ring = ARPG_CILICIO_RING_BASE;   // fixed ring of the Cilicio (see cilicio_radius)
+
 void weapons_init(void) {
+    s_cilicio_ring = arpg_inv_cilicio_ring();
     s_weapon_cooldown = 0;
     s_aim_state = AIM_IDLE;
     s_aim_timer = 0;
@@ -997,14 +1000,15 @@ static void aura_floor_point(int a, int r, int *x, int *y) {
     *y = s_aura_y + ((s_ell_sin[a] * r) >> 9);
 }
 
-// Aura de Cilicio ring (DESIGN-ROGUELIKE.md 6.12.10): 12 ground px at charge 0, 40 at READY. Gameplay and look share it.
-static int cilicio_radius(int prog) {
-    return 12 + ((28 * prog) >> 8);
+// Aura de Cilicio ring (DESIGN.md 5): FIXED radius, the figure of the equipped piece's card (ARPG_CILICIO_RING_BASE = 29 px for the old one). It does not grow
+// while the Rayo charges. What is drawn, what lights enemies and the crown of thorns all use it. Refreshed by weapons_init, cilicio_update and before drawing.
+static int cilicio_radius(void) {
+    return s_cilicio_ring;
 }
 
-// Thorn crown radius: 12 px open at charge 0, 6 px closed at READY (the spikes reach THORN_LEN beyond).
+// Thorn crown radius: 12 px open at charge 0, 6 px closed at READY (the spikes reach THORN_LEN beyond). With the Cilicio the crown sits on its fixed ring.
 static int thorn_radius(int prog) {
-    if (upgrades_has_relic(RELIC_CILICIO)) return cilicio_radius(prog) - THORN_LEN;   // the spike tips mark the burning ring
+    if (upgrades_has_relic(RELIC_CILICIO)) return cilicio_radius() - THORN_LEN;   // the spike tips mark the burning ring
     return 12 - ((prog * 6) >> 8);
 }
 
@@ -1538,14 +1542,14 @@ static void flagelado_update(Enemy *enemies, int max_enemies) {
     if (s_aim_state == AIM_AIMING) s_aim_timer = s_charge_frames;     // a charge in progress is armed now
 }
 
-// Aura de Cilicio (DESIGN.md 5): always active while alive; the ring grows while charging. CILICIO_FRAMES of unbroken
+// Aura de Cilicio (DESIGN.md 5): always active while alive; the ring is FIXED (the figure of the card), it does not grow while charging. CILICIO_FRAMES of unbroken
 // presence inside it light an enemy, which stays lit while it is inside.
 static void cilicio_update(Enemy *enemies, int max_enemies) {
     const int on = upgrades_has_relic(RELIC_CILICIO) && !g_player_state.is_dead;
     int r2 = 0, fig = -1;
     if (on) {
-        const int prog = aura_charging() ? (s_aim_prog > 160 ? s_aim_prog : 160) : 160;
-        const int r = cilicio_radius(prog);
+        s_cilicio_ring = arpg_inv_cilicio_ring();
+        const int r = cilicio_radius();
         r2 = r * r;
     }
     for (int i = 0; i < max_enemies && i < MAX_GAMEPLAY_ENEMIES; i++) {
@@ -2934,9 +2938,10 @@ void weapons_render_floor(uint16_t *buffer, int cam_x, int cam_y) {
         gfx_ground_ring(&ground, s_aura_x, s_aura_y, 7, s_fx_rgb[FX_SH_CRIMSON], 2);
     // Aura de Cilicio: always active around the hero while alive (heart modification).
     if (cilicio && !g_player_state.is_dead) {
-        int cprog = aura_fx_live() ? (s_aura_prog_live > 160 ? s_aura_prog_live : 160) : 160;
-        if (!aura_fx_live()) { s_aura_x = s_hero_x; s_aura_y = s_hero_y; }
-        gfx_ground_ring(&ground, s_aura_x, s_aura_y, cilicio_radius(cprog), s_fx_rgb[FX_SH_EMBER], 2);
+        s_cilicio_ring = arpg_inv_cilicio_ring();
+        const int cprog = 160;                              // fixed crown: the ring never follows the charge
+        s_aura_x = s_hero_x; s_aura_y = s_hero_y;           // centred on the hero, also during the fade
+        gfx_ground_ring(&ground, s_aura_x, s_aura_y, cilicio_radius(), s_fx_rgb[FX_SH_EMBER], 2);
         FxTarget target = { buffer };
         aura_draw_pass(&target, cam_x, cam_y, 1);
         burn_fx_draw(&target, cam_x, cam_y, 1);

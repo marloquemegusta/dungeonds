@@ -1,0 +1,1536 @@
+{
+ "name": "botin_v5_mini_cilicio_aro",
+ "suite": false,
+ "description": "Mini ROM botin-v5, tamano del aro del Cilicio: el mismo enemigo, parado a 80 px del heroe (dentro del aro maximo de 87 px, fuera del minimo de 14 px), no arde con el aro pequeno y arde con el grande; el aro dibujado y el que prende son el mismo numero. Con el Rayo cargado (a mitad de carga y en READY) el aro no crece.",
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-botin-v5.elf",
+  "symbols": {
+   "pl": "s_player",
+   "gps": "g_player_state",
+   "arpg": "g_arpg",
+   "en": "g_enemies",
+   "aimst": "s_aim_state",
+   "aimtm": "s_aim_timer",
+   "absol": "g_absol_t",
+   "lvl": "g_arpg_level",
+   "dbg": "g_minirom_dbg",
+   "sent_t": "g_enemy_sentence_t",
+   "sent_pct": "g_enemy_sentence_pct",
+   "absolp": "g_absol_pct",
+   "bt": "g_enemy_burn_dps"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "spell": {
+    "symbol": "arpg",
+    "offset": 18,
+    "type": "u16"
+   },
+   "aim": {
+    "symbol": "aimst",
+    "offset": 0,
+    "type": "s32"
+   },
+   "aim_t": {
+    "symbol": "aimtm",
+    "offset": 0,
+    "type": "s32"
+   },
+   "absol_t": {
+    "symbol": "absol",
+    "offset": 0,
+    "type": "s32"
+   },
+   "lvl": {
+    "symbol": "lvl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "hits": {
+    "symbol": "dbg",
+    "offset": 76,
+    "type": "u16"
+   },
+   "rayo_kind": {
+    "symbol": "arpg",
+    "offset": 294,
+    "type": "u8"
+   },
+   "rayo_school": {
+    "symbol": "arpg",
+    "offset": 295,
+    "type": "u8"
+   },
+   "rayo_rarity": {
+    "symbol": "arpg",
+    "offset": 296,
+    "type": "u8"
+   },
+   "rayo_mech": {
+    "symbol": "arpg",
+    "offset": 297,
+    "type": "u8"
+   },
+   "rayo_mval": {
+    "symbol": "arpg",
+    "offset": 301,
+    "type": "u8"
+   },
+   "rayo_level": {
+    "symbol": "arpg",
+    "offset": 306,
+    "type": "u8"
+   },
+   "ejec_kind": {
+    "symbol": "arpg",
+    "offset": 336,
+    "type": "u8"
+   },
+   "ejec_school": {
+    "symbol": "arpg",
+    "offset": 337,
+    "type": "u8"
+   },
+   "ejec_rarity": {
+    "symbol": "arpg",
+    "offset": 338,
+    "type": "u8"
+   },
+   "ejec_mech": {
+    "symbol": "arpg",
+    "offset": 339,
+    "type": "u8"
+   },
+   "ejec_mval": {
+    "symbol": "arpg",
+    "offset": 343,
+    "type": "u8"
+   },
+   "ejec_level": {
+    "symbol": "arpg",
+    "offset": 348,
+    "type": "u8"
+   },
+   "glifo_kind": {
+    "symbol": "arpg",
+    "offset": 378,
+    "type": "u8"
+   },
+   "glifo_school": {
+    "symbol": "arpg",
+    "offset": 379,
+    "type": "u8"
+   },
+   "glifo_rarity": {
+    "symbol": "arpg",
+    "offset": 380,
+    "type": "u8"
+   },
+   "glifo_mech": {
+    "symbol": "arpg",
+    "offset": 381,
+    "type": "u8"
+   },
+   "glifo_mval": {
+    "symbol": "arpg",
+    "offset": 385,
+    "type": "u8"
+   },
+   "glifo_level": {
+    "symbol": "arpg",
+    "offset": 390,
+    "type": "u8"
+   },
+   "e8_x": {
+    "symbol": "en",
+    "offset": 992,
+    "type": "s32"
+   },
+   "e8_y": {
+    "symbol": "en",
+    "offset": 996,
+    "type": "s32"
+   },
+   "e8_act": {
+    "symbol": "en",
+    "offset": 1016,
+    "type": "s32"
+   },
+   "e8_hp": {
+    "symbol": "en",
+    "offset": 1020,
+    "type": "s32"
+   },
+   "e8_max": {
+    "symbol": "en",
+    "offset": 1024,
+    "type": "s32"
+   },
+   "e8_st": {
+    "symbol": "en",
+    "offset": 1033,
+    "type": "u8"
+   },
+   "e8_stt": {
+    "symbol": "en",
+    "offset": 1036,
+    "type": "s32"
+   },
+   "e10_x": {
+    "symbol": "en",
+    "offset": 1240,
+    "type": "s32"
+   },
+   "e10_y": {
+    "symbol": "en",
+    "offset": 1244,
+    "type": "s32"
+   },
+   "e10_act": {
+    "symbol": "en",
+    "offset": 1264,
+    "type": "s32"
+   },
+   "e10_hp": {
+    "symbol": "en",
+    "offset": 1268,
+    "type": "s32"
+   },
+   "e10_max": {
+    "symbol": "en",
+    "offset": 1272,
+    "type": "s32"
+   },
+   "e10_st": {
+    "symbol": "en",
+    "offset": 1281,
+    "type": "u8"
+   },
+   "e10_stt": {
+    "symbol": "en",
+    "offset": 1284,
+    "type": "s32"
+   },
+   "sent0_t": {
+    "symbol": "sent_t",
+    "offset": 0,
+    "type": "u16"
+   },
+   "sent0_pct": {
+    "symbol": "sent_pct",
+    "offset": 0,
+    "type": "u8"
+   },
+   "sent10_t": {
+    "symbol": "sent_t",
+    "offset": 20,
+    "type": "u16"
+   },
+   "sent10_pct": {
+    "symbol": "sent_pct",
+    "offset": 10,
+    "type": "u8"
+   },
+   "absol_pct": {
+    "symbol": "absolp",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e9_x": {
+    "symbol": "en",
+    "offset": 1116,
+    "type": "s32"
+   },
+   "e9_y": {
+    "symbol": "en",
+    "offset": 1120,
+    "type": "s32"
+   },
+   "e9_act": {
+    "symbol": "en",
+    "offset": 1140,
+    "type": "s32"
+   },
+   "e9_hp": {
+    "symbol": "en",
+    "offset": 1144,
+    "type": "s32"
+   },
+   "e9_max": {
+    "symbol": "en",
+    "offset": 1148,
+    "type": "s32"
+   },
+   "e9_burning": {
+    "symbol": "en",
+    "offset": 1232,
+    "type": "u8"
+   },
+   "e9_btimer": {
+    "symbol": "en",
+    "offset": 1236,
+    "type": "u16"
+   },
+   "bt9": {
+    "symbol": "bt",
+    "offset": 9,
+    "type": "u8"
+   },
+   "e10_burning": {
+    "symbol": "en",
+    "offset": 1356,
+    "type": "u8"
+   },
+   "e10_btimer": {
+    "symbol": "en",
+    "offset": 1360,
+    "type": "u16"
+   },
+   "bt10": {
+    "symbol": "bt",
+    "offset": 10,
+    "type": "u8"
+   },
+   "e8_burning": {
+    "symbol": "en",
+    "offset": 1108,
+    "type": "u8"
+   },
+   "bt8": {
+    "symbol": "bt",
+    "offset": 8,
+    "type": "u8"
+   },
+   "p_kind": {
+    "symbol": "arpg",
+    "offset": 462,
+    "type": "u8"
+   },
+   "p_school": {
+    "symbol": "arpg",
+    "offset": 463,
+    "type": "u8"
+   },
+   "p_rarity": {
+    "symbol": "arpg",
+    "offset": 464,
+    "type": "u8"
+   },
+   "p_mech": {
+    "symbol": "arpg",
+    "offset": 465,
+    "type": "u8"
+   },
+   "p_mval": {
+    "symbol": "arpg",
+    "offset": 469,
+    "type": "u8"
+   },
+   "p_level": {
+    "symbol": "arpg",
+    "offset": 474,
+    "type": "u8"
+   },
+   "p_aro": {
+    "symbol": "arpg",
+    "offset": 475,
+    "type": "u8"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 40
+  },
+  {
+   "poke": [
+    {
+     "symbol": "en",
+     "offset": 41,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 165,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 289,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 413,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 537,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 661,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 785,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 909,
+     "type": "u8",
+     "value": 14
+    },
+    {
+     "symbol": "en",
+     "offset": 1033,
+     "type": "u8",
+     "value": 14
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "e10_hp",
+     "value": 5000
+    },
+    {
+     "field": "e10_max",
+     "value": 5000
+    },
+    {
+     "field": "e10_act",
+     "value": 1
+    },
+    {
+     "field": "e9_x",
+     "value": 50176
+    },
+    {
+     "field": "e9_y",
+     "value": 390656
+    },
+    {
+     "field": "e9_hp",
+     "value": 5000
+    },
+    {
+     "field": "e9_max",
+     "value": 5000
+    },
+    {
+     "field": "e9_act",
+     "value": 1
+    },
+    {
+     "field": "e9_burning",
+     "value": 1
+    },
+    {
+     "field": "e9_btimer",
+     "value": 600
+    },
+    {
+     "field": "e8_hp",
+     "value": 5000
+    },
+    {
+     "field": "e8_max",
+     "value": 5000
+    },
+    {
+     "field": "e8_act",
+     "value": 1
+    },
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    },
+    {
+     "field": "p_kind",
+     "value": 1
+    },
+    {
+     "field": "p_school",
+     "value": 4
+    },
+    {
+     "field": "p_rarity",
+     "value": 2
+    },
+    {
+     "field": "p_mech",
+     "value": 8
+    },
+    {
+     "field": "p_mval",
+     "value": 24
+    },
+    {
+     "field": "p_level",
+     "value": 2
+    },
+    {
+     "field": "p_aro",
+     "value": 14
+    }
+   ],
+   "frames": 3,
+   "capture": "q0_antes",
+   "state_capture": "q0"
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 3
+  },
+  {
+   "button_down": "L",
+   "frames": 3
+  },
+  {
+   "button_up": "L",
+   "frames": 3
+  },
+  {
+   "button_down": "R",
+   "frames": 3
+  },
+  {
+   "button_up": "R",
+   "frames": 3
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "aro14_80px",
+   "state_capture": "aro14_80px"
+  },
+  {
+   "tap": {
+    "x": 200,
+    "y": 110
+   },
+   "frames": 30,
+   "capture": "aro14_cargando",
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 40,
+   "capture": "aro14_cargado",
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "release": true,
+   "frames": 3
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    },
+    {
+     "field": "p_aro",
+     "value": 87
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "aro87_80px",
+   "state_capture": "aro87_80px"
+  },
+  {
+   "tap": {
+    "x": 200,
+    "y": 110
+   },
+   "frames": 30,
+   "capture": "aro87_cargando",
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "state_capture": "aro87_cargando"
+  },
+  {
+   "frames": 40,
+   "capture": "aro87_cargado",
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 86016
+    },
+    {
+     "field": "e10_y",
+     "value": 384000
+    },
+    {
+     "field": "e8_x",
+     "value": 90112
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "state_capture": "aro87_cargado"
+  },
+  {
+   "release": true,
+   "frames": 3
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "aro14_80px",
+    "field": "p_mech",
+    "equals": 8
+   },
+   {
+    "at": "aro14_80px",
+    "field": "p_aro",
+    "equals": 14
+   },
+   {
+    "at": "aro14_80px",
+    "field": "e10_burning",
+    "equals": 0
+   },
+   {
+    "at": "aro87_80px",
+    "field": "p_aro",
+    "equals": 87
+   },
+   {
+    "at": "aro87_80px",
+    "field": "e10_burning",
+    "equals": 1
+   },
+   {
+    "at": "aro87_80px",
+    "field": "bt10",
+    "equals": 24
+   },
+   {
+    "at": "aro87_cargando",
+    "field": "e8_burning",
+    "equals": 0
+   },
+   {
+    "at": "aro87_cargado",
+    "field": "e8_burning",
+    "equals": 0
+   },
+   {
+    "at": "aro87_cargado",
+    "field": "e10_burning",
+    "equals": 1
+   }
+  ]
+ }
+}
