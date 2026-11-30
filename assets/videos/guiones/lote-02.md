@@ -4,7 +4,7 @@ Escritos contra `LORE.md`. Entrada directa del generador (`codice-lore-video`, `
 
 > **Guiones preliminares.** Salvo los marcados como cerrados, son una primera idea. Cada uno se reescribe en detalle el día que le toca y, al publicarlo, queda aquí tal cual se renderizó.
 >
-> **Cerrados:** 01 (Los Bebés), 02 (Gaspar), 03 (Don Tomás) y 04 (Martín Arce), publicados abajo tal cual se renderizaron.
+> **Cerrados:** 01 (Los Bebés), 02 (Gaspar), 03 (Don Tomás), 04 (Martín Arce) y 05 (La Columna de Lázaro), publicados abajo tal cual se renderizaron.
 
 **Lo que trae este lote:** personas que el lore ya nombraba sin vídeo propio (Martín, Gaspar, Tadeo, la Columna) y las dos figuras nuevas de `LORE.md` (los Bebés y don Tomás, el Párroco). Anselmo queda fuera hasta decidir qué fue de él (`LORE.md` §9).
 
@@ -18,7 +18,7 @@ Regla del lote 01: nunca el mismo personaje en pantalla dos días seguidos.
 | 2 | 02 Gaspar | El Ojo | ¿Juzgar sin mirar es justicia? | — |
 | 3 | 03 Don Tomás | Párroco y monaguillos | ¿Habrías abierto la puerta? | — |
 | 4 | 04 Martín Arce | Corazón Abierto | ¿Fue el más afortunado de la Columna… o el más castigado? | — |
-| 5 | 05 La Columna de Lázaro | Abanderado | ¿Seguirías a quien no puede morir? | — |
+| 5 | 05 La Columna de Lázaro | Abanderado, el Ojo, procesión de exvotos | ¿Cruzados… o verdugos? | — |
 | 6 | 06 Tadeo, el herrero | Cireneo | ¿Es culpable el que clava por orden? | Voz de Tadeo; decidir qué fue de Tadeo |
 | 7 | 07 El que calló y el que se plantó | Párroco frente al Abanderado | ¿Quién de los dos pecó? | Escribir en `LORE.md` que Tomás marcha bajo el estandarte de Íñigo |
 
@@ -115,15 +115,24 @@ Estilo: A
 > Pregunta: «¿Fue el más afortunado de la Columna… o el más castigado?»
 
 ## 05 · CÓDICE · V — LA COLUMNA DE LÁZARO
+Estilo: A
 ### Parte 1 · abanderado_solo · cortes · lento 1.5
-- [cerca · S] La Columna lleva el nombre del que resucitó. Ninguno de sus hombres ha podido morir del todo.
-- [SE · altar lejos · medio] Eran los hombres de Valdenoche, con fusil y bayoneta, al mando del capitán Íñigo Albar.
-### Parte 2 · abanderado_solo + monaguillo_walk · cortes · lento 1.5
-- [N · multitud 9 · solemne] Entraron en la Catedral para llegar al Altar. Entre ellos y el Altar estaban sus vecinos.
-### Parte 3 · abanderado_solo · cortes · lento 1.5
-- [S] Los que cayeron dentro se levantaron. Y siguieron marchando.
+- [cerca · S] A los hombres de Valdenoche los mandaron a la Catedral a matar a sus propios vecinos.
+- [SE · altar lejos · medio] La Iglesia lo llamó cruzada. Y a ellos, la Columna de Lázaro, con el capitán Íñigo Albar al frente.
+### Parte 2 · ojo_look · cortes
+- [cerca · S] Con ellos subían los inquisidores del Tribunal, para que ninguno dudara.
+### Parte 3 · exvoto_walk + exvoto_walk_b · cortes
+- [S · multitud 9 · solemne] Entre ellos y el Altar estaban los condenados: la cerera, los monaguillos, las madres que rezaban por sus hijos.
+- [S · multitud 9 · solemne · sigue] Eran sus hermanas, sus vecinos. El Tribunal los llamó herejes. Y la Columna disparó.
+### Parte 4 · abanderado_solo · cortes · lento 1.5
+- [SW] Una noche les ordenaron abrir fuego sobre una procesión. Bartolomé bajó el fusil, y el frente se rompió.
+- [S] Los que cayeron dentro no murieron. Se levantaron, y siguieron marchando.
+### Parte 5 · abanderado_solo + monaguillo_walk · cortes · lento 1.5
+- [N · multitud 9 · solemne] Nadie ha dado la cruzada por terminada. Así que nadie puede parar.
+### Parte 6 · abanderado_solo · cortes · lento 1.5
+- [cerca · S] Llevan el nombre del que resucitó. Todavía no saben si fue una promesa… o una sentencia.
 > [cerca · S] Íñigo: «Nadie se retira. (pausa 0.5) Nadie puede.»
-> Pregunta: «¿Seguirías a quien no puede morir?»
+> Pregunta: «¿Cruzados… o verdugos?»
 
 ## 06 · CÓDICE · III — TADEO, EL HERRERO
 ### Parte 1 · cireneo_walk · cortes
@@ -154,6 +163,7 @@ Estilo: A
 | 02 Gaspar (Remotion) | ¿Juzgar sin mirar es justicia? | | | |
 | 03 Don Tomás (Remotion) | ¿Habrías abierto la puerta? | | | |
 | 04 Martín Arce (Remotion) | ¿Fue el más afortunado de la Columna… o el más castigado? | | | |
+| 05 La Columna de Lázaro (Remotion) | ¿Cruzados… o verdugos? | | | |
 
 - **01 Los Bebés** (lista 2026-11-26): `assets/videos/lore02_01_los_bebes_remotion.mp4` (Remotion, composición `Lore0201`, 69,1 s, con voz) y `lore02_01_los_bebes.mp4` (clásico).
   - **Título (YouTube y portada):** «Los Bebés · Códice». Alternativa: «Yo les di cera · Códice».
@@ -212,3 +222,18 @@ Estilo: A
   - **Encuesta (Instagram):** «¿Afortunado o castigado?» · Afortunado / Castigado.
   - **Comentario fijado (en las tres redes):** «¿Fue el más afortunado de la Columna… o el más castigado?»
   - **Subido (2026-11-29, desde Chrome):** Instagram `elcodicends` (comentario puesto, sin fijar: la web no deja) y YouTube https://youtube.com/shorts/p9zR80QmcHU (comentario puesto; fijarlo pide verificar el canal). TikTok pendiente: no había sesión en el navegador.
+- **05 La Columna de Lázaro** (lista 2026-11-30): `assets/videos/lore02_05_la_columna_de_lazaro_remotion.mp4` (Remotion, `LoreVideo` como `Lore0205`, 90,1 s, con voz) y `lore02_05_la_columna_de_lazaro.mp4` (clásico). Sin animaciones nuevas. Generador: la `multitud` con `sigue` ocupa ya todo el plano y entra en cuadro desde el primer fotograma.
+  - **Título (YouTube y portada):** «Los mandaron a matar a sus vecinos · Códice». Alternativa: «Nadie se retira · Códice».
+  - **TikTok e Instagram:**
+    > ¿Cruzados… o verdugos?
+    >
+    > La Iglesia llamó cruzada a mandar a los hombres de Valdenoche a la Catedral contra sus propios vecinos condenados. Los llamó la Columna de Lázaro.
+    > Una noche, Bartolomé bajó el fusil y el frente se rompió. Los que cayeron dentro se levantaron, y nadie ha dado la cruzada por terminada.
+    >
+    > Deja tu veredicto en los comentarios.
+    > Próximamente en tu Nintendo DS.
+    >
+    > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
+  - **Encuesta (Instagram):** «¿Cruzados o verdugos?» · Cruzados / Verdugos.
+  - **Comentario fijado (en las tres redes):** «¿Cruzados… o verdugos?»
+  - **Subido 2026-11-30 desde Chrome:** Instagram elcodicends (https://www.instagram.com/elcodicends/reel/DgXP5boIrHw/), TikTok elcodicends (TikTok Studio, sin revisiones automáticas) y YouTube elcodicends (https://youtube.com/shorts/tU2vybuo66w). Falta fijar el comentario y la encuesta de Instagram desde la app.

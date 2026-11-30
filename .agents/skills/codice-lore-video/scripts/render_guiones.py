@@ -1113,6 +1113,9 @@ def build_crowd_shot(part, st, dur, dst):
         ramp.putpixel((0, H - 1 - yy), vv)
     fade_mask = ramp.resize((W, H), Image.NEAREST).convert("RGB")
     dt = 1000.0 / FPS
+    travel = dur   # hacia camara: el bloque arranca ya en cuadro (fila de atras con los pies a 0,30 H); si el plano es mas largo, llega antes y sigue andando en el sitio
+    if figs[0]["v"] > 0:
+        travel = min(dur, min((f["y_end"] - 0.30 * H) / f["v"] for f in figs))
     for k in range(int(dur * FPS) + 3):
         t = k / FPS
         objs = []
@@ -1124,7 +1127,7 @@ def build_crowd_shot(part, st, dur, dst):
                 if tm < acc:
                     break
             f["phase"] += dt
-            objs.append((f["y_end"] - f["v"] * max(0.0, dur - t), f, idx))   # v < 0: sube
+            objs.append((f["y_end"] - f["v"] * max(0.0, travel - t), f, idx))   # v < 0: sube
         objs.sort(key=lambda o: o[0])
         canvas = Image.new("RGB", (W, H), (0, 0, 0))
         for fy, f, idx in objs:
@@ -1476,7 +1479,7 @@ def render_video(video, prefijo, sin_voz, md_dir, voices, estilo=None, tiras_dir
                     run(["ffmpeg", "-y", "-f", "lavfi", "-i", f"color=c=black:s=840x840:r={FPS}:d={en - st:.3f}",
                          "-c:v", "ffv1", "-pix_fmt", "rgb24", os.path.join(wdir, fn), "-loglevel", "error"])
                 elif staged and stg["multitud"]:
-                    build_crowd_shot(p, stg, en - st, os.path.join(wdir, fn))
+                    build_crowd_shot(p, stg, plano_dur, os.path.join(wdir, fn))
                 elif staged:
                     build_staged_shot(p, stg, plano_dur, os.path.join(wdir, fn))
                 else:
