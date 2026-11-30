@@ -104,7 +104,7 @@ static void ally_blast(int bx, int by, Enemy *enemies, int max_enemies) {
         if (!foe_ok(e, 1)) continue;
         int dx = TO_INT(e->x) - bx, dy = TO_INT(e->y) - by;
         if (dx * dx + GROUND_DY2(dy) > r2) continue;
-        burn_apply(e, 2);
+        burn_ignite(e);
         enemy_hit(e, dmg, 0, 0);
     }
 }

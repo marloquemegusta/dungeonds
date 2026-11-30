@@ -188,7 +188,7 @@ static int cast_one(PlayerState *player, Enemy *en, int max, int wi, int ci, int
         a->anim_timer = 0;
         a->frame = 0;
         a->pack = -1;                                        // no encounter: never counted for a room, never blocks one
-        if (a->burn_layers) burn_clear(a);
+        if (a->burning) burn_clear(a);
         s_rise[slot] = 0;
     } else {
         if (ci >= 0) exvoto_corpse_take(ci);
@@ -506,7 +506,7 @@ void allies_update(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y) 
         s_n_allies++;
         if (s_inv[i] > 0) s_inv[i]--;
         if (a->hit_timer > 0) a->hit_timer--;
-        if (a->burn_layers) burn_clear(a);
+        if (a->burning) burn_clear(a);
 
         if (s_rise[i] > 0) {                                  // coming up out of the puddle: still and invulnerable
             if (--s_rise[i] == 0) { a->state = ENEMY_STATE_CHASE; a->state_timer = 0; }

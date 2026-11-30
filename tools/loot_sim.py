@@ -37,7 +37,7 @@ def build_source():
     inv = read("source/arpg_inv.c")
     pk = read("source/pickups.c")
     parts = [
-        cut(inv, "static void item_clear(", "// ARPG_LINE_LEV_RADIO is a retired id", "item_clear..item_line"),
+        cut(inv, "static void item_clear(", "// ARPG_LINE_LEV_RADIO and ARPG_LINE_BURN are retired", "item_clear..item_line"),
         cut(inv, "static uint32_t roll_u32(", "// Rango base de cada", "roll_u32/roll_range"),
         cut(inv, "// Rango base de cada", "// ---------------------------------------------------------------------------\n// Levantar: lecturas", "generador"),
     ]
@@ -70,7 +70,7 @@ static void pickups_spawn_relic(fixed x, fixed y, const ArpgInvItem *item) { (vo
 """
 
 MAIN = r"""
-static const char *rname[] = { "comun", "pococomun", "rara", "epica", "legendaria" };
+static const char *rname[] = { "comun", "(retirada)", "rara", "epica", "legendaria" };
 static const struct { int type; const char *name; } kinds[] = {
     { ENEMY_TYPE_BEBE, "Bebe" }, { ENEMY_TYPE_MONAGUILLO, "Monaguillo" }, { ENEMY_TYPE_EXVOTO, "Monja de cera" },
     { ENEMY_TYPE_PARROCO, "Parroco" }, { ENEMY_TYPE_MONJA, "Super Monja" }, { ENEMY_TYPE_SHOOTER, "Ojo" },
@@ -94,9 +94,89 @@ static void mech_name(int m, char *out) {
     default: sprintf(out, "mech %d", m); break;
     }
 }
+static int cmp_int(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }
+/* Cifras (DESIGN.md 5, "Rarezas y cifras"): por nivel y rareza, media y cola alta (percentil 98) de cada cifra, para comprobar que la rareza no la toca. */
+static void cifras(int n) {
+    static const char *lname[] = { "Dano", "Carga", "Alcance", "(retirada)", "Vida max.", "Velocidad", "Mana max.", "Regen. mana", "Cura remate", "Radio", "Espera", "Coste" };
+    static const int lvls[] = { 1, 3, 5, 10, 20, 30 };
+    static const int rars[] = { ARPG_RAR_COMMON, ARPG_RAR_RARE, ARPG_RAR_EPIC };
+    static const int schools[] = { ARPG_SCHOOL_RAYO, ARPG_SCHOOL_EJECUCION, ARPG_SCHOOL_GLIFO, ARPG_SCHOOL_PECHO };
+    static const int mechs[] = { ARPG_MECH_ABSOLUCION, ARPG_MECH_VIA_CRUCIS, ARPG_MECH_JUICIO, ARPG_MECH_REDIL, ARPG_MECH_LLAMA_VOTIVA, ARPG_MECH_CILICIO, ARPG_MECH_PIRA, ARPG_MECH_LLAGA };
+    static const char *mname[] = { "Absolucion %", "Via Crucis %", "Juicio %", "Redil %", "Llama Votiva pts/s", "Cilicio pts/s", "Pira pts", "Llaga %" };
+    g_open = 1;      /* pasivas de premio abiertas durante toda la estadistica */
+    int *buf = malloc(sizeof(int) * (size_t)n * 8);
+    printf("\n##### CIFRAS POR NIVEL Y RAREZA (media / p98 sobre %d piezas por rareza y escuela; pasivas 'abiertas') #####\n", n);
+    for (int li = 0; li < 6; li++) {
+        const int lvl = lvls[li];
+        printf("\n--- Nv.%d: lineas (media Comun / Rara / Epica ; p98 Comun / Rara / Epica ; max) ---\n", lvl);
+        for (int kind = 0; kind < 12; kind++) {
+            if (kind == ARPG_LINE_BURN) continue;
+            double mean[3]; int p98[3], mx = 0, any = 0;
+            for (int ri = 0; ri < 3; ri++) {
+                int cnt = 0; double sum = 0; uint32_t rng = 0x1234567u + (uint32_t)(lvl * 31 + ri * 7 + kind);
+                for (int si = 0; si < 4; si++) {
+                    for (int i = 0; i < n; i++) {
+                        ArpgInvItem it; arpg_relic_roll_rarity(&it, schools[si], lvl, rars[ri], &rng);
+                        for (int l = 0; l < arpg_item_nlines(&it); l++)
+                            if (arpg_item_line_kind(&it, l) == kind && cnt < n * 8) { int v = arpg_item_line_val(&it, l); buf[cnt++] = v; sum += v; if (v > mx) mx = v; }
+                    }
+                }
+                if (cnt) { qsort(buf, cnt, sizeof(int), cmp_int); mean[ri] = sum / cnt; p98[ri] = buf[(int)(cnt * 0.98)]; any = 1; } else { mean[ri] = 0; p98[ri] = 0; }
+            }
+            if (any) printf("  %-12s %7.2f %7.2f %7.2f ; %5d %5d %5d ; max %d  (p98/media Comun %.2f)\n", lname[kind], mean[0], mean[1], mean[2], p98[0], p98[1], p98[2], mx, mean[0] > 0 ? p98[0] / mean[0] : 0.0);
+        }
+        printf("--- Nv.%d: pasivas (media Rara / Epica ; p98 Rara / Epica ; min..max) ---\n", lvl);
+        for (int mi = 0; mi < 8; mi++) {
+            double mean[2] = {0, 0}; int p98[2] = {0, 0}, mn = 999, mx = 0, any = 0;
+            for (int ri = 1; ri < 3; ri++) {
+                int cnt = 0; double sum = 0; uint32_t rng = 0xBEEF123u + (uint32_t)(lvl * 17 + ri + mi * 101);
+                for (int tries = 0; tries < n * 40 && cnt < n; tries++) {
+                    ArpgInvItem it; arpg_relic_roll_rarity(&it, mechs[mi] == ARPG_MECH_ABSOLUCION || mechs[mi] == ARPG_MECH_PIRA ? ARPG_SCHOOL_EJECUCION :
+                        (mechs[mi] == ARPG_MECH_VIA_CRUCIS || mechs[mi] == ARPG_MECH_LLAMA_VOTIVA ? ARPG_SCHOOL_RAYO :
+                        (mechs[mi] == ARPG_MECH_JUICIO || mechs[mi] == ARPG_MECH_REDIL ? ARPG_SCHOOL_GLIFO : ARPG_SCHOOL_PECHO)), lvl, rars[ri], &rng);
+                    if (it.mech != mechs[mi]) continue;
+                    int v = it.mech_val; buf[cnt++] = v; sum += v; if (v < mn) mn = v; if (v > mx) mx = v;
+                }
+                if (cnt) { qsort(buf, cnt, sizeof(int), cmp_int); mean[ri - 1] = sum / cnt; p98[ri - 1] = buf[(int)(cnt * 0.98)]; any = 1; }
+            }
+            if (any) printf("  %-20s %7.2f %7.2f ; %5d %5d ; %d..%d\n", mname[mi], mean[0], mean[1], p98[0], p98[1], mn, mx);
+        }
+        for (int ri = 1; ri < 3; ri++) {   /* aro del Cilicio en Rara y en Epica */
+            int cnt = 0; double sum = 0; int mn = 999, mx = 0; uint32_t rng = 0xC111C10u + (uint32_t)(lvl * 5 + ri);
+            for (int tries = 0; tries < n * 40 && cnt < n; tries++) {
+                ArpgInvItem it; arpg_relic_roll_rarity(&it, ARPG_SCHOOL_PECHO, lvl, rars[ri], &rng);
+                if (it.mech != ARPG_MECH_CILICIO) continue;
+                int v = it.name_id; buf[cnt++] = v; sum += v; if (v < mn) mn = v; if (v > mx) mx = v;
+            }
+            if (cnt) { qsort(buf, cnt, sizeof(int), cmp_int); printf("  Cilicio aro %-6s media %.2f px ; p98 %d ; %d..%d px (piezas %d)\n", rname[rars[ri]], sum / cnt, buf[(int)(cnt * 0.98)], mn, mx, cnt); }
+        }
+    }
+    /* Rarezas, lineas y frecuencia de pasivas */
+    printf("\n##### LINEAS Y PASIVAS POR RAREZA (escuelas de botin, Nv.5, pasivas abiertas, %d piezas) #####\n", n * 4);
+    for (int ri = 0; ri < 3; ri++) {
+        int withp = 0, tot = 0, lines[5] = {0}; uint32_t rng = 0xFACE0001u + (uint32_t)ri;
+        for (int i = 0; i < n * 4; i++) {
+            ArpgInvItem it; arpg_relic_roll_rarity(&it, -1, 5, rars[ri], &rng);
+            int total_lines = arpg_item_nlines(&it) + (it.mech != ARPG_MECH_NONE ? 1 : 0);
+            tot++; if (it.mech != ARPG_MECH_NONE) withp++; lines[total_lines > 4 ? 4 : total_lines]++;
+        }
+        printf("  %-6s: con pasiva %.1f %%; lineas totales (pasiva incluida): 1=%d 2=%d 3=%d otras=%d\n", rname[rars[ri]], 100.0 * withp / tot, lines[1], lines[2], lines[3], lines[0] + lines[4]);
+    }
+    printf("\n##### TABLA DE RAREZA POR TIPO (%d tiradas de arpg_loot_rarity; Comun / Rara / Epica) #####\n", n * 4);
+    {
+        static const char *tn[] = { "normal (Bebe)", "normal (medio)", "elite", "cofre (= elite)", "JEFE (20/50/30)" };
+        for (int t = 0; t <= ARPG_LOOT_JEFE; t++) {
+            int c[5] = {0}; uint32_t rng = 0x7AB1E000u + (uint32_t)t;
+            for (int i = 0; i < n * 4; i++) c[arpg_loot_rarity(t, &rng)]++;
+            printf("  %-16s %.1f / %.1f / %.1f %%\n", tn[t], 100.0 * c[ARPG_RAR_COMMON] / (n * 4), 100.0 * c[ARPG_RAR_RARE] / (n * 4), 100.0 * c[ARPG_RAR_EPIC] / (n * 4));
+        }
+    }
+    free(buf);
+}
 int main(int argc, char **argv) {
     const int drops = atoi(argv[1]), peldano = atoi(argv[2]), hero = atoi(argv[3]);
     g_open = atoi(argv[4]);
+    if (argc > 5) { cifras(atoi(argv[5])); return 0; }
     for (int k = 0; k < (int)(sizeof(kinds) / sizeof(kinds[0])); k++) {
         int lvl_hist[41], rar[5], mech[64], above = 0, n = 0, kills = 0, lines3 = 0, bad_prize = 0;
         memset(lvl_hist, 0, sizeof(lvl_hist)); memset(rar, 0, sizeof(rar)); memset(mech, 0, sizeof(mech));
@@ -125,7 +205,7 @@ int main(int argc, char **argv) {
                             it.mech == ARPG_MECH_JUICIO || it.mech == ARPG_MECH_LANZA)) bad_prize++;
         }
         printf("\n== %s: %d piezas (%d muertes/aperturas, %.1f %% sueltan)\n", kinds[k].name, n, kills, 100.0 * n / kills);
-        printf("   nivel medio %.2f; por encima del nivel del heroe (Nv.%d): %.1f %%; epicas con 3 lineas: %d\n", lvl_sum / n, hero, 100.0 * above / n, lines3);
+        printf("   nivel medio %.2f; por encima del nivel del heroe (Nv.%d): %.1f %%; epicas sin pasiva (3 stats): %d\n", lvl_sum / n, hero, 100.0 * above / n, lines3);
         printf("   rareza:");
         for (int r = 0; r < 5; r++) printf(" %s %.1f %%", rname[r], 100.0 * rar[r] / n);
         printf("\n   niveles:");
@@ -145,6 +225,7 @@ def main():
     ap.add_argument("--peldano", type=int, default=3)
     ap.add_argument("--heroe", type=int, default=4)
     ap.add_argument("--premios", choices=("cerrados", "abiertos"), default="cerrados")
+    ap.add_argument("--cifras", type=int, default=0, metavar="N", help="en vez del botin, estadistica de cada cifra por nivel y rareza con N piezas por casilla")
     a = ap.parse_args()
     gen, drop = build_source()
     tmp = tempfile.mkdtemp(prefix="lootsim_")
@@ -157,7 +238,7 @@ def main():
         p = subprocess.run([gcc, "-O1", "-w", "-I", os.path.join(ROOT, "include"), src, "-o", exe], capture_output=True, text=True)
         if p.returncode:
             sys.exit("gcc fallo:\n" + p.stderr[-3000:])
-        r = subprocess.run([exe, str(a.drops), str(a.peldano), str(a.heroe), "1" if a.premios == "abiertos" else "0"],
+        r = subprocess.run([exe, str(a.drops), str(a.peldano), str(a.heroe), "1" if a.premios == "abiertos" else "0"] + ([str(a.cifras)] if a.cifras else []),
                            capture_output=True, text=True)
         sys.stdout.write("Peldano %d, heroe Nv.%d, premios %s\n" % (a.peldano, a.heroe, a.premios) + r.stdout)
         if r.returncode:

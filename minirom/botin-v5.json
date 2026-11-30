@@ -30,7 +30,11 @@
       { "escuela": "glifo", "rareza": "legendaria", "nivel": 8, "pasiva": "doble_sello" },
       { "escuela": "rayo", "rareza": "comun", "nivel": 1, "lineas": [["damage", 10]] },
       { "escuela": "rayo", "rareza": "comun", "nivel": 6, "lineas": [["damage", 60]] },
-      { "escuela": "rayo", "rareza": "rara", "nivel": 2, "pasiva": "llama_votiva" }
+      { "escuela": "rayo", "rareza": "rara", "nivel": 2, "pasiva": "llama_votiva" },
+      { "escuela": "pecho", "rareza": "rara", "nivel": 3, "pasiva": "cilicio", "cifra": 24, "aro": 14 },
+      { "escuela": "pecho", "rareza": "epica", "nivel": 3, "pasiva": "cilicio", "cifra": 24, "aro": 87 },
+      { "escuela": "glifo", "rareza": "rara", "nivel": 4 },
+      { "escuela": "ejecucion", "rareza": "epica", "nivel": 4 }
     ]
   },
   "botin": { "peldano": 3, "prob": 60 },

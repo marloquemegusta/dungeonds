@@ -1,7 +1,7 @@
 {
  "name": "botin_v5_mini_llama_fuego",
  "suite": false,
- "description": "Mini ROM botin-v5: Llama Votiva Nv.2 (cifra 24 pts/s = 6 por golpe de fuego y capa) prende a un enemigo con la mira; otro enemigo con una quemadura de otro origen (1 capa) quema con el valor base 3. La casilla g_enemy_burn_tick guarda 6 solo en el primero.",
+ "description": "Mini ROM botin-v5, Llama Votiva Nv.2 (cifra 24 = 24 de daño por segundo): barrer el lapiz no prende a nadie; mantener la mira medio segundo prende solo al primer enemigo (el de detras no) y se apaga 2 s despues de soltar.",
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds-mini-botin-v5.elf",
   "symbols": {
@@ -17,7 +17,7 @@
    "sent_t": "g_enemy_sentence_t",
    "sent_pct": "g_enemy_sentence_pct",
    "absolp": "g_absol_pct",
-   "bt": "g_enemy_burn_tick"
+   "bt": "g_enemy_burn_dps"
   },
   "default_symbol": "pl",
   "fields": {
@@ -276,7 +276,7 @@
     "offset": 1148,
     "type": "s32"
    },
-   "e9_layers": {
+   "e9_burning": {
     "symbol": "en",
     "offset": 1232,
     "type": "u8"
@@ -291,7 +291,7 @@
     "offset": 9,
     "type": "u8"
    },
-   "e10_layers": {
+   "e10_burning": {
     "symbol": "en",
     "offset": 1356,
     "type": "u8"
@@ -304,6 +304,16 @@
    "bt10": {
     "symbol": "bt",
     "offset": 10,
+    "type": "u8"
+   },
+   "e8_burning": {
+    "symbol": "en",
+    "offset": 1108,
+    "type": "u8"
+   },
+   "bt8": {
+    "symbol": "bt",
+    "offset": 8,
     "type": "u8"
    }
   }
@@ -449,12 +459,32 @@
      "value": 1
     },
     {
-     "field": "e9_layers",
+     "field": "e9_burning",
      "value": 1
     },
     {
      "field": "e9_btimer",
      "value": 600
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    },
+    {
+     "field": "e8_hp",
+     "value": 5000
+    },
+    {
+     "field": "e8_max",
+     "value": 5000
+    },
+    {
+     "field": "e8_act",
+     "value": 1
     }
    ],
    "frames": 3,
@@ -482,66 +512,1837 @@
    "frames": 3
   },
   {
-   "button_up": "SELECT",
-   "frames": 3
+   "tap": {
+    "x": 240,
+    "y": 150
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "barrido_0",
+   "state_capture": "barrido_0"
+  },
+  {
+   "tap": {
+    "x": 30,
+    "y": 160
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
   },
   {
    "tap": {
     "x": 240,
     "y": 150
    },
-   "frames": 22,
-   "capture": "q1_carga",
-   "state_capture": "q1"
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "barrido_1",
+   "state_capture": "barrido_1"
+  },
+  {
+   "tap": {
+    "x": 30,
+    "y": 160
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "tap": {
+    "x": 240,
+    "y": 150
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "barrido_2",
+   "state_capture": "barrido_2"
+  },
+  {
+   "tap": {
+    "x": 30,
+    "y": 160
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "tap": {
+    "x": 240,
+    "y": 150
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "barrido_3",
+   "state_capture": "barrido_3"
+  },
+  {
+   "tap": {
+    "x": 30,
+    "y": 160
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 1,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "state_capture": "barrido_fin"
+  },
+  {
+   "tap": {
+    "x": 240,
+    "y": 150
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "fijo_corto",
+   "state_capture": "fijo_corto"
+  },
+  {
+   "tap": {
+    "x": 240,
+    "y": 150
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "fijo_prende",
+   "state_capture": "fijo_prende"
+  },
+  {
+   "tap": {
+    "x": 240,
+    "y": 150
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "fijo_0",
+   "state_capture": "fijo_0"
+  },
+  {
+   "tap": {
+    "x": 240,
+    "y": 150
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "fijo_1",
+   "state_capture": "fijo_1"
+  },
+  {
+   "tap": {
+    "x": 240,
+    "y": 150
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "fijo_2",
+   "state_capture": "fijo_2"
+  },
+  {
+   "tap": {
+    "x": 240,
+    "y": 150
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "fijo_3",
+   "state_capture": "fijo_3"
+  },
+  {
+   "tap": {
+    "x": 240,
+    "y": 150
+   },
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "fijo_4",
+   "state_capture": "fijo_4"
   },
   {
    "release": true,
    "frames": 4,
-   "state_capture": "q2"
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "soltado",
+   "state_capture": "soltado"
   },
   {
-   "frames": 8,
-   "capture": "q3_0",
-   "state_capture": "q3_0"
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
   },
   {
-   "frames": 8,
-   "capture": "q3_1",
-   "state_capture": "q3_1"
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
   },
   {
-   "frames": 8,
-   "capture": "q3_2",
-   "state_capture": "q3_2"
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
   },
   {
-   "frames": 8,
-   "capture": "q3_3",
-   "state_capture": "q3_3"
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
   },
   {
-   "frames": 8,
-   "capture": "q3_4",
-   "state_capture": "q3_4"
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
   },
   {
-   "frames": 8,
-   "capture": "q3_5",
-   "state_capture": "q3_5"
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
   },
   {
-   "frames": 8,
-   "capture": "q3_6",
-   "state_capture": "q3_6"
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
   },
   {
-   "frames": 8,
-   "capture": "q3_7",
-   "state_capture": "q3_7"
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
   },
   {
-   "frames": 2,
-   "state_capture": "q9"
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "soltado_90",
+   "state_capture": "soltado_90"
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ]
+  },
+  {
+   "frames": 5,
+   "poke": [
+    {
+     "field": "e10_x",
+     "value": 76800
+    },
+    {
+     "field": "e10_y",
+     "value": 386304
+    },
+    {
+     "field": "e8_x",
+     "value": 88064
+    },
+    {
+     "field": "e8_y",
+     "value": 389632
+    }
+   ],
+   "capture": "apagado",
+   "state_capture": "apagado"
   }
  ],
  "assertions": {
@@ -552,41 +2353,70 @@
     "equals": 4
    },
    {
-    "at": "q2",
-    "field": "bt10",
-    "equals": 6
+    "at": "barrido_fin",
+    "field": "e10_burning",
+    "equals": 0
    },
    {
-    "at": "q9",
-    "field": "bt10",
-    "equals": 6
+    "at": "barrido_fin",
+    "field": "e8_burning",
+    "equals": 0
    },
    {
-    "at": "q9",
+    "at": "barrido_fin",
     "field": "bt9",
     "equals": 0
    },
    {
-    "at": "q9",
-    "field": "e10_layers",
-    "min_value": 1
+    "at": "fijo_corto",
+    "field": "e10_burning",
+    "equals": 0
    },
    {
-    "at": "q9",
-    "field": "e9_layers",
+    "at": "fijo_prende",
+    "field": "e10_burning",
     "equals": 1
    },
    {
-    "from": "q2",
-    "to": "q9",
+    "at": "fijo_prende",
+    "field": "bt10",
+    "equals": 24
+   },
+   {
+    "at": "fijo_prende",
+    "field": "e8_burning",
+    "equals": 0
+   },
+   {
+    "at": "fijo_4",
+    "field": "e10_burning",
+    "equals": 1
+   },
+   {
+    "at": "fijo_4",
+    "field": "e8_burning",
+    "equals": 0
+   },
+   {
+    "from": "fijo_prende",
+    "to": "fijo_4",
     "field": "e10_hp",
     "max_delta": -1
    },
    {
-    "from": "q2",
-    "to": "q9",
-    "field": "e9_hp",
-    "max_delta": -1
+    "at": "soltado_90",
+    "field": "e10_burning",
+    "equals": 1
+   },
+   {
+    "at": "apagado",
+    "field": "e10_burning",
+    "equals": 0
+   },
+   {
+    "at": "apagado",
+    "field": "e8_burning",
+    "equals": 0
    }
   ]
  }

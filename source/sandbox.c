@@ -128,7 +128,7 @@ static void sandbox_place(Enemy *e, EnemyType type, int x, int y, int ordinal, i
     e->kneel = 0;
     e->aim_px = e->aim_py = e->beam_len = 0;
     e->gesture = 0;
-    e->burn_layers = e->burn_tick = e->burn_ember = e->votive_hits = 0;   // a staged enemy never inherits the fire of the slot's last tenant
+    e->burning = e->burn_tick = e->burn_ember = e->votive_hits = 0;   // a staged enemy never inherits the fire of the slot's last tenant
     e->burn_timer = 0;
     e->suspend_timer = e->suspend_req = 0;
     if (type == ENEMY_TYPE_EXVOTO && (flags & SANDBOX_ENEMY_FLAG_PRAY))

@@ -31,7 +31,7 @@ DEFAULTS = {
 
 
 SCHOOLS = {"rayo": "RAYO", "ejecucion": "EJECUCION", "glifo": "GLIFO", "pecho": "PECHO"}
-RARITIES = {"comun": "COMMON", "pococomun": "UNCOMMON", "rara": "RARE", "epica": "EPIC", "legendaria": "LEGENDARY"}
+RARITIES = {"comun": "COMMON", "rara": "RARE", "epica": "EPIC", "legendaria": "LEGENDARY"}
 
 
 def fail(msg):
@@ -97,8 +97,8 @@ def validate(spec):
         fail("heroe.bolsa: lista de hasta 15 reliquias {escuela, rareza, nivel, pasiva, lineas}")
     lines = set(re.findall(r"ARPG_LINE_([A-Z_]+)", read("include/arpg_inv.h"))) - {"COUNT"}
     for i, r in enumerate(h["bolsa"]):
-        if not isinstance(r, dict) or {"escuela", "rareza", "nivel"} - set(r) or set(r) - {"escuela", "rareza", "nivel", "pasiva", "lineas"}:
-            fail("heroe.bolsa[%d]: campos escuela, rareza, nivel, pasiva (opcional) y lineas (opcional)" % i)
+        if not isinstance(r, dict) or {"escuela", "rareza", "nivel"} - set(r) or set(r) - {"escuela", "rareza", "nivel", "pasiva", "lineas", "cifra", "aro"}:
+            fail("heroe.bolsa[%d]: campos escuela, rareza, nivel, pasiva, lineas, cifra y aro (los cuatro ultimos opcionales)" % i)
         if r["escuela"] not in SCHOOLS:
             fail("heroe.bolsa[%d].escuela %r (validas: %s)" % (i, r["escuela"], ", ".join(SCHOOLS)))
         if r["rareza"] not in RARITIES:
@@ -107,6 +107,11 @@ def validate(spec):
             fail("heroe.bolsa[%d].nivel: entero 1..99" % i)
         if r.get("pasiva") is not None and (not isinstance(r["pasiva"], str) or r["pasiva"].upper() not in mechs):
             fail("heroe.bolsa[%d].pasiva %r (validas: %s)" % (i, r.get("pasiva"), ", ".join(sorted(m.lower() for m in mechs))))
+        if r["rareza"] == "comun" and r.get("pasiva"):
+            fail("heroe.bolsa[%d]: una comun no lleva pasiva (la pasiva solo sale en rara o epica)" % i)
+        for opt in ("cifra", "aro"):
+            if not isinstance(r.get(opt, 0), int) or isinstance(r.get(opt, 0), bool) or not 0 <= r.get(opt, 0) <= 255:
+                fail("heroe.bolsa[%d].%s: entero 0..255 (0 = sorteado como el botin; cifra = cifra de la pasiva, aro = tamano del aro del Cilicio en px)" % (i, opt))
         ls = r.setdefault("lineas", [])
         if not isinstance(ls, list) or len(ls) > 2 or any(not isinstance(l, list) or len(l) != 2 or str(l[0]).upper() not in lines
                                                            or not isinstance(l[1], int) for l in ls):
@@ -189,9 +194,9 @@ def gen_header(spec):
         ls = r["lineas"]
         ks = ["ARPG_LINE_" + l[0].upper() for l in ls] + ["0"] * (2 - len(ls))
         vs = [str(l[1]) for l in ls] + ["0"] * (2 - len(ls))
-        bolsa.append("{ ARPG_SCHOOL_%s, ARPG_RAR_%s, %d, %s, %d, { %s }, { %s } }" % (
+        bolsa.append("{ ARPG_SCHOOL_%s, ARPG_RAR_%s, %d, %s, %d, { %s }, { %s }, %d, %d }" % (
             SCHOOLS[r["escuela"]], RARITIES[r["rareza"]], r["nivel"], "ARPG_MECH_" + r["pasiva"].upper() if r.get("pasiva") else "ARPG_MECH_NONE",
-            len(ls), ", ".join(ks), ", ".join(vs)))
+            len(ls), ", ".join(ks), ", ".join(vs), r.get("cifra", 0), r.get("aro", 0)))
     lines.append("#define MR_N_BOLSA %d" % len(bolsa))
     lines.append("#define MR_BOLSA_DATOS { %s }" % ", ".join(bolsa or ["{ 0 }"]))
     lines.append("#define MR_N_MECANICAS %d" % len(mech))

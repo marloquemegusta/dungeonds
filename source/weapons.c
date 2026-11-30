@@ -1,3 +1,4 @@
+#include <string.h>
 #include "weapons.h"
 #include "gameplay.h"
 #include "modifiers.h"
@@ -162,10 +163,8 @@ static const uint16_t s_fx_rgb[FX_NUM_COLORS] = {
 };
 
 // Part C relics (DESIGN-ROGUELIKE.md 6.12.6, 6.12.10). The hero position is given once a frame by main.
-#define CILICIO_PERIOD 10                 // [TUNABLE-PLACEHOLDER] frames between layers of the Cilicio ring
 #define FLAGELADO_RADIUS 48               // [TUNABLE-PLACEHOLDER] ground px
 #define FLAGELADO_DAMAGE 100              // [TUNABLE-PLACEHOLDER] fire damage
-#define FLAGELADO_LAYERS 3                // [TUNABLE-PLACEHOLDER]
 #define VIATICO_RADIUS 40                 // [TUNABLE-PLACEHOLDER] ground px: kills this close count
 #define VIATICO_PCT 20                    // [TUNABLE-PLACEHOLDER] /256 (~8 %): chance to steal a heart when the beam kills
 #define VIATICO_PCT_NEAR 41               // [TUNABLE-PLACEHOLDER] /256 (~16 %): same, victim within VIATICO_RADIUS of the hero
@@ -177,7 +176,7 @@ static int s_instant_pending = 0;         // Corazon Flagelado: the next sniper 
 #define ABSOL_FRAMES 360
 int g_absol_pct = 0;                      // not static: headless scenarios read it by symbol
 int g_absol_t = 0;
-static int s_cilicio_tick = 0;
+static uint8_t s_cilicio_hits[MAX_GAMEPLAY_ENEMIES];   // frames each enemy has stood inside the Cilicio ring
 static int s_llaga_missing = 0;           // hearts below 5 while Llaga Abierta is owned (0 = off); drives its three looks
 
 static inline int lc(int c) { return c; }   // the beam keeps its colours: Llaga Abierta no longer touches the laser
@@ -238,7 +237,7 @@ static AuraMote s_embers[ASH_EMBERS];
 static AshVolute s_volutes[ASH_VOLUTES];
 
 // Quemado visual (DESIGN-ROGUELIKE.md 6.12.8, variant A): a pool of its own, separate from the impact sparks. Burning
-// enemies throw rising embers (faster with more layers) and, at the layer cap, a flame tongue over the head.
+// enemies throw rising embers.
 // Martirio Contagioso adds a short ground ring and a burst of embers per explosion. All muted FX_SH_* colours.
 #define MAX_BURN_EMBERS 128
 #define BURN_EMBER_SOFT 80                // above this many live, burning enemies thin their embers (24 burning at once)
@@ -251,8 +250,8 @@ static AshVolute s_volutes[ASH_VOLUTES];
 #define MARTIRIO_PER_FRAME 4              // [TUNABLE-PLACEHOLDER] explosions resolved per frame (DESIGN-ROGUELIKE.md 6.12.10)
 #define MARTIRIO_RADIUS 32                // [TUNABLE-PLACEHOLDER] ground px
 #define MARTIRIO_DAMAGE 60                // [TUNABLE-PLACEHOLDER] fire damage
-#define MARTIRIO_LAYERS 2                 // [TUNABLE-PLACEHOLDER]
-#define VOTIVA_FRAMES 8                   // [TUNABLE-PLACEHOLDER] frames of contact per layer
+#define VOTIVA_FRAMES 30                  // [TUNABLE-PLACEHOLDER] unbroken frames of contact before the aim line lights an enemy
+#define CILICIO_FRAMES 30                 // [TUNABLE-PLACEHOLDER] unbroken frames inside the ring before the Cilicio lights an enemy
 typedef struct {
     uint8_t active, kind, life, max_life;     // kind 0 = ember, 1 = flame tongue (vx = height), 2 = unused, 3 = smoke, 4 = A ember, 5 = A big ember, 6 = Llaga B blood drop
     uint8_t back;                             // ember on a body's far side: floor pass, the sprite hides it
@@ -269,7 +268,7 @@ typedef struct { uint8_t active, kind, age, aux; int x, y, depth; int16_t dx, dy
 // fire surges over the body and evaporates upward while the sprite tint fades back (B from burn A, C from burn B).
 #define MAX_CONSUME 4
 #define CONSUME_FRAMES 28
-typedef struct { uint8_t active, age, idx, layers; int x, y; int8_t torso, head, hw; } Consume;
+typedef struct { uint8_t active, age, idx; int x, y; int8_t torso, head, hw; } Consume;
 static Consume s_consume[MAX_CONSUME];
 static int s_burn_force = -1;             // evidence hook: -1 follows the design variant, 0 / 1 force burn style A / B (g_abc_debug 64 / 128)
 static int s_viatico_force = 0;           // evidence hook: the next beam kill steals a heart for sure (g_abc_debug 16)
@@ -280,7 +279,7 @@ static inline int burn_style(void) { return s_burn_force >= 0 ? s_burn_force : (
 typedef struct { uint8_t active, age; int x, y; } Siphon;          // victim torso, world px (height applied)
 static Siphon s_siphons[MAX_SIPHONS];
 // Snapshot of a burning enemy for the variant draws (rebuilt every frame in burn_fx_update).
-typedef struct { int x, y; uint8_t layers; int8_t torso, head, hw; } BurnMark;
+typedef struct { int x, y; int8_t torso, head, hw; } BurnMark;
 typedef struct { int x, y; } MartirioBlast;
 static BurnEmber s_burn_embers[MAX_BURN_EMBERS];
 static BurnRing s_burn_rings[MAX_BURN_RINGS];
@@ -297,7 +296,7 @@ static int s_mark_n = 0;
 static MartirioBlast s_mq[MARTIRIO_QUEUE];
 static int s_mq_head = 0, s_mq_count = 0;
 static Flare *flare_new(int kind, int x, int y, int depth);
-static void consume_new(const Enemy *e, int idx, int layers);
+static void consume_new(const Enemy *e, int idx);
 static BurnEmber *burn_ember_new(int kind, int x, int y, int depth, int life, int vx);
 static void burn_body(const Enemy *e, int *torso, int *head, int *half_w);
 static int aura_rand8(void);
@@ -325,7 +324,8 @@ static int s_aim_prog = 0;          // collimation 0..256 (256 = armed), set onc
 static fixed s_aim_dir_x = 0, s_aim_dir_y = 256;
 static fixed s_aim_muzzle_x = 0, s_aim_muzzle_y = 0;
 static int s_aim_muzzle_h = 0;
-static int s_aim_len = 0;         // ground px the laser reaches before a wall
+static int s_aim_len = 0;         // ground px the laser reaches before a wall or, without the Lanza, an enemy
+static int s_aim_hit = -1;        // enemy slot that cuts the aim line, -1 = none (or Lanza)
 static fixed s_last_dir_x = 0, s_last_dir_y = 0;
 static int s_shake_timer = 0, s_shake_frames = 1, s_shake_amp = 0;
 static uint32_t s_shake_tick = 0;
@@ -351,7 +351,10 @@ static uint32_t int_sqrt(uint32_t n) {
     return root;
 }
 
+static int s_cilicio_ring = ARPG_CILICIO_RING_BASE;   // fixed ring of the Cilicio (see cilicio_radius)
+
 void weapons_init(void) {
+    s_cilicio_ring = arpg_inv_cilicio_ring();
     s_weapon_cooldown = 0;
     s_aim_state = AIM_IDLE;
     s_aim_timer = 0;
@@ -371,7 +374,8 @@ void weapons_init(void) {
     s_mq_head = s_mq_count = 0;
     s_hit_pending = s_instant_pending = 0;
     g_absol_pct = g_absol_t = 0;
-    s_cilicio_tick = s_llaga_missing = 0;
+    s_llaga_missing = 0;
+    memset(s_cilicio_hits, 0, sizeof(s_cilicio_hits));
     for (int i = 0; i < MAX_SIPHONS; i++) s_siphons[i].active = 0;
     for (int i = 0; i < MAX_CONSUME; i++) s_consume[i].active = 0;
     g_aura_force_mask = 0;
@@ -645,6 +649,17 @@ static int ray_length(const WeaponInput *in, fixed dir_x, fixed dir_y, int range
     return d;
 }
 
+// Hit ellipse of an enemy for the ray: height of its centre over the feet and its two radii.
+static void sniper_ellipse(const Enemy *e, int *cy, int *rx, int *ry) {
+    if (e->char_id == CHAR_CHARGER || e->char_id == CHAR_ABANDERADO || e->char_id == CHAR_CAMPANERO) {
+        *cy = CHARGER_BODY_HIT_CY; *rx = CHARGER_BODY_HIT_RX; *ry = CHARGER_BODY_HIT_RY;
+    } else if (e->char_id == CHAR_OJO) {
+        *cy = OJO_BODY_HIT_CY; *rx = OJO_BODY_HIT_RX; *ry = OJO_BODY_HIT_RY;
+    } else {
+        *cy = BODY_HIT_CY; *rx = BODY_HIT_RX; *ry = BODY_HIT_RY;
+    }
+}
+
 // Ray test: is this enemy a live target whose hit ellipse contains the ray point (cur_x, cur_y)?
 static int sniper_touches(const Enemy *e, int i, uint32_t hit_mask, fixed cur_x, fixed cur_y, const WeaponInput *in) {
     if (!e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || (hit_mask & (1u << i)) || g_enemy_ally[i]) return 0;
@@ -653,11 +668,55 @@ static int sniper_touches(const Enemy *e, int i, uint32_t hit_mask, fixed cur_x,
 #endif
     int edx = TO_INT(cur_x - e->x);
     int edy = TO_INT(cur_y - e->y);
-    return (e->char_id == CHAR_CHARGER || e->char_id == CHAR_ABANDERADO || e->char_id == CHAR_CAMPANERO)
-        ? body_hit_test_ex(edx, edy, in->muzzle_h, CHARGER_BODY_HIT_CY, CHARGER_BODY_HIT_RX, CHARGER_BODY_HIT_RY)
-        : (e->char_id == CHAR_OJO)
-        ? body_hit_test_ex(edx, edy, in->muzzle_h, OJO_BODY_HIT_CY, OJO_BODY_HIT_RX, OJO_BODY_HIT_RY)
-        : body_hit_test(edx, edy, in->muzzle_h);
+    int cy, rx, ry;
+    sniper_ellipse(e, &cy, &rx, &ry);
+    return body_hit_test_ex(edx, edy, in->muzzle_h, cy, rx, ry);
+}
+
+// Aim line (DESIGN.md 5): without the Lanza it ends on the first enemy the ray would touch, with the contact test and
+// the 14 px step into the body of fire_sniper. Only the enemies whose hit ellipse (taken as its bounding circle) can
+// cross the line are walked: usually none to three.
+static void aim_block(const WeaponInput *in, const Enemy *enemies, int max_enemies) {
+    s_aim_hit = -1;
+    if (s_aim_len <= 0 || upgrades_has_relic(RELIC_LANZA)) return;
+    const fixed dir_x = s_aim_dir_x, dir_y = s_aim_dir_y;
+    fixed cur_x, cur_y;
+    shot_origin(in, &cur_x, &cur_y);
+    const int ox = TO_INT(cur_x), oy = TO_INT(cur_y);
+    const int dlen = (int)int_sqrt((uint32_t)(dir_x * dir_x + dir_y * dir_y));
+    uint32_t near_mask = 0;
+    for (int i = 0; i < max_enemies && i < 32; i++) {
+        const Enemy *e = &enemies[i];
+        if (!e->active || e->hp <= 0) continue;
+        int cy, rx, ry;
+        sniper_ellipse(e, &cy, &rx, &ry);
+        const int r = (rx > ry ? rx : ry) + 4;                           // + slack for the integer steps
+        const int wx = TO_INT(e->x) - ox, wy = TO_INT(e->y) - oy + in->muzzle_h - cy;   // ellipse centre vs the ray's ground line
+        const int reach = s_aim_len + r;
+        if (wx > reach || wx < -reach || wy > reach || wy < -reach) continue;
+        int cross = wx * dir_y - wy * dir_x;
+        if (cross < 0) cross = -cross;
+        if (cross <= r * dlen) near_mask |= 1u << i;
+    }
+    if (!near_mask) return;
+    for (int d = 0; d < s_aim_len; d += 2) {
+        cur_x += dir_x * 2;
+        cur_y += dir_y * 2;
+        int best = -1, best_proj = 0;
+        for (uint32_t m = near_mask; m; m &= m - 1) {
+            const int i = __builtin_ctz(m);
+            if (!sniper_touches(&enemies[i], i, 0, cur_x, cur_y, in)) continue;
+            const int proj = TO_INT(enemies[i].x - in->muzzle_x) * dir_x + TO_INT(enemies[i].y - in->muzzle_y) * dir_y;
+            if (best < 0 || proj < best_proj) { best = i; best_proj = proj; }
+        }
+        if (best < 0) continue;
+        int adv = (TO_INT(enemies[best].x - cur_x) * dir_x + TO_INT(enemies[best].y - cur_y) * dir_y) >> 8;
+        if (adv < 0) adv = 0;
+        if (adv > 14) adv = 14;
+        if (d + 2 + adv < s_aim_len) s_aim_len = d + 2 + adv;
+        s_aim_hit = best;
+        return;
+    }
 }
 
 // Ray (DESIGN-ROGUELIKE.md 6.12.2): pierces the enemies it kills and stops at the first one that survives the hit
@@ -726,8 +785,7 @@ static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed
 #else
                 int sniper_damage = upgrades_beam_damage(BAL(ray_damage, tuning->damage_per_hit));
 #endif
-                const int auto_fe = e->burn_layers && upgrades_has_relic(RELIC_AUTO_FE);   // Auto de Fe: consumes the layers
-                const int af_layers = e->burn_layers;
+                const int auto_fe = e->burning && upgrades_has_relic(RELIC_AUTO_FE);   // Auto de Fe: consumes the fire
                 if (auto_fe) {
                     int af_pct = 100;
 #if ENCOUNTERS_PROTO
@@ -777,7 +835,7 @@ static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed
                         Flare *f = flare_new(FL_BURST, fx_x, fx_y, TO_INT(e->y) + 1);
                         if (f) { f->dx = (int16_t)dir_x; f->dy = (int16_t)dir_y; }
                     } else if (e->hp > 0) {
-                        consume_new(e, i, af_layers);                                     // B / C: the burn is consumed
+                        consume_new(e, i);                                     // B / C: the burn is consumed
                     }
                 }
                 shove_enemy(e, tuning, dir_x, dir_y);
@@ -942,14 +1000,15 @@ static void aura_floor_point(int a, int r, int *x, int *y) {
     *y = s_aura_y + ((s_ell_sin[a] * r) >> 9);
 }
 
-// Aura de Cilicio ring (DESIGN-ROGUELIKE.md 6.12.10): 12 ground px at charge 0, 40 at READY. Gameplay and look share it.
-static int cilicio_radius(int prog) {
-    return 12 + ((28 * prog) >> 8);
+// Aura de Cilicio ring (DESIGN.md 5): FIXED radius, the figure of the equipped piece's card (ARPG_CILICIO_RING_BASE = 29 px for the old one). It does not grow
+// while the Rayo charges. What is drawn, what lights enemies and the crown of thorns all use it. Refreshed by weapons_init, cilicio_update and before drawing.
+static int cilicio_radius(void) {
+    return s_cilicio_ring;
 }
 
-// Thorn crown radius: 12 px open at charge 0, 6 px closed at READY (the spikes reach THORN_LEN beyond).
+// Thorn crown radius: 12 px open at charge 0, 6 px closed at READY (the spikes reach THORN_LEN beyond). With the Cilicio the crown sits on its fixed ring.
 static int thorn_radius(int prog) {
-    if (upgrades_has_relic(RELIC_CILICIO)) return cilicio_radius(prog) - THORN_LEN;   // the spike tips mark the burning ring
+    if (upgrades_has_relic(RELIC_CILICIO)) return cilicio_radius() - THORN_LEN;   // the spike tips mark the burning ring
     return 12 - ((prog * 6) >> 8);
 }
 
@@ -1187,6 +1246,7 @@ int weapons_input(PlayerState *player, const WeaponInput *in, Enemy *enemies, in
     s_aim_muzzle_y = in->muzzle_y;
     s_aim_muzzle_h = in->muzzle_h;
     s_aim_len = ray_length(in, s_aim_dir_x, s_aim_dir_y, sniper_range());
+    aim_block(in, enemies, max_enemies);
     s_aim_timer++;
     int aim_frames = s_charge_frames;
     // Collimation progress: the only divide of the aim laser, once per frame. READY gives 256.
@@ -1240,13 +1300,13 @@ static BurnEmber *burn_ember_new(int kind, int x, int y, int depth, int life, in
     return NULL;
 }
 
-static void consume_new(const Enemy *e, int idx, int layers) {
+static void consume_new(const Enemy *e, int idx) {
     for (int i = 0; i < MAX_CONSUME; i++) {
         Consume *c = &s_consume[i];
         if (c->active && c->idx != idx) continue;       // a second hit restarts the enemy's own slot
         int torso, head, hw;
         burn_body(e, &torso, &head, &hw);
-        c->active = 1; c->age = 0; c->idx = (uint8_t)idx; c->layers = (uint8_t)layers;
+        c->active = 1; c->age = 0; c->idx = (uint8_t)idx;
         c->x = TO_INT(e->x); c->y = TO_INT(e->y);
         c->torso = (int8_t)torso; c->head = (int8_t)head; c->hw = (int8_t)hw;
         return;
@@ -1258,8 +1318,7 @@ int weapons_consume_tint(int enemy_idx) {
     for (int i = 0; i < MAX_CONSUME; i++) {
         const Consume *c = &s_consume[i];
         if (!c->active || c->idx != enemy_idx) continue;
-        const int top = c->layers > 4 ? 4 : c->layers;
-        return (top * (CONSUME_FRAMES - c->age) + CONSUME_FRAMES - 1) / CONSUME_FRAMES;
+        return (CONSUME_FRAMES - c->age + CONSUME_FRAMES - 1) / CONSUME_FRAMES;
     }
     return 0;
 }
@@ -1353,84 +1412,73 @@ static void burn_fx_update(Enemy *enemies, int max_enemies) {
             if (em) em->back = (uint8_t)(aura_rand8() & 1);
         }
     }
-    const int cap = BURN_BASE_CAP + g_mods.burn_cap_bonus;
     const int variant = burn_style();
     s_mark_n = 0;
     for (int i = 0; i < max_enemies; i++) {
         Enemy *e = &enemies[i];
-        if (!e->burn_layers || !e->active) continue;
+        if (!e->burning || !e->active) continue;
         int torso, head, hw;
         burn_body(e, &torso, &head, &hw);
         int ex = TO_INT(e->x), ey = TO_INT(e->y);
         if (variant != 0 && s_mark_n < MAX_BURN_MARKS) {         // B: ring of flames
             BurnMark *m = &s_marks[s_mark_n++];
-            m->x = ex; m->y = ey; m->layers = e->burn_layers;
+            m->x = ex; m->y = ey;
             m->torso = (int8_t)torso; m->head = (int8_t)head; m->hw = (int8_t)hw;
         }
         if (e->burn_ember > 0) {
             e->burn_ember--;
         } else if (variant == 0) {
-            // A: dense rising embers from the trunk; the rate, the number per burst and the big ones grow with the layers.
-            const int L = e->burn_layers;
-            int period = L >= 4 ? 1 : L >= 2 ? 2 : 3;
-            e->burn_ember = (uint8_t)(period - 1);
-            int n = 1 + (L >= 3) + (L >= 5);
+            // A: rising embers from the trunk.
+            e->burn_ember = 2;
+            int n = 1;
             if (s_burn_live > BURN_EMBER_SOFT) n = (s_burn_tick & 1) ? 0 : 1;     // pool pressure: thin out
             for (int k = 0; k < n; k++) {
                 int ox = ((aura_rand8() * (2 * hw - 1)) >> 8) - (hw - 1);
                 int h = (aura_rand8() * (head - 2)) >> 8;                         // anywhere on the body
-                int big = (aura_rand8() & 3) < (L >= 3 ? 2 : 1);
+                int big = (aura_rand8() & 3) < 1;
                 BurnEmber *em = burn_ember_new(big ? 5 : 4, ex + ox, ey - 2 - h, ey, 18 + (aura_rand8() & 7), (aura_rand8() % 3) - 1);
                 if (em) em->back = (uint8_t)(aura_rand8() & 1);                   // half of them burn on the far side of the body
-            }
-        }
-        if (variant == 0 && e->burn_layers >= 3 && ((s_burn_tick + (uint32_t)i) & 1) == 0) {
-            // Flame tongues over the head, from 3 layers: one, then three at the cap. vx carries the height.
-            const int L = e->burn_layers;
-            const int tall = 3 + (L >= cap) + (aura_rand8() & 1);
-            burn_ember_new(1, ex + (aura_rand8() & 1) - 1, ey - head - 1, ey, 2, tall);
-            if (L >= cap) {
-                burn_ember_new(1, ex - 4 + (aura_rand8() & 1), ey - head + 1, ey, 2, 2 + (aura_rand8() & 1));
-                burn_ember_new(1, ex + 4 - (aura_rand8() & 1), ey - head + 1, ey, 2, 2 + (aura_rand8() & 1));
             }
         }
     }
 }
 
-// Llama Votiva: while charging, the aim line burns what it touches (1 layer per VOTIVA_FRAMES of contact).
-// No walk along the line: each enemy is projected onto the aim segment (ground metric for the distance
-// along it, screen metric for the distance across it), integer maths only.
+// Llama Votiva (DESIGN.md 5): while charging, VOTIVA_FRAMES of unbroken contact with the aim line light the enemy, which
+// stays lit while the line is on it. Without the Lanza only the enemy that
+// cuts the line (aim_block) counts. With it, each enemy is projected onto the aim segment (ground metric for the
+// distance along it, screen metric for the distance across it), integer maths only.
+static int votive_touches(const Enemy *e, int dlen) {
+    int torso, head, hw;
+    burn_body(e, &torso, &head, &hw);
+    int wx = TO_INT(e->x) - TO_INT(s_aim_muzzle_x), wy = TO_INT(e->y) - TO_INT(s_aim_muzzle_y);
+    int reach = s_aim_len + 24;
+    if (wx > reach || wx < -reach || wy > reach || wy < -reach) return 0;
+    int along = (wx * s_aim_dir_x + 4 * wy * s_aim_dir_y) >> 8;         // ground px from the muzzle
+    int r = hw - 4;                                                      // reach of the line across the body
+    if (along < 0 || along > s_aim_len + r) return 0;
+    int sy = wy - torso + s_aim_muzzle_h;                                // body centre vs the line (screen)
+    int cross = wx * s_aim_dir_y - sy * s_aim_dir_x;
+    if (cross < 0) cross = -cross;
+    return cross <= r * dlen;
+}
+
 static void votive_update(Enemy *enemies, int max_enemies) {
     int on = upgrades_has_relic(RELIC_LLAMA_VOTIVA) && aura_charging() && s_aim_len > 0;
-    int dlen = 0;
-    if (on) dlen = (int)int_sqrt((uint32_t)(s_aim_dir_x * s_aim_dir_x + s_aim_dir_y * s_aim_dir_y));
-    int mx = TO_INT(s_aim_muzzle_x), my = TO_INT(s_aim_muzzle_y);
+    const int pierce = on && upgrades_has_relic(RELIC_LANZA);
+    const int dlen = pierce ? (int)int_sqrt((uint32_t)(s_aim_dir_x * s_aim_dir_x + s_aim_dir_y * s_aim_dir_y)) : 0;
     for (int i = 0; i < max_enemies; i++) {
         Enemy *e = &enemies[i];
-        if (!on || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || g_enemy_ally[i]) { e->votive_hits = 0; continue; }
-        int torso, head, hw;
-        burn_body(e, &torso, &head, &hw);
-        int wx = TO_INT(e->x) - mx, wy = TO_INT(e->y) - my;
-        int reach = s_aim_len + 24;
-        if (wx > reach || wx < -reach || wy > reach || wy < -reach) continue;
-        int along = (wx * s_aim_dir_x + 4 * wy * s_aim_dir_y) >> 8;     // ground px from the muzzle
-        int r = hw - 4;                                                  // reach of the line across the body
-        if (along < 0 || along > s_aim_len + r) continue;
-        int sy = wy - torso + s_aim_muzzle_h;                            // body centre vs the line (screen)
-        int cross = wx * s_aim_dir_y - sy * s_aim_dir_x;
-        if (cross < 0) cross = -cross;
-        if (cross > r * dlen) continue;
-        if (++e->votive_hits >= VOTIVA_FRAMES) {
-            e->votive_hits = 0;
-            burn_apply_src(e, 1, arpg_inv_mechanic_value(ARPG_MECH_LLAMA_VOTIVA));
-        }
+        if (!on || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || g_enemy_ally[i]
+            || !(pierce ? votive_touches(e, dlen) : i == s_aim_hit)) { e->votive_hits = 0; continue; }
+        if (e->votive_hits < VOTIVA_FRAMES && ++e->votive_hits < VOTIVA_FRAMES) continue;
+        burn_ignite_src(e, arpg_inv_mechanic_value(ARPG_MECH_LLAMA_VOTIVA));
     }
 }
 
 // A burning enemy died (called from the death hook with the enemy still intact): Martirio Contagioso queues
 // an explosion at its feet. The queue is small; beyond it the blast is dropped.
 void weapons_enemy_died(const Enemy *e) {
-    if (!e->burn_layers || !upgrades_has_relic(RELIC_MARTIRIO) || s_mq_count >= MARTIRIO_QUEUE) return;
+    if (!e->burning || !upgrades_has_relic(RELIC_MARTIRIO) || s_mq_count >= MARTIRIO_QUEUE) return;
     MartirioBlast *q = &s_mq[(s_mq_head + s_mq_count) & (MARTIRIO_QUEUE - 1)];
     q->x = TO_INT(e->x);
     q->y = TO_INT(e->y);
@@ -1438,16 +1486,16 @@ void weapons_enemy_died(const Enemy *e) {
 }
 
 void weapons_pira_explode(const Enemy *e) {
-    if (!e || !e->burn_layers || s_mq_count >= MARTIRIO_QUEUE) return;
+    if (!e || !e->burning || s_mq_count >= MARTIRIO_QUEUE) return;
     MartirioBlast *q = &s_mq[(s_mq_head + s_mq_count) & (MARTIRIO_QUEUE - 1)];
     q->x = TO_INT(e->x);
     q->y = TO_INT(e->y);
     s_mq_count++;
 }
 
-// One fire blast: ring, burst of embers, then the layers to every enemy inside the radius (layers first, so a
+// One fire blast: ring, burst of embers, then fire to every enemy inside the radius (set alight first, so a
 // kill chains) and fire damage by the quiet path. Shared by Martirio Contagioso and Corazon Flagelado.
-static void blast(int bx, int by, int radius, int damage, int layers, int embers, int kind, Enemy *enemies, int max_enemies) {
+static void blast(int bx, int by, int radius, int damage, int embers, int kind, Enemy *enemies, int max_enemies) {
     burn_ring_new(bx, by, radius, kind);
     if (g_design_variant == 2 && kind == RING_MARTIRIO) flare_new(FL_COLUMN, bx, by, by);   // C: column of fire from the corpse
     if (g_design_variant != 0 && kind == RING_MARTIRIO) embers = 3;   // B / C keep their own look; A matches Corazon Flagelado A
@@ -1464,7 +1512,7 @@ static void blast(int bx, int by, int radius, int damage, int layers, int embers
         if (!e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || g_enemy_ally[i]) continue;
         int dx = TO_INT(e->x) - bx, dy = TO_INT(e->y) - by;
         if (dx * dx + GROUND_DY2(dy) > r2) continue;
-        burn_apply(e, layers);
+        burn_ignite(e);
         enemy_hit_quiet(e, upgrades_fire_damage(damage));
     }
 }
@@ -1480,7 +1528,7 @@ static void martirio_update(Enemy *enemies, int max_enemies) {
         int pv = arpg_inv_mechanic_value(ARPG_MECH_PIRA);
         if (pv > 0) dmg = pv;
 #endif
-        blast(b.x, b.y, MARTIRIO_RADIUS, dmg, MARTIRIO_LAYERS, 8, RING_MARTIRIO, enemies, max_enemies);
+        blast(b.x, b.y, MARTIRIO_RADIUS, dmg, 8, RING_MARTIRIO, enemies, max_enemies);
     }
 }
 
@@ -1489,24 +1537,29 @@ static void flagelado_update(Enemy *enemies, int max_enemies) {
     if (!s_hit_pending) return;
     s_hit_pending = 0;
     if (g_player_state.is_dead) return;
-    blast(s_hero_x, s_hero_y, FLAGELADO_RADIUS, FLAGELADO_DAMAGE, FLAGELADO_LAYERS, 12, RING_FLAGELADO, enemies, max_enemies);
+    blast(s_hero_x, s_hero_y, FLAGELADO_RADIUS, FLAGELADO_DAMAGE, 12, RING_FLAGELADO, enemies, max_enemies);
     s_instant_pending = 1;
     if (s_aim_state == AIM_AIMING) s_aim_timer = s_charge_frames;     // a charge in progress is armed now
 }
 
-// Aura de Cilicio: always active while alive (heart modification); grows further while charging.
+// Aura de Cilicio (DESIGN.md 5): always active while alive; the ring is FIXED (the figure of the card), it does not grow while charging. CILICIO_FRAMES of unbroken
+// presence inside it light an enemy, which stays lit while it is inside.
 static void cilicio_update(Enemy *enemies, int max_enemies) {
-    if (!upgrades_has_relic(RELIC_CILICIO) || g_player_state.is_dead) { s_cilicio_tick = 0; return; }
-    if (++s_cilicio_tick < CILICIO_PERIOD) return;
-    s_cilicio_tick = 0;
-    int prog = aura_charging() ? (s_aim_prog > 160 ? s_aim_prog : 160) : 160;
-    const int r = cilicio_radius(prog), r2 = r * r;
-    const int fig = arpg_inv_mechanic_value(ARPG_MECH_CILICIO);   // once per pulse, not per enemy
-    for (int i = 0; i < max_enemies; i++) {
+    const int on = upgrades_has_relic(RELIC_CILICIO) && !g_player_state.is_dead;
+    int r2 = 0, fig = -1;
+    if (on) {
+        s_cilicio_ring = arpg_inv_cilicio_ring();
+        const int r = cilicio_radius();
+        r2 = r * r;
+    }
+    for (int i = 0; i < max_enemies && i < MAX_GAMEPLAY_ENEMIES; i++) {
         Enemy *e = &enemies[i];
-        if (!e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || g_enemy_ally[i]) continue;
-        int dx = TO_INT(e->x) - s_hero_x, dy = TO_INT(e->y) - s_hero_y;
-        if (dx * dx + GROUND_DY2(dy) <= r2) burn_apply_src(e, 1, fig);
+        if (!on || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || g_enemy_ally[i]) { s_cilicio_hits[i] = 0; continue; }
+        const int dx = TO_INT(e->x) - s_hero_x, dy = TO_INT(e->y) - s_hero_y;
+        if (dx * dx + GROUND_DY2(dy) > r2) { s_cilicio_hits[i] = 0; continue; }
+        if (s_cilicio_hits[i] < CILICIO_FRAMES && ++s_cilicio_hits[i] < CILICIO_FRAMES) continue;
+        if (fig < 0) fig = arpg_inv_mechanic_value(ARPG_MECH_CILICIO);     // once per frame, only if somebody is ready
+        burn_ignite_src(e, fig);
     }
 }
 
@@ -2520,7 +2573,7 @@ static void ash_draw(const FxTarget *t, int cam_x, int cam_y, int prog) {
 }
 
 // Variant draws of the burning enemies (one wall test per enemy). B: a ring of small flames round the feet,
-// taller with more layers. C: charred flecks on the silhouette edge (layers * 2 + 3 of them, up to 10) and,
+// C: charred flecks on the silhouette edge and,
 // from burn_fx_update, ash smoke over the head. Depth (DESIGN.md 16.2): behind = 1 is the floor pass, which draws the
 // part on the far side of the body (the sprite covers it); behind = 0 draws the near side over the sprite, hidden
 // only by a wall or by a character standing in front.
@@ -2534,7 +2587,7 @@ static void burn_marks_draw(const FxTarget *t, int cam_x, int cam_y, int behind)
         if (world_pixel_hidden(m->x, m->y - m->torso, m->y)) continue;
         {
             int rx = m->hw - 3;
-            int h = 3 + (m->layers >> 1);
+            int h = 3;
             for (int k = 0; k < 6; k++) {
                 int a = (k * 5 + (int)(s_burn_tick >> 3)) & 31;
                 if ((s_ell_sin[a] < 0) != behind) continue;               // far half of the ring: behind the body
@@ -2885,9 +2938,10 @@ void weapons_render_floor(uint16_t *buffer, int cam_x, int cam_y) {
         gfx_ground_ring(&ground, s_aura_x, s_aura_y, 7, s_fx_rgb[FX_SH_CRIMSON], 2);
     // Aura de Cilicio: always active around the hero while alive (heart modification).
     if (cilicio && !g_player_state.is_dead) {
-        int cprog = aura_fx_live() ? (s_aura_prog_live > 160 ? s_aura_prog_live : 160) : 160;
-        if (!aura_fx_live()) { s_aura_x = s_hero_x; s_aura_y = s_hero_y; }
-        gfx_ground_ring(&ground, s_aura_x, s_aura_y, cilicio_radius(cprog), s_fx_rgb[FX_SH_EMBER], 2);
+        s_cilicio_ring = arpg_inv_cilicio_ring();
+        const int cprog = 160;                              // fixed crown: the ring never follows the charge
+        s_aura_x = s_hero_x; s_aura_y = s_hero_y;           // centred on the hero, also during the fade
+        gfx_ground_ring(&ground, s_aura_x, s_aura_y, cilicio_radius(), s_fx_rgb[FX_SH_EMBER], 2);
         FxTarget target = { buffer };
         aura_draw_pass(&target, cam_x, cam_y, 1);
         burn_fx_draw(&target, cam_x, cam_y, 1);

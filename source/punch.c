@@ -164,7 +164,6 @@ static void punch_apply(Enemy *enemies, int idx, fixed hero_x, fixed hero_y, int
     if (e->state == ENEMY_STATE_TOMAS_ABIERTO) px = py = 0;   // open window: the punches do not push him, so the whole combo lands
 #endif
     enemy_hit(e, dmg, px, py);
-    if (g_mods.punch_burn_pct > 0) burn_apply(e, 1);   // DESIGN.md: Quemadura de Ejecución
     // enemy_hit solo usa el empuje al morir: al que sobrevive se le da aqui el retroceso y un hit-stun corto
     // (DESIGN.md 2), que enemy_ai mueve con deslizamiento mientras dura.
     if (e->active && e->hp > 0) {

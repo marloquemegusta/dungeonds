@@ -222,7 +222,7 @@ static int s_chase_taunt;                     // set by a caller whose target is
 #endif
 static void chase_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, fixed speed,
                        int wx, int wy, int px, int py, int ground_dist_sq) {
-    speed = burn_slow(e, haste_speed(e, speed));   // Quemado frena (DESIGN-ROGUELIKE.md 6.12.2); Super Monja acelera
+    speed = haste_speed(e, speed);   // Super Monja acelera
     int target_x = px, target_y = py;
     int direct = (e->has_los & VIEW_DIRECT) && ground_dist_sq <= CHASE_DIRECT_RANGE * CHASE_DIRECT_RANGE;
 #if ENCOUNTERS_PROTO
@@ -420,7 +420,7 @@ static int guard_goto(Enemy *e, int tgx, int tgy, int mult, fixed speed, int px,
     e->dir = dir_from_vector(TO_FIXED(px) - e->x, TO_FIXED(py) - e->y);
     int ux, uy;
     if ((d2 <= 3 * 3 && mult != 1) || !aim_vector(wx, wy, tgx, tgy, &ux, &uy)) return 0;
-    const int sp = (int)burn_slow(e, haste_speed(e, speed)) * mult;
+    const int sp = (int)haste_speed(e, speed) * mult;
     fixed vx = (fixed)((ux * sp) >> 8);
     fixed vy = (fixed)((uy * sp) >> 8);
     if (d2 < 256 && vx * vx + 4 * vy * vy > d2 * 65536) { vx = TO_FIXED(ex); vy = TO_FIXED(ey); }                   // do not overshoot the post
@@ -717,7 +717,7 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
                     const int ok = (mode < 0) ? aim_vector(px, py, wx, wy, &ux, &uy)          // from the hero toward her
                                               : aim_vector(wx, wy, e->beam_ux, e->beam_uy, &ux, &uy);   // toward her pack
                     if (!ok) { ux = 0; uy = 128; }
-                    fixed spd = burn_slow(e, mode < 0 ? tuning->speed : (tuning->speed * ARPG_EXVOTO_FOLLOW_PCT) / 100);
+                    fixed spd = mode < 0 ? tuning->speed : (tuning->speed * ARPG_EXVOTO_FOLLOW_PCT) / 100;
                     fixed vx = (fixed)((ux * (int32_t)spd) >> 8);
                     fixed vy = (fixed)((uy * (int32_t)spd) >> 8);
                     (void)move_with_slide(&e->x, &e->y, vx, vy);
@@ -1307,7 +1307,7 @@ static void ojo_reposition(Enemy *e, Enemy *enemies, int num_enemies, int idx, i
         update_animation(e, 0);
         return;
     }
-    fixed speed = burn_slow(e, haste_speed(e, (tuning->speed * OJO_REPOSITION_SPEED_PCT) / 100));
+    fixed speed = haste_speed(e, (tuning->speed * OJO_REPOSITION_SPEED_PCT) / 100);
     fixed vx = (fixed)div32(tdx * (int32_t)speed, tdist);
     fixed vy = (fixed)div32(tdy * (int32_t)speed, tdist);
     s_sep_skip_guard = 1;
@@ -1651,7 +1651,7 @@ static void monja_walk(Enemy *e, Enemy *enemies, int num_enemies, int idx, int w
         e->beam_len = 0;
     }
     // Burst frame: fast, direction fixed for the whole burst.
-    fixed spd = burn_slow(e, haste_speed(e, e->kneel ? ARPG_SMONJA_KITE_SPEED : ARPG_MONJA_BURST_SPEED));
+    fixed spd = haste_speed(e, e->kneel ? ARPG_SMONJA_KITE_SPEED : ARPG_MONJA_BURST_SPEED);
     fixed vx = (fixed)((e->aim_dir_x * (int32_t)spd) >> 8);
     fixed vy = (fixed)((e->aim_dir_y * (int32_t)spd) >> 8);
     int moved = move_with_slide(&e->x, &e->y, vx, vy);
@@ -2144,7 +2144,7 @@ static void update_abanderado(Enemy *e, Enemy *enemies, int num_enemies, int idx
         update_animation(e, 0);
         return;
     }
-    fixed spd = burn_slow(e, (wy > band_bot) ? (tuning->speed * 2) : tuning->speed);
+    fixed spd = (wy > band_bot) ? (tuning->speed * 2) : tuning->speed;
     fixed vx = (fixed)div32(tdx * (int32_t)spd, (int32_t)tdist);
     fixed vy = (fixed)div32(tdy * (int32_t)spd, (int32_t)tdist);
     int moved = move_with_slide(&e->x, &e->y, vx, vy);

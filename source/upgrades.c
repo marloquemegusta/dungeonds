@@ -28,7 +28,7 @@ static const UpgradeDef s_dones[UPG_DON_COUNT] = {
       UPG_TAG_RAFAGA | UPG_TAG_VIGILIA, 2, UC(16, 20, 22) },
     { "Brasa",    "Siempre: +14 % de daño de fuego.",
       UPG_TAG_FUEGO, 3, UC(26, 12, 6), UPG_CAP_BURN_SOURCE },
-    { "Rescoldo", "Al quemar: +1 capa de tope y la quemadura dura más.",
+    { "Rescoldo", "Al quemar: la quemadura dura más.",
       UPG_TAG_VIGILIA, 4, UC(21, 10, 8), UPG_CAP_BURN_SOURCE },
     { "Paso",     "Siempre: andas un 7 % más rápido.",
       UPG_TAG_VIGILIA | UPG_TAG_MARTIR, 5, UC(15, 21, 14) },
@@ -45,10 +45,10 @@ static const UpgradeDef s_relic_defs[UPG_RELIC_COUNT] = {
       "Siempre: el rayo atraviesa a todos los enemigos, mueran o no.",
       UPG_TAG_RAFAGA | UPG_TAG_VIGILIA | UPG_TAG_MARTIR, 2, UC(28, 24, 14) },
     { "Auto de Fe",
-      "Al impactar: el rayo hace el doble a los quemados y consume sus capas.",
+      "Al impactar: el rayo hace el doble a los quemados y consume su fuego.",
       UPG_TAG_RAFAGA | UPG_TAG_FUEGO, 3, UC(27, 15, 7), UPG_CAP_BURN_SOURCE },
     { "Llama Votiva",
-      "Mientras cargas: la línea de apuntado aplica capas de Quemado a lo que toca.",
+      "Mientras cargas: mantén la mira en un enemigo y arde.",
       UPG_TAG_VIGILIA | UPG_TAG_FUEGO, 1, UC(27, 18, 7) },
     { "Aura de Cilicio",
       "Mientras cargas: un aro de brasas a tus pies quema a quien entra; crece con la carga.",
@@ -254,7 +254,7 @@ static void apply_don(int id) {
     case DON_PRISA:    g_mods.sniper_aim -= rank_step(40, s_rank[id]); break;   // 48 -> 8 frames at the top rank
     case DON_ALCANCE:  g_mods.sniper_range += rank_step(256, s_rank[id]); break;
     case DON_BRASA:    g_mods.fire_dmg_pct += rank_step(100, s_rank[id]); break;
-    case DON_RESCOLDO: g_mods.burn_cap_bonus += rank_step(4, s_rank[id]); g_mods.burn_dur_bonus += rank_step(120, s_rank[id]); break;
+    case DON_RESCOLDO: g_mods.burn_dur_bonus += rank_step(120, s_rank[id]); break;
     case DON_PASO:     g_mods.speed_pct += rank_step(48, s_rank[id]); break;
     case DON_VIDA:
         int hearts = rank_step(4, s_rank[id]) * 20;   // +4 hearts over all ranks (20 life points each, ARPG); every rank still heals 1
