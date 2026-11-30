@@ -1,6 +1,6 @@
 # Esqueleto de campaña «Seis penitencias» v5
 
-Rama `feat/campana-esqueleto` (sin merge). La campaña de 4 penitencias pasa a las 6 misiones de DESIGN.md §7, sin los encuentros nuevos (tanda 2). Capturas de la ROM real (DeSmuME), revisadas en dos rondas por el coordinador y Neon.
+Rama `feat/campana-esqueleto`, integrada en `arpg` (2026-11-30). La campaña de 4 penitencias pasa a las 6 misiones de DESIGN.md §7, sin los encuentros nuevos (tanda 2). Capturas de la ROM real (DeSmuME) y prueba del usuario en la DS con la mini ROM (M1 completa y M4: llaves, rejas de fuego, monjas, aviso, cofre de la Capilla).
 
 ## Criterios
 
@@ -36,6 +36,10 @@ Muerte con el Sello en la mano: se pierde y la reja vuelve a cerrar.
 
 ![muerte](assets/v5r2_muerte/m4_campamento.png) ![reja cerrada](assets/v5r2_muerte/m5_aviso.png)
 
+**7. Objetos de misión, premios y sustitutos.** Al coger un objeto sale su nombre y «Llévalo a la hoguera del campamento»; se entrega al volver andando. Premios: M1 Absolución, M2 Redil (+ Tomo del Glifo), M3 Vía Crucis, M4 Juicio, M5 Lanza; Ampolla en la Capilla con llave y Cilicio en el cofre del desvío. Antes de M1 y de M3, Monja de cera orante y Monaguillo ocupan los huecos de Ojos y Cireneos. Capturas de las rondas finales en `assets/v5r3` … `assets/v5r9`.
+
+**8. Arreglo:** volver andando al campamento ya no deja los muros emborronados.
+
 ## Mini ROM
 
 `minirom/campana_v5.json`: arranca en el campamento con un selector M1…M6 que pone el progreso anterior a esa misión.
@@ -44,7 +48,10 @@ Muerte con el Sello en la mano: se pierde y la reja vuelve a cerrar.
 
 ## Pendiente
 
-- Bot de campaña: llega al Sello pero se atasca en el Claustro bajo al volver; la cadena se prueba por pasos.
-- Basura en la pantalla de arriba unos frames tras caer el Abanderado: ya pasa en `arpg`, no es de esta rama.
-- Ampolla del Santo Óleo (no existe aún) y premios de entrega de M1, M3 y M4: sesión «Sistemas del botín v5».
-- Umbral visual frío de los bolsillos ★: sin decidir en DESIGN.
+- Encuentros nuevos: Tribunal (M1), Voto y Bartolomé (M3), Anselmo y Faroles (M4), huida de Leonor (M5).
+- Peldaño real del grupo para el botín y `tools/campaign/datos.py`.
+- Aspecto visual de los bolsillos ★: sin decidir en DESIGN.
+- Basura en la pantalla de arriba tras caer el Abanderado y línea vertical fina en el campamento (previos a esta rama).
+- El bot de campaña se atasca en el Claustro bajo al volver con el Sello.
+- Equilibrio del fuego (Llama Votiva y Cilicio) en `fix/llama-votiva`, sin probar en la DS.
+- Partidas antiguas pierden el progreso de campaña y los altares.
