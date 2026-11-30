@@ -430,13 +430,77 @@ static int guard_goto(Enemy *e, int tgx, int tgy, int mult, fixed speed, int px,
     return 1;
 }
 
-// Bodyguard (DESIGN s5, Monaguillo and Parroco): while the hero charges the Ray, the guard runs to the point of the
+// A protected ally for the Monaguillo: awake Monja de cera, Súper Monja, Ojo or Cireneo.
+static int monaguillo_protects(const Enemy *o, int j) {
+    if (!o->active || o->hp <= 0 || g_enemy_ally[j]) return 0;
+    if (o->state == ENEMY_STATE_DORMANT || o->state == ENEMY_STATE_DEAD || o->state == ENEMY_STATE_EMERGE) return 0;
+    return o->type == ENEMY_TYPE_EXVOTO || o->type == ENEMY_TYPE_MONJA || o->type == ENEMY_TYPE_SHOOTER || o->type == ENEMY_TYPE_CHARGER;
+}
+
+// Monaguillo escort (DESIGN s7, 2026-11-30), always, Ray or not: he picks the protected ally nearest him and keeps it until it
+// dies (then the next nearest); it lives in beam_ux (slot + 1, 0 = none; an Ojo-only field). He walks the line hero -> that ally
+// toward the hero at his pace; off it he steps sideways to its nearest point at ARPG_ESCORT_SIDE_PCT % of his pace (no sprints).
+// In bite range, or with no ally alive, he returns 0 and CHASE bites / walks as usual.
+static int monaguillo_escort_step(Enemy *e, const Enemy *enemies, int num_enemies, int idx, int px, int py, fixed speed) {
+    if (num_enemies > MAX_GAMEPLAY_ENEMIES) num_enemies = MAX_GAMEPLAY_ENEMIES;
+    const int wx = TO_INT(e->x), wy = TO_INT(e->y);
+    int p = e->beam_ux - 1;
+    if (p < 0 || p >= num_enemies || p == idx || !monaguillo_protects(&enemies[p], p)) {
+        p = -1;
+        int best_d = 0;
+        for (int j = 0; j < num_enemies; j++) {
+            if (j == idx || !monaguillo_protects(&enemies[j], j)) continue;
+            const int ox = TO_INT(enemies[j].x) - wx, oy = TO_INT(enemies[j].y) - wy;
+            const int d = ox * ox + GROUND_DY2(oy);
+            if (p < 0 || d < best_d) { p = j; best_d = d; }
+        }
+        e->beam_ux = p + 1;
+    }
+    if (p < 0) return 0;
+    const int mx = px, my = py;
+    const int tx = TO_INT(enemies[p].x) - px, ty2 = 2 * (TO_INT(enemies[p].y) - py);   // ground metric (y doubled)
+    const int obj = (int)int_sqrt((uint32_t)(tx * tx + ty2 * ty2));
+    if (obj <= 0) return 0;
+    const int gx = div32(tx * 256, obj), gy = div32(ty2 * 256, obj);                    // unit ground direction (256)
+    const int mr = g_enemy_tuning[ENEMY_TYPE_MONAGUILLO].preferred_dist_max;
+    const int hi = obj - 2 * ARPG_GUARD_BODY_HALF;    // stand clearly in front of the objective
+    if (hi <= mr) return 0;                            // the objective is at the hero's feet: nothing to cut, chase as usual
+    const int rx = wx - mx, ry = 2 * (wy - my);
+    if (rx * rx + ry * ry <= mr * mr) return 0;        // in bite range: the bite (CHASE) takes over
+    const int s_al = (rx * gx + ry * gy) >> 8, lat = (rx * gy - ry * gx) >> 8;
+    int st, mult;
+    if (lat >= -ARPG_GUARD_LINE_TOL && lat <= ARPG_GUARD_LINE_TOL && s_al >= 0 && s_al <= hi + ARPG_GUARD_LINE_TOL) {
+        st = mr; mult = 1;                             // on the line: walk down it toward the hero at his pace
+    } else {
+        st = s_al < mr ? mr : s_al > hi ? hi : s_al;  // off it: step sideways to the nearest point of the stretch [bite range, ally)
+        mult = 0;
+    }
+    // In file, not stacked: a Monaguillo earlier in the list already on the line keeps his place; this one, if it would end level
+    // with him or is walking behind him, stops a body farther from the hero.
+    for (int j = 0; j < idx; j++) {
+        const Enemy *o = &enemies[j];
+        if (o->type != ENEMY_TYPE_MONAGUILLO || !o->active || o->hp <= 0 || g_enemy_ally[j]) continue;
+        const int orx = TO_INT(o->x) - mx, ory = 2 * (TO_INT(o->y) - my);
+        const int os = (orx * gx + ory * gy) >> 8, ol = (orx * gy - ory * gx) >> 8;
+        if (ol < -ARPG_GUARD_LINE_TOL || ol > ARPG_GUARD_LINE_TOL) continue;
+        const int behind = mult == 1 ? s_al > os - ARPG_GUARD_BODY_HALF : st > os - 2 * ARPG_GUARD_BODY_HALF;
+        if (behind && st < os + 2 * ARPG_GUARD_BODY_HALF) st = os + 2 * ARPG_GUARD_BODY_HALF;
+    }
+    const int tgx = mx + ((gx * st) >> 8), tgy = my + ((gy * st) >> 9);   // ground y -> world y
+    const fixed sp = mult ? speed : (fixed)(speed * ARPG_ESCORT_SIDE_PCT / 100);
+    if (!line_is_walkable(wx, wy, tgx, tgy)) return 0;  // a pew or a wall in the way: the usual chase walks around it this frame
+    if (!guard_goto(e, tgx, tgy, 1, sp, px, py)) update_animation(e, 0);
+    return 1;
+}
+
+// Bodyguard (DESIGN s7), the Párroco only (the Monaguillo escorts, above): while the hero charges the Ray, he runs to the point of the
 // line hero -> nearest ally (the Súper Monja first, else the ally nearest the hero; never the Bebé or another guard) that is ARPG_GUARD_DIST ground px from the hero, and waits there
 // facing him. The Párroco (any room) guards first the living Monaguillo nearest the hero (his muchachos), and the usual ally only
 // when none is left. Returns 1 when it spent the frame on that (no walk, no bite); 0 when there is nothing to guard.
 static int bodyguard_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, int px, int py, fixed speed, int retreat) {
     if (!weapons_aim_charging()) return 0;
     if (num_enemies > MAX_GAMEPLAY_ENEMIES) num_enemies = MAX_GAMEPLAY_ENEMIES;
+    (void)retreat;
     int best = -1, best_d = 0, best_monja = 0;
     int best_mon = -1, best_mon_d = 0;                 // the Párroco's first choice: the Monaguillo nearest the hero
     for (int j = 0; j < num_enemies; j++) {
@@ -463,27 +527,7 @@ static int bodyguard_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, in
     if (len < 2 * 8) return 0;
     int gd = len / 2 < ARPG_GUARD_DIST ? len / 2 : ARPG_GUARD_DIST;
     const int gx = px + div32(tx * gd, len), gy = py + div32(ty * gd, len);     // the guard post on the line
-    const int wx = TO_INT(e->x), wy = TO_INT(e->y);
-    int tgx = gx, tgy = gy, mult = ARPG_GUARD_SPEED_X;
-    if (e->type == ENEMY_TYPE_MONAGUILLO) {
-        // The Monaguillo does not wait on the line: once on it he walks down it toward the hero and bites at melee range.
-        // Position relative to the hero in ground metric (y doubled): s = distance along the line, lat = sideways offset.
-        const int rx = wx - px, ry = 2 * (wy - py), lx = tx, ly = 2 * ty;
-        const int s_al = div32(rx * lx + ry * ly, len);
-        const int lat = div32(rx * ly - ry * lx, len);
-        const int mr = g_enemy_tuning[ENEMY_TYPE_MONAGUILLO].preferred_dist_max;
-        if (lat >= -ARPG_GUARD_LINE_TOL && lat <= ARPG_GUARD_LINE_TOL && s_al <= gd + ARPG_GUARD_LINE_TOL) {
-            if (retreat || s_al <= mr) return 0;       // bite cooldown (retreat) or in bite range: the bite / pause (CHASE / ATTACK) takes over
-            int st = s_al - 1;                          // aim a little ahead on the line, walking pace
-            if (st < mr) st = mr;
-            tgx = px + div32(tx * st, len); tgy = py + div32(ty * st, len);
-            mult = 1;
-        } else {
-            int sd = s_al > 0 && s_al < gd ? s_al : gd;   // off the line: run to the line (not farther out than he is)
-            tgx = px + div32(tx * sd, len); tgy = py + div32(ty * sd, len);
-        }
-    }
-    if (!guard_goto(e, tgx, tgy, mult, speed, px, py)) update_animation(e, 0);
+    if (!guard_goto(e, gx, gy, ARPG_GUARD_SPEED_X, speed, px, py)) update_animation(e, 0);
     return 1;
 }
 
@@ -801,10 +845,10 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
         }
 
         case ENEMY_STATE_ATTACK: {
-            if ((e->type == ENEMY_TYPE_PARROCO || e->type == ENEMY_TYPE_MONAGUILLO) && weapons_aim_charging()) {
-                // a guard leaves the bite cooldown to cover the hero's Ray charge; a Monaguillo already on the line keeps his pause
+            if (e->type == ENEMY_TYPE_PARROCO && weapons_aim_charging()) {
+                // the Párroco leaves the bite cooldown to cover the hero's Ray charge
                 if (bodyguard_step(e, enemies, num_enemies, idx, px, py, tuning->speed, 1)) { e->state = ENEMY_STATE_CHASE; break; }
-                if (e->type == ENEMY_TYPE_PARROCO) e->state = ENEMY_STATE_CHASE;
+                e->state = ENEMY_STATE_CHASE;
             }
             e->dir = dir_from_vector(player_x - e->x, player_y - e->y);
             if (--e->state_timer <= 0) e->state = ENEMY_STATE_CHASE;
@@ -832,9 +876,11 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 #else
             const Enemy *hide_boss = 0;
 #endif
-            // Bodyguards (Monaguillo, Párroco): while the hero charges the Ray they run to stand in the line of fire (before the bite: covering beats biting).
-            if (!hide_boss && (e->type == ENEMY_TYPE_PARROCO || e->type == ENEMY_TYPE_MONAGUILLO) &&
-                bodyguard_step(e, enemies, num_enemies, idx, px, py, tuning->speed, 0)) break;
+            // Párroco: while the hero charges the Ray he runs to stand in the line of fire (before the bite: covering beats biting).
+            if (!hide_boss && e->type == ENEMY_TYPE_PARROCO && bodyguard_step(e, enemies, num_enemies, idx, px, py, tuning->speed, 0)) break;
+            // Monaguillo: always escorts his ally, walking the line hero -> ally toward the hero (bites in range, like everyone).
+            if (!hide_boss && tslot < 0 && e->type == ENEMY_TYPE_MONAGUILLO &&
+                monaguillo_escort_step(e, enemies, num_enemies, idx, px, py, tuning->speed)) break;
 
             // Bite when in melee range and nothing solid is in between.
             int melee_range = tuning->preferred_dist_max;
