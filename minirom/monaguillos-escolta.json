@@ -1,0 +1,55 @@
+{
+  "nombre": "monaguillos-escolta",
+  "sala": "pruebas",
+  "enemigos": [
+    {
+      "tipo": "exvoto",
+      "dx": -70,
+      "dy": -70,
+      "estado": "awake"
+    },
+    {
+      "tipo": "ojo",
+      "dx": 70,
+      "dy": -90,
+      "estado": "awake"
+    },
+    {
+      "tipo": "monaguillo",
+      "dx": -90,
+      "dy": -90,
+      "estado": "awake"
+    },
+    {
+      "tipo": "monaguillo",
+      "dx": -50,
+      "dy": -100,
+      "estado": "awake"
+    },
+    {
+      "tipo": "monaguillo",
+      "dx": 50,
+      "dy": -110,
+      "estado": "awake"
+    },
+    {
+      "tipo": "monaguillo",
+      "dx": 90,
+      "dy": -120,
+      "estado": "awake"
+    }
+  ],
+  "heroe": {
+    "equipo": "inicial",
+    "mecanicas": []
+  },
+  "pruebas": {
+    "invulnerable": true,
+    "enemigos_inmortales": false,
+    "reaparecen": true,
+    "vida_jefe": 0
+  },
+  "depuracion": [],
+  "animaciones": "auto",
+  "extra_archivos": []
+}
