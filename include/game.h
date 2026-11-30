@@ -23,6 +23,10 @@
 #ifndef MINIROM
 #define MINIROM 0
 #endif
+// Mini ROM that starts in the camp with a campaign progress to pick (minirom/campana_v5.json, "sala": "campamento"): normal death, end of demo and camp.
+#ifndef MINIROM_CAMP
+#define MINIROM_CAMP 0
+#endif
 #ifndef ENC_BOT
 #define ENC_BOT 0
 #endif

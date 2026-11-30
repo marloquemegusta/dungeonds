@@ -92,20 +92,27 @@ typedef struct {
     uint8_t special_block;      // RT_MISA / RT_MONJARANA / RT_CRIPTA: block of the special group or boss
     uint8_t n_doors;
     RoomDoor doors[3];
-    uint8_t altar;              // altar at the foot of the room (touching it sets where the next run enters)
+    uint8_t altar;              // 1 = altar at the foot of the room, 2 = altar at the high end, before the reja (touching it sets where the next run enters)
     uint8_t chest;              // chest at the far end of the room
     uint8_t prize_min_rar;      // guaranteed minimum rarity of the chest / miniboss prize (ARPG_RAR_*; 0 = the normal roll)
     uint8_t prize_mech;         // 1 + ARPG_MECH_*: fixed relic of the chest / of the first fall of the special encounter (0 = the normal roll)
-    uint8_t gate;               // GATE_*: a reja across the last block until the mission objects it asks for are in hand
+    uint8_t gate;               // GATE_*: a reja (across the last block, or across block 1 for the inner ones) until the mission objects it asks for are in hand
     uint8_t locked_door;        // 1 + index in `doors` of the door that stays shut until the gate has risen (one-way shortcut)
-    uint8_t quest;              // 1 + QUEST_*: mission object handed over when block quest_block falls
-    uint8_t quest_block;
+    uint8_t pocket;             // 1 + block: the group of that block is a secret pocket (DESIGN.md 7, bolsillos): asleep, wakes on entering its block or on a hit, never shuts an exit
     uint8_t fixed_group;        // 1 + G_*: the group of block fixed_block is this one (not the poster's, not drawn)
     uint8_t fixed_block;
     uint8_t camp_exit;          // 1 = walking out of the foot of the room leaves for the camp (Nave 1)
     uint8_t down_exit;          // 1 + room: walking out of the foot of the room goes down to that room (lands under its upper door)
 } RoomDef;
-enum { GATE_NONE = 0, GATE_LISTA, GATE_CAPILLA, GATE_CRIPTA };
+// Six gates of the key (DESIGN.md 7, "Seis rejas estrictas de llave"). The three inner ones cross block 1 of the destination room, between solid walls past
+// its lateral entrance (the pattern of the Capilla con llave); the others close the back door.
+enum { GATE_NONE = 0,
+       GATE_HOSPITAL,   // inner, Enfermeria (from Nave 1, left door): Sello del Claustro (M1)
+       GATE_NAVE2,      // back door of Nave 1: Sello del Claustro + Lista del Coro (M2)
+       GATE_MISA,       // inner, Galeria de la Misa (from Nave 3, left door): Clavo de Tadeo (M3)
+       GATE_CAPILLA,    // inner, Capilla con llave, in front of the chest: Llave de la Capilla (M4)
+       GATE_NAVE4,      // back door of Nave 3: Llave de la Capilla (M4)
+       GATE_CRIPTA };   // back door of Nave 4: Denuncia de Sor Leonor (M5)
 
 enum { G_REBANO = 0, G_PROCESION, G_CORRILLO,                 // Nave 1 (peldaño 1)
        G_GUARDIA_MONJA, G_PUESTO, G_CARGA,                    // Nave 2 (peldaño 2)
@@ -124,49 +131,54 @@ enum { G_REBANO = 0, G_PROCESION, G_CORRILLO,                 // Nave 1 (peldañ
 // Doors come in pairs (the arrival looks for the door that leads back). Doors that leave upwards have no pair below: the way down
 // is the foot of the room (down_exit: Nave 2 -> 1, 3 -> 2, 4 -> 3, Cripta -> Nave 4, which lands under the upper door), the lateral
 // doors (Enfermeria/Osario/Capilla, Claustros) or a one-way door (Capilla con llave -> Nave 1, Galeria de bajada -> Nave 3).
-// Map C (DESIGN.md, campaign): Nave 1 branches to the Claustro bajo (right) and the Enfermeria (left) and climbs to Nave 2
-// behind the reja of the choir list; Nave 2 only climbs; Nave 3 has the Misa (left) and the Capilla con llave (right, reja of the
-// Misa's key, shortcut to Nave 1) and climbs to Nave 4; Nave 4 has the monjarana (right), the Galeria de bajada (left, the way back
-// down) and the Cripta behind the reja of Sor Leonor's denunciation.
+// Map C (DESIGN.md, campaign v5): Nave 1 branches to the Claustro bajo (right) and the Enfermeria (left, reja of the Sello inside) and climbs
+// to Nave 2 behind the reja of the Sello and the choir list; Nave 2 only climbs; Nave 3 has the Misa (left, reja of the Clavo inside) and the
+// Capilla con llave (right, reja of the Llave inside, shortcut to Nave 1) and climbs to Nave 4 behind the reja of the Llave; Nave 4 has the
+// monjarana (right), the Galeria de bajada (left, the way back down), its high altar and the Cripta behind the reja of Sor Leonor's denunciation.
+// Pockets (RoomDef.pocket): the north block of Nave 1, Claustro bajo, Claustro alto, Osario and Nave 4 (chest of guaranteed rarity).
 static const RoomDef s_rooms[ENC_ROOM_COUNT] = {
-    { .name = "Nave 1", .blocks = 3, .level = 1, .nave = 1, .type = RT_NORMAL, .altar = 1, .gate = GATE_LISTA, .camp_exit = 1,
+    { .name = "Nave 1", .blocks = 3, .level = 1, .nave = 1, .type = RT_NORMAL, .altar = 1, .gate = GATE_NAVE2, .camp_exit = 1,
+      .chest = 1, .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2,
       .n_doors = 3, .doors = { DL(2, 8), DR(4, 6), DU(1) } },
     { .name = "Nave 2", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .down_exit = 1 + 0,
       .n_doors = 1, .doors = { DU(2) } },
-    { .name = "Nave 3", .blocks = 3, .level = 3, .nave = 3, .type = RT_NORMAL, .altar = 1, .down_exit = 1 + 1,
+    { .name = "Nave 3", .blocks = 3, .level = 3, .nave = 3, .type = RT_NORMAL, .altar = 1, .gate = GATE_NAVE4, .down_exit = 1 + 1,
       .n_doors = 3, .doors = { DL(4, 11), DR(4, 13), DU(3) } },
-    { .name = "Nave 4", .blocks = 3, .level = 4, .nave = 4, .type = RT_NORMAL, .gate = GATE_CRIPTA, .down_exit = 1 + 2,
+    { .name = "Nave 4", .blocks = 3, .level = 4, .nave = 4, .type = RT_NORMAL, .altar = 2, .gate = GATE_CRIPTA, .down_exit = 1 + 2,
+      .chest = 1, .prize_min_rar = ARPG_RAR_EPIC, .pocket = 1 + 2,
       .n_doors = 3, .doors = { DR(2, 14), DL(2, 12), DU(15) } },
     { .name = "Galería del cofre", .blocks = 1, .level = 1, .nave = 1, .type = RT_NORMAL, .chest = 1, .prize_mech = 1 + ARPG_MECH_CILICIO,
       .n_doors = 1, .doors = { DL(1, 6) } },
     { .name = "Galería del secreto", .blocks = 1, .level = 1, .nave = 1, .type = RT_NORMAL, .chest = 1,
-      .prize_mech = 1 + ARPG_MECH_REDIL, .fixed_group = 1 + G_GUARDIA_SECRETO, .fixed_block = 0,
+      .prize_min_rar = ARPG_RAR_RARE, .fixed_group = 1 + G_GUARDIA_SECRETO, .fixed_block = 0,
       .n_doors = 1, .doors = { DL(1, 7) } },
     { .name = "Claustro bajo", .blocks = 3, .level = 1, .nave = 1, .type = RT_NORMAL,
+      .chest = 1, .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2,
       .n_doors = 3, .doors = { DL(1, 0), DR(2, 4), DR(4, 7) } },
     { .name = "Claustro alto", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .chest = 1,
+      .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2,
       .n_doors = 2, .doors = { DL(2, 6), DR(4, 5) } },
-    { .name = "Enfermería", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL,
+    { .name = "Enfermería", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .gate = GATE_HOSPITAL,
       .n_doors = 2, .doors = { DR(1, 0), DL(5, 9) } },
     { .name = "Osario", .blocks = 3, .level = 3, .nave = 3, .type = RT_NORMAL, .chest = 1,
+      .prize_min_rar = ARPG_RAR_EPIC, .pocket = 1 + 2,
       .n_doors = 2, .doors = { DR(1, 8), DL(4, 10) } },
     { .name = "Capilla del párroco", .blocks = 1, .level = 3, .nave = 3, .type = RT_PARROQUIA, .chest = 1,
-      .prize_min_rar = ARPG_RAR_RARE, .quest = 1 + QUEST_TOMAS, .quest_block = 0,
+      .prize_min_rar = ARPG_RAR_RARE,
       .n_doors = 1, .doors = { DR(1, 9) } },
     { .name = "Galería de la Misa", .blocks = 2, .level = 3, .nave = 3, .type = RT_MISA, .special_block = 1,
-      .prize_min_rar = ARPG_RAR_EPIC, .prize_mech = 1 + ARPG_MECH_ZARZA,
-      .quest = 1 + QUEST_MISA, .quest_block = 1,
+      .prize_min_rar = ARPG_RAR_EPIC, .prize_mech = 1 + ARPG_MECH_ZARZA, .gate = GATE_MISA,
       .n_doors = 1, .doors = { DR(1, 2) } },
     { .name = "Galería de bajada", .blocks = 2, .level = 3, .nave = 3, .type = RT_NORMAL, .chest = 1,
       .n_doors = 2, .doors = { DR(1, 3), DL(2, 2) } },
-    { .name = "Capilla con llave", .blocks = 1, .level = 4, .nave = 4, .type = RT_NORMAL, .chest = 1,
-      .prize_min_rar = ARPG_RAR_LEGENDARY, .prize_mech = 1 + ARPG_MECH_LLAGA, .gate = GATE_CAPILLA, .locked_door = 2,
-      .n_doors = 2, .doors = { DL(1, 2), DR(1, 0) } },
+    { .name = "Capilla con llave", .blocks = 3, .level = 4, .nave = 4, .type = RT_NORMAL, .chest = 1,
+      .prize_min_rar = ARPG_RAR_LEGENDARY, .prize_mech = 1 + ARPG_MECH_DOBLE_SELLO, .gate = GATE_CAPILLA, .locked_door = 2,
+      .n_doors = 2, .doors = { DL(1, 2), DR(5, 0) } },
     { .name = "Galería de la monjaraña", .blocks = 2, .level = 4, .nave = 4, .type = RT_MONJARANA, .special_block = 1,
-      .prize_min_rar = ARPG_RAR_EPIC, .quest = 1 + QUEST_LEONOR, .quest_block = 1,
+      .prize_min_rar = ARPG_RAR_EPIC,
       .n_doors = 1, .doors = { DL(1, 3) } },
     { .name = "Cripta", .blocks = 1, .level = 5, .nave = 4, .type = RT_CRIPTA, .special_block = 0,
-      .prize_min_rar = ARPG_RAR_LEGENDARY, .quest = 1 + QUEST_ABANDERADO, .quest_block = 0, .down_exit = 1 + 3, .n_doors = 0 },
+      .prize_min_rar = ARPG_RAR_LEGENDARY, .down_exit = 1 + 3, .n_doors = 0 },
 };
 
 #if ENC_START_CAMPANERO
@@ -243,12 +255,38 @@ static void prize_fixed(const RoomDef *room, int px, int py) {
     pickups_spawn_relic(TO_FIXED(px), TO_FIXED(py - 24), &it);
 }
 
-// Mission objects (arpg_quest.h): handed once, when the block that guards them falls. Taking one repopulates every other room
-// (the world rest of arpg_world_rest, the groups part), one peldaño harder when the hero walks back; the room of the boss stays as it is.
-static const char *const s_quest_names[QUEST_COUNT] = {
-    "Lista del coro", "Llave de la capilla", "Denuncia de Sor Leonor", "Estandarte del Abanderado"
+// ---------------------------------------------------------------------------
+// Mission encounters (DESIGN.md 7, "Seis penitencias" v5; arpg_quest.h). One row per mission: the room and block whose group falls to hand
+// over the object, and what the fall pays in xp (instead of ARPG_XP_SPECIAL; not twice). The group that stands in that block today is the
+// encounter of the mission (the miniboss rooms keep theirs: Parroquia, la Misa, la monjarana, the guardian of the secreto; the Nave 3 block
+// is a normal group for now). The second wave of sessions replaces each one HERE: mission_encounter_group() is the hook that picks the
+// group of the encounter (-1 = keep the room's own), and mission_encounter_fell() runs when it falls. M6 pays nothing here: the xp of the boss.
+// ---------------------------------------------------------------------------
+typedef struct { uint8_t room, block; uint16_t xp; } MissionEncounter;
+static const MissionEncounter s_mission_enc[QUEST_COUNT] = {
+    [QUEST_SELLO]      = { 5, 0, 120 },    // M1 Tribunal del Claustro: Galeria del secreto
+    [QUEST_LISTA]      = { 10, 0, 60 },    // M2 don Tomas: Capilla del parroco
+    [QUEST_CLAVO]      = { 2, 2, 260 },    // M3 Bartolome: north block of Nave 3
+    [QUEST_LLAVE]      = { 11, 1, 280 },   // M4 Anselmo: Galeria de la Misa
+    [QUEST_DENUNCIA]   = { 14, 1, 380 },   // M5 Sor Leonor: Galeria de la monjarana
+    [QUEST_ABANDERADO] = { 15, 0, 0 },     // M6 El Abanderado: the boss of the Cripta
 };
-static const char *const s_quest_logname[QUEST_COUNT] = { "tomas", "misa", "leonor", "abanderado" };
+static const char *const s_quest_names[QUEST_COUNT] = {
+    "Sello del Claustro", "Lista del coro", "Clavo de Tadeo", "Llave de la capilla", "Denuncia de Sor Leonor", "Estandarte del Abanderado"
+};
+// Mission whose encounter lives in block k of the current room, -1 if none.
+static int mission_at(int k) {
+    for (int q = 0; q < QUEST_COUNT; q++)
+        if (s_mission_enc[q].room == s_room && s_mission_enc[q].block == k) return q;
+    return -1;
+}
+// Group of the encounter of mission q (G_*), or -1 to keep what the room has: no second-wave encounter exists yet.
+static int mission_encounter_group(int q) { (void)q; return -1; }
+// The encounter of mission q fell (first time its object is handed over): hook for scenes or rewards of the second wave.
+static void mission_encounter_fell(int q) { (void)q; }
+
+// Mission objects: handed once, when the block of the encounter falls. Taking one repopulates every other room
+// (the world rest of arpg_world_rest, the groups part), one peldaño harder when the hero walks back; the room of the boss stays as it is.
 static void quest_revive_others(void) {
     for (int r = 0; r < ENC_ROOM_COUNT; r++) {
         if (r == s_room) continue;
@@ -256,15 +294,19 @@ static void quest_revive_others(void) {
         g_arpg.boss_dead &= (uint16_t)~(1u << r);
     }
 }
-static void quest_pick(const RoomDef *room, int k) {
-    if (!room->quest || room->quest_block != k) return;
-    const int q = room->quest - 1;
+static void quest_pick(int q) {
     if (arpg_quest_has(q)) return;                                  // never handed twice
     arpg_quest_pick(q);
-    arpg_log_event(CLOG_PICK, s_quest_logname[q]);
+    arpg_log_event(CLOG_PICK, g_quest_logname[q]);
+    if (q != QUEST_ABANDERADO) {
+        arpg_log_event(CLOG_MINIBOSS, g_quest_logname[q]);
+        if (s_mission_enc[q].xp) arpg_add_xp(s_mission_enc[q].xp);   // the reward of the mission, instead of the xp of a special encounter
+        mission_encounter_fell(q);
+    }
     quest_revive_others();
     sfx_play(SND_PICKUP_ORB, -1);
     pickups_toast(s_quest_names[q], 180);
+    pickups_toast_next("Llévalo a la hoguera del campamento", 180);   // right after the name
 }
 
 // Pending save of the progress after a room clear: written a moment later (or when leaving the room, on the loading screen).
@@ -273,9 +315,9 @@ static int s_save_delay;
 
 // Guaranteed rewards when a group, a miniboss or the boss of the room falls (DESIGN.md 7). The relic drops a little above the hero.
 static void clear_rewards(const RoomDef *room, int k, int first_time, int px, int py) {
-    if (room->type == RT_PARROQUIA || is_special_stage(k)) arpg_add_xp(ARPG_XP_SPECIAL);   // a special encounter fell whole
-    if (is_special_stage(k)) arpg_log_event(CLOG_MINIBOSS, room->type == RT_MISA ? "misa" : "leonor");
-    else if (room->type == RT_CRIPTA && is_boss_stage(k)) arpg_log_event(CLOG_BOSS, 0);
+    // The xp of a mission encounter is handed with its object (quest_pick); a special encounter that is not a mission keeps ARPG_XP_SPECIAL.
+    if ((room->type == RT_PARROQUIA || is_special_stage(k)) && mission_at(k) < 0) arpg_add_xp(ARPG_XP_SPECIAL);
+    if (room->type == RT_CRIPTA && is_boss_stage(k)) arpg_log_event(CLOG_BOSS, 0);
     if (is_special_stage(k)) {
         if (room->prize_mech && first_time) prize_fixed(room, px, py);   // la Misa: Zarza, the first time
         else prize_relic(room, 1, ARPG_RAR_EPIC, px, py);
@@ -285,7 +327,7 @@ static void clear_rewards(const RoomDef *room, int k, int first_time, int px, in
             s_end_demo_pending = 1;
         }
     }
-    quest_pick(room, k);
+    if (mission_at(k) >= 0) quest_pick(mission_at(k));
     if (room->type == RT_PARROQUIA) s_save_delay = SAVE_DELAY_FRAMES;   // the SD write stalls ~4 frames: not on the frame the group falls
 }
 
@@ -307,20 +349,28 @@ static int s_exit_room = -1;                  // crossing requested by enc_updat
 static int s_victory;                         // never set: the dungeon has no victory (enc_victory stays for the HUD)
 // Reja (RoomDef.gate): cruza la sala de pared a pared en su ultimo bloque hasta que el heroe lleva lo que pide. La de la capilla
 // va entre la entrada y el cofre; las de las naves 1 y 4 tapan el arco de la puerta de arriba.
-#define ENC_GATE_LOCAL_Y 150        // block-local y of the base of the reja of the capilla (the chest stands at 90, out of reach through the bars)
+#define ENC_GATE_LOCAL_Y 90         // block-local y (block 1) of the base of the reja of the capilla; the shortcut door and the chest are in block 2, beyond it
+#define ENC_ALTAR_HIGH_Y 66          // block-local y of the high altar (the reja stands at 6)
+#define ENC_ALTAR_ARRIVE_Y 36        // block-local y where the travel from the camp lands: in front of the reja, north of the altar and of the chest (90)
+#define ENC_GATE_MISA_Y 250         // block-local y (block 1) of the base of the reja of the Galeria de la Misa: the art of the opening of block 0 (cut face from -40 of its block) starts at 344 here, so bars (194..250) and shadow (to 280) stay 64 px clear
+#define ENC_GATE_HOS_Y 340          // block-local y (block 1) of the base of the reja of the Enfermeria: block 1 has no lateral opening (those of the room are in blocks 0 and 2)
+#define ENC_GATE_BARS_H 90          // an inner reja keeps free of pieces the strip [base - ENC_GATE_BARS_H, base + ENC_GATE_SHADOW_H): its bars (56 px) and the shadow they cast
+#define ENC_GATE_SHADOW_H 30
 #define ENC_GATE_UP_LOCAL_Y 6       // block-local y of the base of a reja that closes the upper door: at the threshold, at the foot of the back wall
 #define ENC_CAMP_EXIT_PX 14         // the hero leaves Nave 1 for the camp this far above the bottom edge of its first block
 #define ENC_DOWN_ARRIVE_PX 128      // block-local y where the hero lands under the upper door after walking down (below the reja, out of reach of the door)
 static uint8_t s_down_armed;  // the foot exit only fires once the hero has been above it (the Cripta lands a few px from the edge)
 #define ENC_GATE_NEAR_PX 40         // with the key, the reja rises when the hero is this close to its line
 static uint8_t s_gate_lift, s_gate_opening, s_gate_open;
+static int s_pocket_prev = -1;   // block the hero stood in the previous frame (pocket wake: crossing into a block)
 static uint16_t s_gate_toast_cd;
 
 // ---------------------------------------------------------------------------
-// Reja de cierre (DESIGN.md "Reja de cierre"): while a group of the room lives, every exit but the one the hero came in by is shut
-// with the same reja as the key one, in dull ember. Exit slots: the back door, the foot of the room (Nave 1 -> camp, Naves 2..4 ->
-// down) and each lateral opening. s_cl_mask = slots whose reja is down (body barrier + gate drawn); they rise together when the
-// last group falls. Dead groups stay dead (g_arpg.dead_groups), so a cleared room never closes again.
+// Reja de cierre (DESIGN.md "Reja de cierre", rule by tramo): an exit is shut while a live group stands in the blocks between the entrance
+// of the visit and the block of that exit (both included); the exit of the entrance is never shut. The reja is the same as the key one, in
+// dull ember. Exit slots: the back door, the foot of the room (Nave 1 -> camp, Naves 2..4 -> down) and each lateral opening.
+// s_cl_mask = slots whose reja is down (body barrier + gate drawn); each one rises (s_cl_opening) as soon as its own tramo is clear. Dead
+// groups stay dead (g_arpg.dead_groups), so a cleared room never closes again. Secret pockets never count (RoomDef.pocket).
 // ---------------------------------------------------------------------------
 enum { CL_BACK = 0, CL_FOOT = 1, CL_SIDE0 = 2, CL_SLOTS = 5 };
 #define CL_BACK_Y ENC_GATE_UP_LOCAL_Y   // block-local y of the base of the gate at the threshold of the back wall
@@ -328,7 +378,7 @@ enum { CL_BACK = 0, CL_FOOT = 1, CL_SIDE0 = 2, CL_SLOTS = 5 };
 #define CL_LIFT_STEP 2                  // px per frame the vertical gates rise (ENC_VERJA_H = 56: 28 frames)
 #define CL_SLIDE_STEP 9                 // px per frame a lateral gate slides back (ARPG_ROOM_HOLE_H_PX = 256: 29 frames)
 static uint8_t s_cl_mask;               // bit per slot: its reja is down
-static uint8_t s_cl_opening;            // the last group fell: the gates rise
+static uint8_t s_cl_opening;            // bit per slot: the tramo of that exit is clear, its reja rises
 static uint8_t s_cl_toast;              // "Limpia la sala" already shown in this visit
 static uint8_t s_lat_t;                 // frame counter of the flames of the lateral reja (cl_update)
 static uint16_t s_cl_lift[CL_SLOTS];    // 0 = down; ENC_VERJA_H (vertical) / ARPG_ROOM_HOLE_H_PX (lateral) = risen
@@ -336,21 +386,38 @@ static int cl_rect(int slot, int *blk, int *x, int *y, int *w, int *h);
 static void cl_init(void);
 static int group_of_block(int k);
 
-static int gate_local_y(void) { return room_def()->gate == GATE_CAPILLA ? ENC_GATE_LOCAL_Y : ENC_GATE_UP_LOCAL_Y; }
-// What the reja of this room asks for (DESIGN.md, campaign): carrying counts, so the hero walks through with the object in hand.
+// The inner gates (Enfermeria, Misa, Capilla con llave) cross the room beside the lateral entrance, where no opening of a door reaches; the others close the back door.
+static int gate_inner(int g) { return g == GATE_HOSPITAL || g == GATE_MISA || g == GATE_CAPILLA; }
+// A reja of the key must cut the room from solid wall to solid wall: never at the height of a lateral opening (the hole of a door is 96..352 of
+// its block, its art starts 40 px above the block), or the hole beside the bars looks (and is) a way round.
+static int gate_block(void) {
+    const RoomDef *r = room_def();
+    return gate_inner(r->gate) ? 1 : r->blocks - 1;
+}
+static int gate_local_y(void) {
+    const int g = room_def()->gate;
+    return g == GATE_MISA ? ENC_GATE_MISA_Y : g == GATE_HOSPITAL ? ENC_GATE_HOS_Y : gate_inner(g) ? ENC_GATE_LOCAL_Y : ENC_GATE_UP_LOCAL_Y;
+}
+// What the reja of this room asks for (DESIGN.md 7, "Seis rejas estrictas de llave"): carrying counts, so the hero walks through with the object in hand.
 static int gate_satisfied(void) {
     switch (room_def()->gate) {
-    case GATE_LISTA:   return arpg_quest_has(QUEST_TOMAS);
-    case GATE_CAPILLA: return arpg_quest_has(QUEST_MISA);
-    case GATE_CRIPTA:  return arpg_quest_has(QUEST_LEONOR);
-    default:           return 1;
+    case GATE_HOSPITAL: return arpg_quest_has(QUEST_SELLO);
+    case GATE_NAVE2:    return arpg_quest_has(QUEST_SELLO) && arpg_quest_has(QUEST_LISTA);
+    case GATE_MISA:     return arpg_quest_has(QUEST_CLAVO);
+    case GATE_CAPILLA:
+    case GATE_NAVE4:    return arpg_quest_has(QUEST_LLAVE);
+    case GATE_CRIPTA:   return arpg_quest_has(QUEST_DENUNCIA);
+    default:            return 1;
     }
 }
 static const char *gate_hint(void) {
     switch (room_def()->gate) {
-    case GATE_LISTA:   return "La reja pide la lista del coro";
-    case GATE_CAPILLA: return "La reja pide la llave de la capilla";
-    default:           return "La reja pide la denuncia de Sor Leonor";
+    case GATE_HOSPITAL: return "Necesitas el Sello del Claustro";
+    case GATE_NAVE2:    return arpg_quest_has(QUEST_SELLO) ? "Necesitas la Lista del Coro" : "Necesitas el Sello del Claustro";
+    case GATE_MISA:     return "Necesitas el Clavo de Tadeo";
+    case GATE_CAPILLA:
+    case GATE_NAVE4:    return "Necesitas la Llave de la Capilla";
+    default:            return "Necesitas la Denuncia de Sor Leonor";
     }
 }
 static int s_boss_locked;                     // the bottom barrier of the boss room is closed (boss mode)
@@ -505,6 +572,9 @@ void enc_init(uint32_t seed) {
     memset(s_slot_member, 0xFF, sizeof(s_slot_member));
     leo_reset();
     g_enc_stats.members_placed = 0;
+    g_enc_stats.placed_ojos = g_enc_stats.placed_cireneos = g_enc_stats.placed_monjas = g_enc_stats.placed_monaguillos = 0;
+    g_enc_stats.placed_orantes = g_enc_stats.orante_hp_max = g_enc_stats.orantes_guard = 0;
+    g_enc_stats.orante_hp_min = 255;
     // Rooms have no gates (salas ARPG): both lifts start raised, so no rastrillo is drawn anywhere.
     for (int i = 0; i < ENC_STAGES; i++) { s_rt[i].back_lift = ENC_VERJA_H; s_rt[i].verja_lift = ENC_VERJA_H; }
     s_exit_room = -1;
@@ -513,6 +583,7 @@ void enc_init(uint32_t seed) {
     s_gate_opening = 0;
     s_gate_lift = room->gate ? 0 : ENC_VERJA_H;
     s_gate_toast_cd = 0;
+    s_pocket_prev = -1;
     s_first_block = ENC_FIRST_BLOCK;
     // What the hero already did here (g_arpg): the dead stay dead, the chest stays open, the altar stays lit.
     for (int k = 0; k < room->blocks; k++) {
@@ -520,7 +591,7 @@ void enc_init(uint32_t seed) {
         s_rt[k].spawned = s_rt[k].awake = s_rt[k].cleared = s_rt[k].wave2_done = s_rt[k].barrier_open = 1;
     }
     if (room->chest && ((g_arpg.chests_open >> s_room) & 1)) s_rt[room->blocks - 1].chest_open = 1;
-    if (room->altar && ((g_arpg.altars_lo >> s_room) & 1)) s_rt[0].altar_touched = 1;
+    if (room->altar && ((g_arpg.altars_lo >> s_room) & 1)) s_rt[room->altar == 2 ? room->blocks - 1 : 0].altar_touched = 1;
     cl_init();
     g_enc_debug.start_dones = 0;       // a new room never inherits a "apply Dones now" debug request
     s_victory = 0;
@@ -539,6 +610,7 @@ void enc_init(uint32_t seed) {
     uint8_t deaths = (uint8_t)s_deaths;
     memset((void *)st, 0, sizeof(EncStats));
     st->deaths = deaths;
+    st->orante_hp_min = 255;                  // no praying nun placed yet
     for (int i = 0; i < ENC_STAGES; i++) st->plants[i] = s_plant[i];
     st->plant = s_plant[0];
     st->tier = s_tier[0];
@@ -584,7 +656,7 @@ int enc_block_pieces(int32_t block, EncPiecePlan *out, int max) {
     if (b.kind == ENC_BLOCK_ENCOUNTER) {
         defs = s_plants[b.plant].pieces;
         n = s_plants[b.plant].n_pieces;
-        if (room_def()->gate == GATE_CAPILLA) n = 0;           // the room of the reja has a clear floor (nothing between the gate and the entrance)
+        if (room_def()->gate == GATE_CAPILLA) n = 0;           // the room of the reja of the chest has a clear floor (nothing between the gate and the entrance)
         const RoomLayout *lay = layout_of(b.idx);
         if (lay) { defs = lay->pieces; n = lay->n_pieces; }
 #if ARPG_OJO_TEST
@@ -624,6 +696,10 @@ int enc_block_pieces(int32_t block, EncPiecePlan *out, int max) {
     }
     if (n > max - m) n = max - m;
     for (int i = 0; i < n; i++) {
+        // The strip of an inner reja (its bars and their shadow) is free of decor: the pieces that start in it are not placed (the rest of the room keeps its props and their collision).
+        if (gate_inner(room_def()->gate) && b.kind == ENC_BLOCK_ENCOUNTER &&
+            ((b.idx == gate_block() && defs[i].y >= gate_local_y() - ENC_GATE_BARS_H && defs[i].y < gate_local_y() + ENC_GATE_SHADOW_H) ||
+             (b.idx == gate_block() + 1 && gate_local_y() < ENC_GATE_BARS_H && defs[i].y >= ENC_BLOCK_H + gate_local_y() - ENC_GATE_BARS_H))) continue;   // second term: bars that spill into the block to the north
         uint8_t piece = defs[i].piece;
         // One bench group in four is the variant with the broken bench, picked by (block, piece index). Only the
         // groups on tile row 0 of the kit phases have it baked (tile budget; tools/bake_cathedral_kit.py).
@@ -666,7 +742,7 @@ int enc_block_rects(int32_t block, EncRect *out, int max) {
         }
     }
     // The reja (RoomDef.gate): a barrier line across the floor until it has risen.
-    if (b.kind == ENC_BLOCK_ENCOUNTER && !s_gate_open && room_def()->gate && b.idx == room_def()->blocks - 1 && n < max) {
+    if (b.kind == ENC_BLOCK_ENCOUNTER && !s_gate_open && room_def()->gate && b.idx == gate_block() && n < max) {
         out[n].kind = ENC_R_BARRERA;
         out[n].x = ENC_FLOOR_X;
         out[n].y = gate_local_y() - ENC_BARRIER_H / 2;
@@ -838,7 +914,8 @@ static void map_place(int room, int x, int y) {
     m->x = (int16_t)x; m->y = (int16_t)y; m->w = ENC_FLOOR_W; m->h = (int16_t)(r->blocks * ENC_BLOCK_H);
     m->n_doors = r->n_doors; m->altar = r->altar; m->chest = r->chest;
     m->altar_x = (int16_t)(x + ENC_FLOOR_W / 2); m->altar_y = (int16_t)(y + ARPG_ROOM_FOOT_OFFSET_PX);
-    m->chest_x = m->altar_x; m->chest_y = (int16_t)(y + (r->blocks - 1) * ENC_BLOCK_H + ENC_BLOCK_H - 90);
+    if (r->altar == 2) { m->altar_x = (int16_t)(x + 160); m->altar_y = (int16_t)(y + r->blocks * ENC_BLOCK_H - ENC_ALTAR_HIGH_Y); }   // the high altar, by the reja of the north end
+    m->chest_x = (int16_t)(x + ENC_FLOOR_W / 2); m->chest_y = (int16_t)(y + (r->blocks - 1) * ENC_BLOCK_H + ENC_BLOCK_H - 90);
     for (int i = 0; i < r->n_doors; i++) {
         const RoomDoor *d = &r->doors[i];
         EncMapDoor *o = &m->door[i];
@@ -958,6 +1035,14 @@ int enc_room_arrival(int *out_x, int *out_y, int *out_dir) {
         arrival_free(r, out_x, out_y);
         return 1;
     }
+    // The high altar of Nave 4 (travelled to from the camp): the hero lands right before the reja of the Cripta, facing it.
+    if (r->altar == 2 && s_from_room < 0 && g_arpg.last_altar == s_room) {
+        *out_x = ENC_FLOOR_X + ENC_FLOOR_W / 2;
+        *out_y = window_top(block_of_encounter(r->blocks - 1)) + ENC_ALTAR_ARRIVE_Y;
+        *out_dir = DIR_NORTH;
+        arrival_free(r, out_x, out_y);
+        return 0;
+    }
     // The foot of the room (the Cripta: a few steps from the bottom edge so the boss does not wake on arrival).
     *out_x = ENC_FLOOR_X + ENC_FLOOR_W / 2;
     *out_y = window_top(block_of_encounter(0)) + ENC_BLOCK_H - (r->type == RT_CRIPTA ? 12 : ARPG_ROOM_FOOT_OFFSET_PX);
@@ -975,8 +1060,10 @@ static int stage_at_py(int py) {
 static int room_center_x(void) { return ENC_FLOOR_X + ENC_FLOOR_W / 2; }
 static int room_chest_block(void) { return room_def()->blocks - 1; }
 static int room_chest_y(void) { return window_top(block_of_encounter(room_chest_block())) + 90; }
-static int room_altar_x(void) { return ENC_FLOOR_X + 48; }
-static int room_altar_y(void) { return window_top(block_of_encounter(0)) + 316; }
+// The altar at the foot of a nave, or (RoomDef.altar = 2) the high one of Nave 4 right before the reja of the Cripta.
+static int room_altar_block(void) { return room_def()->altar == 2 ? room_def()->blocks - 1 : 0; }
+static int room_altar_x(void) { return room_def()->altar == 2 ? ENC_FLOOR_X + 160 : ENC_FLOOR_X + 48; }
+static int room_altar_y(void) { return window_top(block_of_encounter(room_altar_block())) + (room_def()->altar == 2 ? ENC_ALTAR_HIGH_Y : 316); }
 
 
 // Where the Campanero raises an Exvoto: beside one of the columns of the test room or at a random floor spot of the block.
@@ -1256,19 +1343,23 @@ static const GroupDef s_groups[G_COUNT] = {
 };
 
 // Peldaño of the groups of the current room (DESIGN.md, campaign): the nave of the room plus the objects delivered plus one
-// while the hero carries a mission object, capped at 5. Taken when the room loads: what a room holds does not change while the hero is in it.
+// while the hero carries a mission object, capped at 4 in the demo (the peldaño 5 groups, Parroco and Super Monja, are Parte 2). Taken when the room loads: what a room holds does not change while the hero is in it.
 // With nothing delivered or carried it is the nave itself and the poster's own groups stand (they are the lists of the naves).
-static int tier_step(void) { const int t = room_def()->nave + s_world_bonus; return t > 5 ? 5 : t; }
+static int tier_step(void) { const int t = room_def()->nave + s_world_bonus; return t > 4 ? 4 : t; }
 
 // Group of block k of the current room, -1 when the block has none (boss blocks, the walk-in block of a miniboss gallery).
 static int group_of_block(int k) {
     const RoomDef *r = room_def();
     if (r->type == RT_CRIPTA) return -1;
+    {   const int mq = mission_at(k);                  // the encounter of a mission, when the second wave brings it
+        if (mq >= 0 && mission_encounter_group(mq) >= 0) return mission_encounter_group(mq);
+    }
     if (g_enc_debug.force_group && g_enc_debug.force_group <= G_NORMAL_COUNT && r->type == RT_NORMAL) return g_enc_debug.force_group - 1;
     if (r->fixed_group && k == r->fixed_block) return r->fixed_group - 1;
     if (r->type == RT_MISA) return k == r->special_block ? G_MISA : -1;
     if (r->type == RT_MONJARANA) return k == r->special_block ? G_MONJARANA : -1;
     if (r->type == RT_PARROQUIA) return G_PARROQUIA;
+    if (r->gate == GATE_CAPILLA && k != 1) return -1;   // the antechamber of the lateral doors is empty; the group stands in front of the reja (block 1)
     const int step = tier_step();
     int prev = -1;
     for (int b = 0; b <= k; b++) {                    // chosen block by block so that no two consecutive blocks repeat
@@ -1305,37 +1396,59 @@ static int cl_population_off(void) {
     return off;
 }
 
-static int cl_live_groups(void) {
+// A secret pocket (RoomDef.pocket): the group of that block sleeps until the hero steps into the block or hits it, and never shuts an exit.
+static int block_is_pocket(int k) { const RoomDef *r = room_def(); return r->pocket && r->pocket - 1 == k; }
+
+// Exceptions of the campaign to the reja de cierre: 1 = this room shuts nothing now. Hook of the second wave of sessions:
+// the Voto de Abstencion (M3) keeps the rejas of Naves 1..3 up while it lasts, and the Huida de Terror (M5) turns the closing off in its
+// five escape rooms (DESIGN.md 7, "Excepciones de campana"). Nothing suspends it yet.
+static int cierre_suspendido(int room) { (void)room; return 0; }
+
+static int cl_entry_block;          // block of the entrance of this visit: the door's block, 0 at the foot, the last one at the high altar
+static int cl_slot_block(int slot) {
+    int blk, x, y, w, h;
+    return cl_rect(slot, &blk, &x, &y, &w, &h) ? blk : 0;
+}
+// 1 while a live group (not a pocket) stands in the tramo between the entrance and the exit of the slot.
+static int cl_tramo_live(int slot) {
     const RoomDef *r = room_def();
     if (r->type == RT_CRIPTA || cl_population_off()) return 0;
-    for (int k = 0; k < r->blocks; k++)
-        if (group_of_block(k) >= 0 && !s_rt[k].cleared) return 1;
+    int lo = cl_entry_block, hi = cl_slot_block(slot);
+    if (lo > hi) { const int t = lo; lo = hi; hi = t; }
+    for (int k = lo; k <= hi && k < r->blocks; k++)
+        if (group_of_block(k) >= 0 && !block_is_pocket(k) && !s_rt[k].cleared) return 1;
     return 0;
 }
 
-// Room start: every exit but the one the hero came in by (the door that leads back, or the foot) is shut while a group lives.
+// Room start: each exit but the one the hero came in by (the door that leads back, the foot, or none at the high altar) is shut while a group lives in its tramo.
 static void cl_init(void) {
     const RoomDef *r = room_def();
     s_cl_mask = 0;
     s_cl_opening = 0;
     s_cl_toast = 0;
     memset(s_cl_lift, 0, sizeof(s_cl_lift));
-    if (!cl_live_groups()) return;
+    cl_entry_block = 0;
     int entrance = CL_FOOT;
     for (int i = 0; i < r->n_doors && s_from_room >= 0; i++)
-        if (r->doors[i].dest == s_from_room) { entrance = cl_slot_of_door(r, i); break; }
+        if (r->doors[i].dest == s_from_room) { entrance = cl_slot_of_door(r, i); cl_entry_block = door_block(r, &r->doors[i]); break; }
+    if (r->altar == 2 && s_from_room < 0 && g_arpg.last_altar == s_room) { entrance = -1; cl_entry_block = r->blocks - 1; }   // high altar: the lower tramos stay behind
+    if (cierre_suspendido(s_room)) return;
     for (int i = 0; i < r->n_doors; i++) {
         const int s = cl_slot_of_door(r, i);
-        if (s != entrance) s_cl_mask |= (uint8_t)(1u << s);
+        if (s != entrance && cl_tramo_live(s)) s_cl_mask |= (uint8_t)(1u << s);
     }
-    if ((r->camp_exit || r->down_exit) && entrance != CL_FOOT) s_cl_mask |= (uint8_t)(1u << CL_FOOT);
+    if ((r->camp_exit || r->down_exit) && entrance != CL_FOOT && cl_tramo_live(CL_FOOT)) s_cl_mask |= (uint8_t)(1u << CL_FOOT);
 }
 
-// The last group fell: every gate rises at once.
+// A group fell: every reja whose tramo is now clear starts to rise.
 static void cl_check_open(void) {
-    if (!s_cl_mask || s_cl_opening || cl_live_groups()) return;
-    s_cl_opening = 1;
-    sfx_play(SND_DOOR_OPEN, -1);
+    int opened = 0;
+    for (int s = 0; s < CL_SLOTS; s++) {
+        if (!((s_cl_mask >> s) & 1) || ((s_cl_opening >> s) & 1) || cl_tramo_live(s)) continue;
+        s_cl_opening |= (uint8_t)(1u << s);
+        opened = 1;
+    }
+    if (opened) sfx_play(SND_DOOR_OPEN, -1);
 }
 
 // The reja of the key (RoomDef.gate) closes the back door (Nave 1 and 4) or the one-way shortcut door (Capilla con llave) with its own
@@ -1343,14 +1456,14 @@ static void cl_check_open(void) {
 static int cl_key_gate_shuts(int slot) {
     const RoomDef *r = room_def();
     if (s_gate_open || !r->gate) return 0;
-    if (slot == CL_BACK) return r->gate != GATE_CAPILLA;
+    if (slot == CL_BACK) return !gate_inner(r->gate);
     return slot >= CL_SIDE0 && r->locked_door == slot - CL_SIDE0 + 1;
 }
 
 static int cl_pushing(int px, int py) {
     for (int s = 0; s < CL_SLOTS; s++) {
         int blk, x, y, w, h;
-        if (!((s_cl_mask >> s) & 1) || !cl_rect(s, &blk, &x, &y, &w, &h)) continue;
+        if (!((s_cl_mask >> s) & 1) || ((s_cl_opening >> s) & 1) || !cl_rect(s, &blk, &x, &y, &w, &h)) continue;
         const int y0 = window_top(block_of_encounter(blk)) + y;
         if (s == CL_BACK) { if (py <= y0 + h + 14) return 1; }
         else if (s == CL_FOOT) { if (py >= y0 - 14) return 1; }
@@ -1364,31 +1477,35 @@ static int cl_pushing(int px, int py) {
 static void cl_update(int px, int py) {
     s_lat_t++;
     if (!s_cl_mask) return;
-    if (!s_cl_opening) {
-        if (!s_cl_toast && cl_pushing(px, py)) {
-            pickups_toast("Limpia la sala", 150);
-            s_cl_toast = 1;
-        }
-        return;
+    if (!s_cl_toast && cl_pushing(px, py)) {
+        pickups_toast("Limpia la sala", 150);
+        s_cl_toast = 1;
     }
-    int done = 1;
+    int freed = 0;
     for (int s = 0; s < CL_SLOTS; s++) {
-        if (!((s_cl_mask >> s) & 1)) continue;
+        if (!((s_cl_mask >> s) & 1) || !((s_cl_opening >> s) & 1)) continue;
         const int max = s >= CL_SIDE0 ? ARPG_ROOM_HOLE_H_PX : ENC_VERJA_H;
         const int next = s_cl_lift[s] + (s >= CL_SIDE0 ? CL_SLIDE_STEP : CL_LIFT_STEP);
         s_cl_lift[s] = (uint16_t)(next >= max ? max : next);
-        if (s_cl_lift[s] < max) done = 0;
+        if (s_cl_lift[s] < max) continue;
+        int blk, x, y, w, h;         // risen: the bodies pass, unless the reja of the key still shuts the same exit
+        if (cl_rect(s, &blk, &x, &y, &w, &h) && !cl_key_gate_shuts(s))
+            strip_collision_fill_win(x, window_top(block_of_encounter(blk)) + y, w, h, 0);
+        s_cl_mask &= (uint8_t)~(1u << s);
+        s_cl_opening &= (uint8_t)~(1u << s);
+        freed = 1;
     }
-    if (!done) return;
-    for (int s = 0; s < CL_SLOTS; s++) {         // risen: the bodies pass, unless the reja of the key still shuts the same exit
-        int blk, x, y, w, h;
-        if (!((s_cl_mask >> s) & 1) || !cl_rect(s, &blk, &x, &y, &w, &h)) continue;
-        if (cl_key_gate_shuts(s)) continue;
-        strip_collision_fill_win(x, window_top(block_of_encounter(blk)) + y, w, h, 0);
-    }
-    s_cl_mask = 0;
-    s_cl_opening = 0;
-    nav_refresh_begin(px, py);
+    if (freed) nav_refresh_begin(px, py);
+}
+
+// Unlock of enemies (DESIGN.md 7, "Desbloqueo progresivo de enemigos"): in normal groups (not in mission or fixed encounters) the Ojos come
+// out once the Sello del Claustro is delivered (M1) and the Cireneos once the Clavo de Tadeo is (M3). Until then a Monja de cera (Ojo) or
+// a Monaguillo (Cireneo) takes the place, one for one: the substitute is a Monja de cera that prays and heals (RK_EXVOTO_PRAY, 60 of life) or a Monaguillo, placed exactly like one put by hand.
+static int kind_unlocked(int g, int kind) {
+    if (g >= G_NORMAL_COUNT) return kind;
+    if (kind == RK_OJO && !arpg_quest_delivered(QUEST_SELLO)) return RK_EXVOTO_PRAY;
+    if (kind == RK_CIRENEO && !arpg_quest_delivered(QUEST_CLAVO)) return RK_MONAGUILLO;
+    return kind;
 }
 
 // Room pool (room_pool.h): empties it and loads the enemy art this room can show: the groups of its blocks, the boss
@@ -1408,7 +1525,7 @@ static void room_art_prepare_current(void) {
         const int g = group_of_block(k);
         if (g < 0) continue;
         for (int p = 0; p < s_groups[g].n_parts; p++) {
-            const EnemyType t = enemy_type_of(s_room_kinds[s_groups[g].parts[p].kind].enc_type);
+            const EnemyType t = enemy_type_of(s_room_kinds[kind_unlocked(g, s_groups[g].parts[p].kind)].enc_type);
             mask |= 1u << g_char_group[enemy_type_char_id(t)];
         }
     }
@@ -1476,7 +1593,7 @@ static int group_kinds(int g, int8_t *kinds) {
     for (int i = 0; i < 12; i++) kinds[i] = -1;
     const GroupDef *def = &s_groups[g];
     for (int p = 0; p < def->n_parts; p++) {
-        if (def->parts[p].kind != RK_OJO) continue;
+        if (kind_unlocked(g, def->parts[p].kind) != RK_OJO) continue;
         for (int c = 0; c < def->parts[p].count && total < 12; c++) {
             int slot = spread[c % 3];
             while (kinds[slot] >= 0) slot = (slot + 1) % 12;
@@ -1485,11 +1602,12 @@ static int group_kinds(int g, int8_t *kinds) {
         }
     }
     for (int p = 0; p < def->n_parts; p++) {
-        if (def->parts[p].kind == RK_OJO) continue;
+        const int kind = kind_unlocked(g, def->parts[p].kind);
+        if (kind == RK_OJO) continue;
         for (int c = 0; c < def->parts[p].count && total < 12; c++) {
             int slot = 0;
             while (kinds[slot] >= 0) slot++;
-            kinds[slot] = (int8_t)def->parts[p].kind;
+            kinds[slot] = (int8_t)kind;
             total++;
         }
     }
@@ -1733,13 +1851,30 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
             int ty = y + (t == 3 ? 12 : 0);
             if (position_is_free(TO_FIXED(tx), TO_FIXED(ty))) {
                 place_room_enemy(&enemies[slot], kind, tx, ty, i, k, 100, tier2);
-                rest_assign(slot, rest_mode_for(kind->enc_type, kind->guard), &enemies[slot]);
+                rest_assign(slot, block_is_pocket(k) ? 0 : rest_mode_for(kind->enc_type, kind->guard), &enemies[slot]);   // a pocket sleeps still
                 if (leo_room() && kinds[i] == RK_MONJA) { leo_stand(&enemies[slot]); s_leo_slot = slot; }          // on her feet, facing the way the hero comes from
                 if (leo_room() && kinds[i] == RK_EXVOTO_PRAY && i == leo_nun_member(kinds, LEO_MID_NUN) && leo_seen()) leo_make_shell(&enemies[slot]);
                 placed = 1;
             }
         }
-        if (placed) { made++; member_note(k, i, slot); }
+        if (placed) {
+            made++;
+            if (!(s_member_seen[k] & (1u << i))) {          // first time this member comes out: the unlock of enemies is counted for the scenarios
+                const int et = kind->enc_type;
+                if (et == ENC_E_OJO && g_enc_stats.placed_ojos < 255) g_enc_stats.placed_ojos++;
+                else if (et == ENC_E_CIRENEO && g_enc_stats.placed_cireneos < 255) g_enc_stats.placed_cireneos++;
+                else if (et == ENC_E_EXVOTO && g_enc_stats.placed_monjas < 255) g_enc_stats.placed_monjas++;
+                else if (et == ENC_E_MONAGUILLO && g_enc_stats.placed_monaguillos < 255) g_enc_stats.placed_monaguillos++;
+                if (et == ENC_E_EXVOTO && kind->guard == 2) {      // praying nuns, whoever asked for them (the group or the Ojo's substitute)
+                    const int hp = enemies[slot].max_hp > 255 ? 255 : enemies[slot].max_hp;
+                    if (g_enc_stats.placed_orantes < 255) g_enc_stats.placed_orantes++;
+                    if (hp < g_enc_stats.orante_hp_min) g_enc_stats.orante_hp_min = (uint8_t)hp;
+                    if (hp > g_enc_stats.orante_hp_max) g_enc_stats.orante_hp_max = (uint8_t)hp;
+                    if (enemies[slot].home_flags & ENEMY_HOME_GUARD) g_enc_stats.orantes_guard++;
+                }
+            }
+            member_note(k, i, slot);
+        }
     }
     return made;
 }
@@ -2045,7 +2180,7 @@ static void open_barrier(int k, int px, int py) {
         if (!((s_cl_mask >> s) & 1) || !cl_rect(s, &blk, &x, &y, &w, &h) || blk != k) continue;
         strip_collision_fill_win(x, top + y, w, h, enc_collision_value(ENC_R_BARRERA));
     }
-    if (!s_gate_open && room_def()->gate && room_def()->gate != GATE_CAPILLA && k == room_def()->blocks - 1)
+    if (!s_gate_open && room_def()->gate && !gate_inner(room_def()->gate) && k == room_def()->blocks - 1)
         strip_collision_fill_win(ENC_FLOOR_X, top + gate_local_y() - ENC_BARRIER_H / 2, ENC_FLOOR_W, ENC_BARRIER_H, enc_collision_value(ENC_R_BARRERA));
     nav_refresh_begin(px, py);          // the walkable grid knew the barrier as a wall
 }
@@ -2197,6 +2332,8 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
     if (hero_k < 0) hero_k = 0;
     if (hero_k >= nblocks) hero_k = nblocks - 1;
     const int cur = hero_k;
+    const int pocket_prev = s_pocket_prev;           // the block the hero stood in the frame before (-1 on the first frame of a visit)
+    s_pocket_prev = hero_k;
     int alive_cur = 0;
     int lo = hero_k - 1; if (lo < 0) lo = 0;
     int hi = hero_k + 2; if (hi > nblocks) hi = nblocks;
@@ -2275,7 +2412,10 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         const int bottom = top + ENC_BLOCK_H;
         int hurt;
         (void)alive_of(enemies, max_enemies, k, &hurt);
-        if (s_rest_group_mask & (1u << k)) {
+        if (block_is_pocket(k)) {
+            // A secret pocket sleeps until the hero steps into its block (coming from another one: arriving inside it, as at the high altar, does not count) or a member is hit.
+            if (!hurt && !((s_rest_wake_mask >> k) & 1) && !(hero_k == k && pocket_prev >= 0 && pocket_prev != k)) continue;
+        } else if (s_rest_group_mask & (1u << k)) {
             if (!(s_rest_wake_mask & (1u << k))) continue;           // a resting group wakes by radius or hit, not by the room margin
         } else if (is_boss_stage(k)) {
             if (py >= bottom - ENC_BOSS_WAKE_MARGIN && !hurt) continue;   // the boss room closes behind the hero: only once he is inside
@@ -2287,6 +2427,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         }
         if (k == room->special_block && !leo_wake_gate()) continue;   // the entrance scene of Sor Leonor holds the group asleep
         if (!tomas_wake_gate()) continue;                          // the entrance scene of don Tomas holds the group asleep
+        if (room->gate == GATE_HOSPITAL && !s_gate_open && k == gate_block()) continue;   // behind the bars of the Enfermeria: asleep until they rise
         rt->awake = 1;
         if (s_room + 1 > g_arpg.deepest) g_arpg.deepest = (uint16_t)(s_room + 1);   // progress: the highest room reached
         wake_owner(enemies, max_enemies, k);
@@ -2356,7 +2497,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
             }
             if (hit && room->locked_door == i + 1 && !s_gate_open) hit = 0;   // the one-way shortcut behind the reja
             if (hit && ((s_cl_mask >> cl_slot_of_door(room, i)) & 1)) hit = 0;   // shut by the reja de cierre
-            if (hit && d->side == DOOR_UP && room->gate && room->gate != GATE_CAPILLA && !s_gate_open) hit = 0;   // the reja of the key stands in the threshold, closer than the trigger line
+            if (hit && d->side == DOOR_UP && room->gate && !gate_inner(room->gate) && !s_gate_open) hit = 0;   // the reja of the key stands in the threshold, closer than the trigger line
             if (hit) { s_exit_room = d->dest; break; }
         }
     }
@@ -2376,10 +2517,10 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
 
     // The reja: rises when the hero carries what it asks for and comes close; without it, a toast on touching it.
     if (room->gate && !s_gate_open) {
-        const int gy = window_top(block_of_encounter(room_chest_block())) + gate_local_y();
+        const int gy = window_top(block_of_encounter(gate_block())) + gate_local_y();
         const int ok = gate_satisfied();
         if (s_gate_toast_cd) s_gate_toast_cd--;
-        const int shut_by_cl = room->gate != GATE_CAPILLA && ((s_cl_mask >> CL_BACK) & 1);   // the red reja is down in the same threshold
+        const int shut_by_cl = !gate_inner(room->gate) && ((s_cl_mask >> CL_BACK) & 1);   // the red reja is down in the same threshold
         if (!s_gate_opening && !shut_by_cl && py >= gy - 24 && py <= gy + ENC_GATE_NEAR_PX) {
             if (ok && py <= gy + ENC_GATE_NEAR_PX) {
                 s_gate_opening = 1;
@@ -2394,7 +2535,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
             if (s_gate_lift >= ENC_VERJA_H) {
                 s_gate_opening = 0;
                 s_gate_open = 1;
-                if (!((s_cl_mask >> CL_BACK) & 1) || room->gate == GATE_CAPILLA)
+                if (!((s_cl_mask >> CL_BACK) & 1) || gate_inner(room->gate))
                     strip_collision_fill_win(ENC_FLOOR_X, gy - ENC_BARRIER_H / 2, ENC_FLOOR_W, ENC_BARRIER_H, 0);
                 if (room->locked_door && !((s_cl_mask >> (CL_SIDE0 + room->locked_door - 1)) & 1)) {         // the shortcut door opens with the reja
                     const RoomDoor *ld = &room->doors[room->locked_door - 1];
@@ -2436,8 +2577,8 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         const int cx = room_altar_x(), cy = room_altar_y();
         const int dx = px - cx, dy = py - cy;
         if (dx * dx + GROUND_DY2(dy) <= ARPG_ROOM_ALTAR_REACH_PX * ARPG_ROOM_ALTAR_REACH_PX) {
-            s_rt[0].altar_touched = 1;
-            g_arpg.altars_lo |= (1u << s_room);
+            s_rt[room_altar_block()].altar_touched = 1;
+            g_arpg.altars_lo |= (1u << s_room);        // bit s_room: the high altar of Nave 4 is the bit 3 (Nave 4 has no altar at its foot)
             if (g_arpg.last_altar != s_room) {          // the next run enters here; saved at once
                 g_arpg.last_altar = (uint8_t)s_room;
                 arpg_progress_save_quiet();
@@ -2774,11 +2915,11 @@ int enc_dynamic_fixture_count(int cam_x, int cam_y) {
         }
     }
     if (room->altar) {
-        const int top = window_top(block_of_encounter(0));
+        const int top = window_top(block_of_encounter(room_altar_block()));
         if (top + ENC_BLOCK_H > cam_y && top < cam_y + SCREEN_H && s_fixture_n < ENC_FIXTURE_MAX) {
             s_fixtures[s_fixture_n].x = (int16_t)room_altar_x();
             s_fixtures[s_fixture_n].y = (int16_t)room_altar_y();
-            s_fixtures[s_fixture_n].k = 0;
+            s_fixtures[s_fixture_n].k = (uint8_t)room_altar_block();
             s_fixtures[s_fixture_n].kind = ENC_FIX_ALTAR;
             s_fixtures[s_fixture_n].sprite = ENC_SPR_ALTAR;
             s_fixture_n++;
@@ -2911,7 +3052,7 @@ void enc_dynamic_fixture_draw(int index, uint16_t *buffer, int cam_x, int cam_y,
 static int verja_params(int index, int *floor_y, int *lift) {
     if (index == 0) {
         if (!room_def()->gate || s_gate_lift >= ENC_VERJA_H) return 0;
-        *floor_y = window_top(block_of_encounter(room_chest_block())) + gate_local_y();
+        *floor_y = window_top(block_of_encounter(gate_block())) + gate_local_y();
         *lift = s_gate_lift;
         return 1;
     }
@@ -3162,7 +3303,7 @@ void arpg_bot_room(ArpgBotRoom *o) {
         o->chest_x = room_center_x();
         o->chest_y = room_chest_y();
     }
-    if (r->altar) {
+    if (r->altar == 1) {                      // the bot lights the altars at the foot only (the high altar of Nave 4 is for the travel list)
         o->altar = 1;
         o->altar_x = room_altar_x();
         o->altar_y = room_altar_y();
@@ -3171,7 +3312,7 @@ void arpg_bot_room(ArpgBotRoom *o) {
     {
         int best = -1;
         for (int k = 0; k < r->blocks; k++) {       // nearest block (to the hero's) whose group has not fallen: they wake when he gets close
-            if (group_of_block(k) < 0 || s_rt[k].cleared) continue;
+            if (group_of_block(k) < 0 || s_rt[k].cleared || block_is_pocket(k)) continue;
             if (best < 0 || (k > o->hero_block ? k - o->hero_block : o->hero_block - k) < (best > o->hero_block ? best - o->hero_block : o->hero_block - best)) best = k;
         }
         o->live_y = best < 0 ? 0 : window_top(block_of_encounter(best)) + 190;

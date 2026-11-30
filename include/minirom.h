@@ -44,9 +44,18 @@ typedef struct {
     int16_t hero_x, hero_y;   // 68 70 s16 hero position (px)
     uint32_t mech_mask;       // 72 u32 bit i = the i-th "mecanicas" of the JSON is equipped
     uint16_t hits;            // 76 u16 times an enemy lost life since boot (counted before "inmortales" refills it)
+    uint8_t quest_delivered;  // 78 u8  g_quest.delivered (bit per mission M1..M6; the camp ROM of the campaign)
+    uint8_t quest_carrying;   // 79 u8  g_quest.carrying
+    uint8_t quest_offered;    // 80 u8  g_quest.offered
+    uint8_t altar_bits;       // 81 u8  g_arpg.altars_lo & 0xFF (bit = room: 0 Nave 1, 2 Nave 3, 3 Nave 4 alto)
+    uint8_t camp_selector;    // 82 u8  1 while the M1..M6 selector is open (camp ROM)
+    uint8_t in_camp;          // 83 u8  1 while the hero is in the camp
 } MiniromDbg;
 extern volatile MiniromDbg g_minirom_dbg;
 
+void minirom_tick(void);                // every pass of the main loop: the campaign mailbox (quest bits, altars, camp)
+int minirom_camp_start(void);          // 1 = the JSON asks for the camp ("sala": "campamento"): main.c enters the camp and opens the selector
+void minirom_apply_mission(int m);     // camp ROM: mission m (0..5) is the penance in force; the previous ones are delivered, their altars touched
 int minirom_boot(void);                // sets room, tests and hero kit; 0 = room not found. Call before the first arena_restart()
 void minirom_boot_done(void);          // after that first arena_restart()
 void minirom_on_restart(void);         // called by arena_restart(): the list of enemies is placed again
@@ -63,7 +72,9 @@ int enc_room_find(const char *name);   // index in s_rooms[] by name, -1 if none
 int enc_minirom_place(Enemy *enemies, int max_enemies, const EncEnemyDef *d, int x, int y, int ordinal);
 uint32_t enc_minirom_art(const EncEnemyDef *d);   // 1 << character group of the enemy
 void arpg_inv_minirom_equip(int mech);            // adds a relic of ARPG_MECH_* to its school and equips it (arpg_inv.c)
-void arpg_inv_minirom_bag(const MiniromRelic *r); // adds a relic of the JSON "heroe.bolsa" to the bag, not equipped (arpg_inv.c)
+int arpg_inv_minirom_bag(const MiniromRelic *r);  // (returns the bag slot) adds a relic of the JSON "heroe.bolsa" to the bag, not equipped (arpg_inv.c)
+int arpg_inv_minirom_prize(int mech);             // a fixed mission prize to the bag (slot or -1)
+void arpg_inv_minirom_wear(int slot, int socket); // bag slot -> socket of its school
 void arpg_inv_minirom_glifo(void);                // equips the Glifo tome (arpg_inv.c)
 int minirom_loot_floor(void);                     // "botin.peldano": peldano the enemy loot is rolled for (0 = the room's own)
 int minirom_loot_chance(void);                    // "botin.prob": % chance that a normal kill drops a relic (0 = the game's)

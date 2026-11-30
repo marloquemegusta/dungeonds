@@ -259,8 +259,16 @@ typedef struct {
     uint8_t boss_state;                 // 189 BOSS_* of boss.h (0 inactive, 1 intro, 2 combat, 3 phase change, 4 victory, 5 rest)
     uint8_t boss_phase;                 // 190 phase the boss is in (1..3)
     uint8_t members_placed;             // 191 members of the salas ARPG placed so far on this visit, each counted once (scenarios: a whole room crossed = its poster count)
+    uint8_t placed_ojos;                // 192 Ojos of the groups placed on this visit (the unlock of enemies: none before the Sello is delivered)
+    uint8_t placed_cireneos;            // 193 Cireneos of the groups placed on this visit (none before the Clavo is delivered)
+    uint8_t placed_monjas;              // 194 Monjas de cera (Exvoto) of the groups placed on this visit
+    uint8_t placed_monaguillos;         // 195 Monaguillos of the groups placed on this visit
+    uint8_t placed_orantes;             // 196 Monjas de cera that pray (guard 2: the group's own and the substitutes of the Ojo) placed on this visit
+    uint8_t orante_hp_min;              // 197 least life of those nuns (255 while none is placed)
+    uint8_t orante_hp_max;              // 198 most life of those nuns
+    uint8_t orantes_guard;              // 199 of them, how many stand as garrison (ENEMY_HOME_GUARD)
 } EncStats;
-_Static_assert(sizeof(EncStats) == 192, "EncStats layout is read by scenarios by offset");
+_Static_assert(sizeof(EncStats) == 200, "EncStats layout is read by scenarios by offset");
 _Static_assert(offsetof(EncStats, wake_frames) == 8 && offsetof(EncStats, relicarios) == 10 &&
                offsetof(EncStats, clear_frames) == 12 && offsetof(EncStats, hits) == 36 &&
                offsetof(EncStats, plants) == 48 && offsetof(EncStats, alive) == 61 &&

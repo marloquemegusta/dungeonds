@@ -8,7 +8,7 @@
 
 typedef struct {
     uint32_t magic;      // set by arpg_progress_reset to 0x41525047 ("ARPG")
-    uint16_t version;    // 8 (v7: 16 salas; v6: 12 salas con alijo; v5: 12 salas; v4: sin mapa; v1: inventario nuevo; v3: se conserva y se le añade el Glifo)
+    uint16_t version;    // 9 (v9: campana de seis penitencias; v8: bits de penitencia; v7: 16 salas; v6: 12 salas con alijo; v5: 12 salas; v4: sin mapa; v1: inventario nuevo; v3: se conserva y se le añade el Glifo)
     uint16_t level;      // starts at 1
     uint32_t xp;         // banked xp not yet converted into levels
     uint16_t points;     // retired with the skill tree; kept so the save layout (and scenarios) do not move

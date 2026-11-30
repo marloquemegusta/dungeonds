@@ -1,0 +1,219 @@
+{
+  "name": "minirom_campana_v5_equipo_m4",
+  "description": "Mini ROM campana_v5: elige M4 en el selector y mira el equipo que deja (ficha del inventario con nivel y engarces, bolsa) y el heroe en el campamento.",
+  "suite": false,
+  "state": {
+    "elf": "../.ds-game-dev/build/out/dungeonds-mini-campana_v5.elf",
+    "symbols": {
+      "dbg": "g_minirom_dbg"
+    },
+    "default_symbol": "dbg",
+    "fields": {
+      "frames": {
+        "offset": 20,
+        "type": "u32"
+      },
+      "error": {
+        "offset": 14,
+        "type": "u8"
+      },
+      "quest_delivered": {
+        "offset": 78,
+        "type": "u8"
+      },
+      "quest_carrying": {
+        "offset": 79,
+        "type": "u8"
+      },
+      "quest_offered": {
+        "offset": 80,
+        "type": "u8"
+      },
+      "altar_bits": {
+        "offset": 81,
+        "type": "u8"
+      },
+      "camp_selector": {
+        "offset": 82,
+        "type": "u8"
+      },
+      "in_camp": {
+        "offset": 83,
+        "type": "u8"
+      }
+    }
+  },
+  "steps": [
+    {
+      "wait_until": {
+        "field": "frames",
+        "min_value": 30,
+        "timeout_frames": 900
+      },
+      "capture": "00_selector",
+      "state_capture": "00_selector"
+    },
+    {
+      "button_down": "DOWN",
+      "frames": 3
+    },
+    {
+      "button_up": "DOWN",
+      "frames": 6
+    },
+    {
+      "button_down": "DOWN",
+      "frames": 3
+    },
+    {
+      "button_up": "DOWN",
+      "frames": 6
+    },
+    {
+      "button_down": "DOWN",
+      "frames": 3
+    },
+    {
+      "button_up": "DOWN",
+      "frames": 6,
+      "capture": "01_m4"
+    },
+    {
+      "button_down": "A",
+      "frames": 3
+    },
+    {
+      "button_up": "A",
+      "frames": 40,
+      "capture": "02_campamento",
+      "state_capture": "02_campamento"
+    },
+    {
+      "button_down": "LEFT",
+      "frames": 50
+    },
+    {
+      "button_up": "LEFT",
+      "frames": 3
+    },
+    {
+      "button_down": "UP",
+      "frames": 40
+    },
+    {
+      "button_up": "UP",
+      "frames": 10
+    },
+    {
+      "tap": {
+        "x": 58,
+        "y": 86
+      },
+      "frames": 6
+    },
+    {
+      "release": true,
+      "frames": 60
+    },
+    {
+      "button_down": "B",
+      "frames": 4
+    },
+    {
+      "button_up": "B",
+      "frames": 20,
+      "capture": "03_rayo_bolsa"
+    },
+    {
+      "button_down": "SELECT",
+      "frames": 4
+    },
+    {
+      "button_up": "SELECT",
+      "frames": 20,
+      "capture": "04_engarces"
+    },
+    {
+      "tap": {
+        "x": 76,
+        "y": 9
+      },
+      "frames": 6
+    },
+    {
+      "release": true,
+      "frames": 20,
+      "capture": "05_ejecucion"
+    },
+    {
+      "tap": {
+        "x": 128,
+        "y": 9
+      },
+      "frames": 6
+    },
+    {
+      "release": true,
+      "frames": 20,
+      "capture": "06_glifo"
+    },
+    {
+      "tap": {
+        "x": 226,
+        "y": 9
+      },
+      "frames": 6
+    },
+    {
+      "release": true,
+      "frames": 20,
+      "capture": "07_pecho"
+    }
+  ],
+  "assertions": {
+    "screen_changes": [
+      {
+        "from": "02_campamento",
+        "to": "03_rayo_bolsa",
+        "min_changed_pixels": 500
+      }
+    ],
+    "state_changes": [
+      {
+        "at": "00_selector",
+        "field": "error",
+        "equals": 0
+      },
+      {
+        "at": "00_selector",
+        "field": "in_camp",
+        "equals": 1
+      },
+      {
+        "at": "00_selector",
+        "field": "camp_selector",
+        "equals": 1
+      },
+      {
+        "at": "00_selector",
+        "field": "quest_delivered",
+        "equals": 0
+      },
+      {
+        "at": "02_campamento",
+        "field": "quest_delivered",
+        "equals": 7
+      },
+      {
+        "at": "02_campamento",
+        "field": "quest_offered",
+        "equals": 3
+      },
+      {
+        "at": "02_campamento",
+        "field": "in_camp",
+        "equals": 1
+      }
+    ]
+  }
+}

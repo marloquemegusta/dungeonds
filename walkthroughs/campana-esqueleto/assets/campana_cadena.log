@@ -1,0 +1,46 @@
+t=0 ev=START sala=-1
+t=7 ev=CAMP_OUT sala=-1
+t=7 ev=ROOM sala=0
+t=9 ev=ROOM sala=5
+t=12 ev=PICK sala=5 arg=sello
+t=12 ev=MINIBOSS sala=5 arg=sello
+t=15 ev=ROOM sala=0
+t=18 ev=DELIVER sala=-1 arg=sello
+t=18 ev=CAMP_IN sala=-1 arg=pie
+t=29 ev=CAMP_OUT sala=-1
+t=29 ev=ROOM sala=0
+t=31 ev=ROOM sala=10
+t=42 ev=PICK sala=10 arg=lista
+t=42 ev=MINIBOSS sala=10 arg=lista
+t=45 ev=ROOM sala=0
+t=48 ev=DELIVER sala=-1 arg=lista
+t=48 ev=CAMP_IN sala=-1 arg=pie
+t=58 ev=CAMP_OUT sala=-1
+t=58 ev=ROOM sala=0
+t=60 ev=ROOM sala=2
+t=64 ev=PICK sala=2 arg=clavo
+t=64 ev=MINIBOSS sala=2 arg=clavo
+t=67 ev=ROOM sala=0
+t=70 ev=DELIVER sala=-1 arg=clavo
+t=70 ev=CAMP_IN sala=-1 arg=pie
+t=81 ev=CAMP_OUT sala=-1
+t=81 ev=ROOM sala=0
+t=83 ev=ROOM sala=11
+t=86 ev=PICK sala=11 arg=llave
+t=86 ev=MINIBOSS sala=11 arg=llave
+t=89 ev=ROOM sala=0
+t=92 ev=DELIVER sala=-1 arg=llave
+t=92 ev=CAMP_IN sala=-1 arg=pie
+t=103 ev=CAMP_OUT sala=-1
+t=103 ev=ROOM sala=0
+t=105 ev=ROOM sala=14
+t=127 ev=PICK sala=14 arg=denunci
+t=127 ev=MINIBOSS sala=14 arg=denunci
+t=130 ev=ROOM sala=0
+t=133 ev=DELIVER sala=-1 arg=denunci
+t=133 ev=CAMP_IN sala=-1 arg=pie
+t=144 ev=CAMP_OUT sala=-1
+t=144 ev=ROOM sala=0
+t=145 ev=ROOM sala=15
+t=157 ev=BOSS sala=15
+t=157 ev=PICK sala=15 arg=abander

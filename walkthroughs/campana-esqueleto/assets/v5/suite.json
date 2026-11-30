@@ -1,0 +1,55 @@
+{
+    "status":  "PASS",
+    "total":  6,
+    "pass":  6,
+    "fail":  0,
+    "error":  0,
+    "wall_ms":  75214,
+    "skipped":  [
+
+                ],
+    "scenarios":  [
+                      {
+                          "name":  "arpg_campana_v5_altar_alto",
+                          "status":  "PASS",
+                          "frames":  913,
+                          "wall_ms":  7394,
+                          "dir":  "arpg_campana_v5_altar_alto"
+                      },
+                      {
+                          "name":  "arpg_campana_v5_rejas",
+                          "status":  "PASS",
+                          "frames":  7353,
+                          "wall_ms":  56306,
+                          "dir":  "arpg_campana_v5_rejas"
+                      },
+                      {
+                          "name":  "arpg_campana_v5_enemigos",
+                          "status":  "PASS",
+                          "frames":  1018,
+                          "wall_ms":  7975,
+                          "dir":  "arpg_campana_v5_enemigos"
+                      },
+                      {
+                          "name":  "arpg_campana_v5_cadena",
+                          "status":  "PASS",
+                          "frames":  9505,
+                          "wall_ms":  64352,
+                          "dir":  "arpg_campana_v5_cadena"
+                      },
+                      {
+                          "name":  "arpg_campana_v5_hoguera",
+                          "status":  "PASS",
+                          "frames":  3616,
+                          "wall_ms":  18552,
+                          "dir":  "arpg_campana_v5_hoguera"
+                      },
+                      {
+                          "name":  "arpg_campana_v5_cierre",
+                          "status":  "PASS",
+                          "frames":  1523,
+                          "wall_ms":  13555,
+                          "dir":  "arpg_campana_v5_cierre"
+                      }
+                  ]
+}

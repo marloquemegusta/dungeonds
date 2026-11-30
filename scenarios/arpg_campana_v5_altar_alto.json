@@ -1,0 +1,481 @@
+{
+ "name": "arpg_campana_v5_altar_alto",
+ "description": "Altar alto de Nave 4 (campana v5). Con el altar de Nave 1 y el alto tocados y el alto como ultimo, la puerta del campamento abre la lista de viaje; con A se entra en la Nave 4 justo ante la reja de la Cripta (sin haber limpiado las naves de abajo). Sin la denuncia la reja no sube; con ella el heroe pasa a la Cripta sin combates de relleno.",
+ "suite": true,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds.elf",
+  "symbols": {
+   "pl": "s_player",
+   "dbg": "g_enc_debug",
+   "stats": "g_enc_stats",
+   "q": "g_quest",
+   "ga": "g_arpg",
+   "en": "g_enemies",
+   "nt": "s_notice_n",
+   "mp": "s_map_open",
+   "al": "s_altar_open"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dbg_restart": {
+    "symbol": "dbg",
+    "offset": 12,
+    "type": "u8"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   },
+   "room": {
+    "symbol": "stats",
+    "offset": 60,
+    "type": "u8"
+   },
+   "block": {
+    "symbol": "stats",
+    "offset": 1,
+    "type": "u8"
+   },
+   "alive": {
+    "symbol": "stats",
+    "offset": 61,
+    "type": "u8"
+   },
+   "members_placed": {
+    "symbol": "stats",
+    "offset": 191,
+    "type": "u8"
+   },
+   "placed_ojos": {
+    "symbol": "stats",
+    "offset": 192,
+    "type": "u8"
+   },
+   "placed_cireneos": {
+    "symbol": "stats",
+    "offset": 193,
+    "type": "u8"
+   },
+   "placed_monjas": {
+    "symbol": "stats",
+    "offset": 194,
+    "type": "u8"
+   },
+   "placed_monaguillos": {
+    "symbol": "stats",
+    "offset": 195,
+    "type": "u8"
+   },
+   "delivered": {
+    "symbol": "q",
+    "offset": 0,
+    "type": "u8"
+   },
+   "carrying": {
+    "symbol": "q",
+    "offset": 1,
+    "type": "u8"
+   },
+   "offered": {
+    "symbol": "q",
+    "offset": 3,
+    "type": "u8"
+   },
+   "altars_lo": {
+    "symbol": "ga",
+    "offset": 20,
+    "type": "u32"
+   },
+   "last_altar": {
+    "symbol": "ga",
+    "offset": 512,
+    "type": "u8"
+   },
+   "notices": {
+    "symbol": "nt",
+    "offset": 0,
+    "type": "s32"
+   },
+   "map_open": {
+    "symbol": "mp",
+    "offset": 0,
+    "type": "s32"
+   },
+   "altar_open": {
+    "symbol": "al",
+    "offset": 0,
+    "type": "s32"
+   },
+   "dead0": {
+    "symbol": "ga",
+    "offset": 514,
+    "type": "u8"
+   },
+   "dead1": {
+    "symbol": "ga",
+    "offset": 515,
+    "type": "u8"
+   },
+   "dead2": {
+    "symbol": "ga",
+    "offset": 516,
+    "type": "u8"
+   },
+   "dead3": {
+    "symbol": "ga",
+    "offset": 517,
+    "type": "u8"
+   },
+   "dead4": {
+    "symbol": "ga",
+    "offset": 518,
+    "type": "u8"
+   },
+   "dead5": {
+    "symbol": "ga",
+    "offset": 519,
+    "type": "u8"
+   },
+   "dead6": {
+    "symbol": "ga",
+    "offset": 520,
+    "type": "u8"
+   },
+   "dead7": {
+    "symbol": "ga",
+    "offset": 521,
+    "type": "u8"
+   },
+   "dead8": {
+    "symbol": "ga",
+    "offset": 522,
+    "type": "u8"
+   },
+   "dead9": {
+    "symbol": "ga",
+    "offset": 523,
+    "type": "u8"
+   },
+   "dead10": {
+    "symbol": "ga",
+    "offset": 524,
+    "type": "u8"
+   },
+   "dead11": {
+    "symbol": "ga",
+    "offset": 525,
+    "type": "u8"
+   },
+   "dead12": {
+    "symbol": "ga",
+    "offset": 526,
+    "type": "u8"
+   },
+   "dead13": {
+    "symbol": "ga",
+    "offset": 527,
+    "type": "u8"
+   },
+   "dead14": {
+    "symbol": "ga",
+    "offset": 528,
+    "type": "u8"
+   },
+   "dead15": {
+    "symbol": "ga",
+    "offset": 529,
+    "type": "u8"
+   },
+   "e0_hp": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "e1_hp": {
+    "symbol": "en",
+    "offset": 152,
+    "type": "s32"
+   },
+   "e2_hp": {
+    "symbol": "en",
+    "offset": 276,
+    "type": "s32"
+   },
+   "e3_hp": {
+    "symbol": "en",
+    "offset": 400,
+    "type": "s32"
+   },
+   "e4_hp": {
+    "symbol": "en",
+    "offset": 524,
+    "type": "s32"
+   },
+   "e5_hp": {
+    "symbol": "en",
+    "offset": 648,
+    "type": "s32"
+   },
+   "e6_hp": {
+    "symbol": "en",
+    "offset": 772,
+    "type": "s32"
+   },
+   "e7_hp": {
+    "symbol": "en",
+    "offset": 896,
+    "type": "s32"
+   },
+   "e8_hp": {
+    "symbol": "en",
+    "offset": 1020,
+    "type": "s32"
+   },
+   "e9_hp": {
+    "symbol": "en",
+    "offset": 1144,
+    "type": "s32"
+   },
+   "e10_hp": {
+    "symbol": "en",
+    "offset": 1268,
+    "type": "s32"
+   },
+   "e11_hp": {
+    "symbol": "en",
+    "offset": 1392,
+    "type": "s32"
+   },
+   "e12_hp": {
+    "symbol": "en",
+    "offset": 1516,
+    "type": "s32"
+   },
+   "e13_hp": {
+    "symbol": "en",
+    "offset": 1640,
+    "type": "s32"
+   },
+   "e14_hp": {
+    "symbol": "en",
+    "offset": 1764,
+    "type": "s32"
+   },
+   "e15_hp": {
+    "symbol": "en",
+    "offset": 1888,
+    "type": "s32"
+   },
+   "e16_hp": {
+    "symbol": "en",
+    "offset": 2012,
+    "type": "s32"
+   },
+   "e17_hp": {
+    "symbol": "en",
+    "offset": 2136,
+    "type": "s32"
+   },
+   "e18_hp": {
+    "symbol": "en",
+    "offset": 2260,
+    "type": "s32"
+   },
+   "e19_hp": {
+    "symbol": "en",
+    "offset": 2384,
+    "type": "s32"
+   },
+   "e20_hp": {
+    "symbol": "en",
+    "offset": 2508,
+    "type": "s32"
+   },
+   "e21_hp": {
+    "symbol": "en",
+    "offset": 2632,
+    "type": "s32"
+   },
+   "e22_hp": {
+    "symbol": "en",
+    "offset": 2756,
+    "type": "s32"
+   },
+   "e23_hp": {
+    "symbol": "en",
+    "offset": 2880,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 60
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 40
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 90
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 90
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 29696
+    },
+    {
+     "field": "altars_lo",
+     "value": 9
+    },
+    {
+     "field": "last_altar",
+     "value": 3
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 20,
+   "state_capture": "e1_lista_viaje",
+   "capture": "e1_lista_viaje"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 120,
+   "state_capture": "e2_altar_alto",
+   "capture": "e2_altar_alto"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    }
+   ],
+   "frames": 10
+  },
+  {
+   "button_down": "UP",
+   "frames": 120,
+   "state_capture": "e3_sin_denuncia",
+   "capture": "e3_sin_denuncia"
+  },
+  {
+   "button_up": "UP",
+   "frames": 5
+  },
+  {
+   "poke": [
+    {
+     "field": "carrying",
+     "value": 16
+    }
+   ],
+   "frames": 5
+  },
+  {
+   "button_down": "UP",
+   "frames": 300,
+   "state_capture": "e4_con_denuncia",
+   "capture": "e4_con_denuncia"
+  },
+  {
+   "button_up": "UP",
+   "frames": 5
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "e1_lista_viaje",
+    "field": "altar_open",
+    "equals": 1
+   },
+   {
+    "at": "e2_altar_alto",
+    "field": "room",
+    "equals": 3
+   },
+   {
+    "at": "e2_altar_alto",
+    "field": "block",
+    "equals": 2
+   },
+   {
+    "at": "e2_altar_alto",
+    "field": "py",
+    "max_value": 109568
+   },
+   {
+    "at": "e3_sin_denuncia",
+    "field": "room",
+    "equals": 3
+   },
+   {
+    "at": "e3_sin_denuncia",
+    "field": "py",
+    "min_value": 98816
+   },
+   {
+    "at": "e4_con_denuncia",
+    "field": "room",
+    "equals": 15
+   }
+  ]
+ }
+}

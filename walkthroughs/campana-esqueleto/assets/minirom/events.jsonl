@@ -1,0 +1,17 @@
+{"step":0,"frame":0,"action":"frame_advance","frames":0,"keypad":0}
+{"step":0,"frame":60,"action":"wait_until","field":"frames","condition":{"min_value":30},"waited_frames":60,"timeout_frames":900,"value":30,"satisfied":true}
+{"step":0,"frame":60,"action":"state_capture","name":"00_selector","state":{"frames":30,"error":0,"quest_delivered":0,"quest_carrying":0,"quest_offered":0,"altar_bits":0,"camp_selector":1,"in_camp":1}}
+{"step":1,"frame":60,"action":"button_down","button":"DOWN","keypad":128}
+{"step":1,"frame":63,"action":"frame_advance","frames":3,"keypad":128}
+{"step":2,"frame":63,"action":"button_up","button":"DOWN","keypad":0,"flush_frames":0}
+{"step":2,"frame":69,"action":"frame_advance","frames":6,"keypad":0}
+{"step":3,"frame":69,"action":"button_down","button":"DOWN","keypad":128}
+{"step":3,"frame":72,"action":"frame_advance","frames":3,"keypad":128}
+{"step":4,"frame":72,"action":"button_up","button":"DOWN","keypad":0,"flush_frames":0}
+{"step":4,"frame":78,"action":"frame_advance","frames":6,"keypad":0}
+{"step":4,"frame":78,"action":"state_capture","name":"01_m3","state":{"frames":48,"error":0,"quest_delivered":0,"quest_carrying":0,"quest_offered":0,"altar_bits":0,"camp_selector":1,"in_camp":1}}
+{"step":5,"frame":78,"action":"button_down","button":"A","keypad":1}
+{"step":5,"frame":81,"action":"frame_advance","frames":3,"keypad":1}
+{"step":6,"frame":81,"action":"button_up","button":"A","keypad":0,"flush_frames":0}
+{"step":6,"frame":111,"action":"frame_advance","frames":30,"keypad":0}
+{"step":6,"frame":111,"action":"state_capture","name":"02_campamento","state":{"frames":112,"error":0,"quest_delivered":3,"quest_carrying":0,"quest_offered":2,"altar_bits":1,"camp_selector":0,"in_camp":1}}

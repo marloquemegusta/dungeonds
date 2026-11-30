@@ -1,6 +1,6 @@
 {
  "name": "arpg_campana_bajar",
- "description": "Bajar andando entre naves (la sala cambia siempre andando; solo se teletransporta para colocarse al empezar y, en cada nave, para pasar a un carril libre del pie, porque los muebles del pie de la nave cierran el centro; los enemigos se ponen a 0 de vida para que no cierren el paso). Cripta, sin jefe activo: tras alejarse unos pasos del borde, el borde inferior lleva a la Nave 4; pegado al borde al aterrizar no dispara; con el combate del jefe en marcha (reja de abajo cerrada) no se puede bajar. Con la denuncia en la mano (carrying=4) y sin la llave de la Misa, desde la Galeria de la monjarana (sala 15): puerta izquierda a la Nave 4 y borde inferior de cada nave: Nave 4 -> 3 -> 2 -> 1 -> campamento, donde se entrega (delivered=4) y Pira cae en la bolsa. Dios activo.",
+ "description": "Bajar andando entre naves (la sala cambia siempre andando; solo se teletransporta para colocarse al empezar y, en cada nave, para pasar a un carril libre del pie, porque los muebles del pie de la nave cierran el centro; los enemigos se ponen a 0 de vida para que no cierren el paso). Cripta, sin jefe activo: tras alejarse unos pasos del borde, el borde inferior lleva a la Nave 4; pegado al borde al aterrizar no dispara; con el combate del jefe en marcha (reja de abajo cerrada) no se puede bajar. Con la denuncia en la mano (carrying=16) y sin la llave de la Misa, desde la Galeria de la monjarana (sala 15): puerta izquierda a la Nave 4 y borde inferior de cada nave: Nave 4 -> 3 -> 2 -> 1 -> campamento, donde se entrega (delivered=20 (la denuncia y el clavo que el grupo de la Nave 3 entrega al caer)) y la Lanza cae en la bolsa. Dios activo.",
  "suite": true,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds.elf",
@@ -198,6 +198,11 @@
     "symbol": "ga",
     "offset": 31,
     "type": "u8"
+   },
+   "bag1_mech": {
+    "symbol": "ga",
+    "offset": 45,
+    "type": "u8"
    }
   }
  },
@@ -284,7 +289,7 @@
     },
     {
      "field": "q_carrying",
-     "value": 4
+     "value": 16
     }
    ],
    "frames": 80
@@ -350,7 +355,7 @@
     },
     {
      "field": "q_carrying",
-     "value": 4
+     "value": 16
     }
    ],
    "frames": 80
@@ -443,7 +448,7 @@
     },
     {
      "field": "q_carrying",
-     "value": 4
+     "value": 16
     }
    ],
    "frames": 80
@@ -9732,7 +9737,7 @@
    {
     "at": "b00_monjarana",
     "field": "carrying",
-    "equals": 4
+    "equals": 16
    },
    {
     "at": "b01_nave4",
@@ -9767,12 +9772,12 @@
    {
     "at": "b05_camp",
     "field": "delivered",
-    "equals": 4
+    "equals": 20
    },
    {
     "at": "b05_camp",
-    "field": "bag0_mech",
-    "equals": 15
+    "field": "bag1_mech",
+    "equals": 24
    }
   ]
  }

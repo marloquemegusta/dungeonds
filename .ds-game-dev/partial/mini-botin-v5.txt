@@ -12,9 +12,8 @@ archivo: chars/exvoto_stand_up.bin
 archivo: chars/hero_cargado_andar.bin
 archivo: chars/monaguillo.bin
 archivo: punch/gancho_d2.bin
-archivo: punch/gancho_d5.bin
+archivo: punch/gancho_d6.bin
 archivo: punch/punch_a_d4.bin
-archivo: punch/punch_a_d5.bin
 archivo: punch/punch_a_d6.bin
 archivo: punch/punch_b_d5.bin
 archivo: rooms/sala_00.rmk

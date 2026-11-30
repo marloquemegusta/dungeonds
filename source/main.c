@@ -4331,7 +4331,15 @@ int main(void) {
         hud_text(s_top_page, 8, 8, "MINIROM: la sala del JSON no existe", 0xFFFF);
         while (1) swiWaitForVBlank();
     }
-    arena_restart();
+#if MINIROM_CAMP
+    if (minirom_camp_start()) {         // the campaign ROM: into the camp, with the panel M1..M6 to pick the progress
+        enter_camp_scene();
+        camp_minirom_selector_open();
+    } else
+#endif
+    {
+        arena_restart();
+    }
     minirom_boot_done();
 #endif
 #endif
@@ -4352,6 +4360,9 @@ int main(void) {
             g_enc_debug.restart = 0;
             arena_restart();
         }
+#endif
+#if MINIROM
+        minirom_tick();
 #endif
         uint32_t frame_start_ticks = cpuGetTiming();
         uint32_t start_vblank = s_vblank_count;
@@ -4652,7 +4663,7 @@ int main(void) {
 #endif
 #if ENCOUNTERS_PROTO
         if (!menu_is_open() && s_strip_mode && !camp_active() && enc_end_demo_take()) {
-#if MINIROM
+#if MINIROM && !MINIROM_CAMP
             arena_restart();                // the boss fell: the same room starts again (no demo, no camp)
 #else
             end_demo_card_then_camp();
@@ -4736,9 +4747,17 @@ int main(void) {
 #endif
         {
             transition_update();
+            int entered_camp = 0;
+#if CAMP_SCENE
+            // Walking out of the Nave 1 enters the camp from inside this very frame (run_to_camp): the rest of the frame
+            // is the camp's, not the cathedral's (no dungeon step with the camp arena, and the fixed camp camera). With the
+            // cathedral camera the first render primed the pages with the wall frame at the wrong scroll, and the frame
+            // stayed that way (camp_clear_page only repaints dirty spans afterwards).
+            if (camp_active()) { entered_camp = 1; s_cam_x = 0; s_cam_y = CAMP_CAM_Y; }
+#endif
             simulate = g_hitstop_frames <= 0 && s_transition == TRANSITION_NONE &&
                        !menu_is_open() && !ENC_STOPPED() && !LAB_PAUSED() &&
-                       (!s_strip_mode || !g_player_state.is_dead);
+                       (!s_strip_mode || !g_player_state.is_dead) && !entered_camp;
             if (!menu_is_open() && !simulate) g_hitstop_frames--;
             if (simulate) {
                 death_chunks_frame_begin();
@@ -4936,7 +4955,7 @@ int main(void) {
                 if (!(keys_held & restart_keys) && !touch_down) s_death_restart_armed = 1;
                 if (s_death_screen_frames >= STRIP_DEATH_SCREEN_FRAMES && s_death_restart_armed &&
                     ((keys_down & restart_keys) || touch_pressed)) {
-#if ENCOUNTERS_PROTO && !MINIROM
+#if ENCOUNTERS_PROTO && (!MINIROM || MINIROM_CAMP)
                     run_to_camp_after_death();      // the death screen ends at the camp; the banked xp is kept
 #else
                     arena_restart();

@@ -1,3 +1,4 @@
+#define MR_SALA_CAMPAMENTO 0
 // GENERADO por tools/minirom.py desde minirom/botin-v5.json. No editar.
 #define MR_SALA_PRUEBAS 1
 #define MR_SALA ""

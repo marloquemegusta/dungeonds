@@ -1,0 +1,40 @@
+{
+  "name": "arpg_campana_v5_cierre",
+  "scenario": "arpg_campana_v5_cierre.json",
+  "status": "PASS",
+  "failed": [],
+  "error": null,
+  "warnings": [],
+  "frames": 1523,
+  "wall_ms": 13555,
+  "captures": [
+    "c1_entrada",
+    "c2_cofre_cerrada",
+    "c3_alto_cerrada",
+    "c3b_vuelve_nave1",
+    "c4_otra_vez",
+    "c5_tramo0_limpio",
+    "c6_alto_sigue_cerrada",
+    "c7_cruza_cofre",
+    "c8_bolsillo_dormido",
+    "c9_bolsillo_no_cierra"
+  ],
+  "map": {
+    "source": "explicit",
+    "elf": "/mnt/c/codexlocal/dungeonds/.worktrees/campana-esqueleto/.ds-game-dev/build/out/dungeonds.elf",
+    "map": null
+  },
+  "debug_capture": true,
+  "skip_render": false,
+  "symbol_addresses": {
+    "pl": "0x020d2ad0",
+    "dbg": "0x022fb620",
+    "stats": "0x022fb55c",
+    "q": "0x020c9ecc",
+    "ga": "0x022897f0",
+    "en": "0x020d1ed4",
+    "nt": "0x022f688c",
+    "mp": "0x0228b3c4",
+    "al": "0x0228c5ac"
+  }
+}

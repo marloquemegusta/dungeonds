@@ -5,10 +5,11 @@
 #include "arpg_log.h"
 #include <string.h>
 
-// One row per penance (QUEST_*): the object's name, the fixed relic its delivery pays (ARPG_MECH_*, ARPG_MECH_NONE = none),
-// the room where the object waits (ids of encounters_act1.c) and what the voice says in the confessional: every line comes out
-// in order, one notice each (the camp toast is one line wide, so at most ~46 characters), and the last ones say how to get there.
-// Tone: LORE.md 2 (the voice speaks like the dogma; it calls penance what the player sees as a theft; no modern words).
+// One row per penance (QUEST_*, in strict order M1..M6): the object's name, the fixed relic its delivery pays (ARPG_MECH_*,
+// ARPG_MECH_NONE = none), the room where the object waits (ids of encounters_act1.c) and what the voice says in the confessional:
+// every line comes out in order, one notice each (the camp toast is one line wide, so at most ~46 characters), and the last ones say
+// how to get there. Tone: LORE.md 2 (the voice speaks like the dogma; it calls penance what the player sees as a theft; no modern words).
+// Delivery relics (DESIGN.md 7, "Premios por misión"): M1 Absolución, M2 Redil, M3 Vía Crucis, M4 Juicio, M5 Lanza de Longinos; M6 pays none.
 #define QUEST_LINES 6
 typedef struct {
     const char *name;
@@ -18,22 +19,33 @@ typedef struct {
     const char *text[QUEST_LINES];
 } QuestInfo;
 
-enum { ROOM_CAPILLA = 10, ROOM_MISA = 11, ROOM_MONJARANA = 14, ROOM_CRIPTA = 15 };
+enum { ROOM_SECRETO = 5, ROOM_NAVE3 = 2, ROOM_CAPILLA = 10, ROOM_MISA = 11, ROOM_MONJARANA = 14, ROOM_CRIPTA = 15 };
 
 static const QuestInfo s_quest[QUEST_COUNT] = {
-    { "Lista del coro", ARPG_MECH_LLAMA_VOTIVA, ROOM_CAPILLA, "Trae la lista del coro",
+    { "Sello del Claustro", ARPG_MECH_ABSOLUCION, ROOM_SECRETO, "Trae el sello del claustro",
+      { "El Tribunal selló el claustro sin oír a nadie.", "Trae el sello del claustro.",
+        "Nave 1: sal por la puerta de la derecha.", "Claustro bajo: la puerta alta de la derecha.",
+        "Claustro alto: otra vez a la derecha.", "El sello está en la Galería del secreto." } },
+    { "Lista del coro", ARPG_MECH_REDIL, ROOM_CAPILLA, "Trae la lista del coro",
       { "Don Tomás no entregó a sus muchachos.", "Trae la lista del coro de su capilla.",
         "Sube a la Nave 1 y sal por la izquierda.", "Enfermería y Osario: siempre a la izquierda.",
         "La capilla del párroco está al fondo.", 0 } },
-    { "Llave de la capilla", ARPG_MECH_LANZA, ROOM_MISA, "Trae la llave de la Misa",
-      { "La Misa guarda la llave de la capilla.", "En la Nave 3, sal por la izquierda.",
-        "Esta penitencia es opcional.", 0, 0, 0 } },
-    { "Denuncia de Sor Leonor", ARPG_MECH_PIRA, ROOM_MONJARANA, "Trae la denuncia de Sor Leonor",
-      { "Sor Leonor denunció al padre Anselmo.", "Trae su denuncia de la Nave 4.",
-        "Sube por las Naves 2 y 3 hasta la Nave 4.", "A la derecha: la Galería de la monjaraña.", 0, 0 } },
-    { "Estandarte", ARPG_MECH_NONE, ROOM_CRIPTA, "Trae el estandarte de la Cripta",
-      { "La Cripta está abierta. Te espera el estandarte.", "Está en la Nave 4, por la puerta de arriba.", 0, 0, 0, 0 } },
+    { "Clavo de Tadeo", ARPG_MECH_VIA_CRUCIS, ROOM_NAVE3, "Trae el clavo de Tadeo",
+      { "Tadeo clavó la cruz de Bartolomé.", "Trae el clavo de Tadeo.",
+        "Sube por las Naves 1 y 2 hasta la Nave 3.", "Bartolomé lo guarda al fondo de la Nave 3.", 0, 0 } },
+    { "Llave de la capilla", ARPG_MECH_JUICIO, ROOM_MISA, "Trae la llave de la capilla",
+      { "Anselmo guarda la llave de la capilla.", "Trae la llave de la capilla.",
+        "En la Nave 3, sal por la izquierda.", "Sigue la Galería de la Misa hasta el altar.", 0, 0 } },
+    { "Denuncia de Sor Leonor", ARPG_MECH_LANZA, ROOM_MONJARANA, "Trae la denuncia de Sor Leonor",
+      { "Sor Leonor denunció al padre Anselmo.", "Trae su denuncia, más allá de la Nave 4.",
+        "Sube de la Nave 3 a la Nave 4 por el fondo.", "A la derecha: la Galería de la monjaraña.", 0, 0 } },
+    { "Estandarte", ARPG_MECH_NONE, ROOM_CRIPTA, "Vence al Abanderado",
+      { "La reja de la Cripta se ha abierto.", "El Abanderado aún sostiene su estandarte.",
+        "Nave 4: sube hasta la puerta del fondo.", "Toca el altar de arriba: volverás allí.", 0, 0 } },
 };
+
+// Log argument of each mission (/dungeonds_campana.log: PICK, DELIVER, MINIBOSS; tools/campaign/compara_log.py).
+const char *const g_quest_logname[QUEST_COUNT] = { "sello", "lista", "clavo", "llave", "denuncia", "abanderado" };
 
 static const char *const s_done_text[3] = {
     "No queda penitencia que cumplir.", "La voz calla. Rezar ya no la mueve.", 0
@@ -179,7 +191,7 @@ void arpg_campaign_arrive_on_foot(void) {
     for (int q = 0; q < QUEST_COUNT; q++) {
         if (!((now >> q) & 1)) continue;
         notice_push2("La voz acepta ", s_quest[q].name);
-        arpg_log_event(CLOG_DELIVER, q == QUEST_TOMAS ? "tomas" : q == QUEST_MISA ? "misa" : q == QUEST_LEONOR ? "leonor" : "abanderado");
+        arpg_log_event(CLOG_DELIVER, g_quest_logname[q]);
         if (s_quest[q].reward_mech == ARPG_MECH_NONE) continue;
         ArpgInvItem it;
         arpg_inv_make_reward(&it, s_quest[q].reward_mech);
@@ -189,17 +201,16 @@ void arpg_campaign_arrive_on_foot(void) {
 }
 
 // ---- Confessional ----
+// The penance in force: the first undelivered one (strict order). QUEST_COUNT when the demo is over.
+static int quest_in_force(void) {
+    for (int q = 0; q < QUEST_COUNT; q++)
+        if (!arpg_quest_delivered(q)) return q;
+    return QUEST_COUNT;
+}
+
 void arpg_campaign_confess(void) {
-    // Order: Tomas, then Leonor (+ the optional Misa), then the Abanderado. q = the penance the voice speaks of now.
-    int q;
-    if (!arpg_quest_delivered(QUEST_TOMAS)) q = QUEST_TOMAS;
-    else if (!arpg_quest_delivered(QUEST_LEONOR)) q = QUEST_LEONOR;
-    else if (!arpg_quest_delivered(QUEST_ABANDERADO)) q = QUEST_ABANDERADO;
-    else q = QUEST_COUNT;
-    if (q < QUEST_COUNT) {
-        int given = q == QUEST_TOMAS ? 1 : q == QUEST_LEONOR ? 3 : 4;   // offered = how many penances the voice has named
-        if (given > g_quest.offered) g_quest.offered = (uint8_t)given;
-    }
+    const int q = quest_in_force();
+    if (q < QUEST_COUNT && g_quest.offered < q + 1) g_quest.offered = (uint8_t)(q + 1);   // offered = how many penances the voice has named
     notice_clear();
     if (q >= QUEST_COUNT) {
         for (int i = 0; i < 3; i++)
@@ -207,32 +218,23 @@ void arpg_campaign_confess(void) {
         return;
     }
     for (int i = 0; i < QUEST_LINES && s_quest[q].text[i]; i++) notice_push(s_quest[q].text[i]);
-    // Leonor and the Misa are offered together: the optional one follows.
-    if (q == QUEST_LEONOR && !arpg_quest_delivered(QUEST_MISA))
-        for (int i = 0; i < QUEST_LINES && s_quest[QUEST_MISA].text[i]; i++) notice_push(s_quest[QUEST_MISA].text[i]);
 }
 
 // ---- Objective of the map (SELECT) ----
 int arpg_campaign_objectives(ArpgObjective *out) {
-    int n = 0;
     if (g_quest.carrying) {      // an object in the hand: the way is back to the camp
         out[0].room = ARPG_EXIT_TO_CAMP;
         out[0].line = "Vuelve al campamento";
         return 1;
     }
-    if (g_quest.offered == 0) {
+    const int q = quest_in_force();
+    if (q >= QUEST_COUNT) { out[0].room = -1; out[0].line = "No queda penitencia que cumplir."; return 1; }
+    if (g_quest.offered < q + 1) {   // the voice has not named this penance yet
         out[0].room = -1;
         out[0].line = "Reza en la hoguera: la voz te dará penitencia.";
         return 1;
     }
-    for (int q = 0; q < QUEST_COUNT; q++) {
-        int given = q == QUEST_TOMAS ? 1 : q == QUEST_ABANDERADO ? 4 : 3;
-        if (g_quest.offered < given || arpg_quest_delivered(q)) continue;
-        if (q == QUEST_ABANDERADO && !arpg_quest_delivered(QUEST_LEONOR)) continue;
-        out[n].room = s_quest[q].room;
-        out[n].line = s_quest[q].goal;
-        n++;
-    }
-    if (n == 0) { out[0].room = -1; out[0].line = "No queda penitencia que cumplir."; n = 1; }
-    return n;
+    out[0].room = s_quest[q].room;
+    out[0].line = s_quest[q].goal;
+    return 1;
 }

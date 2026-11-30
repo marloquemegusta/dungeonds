@@ -8,6 +8,8 @@
 #include "arpg.h"
 #include "arpg_inv.h"
 #include "arpg_progress.h"
+#include "arpg_quest.h"
+#include "camp.h"
 
 #define MINIROM_STR2(x) #x
 #define MINIROM_STR(x) MINIROM_STR2(x)
@@ -48,8 +50,111 @@ static const int8_t s_ring_x[16] = { 4, 4, 0, -4, -4, -4, 0, 4, 4, 3, 2, 0, -3, 
 static const int8_t s_ring_y[16] = { 0, 4, 4, 4, 0, -4, -4, -4, 2, 3, 4, 3, 4, -2, -3, -4 };
 static int list_n(void) { return MR_N_ENEMIGOS < MR_MAX_LIST ? MR_N_ENEMIGOS : MR_MAX_LIST; }
 
+int minirom_camp_start(void) { return MR_SALA_CAMPAMENTO; }
+
+// Every pass of the main loop (camp included): the mailbox of the campaign state for the scenarios.
+void minirom_tick(void) {
+    g_minirom_dbg.quest_delivered = g_quest.delivered;
+    g_minirom_dbg.quest_carrying = g_quest.carrying;
+    g_minirom_dbg.quest_offered = g_quest.offered;
+    g_minirom_dbg.altar_bits = (uint8_t)(g_arpg.altars_lo & 0xFFu);
+    g_minirom_dbg.in_camp = (uint8_t)camp_active();
+    g_minirom_dbg.camp_selector = (uint8_t)camp_altar_list_open();
+    if (MR_SALA_CAMPAMENTO && camp_active()) g_minirom_dbg.frames++;
+}
+
+// Gear of the start of each mission (DESIGN.md 5 and 7): the prizes already paid, the optional Cilicio of M1, and loot of the relic level the
+// campaign bell gives up to there (rarity by enemy table: mostly Common / Uncommon, one Rare, the Epic of the Osario pocket from M3 on, a piece
+// +1 above the hero's level that is still locked). The best piece of each school is worn in the sockets the level allows (1st; 2nd from Nv5).
+typedef struct { uint8_t prize, school, rarity, level, mech, socket; } MrGear;   // prize != 0xFF: fixed prize of that mech; socket 0xFF: bag
+#define NOMECH ARPG_MECH_NONE
+#define PRZ(mech, sock) { (mech), 0, 0, 0, 0, (sock) }
+#define LOOT(sc, ra, lv, me, sock) { 0xFF, (sc), (ra), (lv), (me), (sock) }
+#define BAG 0xFF
+#define RAYO ARPG_SCHOOL_RAYO
+#define EJEC ARPG_SCHOOL_EJECUCION
+#define GLIF ARPG_SCHOOL_GLIFO
+#define PECH ARPG_SCHOOL_PECHO
+#define COM ARPG_RAR_COMMON
+#define UNC ARPG_RAR_UNCOMMON
+#define RAR ARPG_RAR_RARE
+#define EPI ARPG_RAR_EPIC
+static const MrGear s_gear_m2[] = {   // Nv3, M1 delivered + Cilicio of the detour
+    PRZ(ARPG_MECH_ABSOLUCION, 0), PRZ(ARPG_MECH_CILICIO, 0),
+    LOOT(RAYO, COM, 2, NOMECH, 0),
+    LOOT(EJEC, UNC, 3, NOMECH, BAG), LOOT(PECH, COM, 2, NOMECH, BAG), LOOT(RAYO, RAR, 4, ARPG_MECH_LLAMA_VOTIVA, BAG),
+};
+static const MrGear s_gear_m3[] = {   // Nv4, + Tomo del Glifo and Redil, + the Epic of the Osario
+    PRZ(ARPG_MECH_ABSOLUCION, 0), PRZ(ARPG_MECH_REDIL, 0), PRZ(ARPG_MECH_CILICIO, 0),
+    LOOT(RAYO, UNC, 3, NOMECH, 0),
+    LOOT(RAYO, RAR, 4, ARPG_MECH_LLAMA_VOTIVA, BAG), LOOT(EJEC, EPI, 3, ARPG_MECH_PIRA, BAG), LOOT(GLIF, COM, 3, NOMECH, BAG), LOOT(PECH, UNC, 3, NOMECH, BAG),
+};
+static const MrGear s_gear_m4[] = {   // Nv4 (780 XP), + Via Crucis
+    PRZ(ARPG_MECH_ABSOLUCION, 0), PRZ(ARPG_MECH_REDIL, 0), PRZ(ARPG_MECH_VIA_CRUCIS, 0), PRZ(ARPG_MECH_CILICIO, 0),
+    LOOT(RAYO, UNC, 3, NOMECH, BAG), LOOT(EJEC, EPI, 4, ARPG_MECH_PIRA, BAG), LOOT(GLIF, UNC, 3, NOMECH, BAG), LOOT(PECH, COM, 4, NOMECH, BAG),
+    LOOT(RAYO, RAR, 5, ARPG_MECH_LLAMA_VOTIVA, BAG),
+};
+static const MrGear s_gear_m5[] = {   // Nv5, + Juicio and the Ampolla; 2nd socket open
+    PRZ(ARPG_MECH_ABSOLUCION, 0), PRZ(ARPG_MECH_REDIL, 0), PRZ(ARPG_MECH_VIA_CRUCIS, 0), PRZ(ARPG_MECH_CILICIO, 0), PRZ(ARPG_MECH_JUICIO, 1), PRZ(ARPG_MECH_DOBLE_SELLO, BAG),
+    LOOT(RAYO, RAR, 5, ARPG_MECH_LLAMA_VOTIVA, 1), LOOT(EJEC, EPI, 4, ARPG_MECH_PIRA, 1), LOOT(PECH, UNC, 4, NOMECH, 1),
+    LOOT(RAYO, UNC, 4, NOMECH, BAG), LOOT(GLIF, UNC, 5, NOMECH, BAG), LOOT(EJEC, UNC, 5, NOMECH, BAG), LOOT(PECH, RAR, 5, ARPG_MECH_LLAGA, BAG), LOOT(RAYO, UNC, 6, NOMECH, BAG),
+};
+static const MrGear s_gear_m6[] = {   // Nv6, + Lanza de Longinos (in the bag, to be tried)
+    PRZ(ARPG_MECH_ABSOLUCION, 0), PRZ(ARPG_MECH_REDIL, 0), PRZ(ARPG_MECH_VIA_CRUCIS, 0), PRZ(ARPG_MECH_CILICIO, 0), PRZ(ARPG_MECH_JUICIO, 1),
+    PRZ(ARPG_MECH_LANZA, BAG), PRZ(ARPG_MECH_DOBLE_SELLO, BAG),
+    LOOT(RAYO, RAR, 5, ARPG_MECH_LLAMA_VOTIVA, 1), LOOT(EJEC, EPI, 5, ARPG_MECH_PIRA, 1), LOOT(PECH, RAR, 5, ARPG_MECH_LLAGA, 1),
+    LOOT(RAYO, UNC, 5, NOMECH, BAG), LOOT(EJEC, UNC, 5, NOMECH, BAG), LOOT(GLIF, UNC, 6, NOMECH, BAG), LOOT(PECH, UNC, 5, NOMECH, BAG),
+};
+static void apply_gear(const MrGear *g, int n) {
+    for (int i = 0; i < n; i++) {
+        int slot;
+        if (g[i].prize != 0xFF) {
+            slot = arpg_inv_minirom_prize(g[i].prize);
+        } else {
+            MiniromRelic r = { g[i].school, g[i].rarity, g[i].level, g[i].mech, 0, { 0, 0 }, { 0, 0 } };
+            slot = arpg_inv_minirom_bag(&r);
+        }
+        if (slot >= 0 && g[i].socket != BAG) arpg_inv_minirom_wear(slot, g[i].socket);
+    }
+}
+
+// Campaign ROM (DESIGN.md 7, "Seis penitencias"): the hero level of the start of each mission (the simulator of tools/campaign: 1, 3, 4, 4, 5, 6).
+void minirom_apply_mission(int m) {
+    static const uint8_t level[6] = { 1, 3, 4, 4, 5, 6 };
+    static const uint16_t xp[6] = { 0, 42, 76, 360, 379, 51 };
+    if (m < 0) m = 0;
+    if (m > 5) m = 5;
+    g_quest.delivered = (uint8_t)((1u << m) - 1u);     // M1..Mm delivered
+    g_quest.carrying = 0;
+    g_quest.boss_tier = 0;
+    g_quest.offered = (uint8_t)m;                       // the voice has named the delivered ones; the next one is for the bonfire
+    g_arpg.quest_delivered = g_quest.delivered;
+    g_arpg.quest_offered = g_quest.offered;
+    g_arpg.altars_lo |= 1u;                             // the altar of Nave 1
+    g_arpg.last_altar = 0;
+    if (m >= 3) { g_arpg.altars_lo |= 1u << 2; g_arpg.last_altar = 2; }   // M3 delivered: the altar of Nave 3 is lit
+    g_arpg.level = level[m];
+    g_arpg.xp = xp[m];                                  // the rest over the level, as arpg_sleep keeps it (cumulative 0, 222, 496, 780, 1279, 1911)
+    g_arpg_level = g_arpg.level;
+    if (m >= 2) arpg_inv_minirom_glifo();               // the Tomo del Glifo of M2's chest
+    switch (m) {
+    case 1: apply_gear(s_gear_m2, (int)(sizeof(s_gear_m2) / sizeof(s_gear_m2[0]))); break;
+    case 2: apply_gear(s_gear_m3, (int)(sizeof(s_gear_m3) / sizeof(s_gear_m3[0]))); break;
+    case 3: apply_gear(s_gear_m4, (int)(sizeof(s_gear_m4) / sizeof(s_gear_m4[0]))); break;
+    case 4: apply_gear(s_gear_m5, (int)(sizeof(s_gear_m5) / sizeof(s_gear_m5[0]))); break;
+    case 5: apply_gear(s_gear_m6, (int)(sizeof(s_gear_m6) / sizeof(s_gear_m6[0]))); break;
+    default: break;
+    }
+}
+
 int minirom_boot(void) {
     int room = 0;                              // "pruebas" = the first room (Nave 1) with no population
+    if (MR_SALA_CAMPAMENTO) {                  // the camp: the entry room is the one of the last altar, as in the game
+        arpg_inv_new_game();
+        g_arpg.level = 1;
+        g_arpg_level = 1;
+        return 1;
+    }
     if (!MR_SALA_PRUEBAS) {
         room = enc_room_find(MR_SALA);
         if (room < 0) { g_minirom_dbg.error = 1; return 0; }
@@ -249,6 +354,7 @@ int minirom_frame(int hero_x, int hero_y, Enemy *enemies, int max_enemies) {
     }
     g_minirom_dbg.frames++;
     g_minirom_dbg.frozen = 0;
+    if (MR_SALA_CAMPAMENTO) return 0;      // the campaign ROM plays like the game: death and the end of the demo go to the camp (main.c)
 
     if (g_player_state.is_dead || g_player_state.hp <= 0) {
         if (++s_dead_frames >= MR_DEATH_FRAMES) return 1;
