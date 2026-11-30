@@ -1,6 +1,6 @@
 {
  "name": "arpg_campana_v5_enemigos",
- "description": "Desbloqueo progresivo de enemigos (campana v5). Nave 4, bloque 0 (grupos normales de peldano 4: llevan Ojos y Cireneos en la lista): sin ninguna mision entregada no sale ningun Ojo ni Cireneo (una Monja de cera ocupa el lugar de cada Ojo y un Monaguillo el de cada Cireneo); con el Sello entregado salen Ojos; con el Clavo tambien Cireneos.",
+ "description": "Desbloqueo progresivo de enemigos (campana v5). Nave 4, bloque 0 (grupos normales de peldano 4: llevan Ojos y Cireneos en la lista): sin ninguna mision entregada no sale ningun Ojo ni Cireneo (una Monja de cera ocupa el lugar de cada Ojo y un Monaguillo el de cada Cireneo); con el Sello entregado salen Ojos; con el Clavo tambien Cireneos. Antes de M1 el sustituto del Ojo es la Monja de cera que reza (tipo Exvoto, guardia 2, 60 de vida, de guarnicion): todas las orantes colocadas tienen 60 de vida y estan de guardia.",
  "suite": true,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds.elf",
@@ -321,6 +321,26 @@
     "symbol": "en",
     "offset": 2880,
     "type": "s32"
+   },
+   "placed_orantes": {
+    "symbol": "stats",
+    "offset": 196,
+    "type": "u8"
+   },
+   "orante_hp_min": {
+    "symbol": "stats",
+    "offset": 197,
+    "type": "u8"
+   },
+   "orante_hp_max": {
+    "symbol": "stats",
+    "offset": 198,
+    "type": "u8"
+   },
+   "orantes_guard": {
+    "symbol": "stats",
+    "offset": 199,
+    "type": "u8"
    }
   }
  },
@@ -547,6 +567,31 @@
     "at": "d0_sin_nada",
     "field": "placed_monjas",
     "min_value": 1
+   },
+   {
+    "at": "d0_sin_nada",
+    "field": "placed_orantes",
+    "min_value": 2
+   },
+   {
+    "at": "d0_sin_nada",
+    "field": "orante_hp_min",
+    "equals": 60
+   },
+   {
+    "at": "d0_sin_nada",
+    "field": "orante_hp_max",
+    "equals": 60
+   },
+   {
+    "at": "d0_sin_nada",
+    "field": "orantes_guard",
+    "min_value": 2
+   },
+   {
+    "at": "d1_tras_m1",
+    "field": "orante_hp_min",
+    "equals": 60
    },
    {
     "at": "d1_tras_m1",

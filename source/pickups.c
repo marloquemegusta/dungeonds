@@ -34,6 +34,8 @@ static uint32_t s_rng = 1;
 static uint32_t s_anim_tick = 0;
 static char s_loot_toast[48];
 static int s_loot_toast_t = 0;
+static char s_toast_next[40];         // notice queued behind the one on screen ("" = none)
+static int s_toast_next_t = 0;
 static int s_relic_tip_pending = 0;   // aviso "engarzala" a continuacion del "+ nombre"
 
 #if SANDBOX || LEVANTAR_TEST
@@ -49,6 +51,7 @@ void pickups_init(uint32_t seed) {
     s_loot_toast[0] = 0;
     s_loot_toast_t = 0;
     s_relic_tip_pending = 0;
+    s_toast_next[0] = 0;
 }
 
 void pickups_shift_y(int dy_px) {
@@ -213,6 +216,11 @@ void pickups_toast(const char *msg, int frames) {
     s_loot_toast_t = frames;
 }
 
+void pickups_toast_next(const char *msg, int frames) {
+    snprintf(s_toast_next, sizeof(s_toast_next), "%s", msg);
+    s_toast_next_t = frames;
+}
+
 const char *pickups_loot_toast(void) {
     return (s_loot_toast_t > 0 && s_loot_toast[0]) ? s_loot_toast : 0;
 }
@@ -288,6 +296,10 @@ void pickups_update(fixed player_x, fixed player_y, PlayerState *player) {
     s_heal_hx = player_x; s_heal_hy = player_y;
     for (int i = 0; i < HEAL_FX_MAX; i++) if (s_heal_fx[i].t > 0) s_heal_fx[i].t--;
     if (s_loot_toast_t > 0) s_loot_toast_t--;
+    if (s_loot_toast_t <= 0 && s_toast_next[0]) {
+        pickups_toast(s_toast_next, s_toast_next_t);
+        s_toast_next[0] = 0;
+    }
     if (s_loot_toast_t <= 0 && s_relic_tip_pending) {
         s_relic_tip_pending = 0;
         pickups_toast("Engárzala en el arcón o desde la pausa", 180);

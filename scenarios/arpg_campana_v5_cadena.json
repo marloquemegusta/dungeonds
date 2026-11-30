@@ -2315,6 +2315,11 @@
    "capture": "c1_sello_cogida"
   },
   {
+   "frames": 150,
+   "state_capture": "c1_sello_aviso",
+   "capture": "c1_sello_aviso"
+  },
+  {
    "poke": [
     {
      "field": "dbg_god",
@@ -4755,6 +4760,11 @@
     "at": "c1_sello_cogida",
     "field": "bag1_mech",
     "equals": 255
+   },
+   {
+    "at": "c1_sello_aviso",
+    "field": "carrying",
+    "equals": 1
    },
    {
     "at": "c1_sello_entregada",

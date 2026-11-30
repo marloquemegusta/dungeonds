@@ -306,6 +306,7 @@ static void quest_pick(int q) {
     quest_revive_others();
     sfx_play(SND_PICKUP_ORB, -1);
     pickups_toast(s_quest_names[q], 180);
+    pickups_toast_next("Llévalo a la hoguera del campamento", 180);   // right after the name
 }
 
 // Pending save of the progress after a room clear: written a moment later (or when leaving the room, on the loading screen).
@@ -572,6 +573,8 @@ void enc_init(uint32_t seed) {
     leo_reset();
     g_enc_stats.members_placed = 0;
     g_enc_stats.placed_ojos = g_enc_stats.placed_cireneos = g_enc_stats.placed_monjas = g_enc_stats.placed_monaguillos = 0;
+    g_enc_stats.placed_orantes = g_enc_stats.orante_hp_max = g_enc_stats.orantes_guard = 0;
+    g_enc_stats.orante_hp_min = 255;
     // Rooms have no gates (salas ARPG): both lifts start raised, so no rastrillo is drawn anywhere.
     for (int i = 0; i < ENC_STAGES; i++) { s_rt[i].back_lift = ENC_VERJA_H; s_rt[i].verja_lift = ENC_VERJA_H; }
     s_exit_room = -1;
@@ -607,6 +610,7 @@ void enc_init(uint32_t seed) {
     uint8_t deaths = (uint8_t)s_deaths;
     memset((void *)st, 0, sizeof(EncStats));
     st->deaths = deaths;
+    st->orante_hp_min = 255;                  // no praying nun placed yet
     for (int i = 0; i < ENC_STAGES; i++) st->plants[i] = s_plant[i];
     st->plant = s_plant[0];
     st->tier = s_tier[0];
@@ -1496,10 +1500,10 @@ static void cl_update(int px, int py) {
 
 // Unlock of enemies (DESIGN.md 7, "Desbloqueo progresivo de enemigos"): in normal groups (not in mission or fixed encounters) the Ojos come
 // out once the Sello del Claustro is delivered (M1) and the Cireneos once the Clavo de Tadeo is (M3). Until then a Monja de cera (Ojo) or
-// a Monaguillo (Cireneo) takes the place, one for one: same peldaño, same life and damage of the substitute.
+// a Monaguillo (Cireneo) takes the place, one for one: the substitute is a Monja de cera that prays and heals (RK_EXVOTO_PRAY, 60 of life) or a Monaguillo, placed exactly like one put by hand.
 static int kind_unlocked(int g, int kind) {
     if (g >= G_NORMAL_COUNT) return kind;
-    if (kind == RK_OJO && !arpg_quest_delivered(QUEST_SELLO)) return RK_EXVOTO;
+    if (kind == RK_OJO && !arpg_quest_delivered(QUEST_SELLO)) return RK_EXVOTO_PRAY;
     if (kind == RK_CIRENEO && !arpg_quest_delivered(QUEST_CLAVO)) return RK_MONAGUILLO;
     return kind;
 }
@@ -1861,6 +1865,13 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
                 else if (et == ENC_E_CIRENEO && g_enc_stats.placed_cireneos < 255) g_enc_stats.placed_cireneos++;
                 else if (et == ENC_E_EXVOTO && g_enc_stats.placed_monjas < 255) g_enc_stats.placed_monjas++;
                 else if (et == ENC_E_MONAGUILLO && g_enc_stats.placed_monaguillos < 255) g_enc_stats.placed_monaguillos++;
+                if (et == ENC_E_EXVOTO && kind->guard == 2) {      // praying nuns, whoever asked for them (the group or the Ojo's substitute)
+                    const int hp = enemies[slot].max_hp > 255 ? 255 : enemies[slot].max_hp;
+                    if (g_enc_stats.placed_orantes < 255) g_enc_stats.placed_orantes++;
+                    if (hp < g_enc_stats.orante_hp_min) g_enc_stats.orante_hp_min = (uint8_t)hp;
+                    if (hp > g_enc_stats.orante_hp_max) g_enc_stats.orante_hp_max = (uint8_t)hp;
+                    if (enemies[slot].home_flags & ENEMY_HOME_GUARD) g_enc_stats.orantes_guard++;
+                }
             }
             member_note(k, i, slot);
         }
