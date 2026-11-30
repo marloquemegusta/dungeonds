@@ -30,11 +30,11 @@ static const char *const s_mech_desc[] = {
     "Abrevia la plegaria de carga del Rayo.",
     "Abatir aviva la siguiente carga; errar la pesa.",
     "Atraviesa a todos los enemigos",
-    "Al cargar, la mira prende a quien toca",
+    "Mantén la mira en un enemigo y arde",
     "Aviva el ardor de las llamas",
     "Consume el fuego del enemigo",
     "Prende Quemado al esperar y detonar",
-    "Aro de brasas a tus pies que quema",
+    "Quien aguanta en tu aro de brasas arde",
     "Todo ardiente estalla al morir",
     "Los caídos en cera se alzan a tu lado.",
     "Duplica el séquito de levantados.",
@@ -99,8 +99,6 @@ typedef struct {
     int charge;          // sniper_aim (frames recortados, negativo = más rápido)
     int range_rayo;      // sniper_range (px)
     int range_ejec;      // remate_range_bonus (%)
-    int burn;            // fire_dmg_pct (%)
-    int burn_ejec;       // punch_burn_pct (%)
     int life;            // max_hp (pts)
     int speed;           // speed_pct (%)
     int max_mana;        // max_mana (pts)
@@ -143,18 +141,25 @@ static void item_line(ArpgInvItem *it, uint8_t kind, int16_t val) {
     }
 }
 
-// ARPG_LINE_LEV_RADIO is a retired id (kept so saves keep loading): a piece that carries it loses that line; a plain relic left without lines is dropped.
+// ARPG_LINE_LEV_RADIO and ARPG_LINE_BURN are retired ids (kept so saves keep loading): a piece that carries one loses that line;
+// a plain relic left without lines is dropped.
+static int line_retired(int kind) { return kind == ARPG_LINE_LEV_RADIO || kind == ARPG_LINE_BURN; }
 static int strip_retired_lines(ArpgInvItem *it) {
+    const int n = arpg_item_nlines(it);
+    if (n > 3) return 0;
+    uint8_t kind[3];
+    int16_t val[3];
     int j = 0;
-    if (arpg_item_nlines(it) > 2) return 0;
-    for (int l = 0; l < it->nlines && l < 2; l++) {
-        if (it->line_kind[l] == ARPG_LINE_LEV_RADIO) continue;
-        it->line_kind[j] = it->line_kind[l];
-        it->line_val[j] = it->line_val[l];
+    for (int l = 0; l < n; l++) {
+        if (line_retired(arpg_item_line_kind(it, l))) continue;
+        kind[j] = (uint8_t)arpg_item_line_kind(it, l);
+        val[j] = (int16_t)arpg_item_line_val(it, l);
         j++;
     }
-    if (j == it->nlines) return 0;
-    it->nlines = (uint8_t)j;
+    if (j == n) return 0;
+    if (n == 3) { it->mech_val = 0; it->name_id = 0; }    // they held the third line
+    it->nlines = 0;
+    for (int l = 0; l < j; l++) item_line(it, kind[l], val[l]);
     return j == 0 && it->mech == ARPG_MECH_NONE && it->kind == ARPG_ITEM_RELIC;
 }
 
@@ -218,7 +223,7 @@ void arpg_inv_make_reward(ArpgInvItem *it, int mech) {
     if (mech == ARPG_MECH_LLAMA_VOTIVA) {
         item_make(it, ARPG_ITEM_RELIC, ARPG_SCHOOL_RAYO, ARPG_RAR_RARE, ARPG_MECH_LLAMA_VOTIVA);
         it->mech_val = 24;
-        item_line(it, ARPG_LINE_BURN, 12);
+        item_line(it, ARPG_LINE_DAMAGE, 12);
     } else if (mech == ARPG_MECH_REDIL) {
         item_make(it, ARPG_ITEM_RELIC, ARPG_SCHOOL_GLIFO, ARPG_RAR_RARE, ARPG_MECH_REDIL);
         item_line(it, ARPG_LINE_RADIUS, 12);
@@ -278,7 +283,7 @@ static void add_sample_bag(void) {
     it.mech_val = 120;
     it.name_id = 1;
     item_line(&it, ARPG_LINE_DAMAGE, 22);
-    item_line(&it, ARPG_LINE_BURN, 18);
+    item_line(&it, ARPG_LINE_CHARGE, 18);
     add_item(inv, &it);
 
     item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_EJECUCION, ARPG_RAR_RARE, ARPG_MECH_PIRA);
@@ -289,7 +294,7 @@ static void add_sample_bag(void) {
     item_make(&it, ARPG_ITEM_RELIC, ARPG_SCHOOL_EJECUCION, ARPG_RAR_LEGENDARY, ARPG_MECH_PIRA);
     it.mech_val = 115;
     it.name_id = 2;
-    item_line(&it, ARPG_LINE_BURN, 20);
+    item_line(&it, ARPG_LINE_DAMAGE, 20);
     item_line(&it, ARPG_LINE_RANGE, 18);
     add_item(inv, &it);
 
@@ -362,12 +367,12 @@ void arpg_inv_unlock_all(void) {
     item_line(&inv->socket[ARPG_SCHOOL_RAYO][0], ARPG_LINE_RANGE, 15);
     item_make(&inv->socket[ARPG_SCHOOL_RAYO][1], ARPG_ITEM_RELIC, ARPG_SCHOOL_RAYO, ARPG_RAR_RARE, ARPG_MECH_LLAMA_VOTIVA);
     inv->socket[ARPG_SCHOOL_RAYO][1].mech_val = 28;
-    item_line(&inv->socket[ARPG_SCHOOL_RAYO][1], ARPG_LINE_BURN, 14);
+    item_line(&inv->socket[ARPG_SCHOOL_RAYO][1], ARPG_LINE_DAMAGE, 14);
     item_make(&inv->socket[ARPG_SCHOOL_RAYO][2], ARPG_ITEM_RELIC, ARPG_SCHOOL_RAYO, ARPG_RAR_LEGENDARY, ARPG_MECH_AUTO_FE);
     inv->socket[ARPG_SCHOOL_RAYO][2].mech_val = 125;
     inv->socket[ARPG_SCHOOL_RAYO][2].name_id = 1;
     item_line(&inv->socket[ARPG_SCHOOL_RAYO][2], ARPG_LINE_DAMAGE, 24);
-    item_line(&inv->socket[ARPG_SCHOOL_RAYO][2], ARPG_LINE_BURN, 18);
+    item_line(&inv->socket[ARPG_SCHOOL_RAYO][2], ARPG_LINE_CHARGE, 18);
 
     item_make(&inv->socket[ARPG_SCHOOL_GLIFO][0], ARPG_ITEM_RELIC, ARPG_SCHOOL_GLIFO, ARPG_RAR_RARE, ARPG_MECH_REDIL);
     item_make(&inv->socket[ARPG_SCHOOL_GLIFO][1], ARPG_ITEM_RELIC, ARPG_SCHOOL_GLIFO, ARPG_RAR_RARE, ARPG_MECH_ZARZA);
@@ -378,7 +383,7 @@ void arpg_inv_unlock_all(void) {
     item_make(&inv->socket[ARPG_SCHOOL_EJECUCION][1], ARPG_ITEM_RELIC, ARPG_SCHOOL_EJECUCION, ARPG_RAR_LEGENDARY, ARPG_MECH_PIRA);
     inv->socket[ARPG_SCHOOL_EJECUCION][1].mech_val = 120;
     inv->socket[ARPG_SCHOOL_EJECUCION][1].name_id = 2;
-    item_line(&inv->socket[ARPG_SCHOOL_EJECUCION][1], ARPG_LINE_BURN, 22);
+    item_line(&inv->socket[ARPG_SCHOOL_EJECUCION][1], ARPG_LINE_DAMAGE, 22);
     item_line(&inv->socket[ARPG_SCHOOL_EJECUCION][1], ARPG_LINE_REMATE_HEAL, 10);
 
     item_make(&inv->socket[ARPG_SCHOOL_PECHO][0], ARPG_ITEM_RELIC, ARPG_SCHOOL_PECHO, ARPG_RAR_EPIC, ARPG_MECH_CILICIO);
@@ -741,10 +746,6 @@ static void line_add(InvModDelta *d, const ArpgInvItem *it, int kind, int val) {
         if (it->school == ARPG_SCHOOL_EJECUCION) d->range_ejec += val;
         else d->range_rayo_pct += val;
         break;
-    case ARPG_LINE_BURN:
-        d->burn += val;
-        if (it->school == ARPG_SCHOOL_EJECUCION) d->burn_ejec += val;
-        break;
     case ARPG_LINE_LIFE:        d->life += val; break;
     case ARPG_LINE_SPEED:       d->speed += val; break;
     case ARPG_LINE_MANA:        d->max_mana += val; break;
@@ -809,8 +810,6 @@ static void apply_delta(const InvModDelta *d) {
     g_mods.sniper_aim += d->charge;
     g_mods.sniper_range += d->range_rayo;
     g_mods.remate_range_bonus += d->range_ejec;
-    g_mods.fire_dmg_pct += d->burn;
-    g_mods.punch_burn_pct += d->burn_ejec;
     g_mods.max_hp += d->life;
     g_mods.speed_pct += d->speed;
     g_mods.max_mana += d->max_mana;
@@ -851,8 +850,6 @@ void arpg_inv_recalc(void) {
     diff.charge = d.charge - s_last.charge;
     diff.range_rayo = d.range_rayo - s_last.range_rayo;
     diff.range_ejec = d.range_ejec - s_last.range_ejec;
-    diff.burn = d.burn - s_last.burn;
-    diff.burn_ejec = d.burn_ejec - s_last.burn_ejec;
     diff.life = d.life - s_last.life;
     diff.speed = d.speed - s_last.speed;
     diff.max_mana = d.max_mana - s_last.max_mana;
@@ -1132,8 +1129,6 @@ int arpg_inv_sheet(int school, ArpgSheetRow *rows, int max) {
     case ARPG_SCHOOL_EJECUCION:
         put_arrow(rows, &n, max, "Daño", ARPG_PUNCH_DAMAGE, ejec_damage_total(), "");
         put_arrow(rows, &n, max, "Alcance", REMATE_RANGE, ejec_range_total(), "px");
-        if (g_mods.punch_burn_pct > 0 && (r = sheet_next(rows, &n, max, 0, "Quemadura")) != 0)
-            snprintf(r->val, sizeof(r->val), "+%d %%", g_mods.punch_burn_pct);
         if (g_mods.remate_heal_bonus > 0 && (r = sheet_next(rows, &n, max, 0, "Cura remate")) != 0)
             snprintf(r->val, sizeof(r->val), "+%d pts", g_mods.remate_heal_bonus);
         break;
@@ -1239,17 +1234,17 @@ static int16_t roll_line_value(int kind, int level, int rarity, uint32_t *rng) {
 
 // Elige una línea de la escuela que no esté ya en `used` (máscara de ARPG_LINE_*): una reliquia no repite línea.
 static void roll_line_for_school(int school, int level, int rarity, unsigned used, uint32_t *rng, uint8_t *out_kind, int16_t *out_val) {
-    static const uint8_t rayo_lines[]  = { ARPG_LINE_DAMAGE, ARPG_LINE_CHARGE, ARPG_LINE_RANGE, ARPG_LINE_BURN };
-    static const uint8_t ejec_lines[]  = { ARPG_LINE_DAMAGE, ARPG_LINE_RANGE, ARPG_LINE_BURN, ARPG_LINE_REMATE_HEAL };
+    static const uint8_t rayo_lines[]  = { ARPG_LINE_DAMAGE, ARPG_LINE_CHARGE, ARPG_LINE_RANGE };
+    static const uint8_t ejec_lines[]  = { ARPG_LINE_DAMAGE, ARPG_LINE_RANGE, ARPG_LINE_REMATE_HEAL };
     static const uint8_t pecho_lines[] = { ARPG_LINE_LIFE, ARPG_LINE_MANA, ARPG_LINE_MANA_REGEN, ARPG_LINE_SPEED };
     static const uint8_t glifo_lines[] = { ARPG_LINE_DAMAGE, ARPG_LINE_RADIUS, ARPG_LINE_WAIT, ARPG_LINE_COST };
     static const uint8_t lev_lines[]   = { ARPG_LINE_LEV_SEQUITO, ARPG_LINE_LEV_DURACION, ARPG_LINE_LEV_POTENCIA };
 
     const uint8_t *pool = rayo_lines;
-    int count = 4;
+    int count = 3;
     if (school == ARPG_SCHOOL_EJECUCION) pool = ejec_lines;
-    else if (school == ARPG_SCHOOL_PECHO) pool = pecho_lines;
-    else if (school == ARPG_SCHOOL_GLIFO) pool = glifo_lines;
+    else if (school == ARPG_SCHOOL_PECHO) { pool = pecho_lines; count = 4; }
+    else if (school == ARPG_SCHOOL_GLIFO) { pool = glifo_lines; count = 4; }
     else if (school == ARPG_SCHOOL_LEVANTAR) { pool = lev_lines; count = 3; }
 
     uint8_t avail[4];

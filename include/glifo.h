@@ -13,7 +13,7 @@
 #include "gameplay.h"
 
 #define GLIFO_AURA_REDIL 1      // transformation: pulls every enemy inside toward the centre during the wait
-#define GLIFO_AURA_ZARZA 2      // additive layer: Quemado during the wait and on detonation
+#define GLIFO_AURA_ZARZA 2      // additive aura: Quemado during the wait and on detonation
 // reserved for later auras (Juicio, Marca): 4, 8
 
 void glifo_reset(void);                       // clears every glifo in flight or on the floor (new run)

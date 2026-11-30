@@ -203,11 +203,11 @@ struct Enemy {
     int beam_my;
     int beam_ux;        // Ojo: true-ground unit vector of the damage line, 8.8
     int beam_uy;
-    // Quemado (DESIGN-ROGUELIKE.md 6.12.2): layers stack up to the cap, the timer renews on every application.
-    uint8_t burn_layers;    // 0..cap (5 + Rescoldo)
+    // Quemado (DESIGN.md 5): an enemy burns or it does not; every ignition renews the timer.
+    uint8_t burning;        // 0 / 1
     uint8_t burn_tick;      // frames since the last fire tick
     uint8_t burn_ember;     // frames until the next ember of the visual (weapons.c)
-    uint8_t votive_hits;    // Llama Votiva: frames of contact with the aim line since the last layer
+    uint8_t votive_hits;    // Llama Votiva: unbroken frames of contact with the aim line (saturates at VOTIVA_FRAMES)
     uint16_t burn_timer;    // frames of Quemado left
     uint8_t suspend_timer;  // Viatico: frames left of the suspended death (fits the tail padding: sizeof stays 124)
     uint8_t suspend_req;    // Viatico: the next lethal hit suspends the death instead of finishing it
@@ -235,23 +235,14 @@ static inline int *enemy_home_y(struct Enemy *e) { return e->type == ENEMY_TYPE_
 #define OJO_SEARCH_ROWS 5              // [TUNABLE-PLACEHOLDER] rows above and below the post's row (the leash and OJO_LEASH_DOWN_PX trim them)
 #define OJO_LEASH_DOWN_PX 80           // [TUNABLE-PLACEHOLDER] screen px: it never goes lower than its post row plus this
 
-// Quemado: layers, tick and slow (DESIGN-ROGUELIKE.md 6.12.10). burn_update runs once a frame from weapons_update.
-#define BURN_BASE_CAP 5          // [TUNABLE-PLACEHOLDER] layers
+// Quemado: fire damage over time and nothing else (DESIGN.md 5). burn_update runs once a frame from weapons_update.
 #define BURN_BASE_FRAMES 120     // [TUNABLE-PLACEHOLDER] duration, renewed on every application
 #define BURN_TICK_FRAMES 15      // [TUNABLE-PLACEHOLDER] frames between fire ticks
-#define BURN_TICK_DAMAGE 3       // [TUNABLE-PLACEHOLDER] fire damage per layer per tick
-void burn_apply(struct Enemy *e, int layers);
-void burn_apply_src(struct Enemy *e, int layers, int dps);   // + the fire figure of the relic that lit it (Llama Votiva, Cilicio)
+#define BURN_BASE_DPS 12         // [TUNABLE-PLACEHOLDER] fire damage per second of a source with no figure of its own
+void burn_ignite(struct Enemy *e);
+void burn_ignite_src(struct Enemy *e, int dps);            // + the fire figure of the relic that lit it (Llama Votiva, Cilicio)
 void burn_clear(struct Enemy *e);
 void burn_update(struct Enemy *enemies, int max_enemies);
-
-// Walking speed under Quemado: 10 % less per layer, up to 50 % (26/256 ~ 10.2 %).
-static inline fixed burn_slow(const struct Enemy *e, fixed speed) {
-    int l = e->burn_layers;
-    if (l <= 0) return speed;
-    if (l > 5) l = 5;
-    return speed - ((speed * l * 26) >> 8);
-}
 
 // Ojo del Tribunal sprite clips (player_sprite.h): the walk is the CHAR_OJO slot; TRACK/LOCK show the look
 // loop (e->frame) and the sentence gesture shows the sentence clip (frame from e->gesture).

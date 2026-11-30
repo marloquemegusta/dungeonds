@@ -147,8 +147,7 @@
 #define ARPG_GLIFO_WAIT_MIN_PCT 40  // [TUNABLE-PLACEHOLDER] apertura+espera never go below this % of base
 #define ARPG_GLIFO_DAMAGE 80        // [TUNABLE-PLACEHOLDER] single detonation hit
 #define ARPG_GLIFO_REDIL_SPEED 120  // [TUNABLE-PLACEHOLDER] pull toward the centre, 8.8 px/frame (~28 px/s)
-#define ARPG_GLIFO_ZARZA_TICK 30    // [TUNABLE-PLACEHOLDER] frames between Quemado layers during the wait
-#define ARPG_GLIFO_ZARZA_DET 2      // [TUNABLE-PLACEHOLDER] Quemado layers on detonation
+#define ARPG_GLIFO_ZARZA_TICK 30    // [TUNABLE-PLACEHOLDER] frames between Quemado ignitions during the wait
 #define ARPG_GLIFO_MAX 3            // [TUNABLE-PLACEHOLDER] glifos (flying or lying) at once
 
 // Levantar (DESIGN.md 18): the numbers of the raised ally are in allies.h (LEV_*). Aura Exvoto reventado (lev_auras.c; numbers still tunable):

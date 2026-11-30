@@ -1366,9 +1366,8 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
     else if (lv.dead_wax) {   // Levantar A: dead wax
         frame = sprite_wax_dead(frame, runs, sprite_pitch(bw), bw, bh, lv.dark);
     }
-    else if (e->burn_layers) {                           // burning: darkened, dried-blood red; 1 layer lightest, 4+ the strongest
-        const int L = e->burn_layers;
-        frame = sprite_tint(frame, runs, sprite_pitch(bw), bw, bh, (L > 4 ? 4 : L) - 1);
+    else if (e->burning) {                               // burning: darkened, dried-blood red
+        frame = sprite_tint(frame, runs, sprite_pitch(bw), bw, bh, 0);
     } else {
         const int ct = weapons_consume_tint((int)(e - g_enemies));   // Auto de Fe: the tint fades as the burn is consumed
         if (ct > 0) frame = sprite_tint(frame, runs, sprite_pitch(bw), bw, bh, ct - 1);

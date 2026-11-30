@@ -40,7 +40,7 @@ enum {
     ARPG_LINE_DAMAGE = 0,         // Rayo: daño del rayo (%). Ejecución: daño del combo de puñetazos (%).
     ARPG_LINE_CHARGE,             // Rayo: velocidad de carga (% sobre 48 frames base)
     ARPG_LINE_RANGE,              // Rayo: alcance (% sobre 110 px base). Ejecución: alcance puñetazo/remate (%)
-    ARPG_LINE_BURN,               // Rayo/Ejecución: daño de fuego / quemadura (%)
+    ARPG_LINE_BURN,               // RETIRADA, antes "Quemadura +%" (id reservado, sin uso: no renumerar; las partidas viejas la descartan al cargar)
     ARPG_LINE_LIFE,               // Pecho: vida máxima (pts)
     ARPG_LINE_SPEED,              // Pecho: velocidad (%)
     ARPG_LINE_MANA,               // Pecho: maná máximo (pts)

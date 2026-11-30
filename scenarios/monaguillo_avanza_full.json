@@ -1,6 +1,6 @@
 {
  "name": "v_full_def",
- "description": "verif: avance con quemadura anulada (burn_layers/timer a 0 cada 2 fotogramas)",
+ "description": "verif: avance con quemadura anulada (fuego/timer a 0 cada 2 fotogramas)",
  "suite": false,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds.elf",

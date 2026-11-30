@@ -19,7 +19,6 @@ typedef struct {
     // Open Heart upgrades (DESIGN-ROGUELIKE.md 6.12.5)
     int sniper_range;           // extra ray length in ground px, Alcance
     int fire_dmg_pct;           // 100 = normal, Brasa (read by the fire code)
-    int burn_cap_bonus;         // extra Quemado layers, Rescoldo
     int burn_dur_bonus;         // extra Quemado frames, Rescoldo
     int recoil_pct;
     int punch_damage_pct;       // 100 = normal; reliquias de Ejecución (línea Daño)
@@ -27,7 +26,6 @@ typedef struct {
     int mana_regen_pct;         // % extra de regeneración de maná (Pecho)
     int remate_heal_bonus;      // puntos extra de vida/maná al rematar (Ejecución)
     int remate_range_bonus;     // px extra de alcance en remate (Ejecución)
-    int punch_burn_pct;         // >0: cada golpe del puño aplica 1 capa de Quemado (línea Quemadura de Ejecución)
 } ModEffects;
 
 extern ModEffects g_mods;

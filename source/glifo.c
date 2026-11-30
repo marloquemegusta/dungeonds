@@ -244,7 +244,7 @@ static void zone_detonate(GlifoZone *z, Enemy *enemies, int max_enemies) {
         Enemy *en = &enemies[e];
         if (!enemy_in_zone(en, e, z)) continue;
         if (juicio) enemy_sentence(en, juicio);         // before the hit: the same blow already reels at the sentence's threshold
-        if (z->aura & GLIFO_AURA_ZARZA) burn_apply(en, ARPG_GLIFO_ZARZA_DET);   // before the hit: Martirio sees the layers
+        if (z->aura & GLIFO_AURA_ZARZA) burn_ignite(en);   // before the hit: Martirio sees the fire
         enemy_hit(en, dmg, 0, 0);
     }
 }
@@ -367,7 +367,7 @@ void glifo_update(Enemy *enemies, int max_enemies) {
                 for (int e = 0; e < max_enemies; e++) {
                     Enemy *en = &enemies[e];
                     if (!enemy_in_zone(en, e, z)) continue;
-                    if (zarza_tick) burn_apply(en, 1);
+                    if (zarza_tick) burn_ignite(en);
                     if (z->aura & GLIFO_AURA_REDIL) redil_pull(en, z);
                 }
                 if (zarza_tick) z->tick = ARPG_GLIFO_ZARZA_TICK;

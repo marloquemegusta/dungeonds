@@ -37,7 +37,7 @@ def build_source():
     inv = read("source/arpg_inv.c")
     pk = read("source/pickups.c")
     parts = [
-        cut(inv, "static void item_clear(", "// ARPG_LINE_LEV_RADIO is a retired id", "item_clear..item_line"),
+        cut(inv, "static void item_clear(", "// ARPG_LINE_LEV_RADIO and ARPG_LINE_BURN are retired", "item_clear..item_line"),
         cut(inv, "static uint32_t roll_u32(", "// Rango base de cada", "roll_u32/roll_range"),
         cut(inv, "// Rango base de cada", "// ---------------------------------------------------------------------------\n// Levantar: lecturas", "generador"),
     ]

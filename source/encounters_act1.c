@@ -1652,7 +1652,7 @@ static void leo_make_shell(Enemy *e) {
     e->hit_timer = e->stun_timer = 0;
     e->suspend_req = 0;
     e->suspend_timer = 0xFF;
-    e->burn_layers = 0;
+    e->burning = 0;
 }
 
 static int spawn_layout_group(Enemy *enemies, int max_enemies, int k, const RoomLayout *lay, int py) {
