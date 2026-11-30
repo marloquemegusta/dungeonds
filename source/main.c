@@ -4747,9 +4747,17 @@ int main(void) {
 #endif
         {
             transition_update();
+            int entered_camp = 0;
+#if CAMP_SCENE
+            // Walking out of the Nave 1 enters the camp from inside this very frame (run_to_camp): the rest of the frame
+            // is the camp's, not the cathedral's (no dungeon step with the camp arena, and the fixed camp camera). With the
+            // cathedral camera the first render primed the pages with the wall frame at the wrong scroll, and the frame
+            // stayed that way (camp_clear_page only repaints dirty spans afterwards).
+            if (camp_active()) { entered_camp = 1; s_cam_x = 0; s_cam_y = CAMP_CAM_Y; }
+#endif
             simulate = g_hitstop_frames <= 0 && s_transition == TRANSITION_NONE &&
                        !menu_is_open() && !ENC_STOPPED() && !LAB_PAUSED() &&
-                       (!s_strip_mode || !g_player_state.is_dead);
+                       (!s_strip_mode || !g_player_state.is_dead) && !entered_camp;
             if (!menu_is_open() && !simulate) g_hitstop_frames--;
             if (simulate) {
                 death_chunks_frame_begin();
