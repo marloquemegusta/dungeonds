@@ -27,7 +27,10 @@ DEFAULTS = {
     "animaciones": "auto",
     "extra_archivos": [],
     "contrato_completo": False,
+    "progreso": {"llevando": [], "salas_limpias": False},
 }
+
+QUESTS = {"sello": 0, "lista": 1, "clavo": 2, "llave": 3, "denuncia": 4}   # bit order of QUEST_* (include/arpg_quest.h)
 
 
 SCHOOLS = {"rayo": "RAYO", "ejecucion": "EJECUCION", "glifo": "GLIFO", "pecho": "PECHO"}
@@ -145,6 +148,16 @@ def validate(spec):
         if len(en) > 16:
             fail("maximo 16 enemigos en la lista")
     check_type(spec, "contrato_completo", bool, "spec")
+    pg = spec["progreso"]
+    if not isinstance(pg, dict) or set(pg) - set(DEFAULTS["progreso"]):
+        fail("'progreso': objeto con llevando y salas_limpias")
+    pg.setdefault("llevando", [])
+    pg.setdefault("salas_limpias", False)
+    if not isinstance(pg["llevando"], list) or any(q not in QUESTS for q in pg["llevando"]):
+        fail("progreso.llevando: lista con %s (objetos de mision en la mano al empezar, con su aviso de cogerlos)" % ", ".join(QUESTS))
+    check_type(pg, "salas_limpias", bool, "progreso")
+    if is_camp(spec) and (pg["llevando"] or pg["salas_limpias"]):
+        fail("'progreso' no vale con 'sala': 'campamento' (tiene su panel M1..M6)")
     if is_camp(spec) and (spec["enemigos"] != "como_en_el_juego" or spec["pruebas"] != DEFAULTS["pruebas"]):
         fail("'sala': 'campamento' juega como el juego: sin lista de enemigos ni pruebas")
     for k in ("depuracion", "extra_archivos"):
@@ -204,6 +217,8 @@ def gen_header(spec):
     items = []
     if en != "como_en_el_juego":
         items = ["{ ENC_E_%s, ENC_S_%s, %d, %d }" % (e["tipo"].upper(), e["estado"].upper(), e["dx"], e["dy"]) for e in en]
+    lines.append("#define MR_LLEVANDO %d" % sum(1 << QUESTS[q] for q in spec["progreso"]["llevando"]))
+    lines.append("#define MR_SALAS_LIMPIAS %s" % c_bool(spec["progreso"]["salas_limpias"]))
     lines.append("#define MR_N_ENEMIGOS %d" % len(items))
     lines.append("static const MiniromEnemy MR_ENEMIGOS[] = { %s };" % ", ".join(items or ["{ 0, 0, 0, 0 }"]))
     return "\n".join(lines) + "\n"

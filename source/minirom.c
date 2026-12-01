@@ -29,6 +29,11 @@
 #define MR_PROB_BOTIN 0
 #endif
 
+#ifndef MR_LLEVANDO               // headers generated before "progreso" existed
+#define MR_LLEVANDO 0
+#define MR_SALAS_LIMPIAS 0
+#endif
+
 #define MR_RESPAWN_FRAMES 120      // a dead enemy of the list comes back this many frames later (reaparecen)
 #define MR_DEATH_FRAMES 90         // dead hero: the room restarts after this
 #define MR_MAX_LIST 16
@@ -44,6 +49,7 @@ static int16_t s_shift[MR_MAX_LIST];           // requested spot -> placed spot
 static int16_t s_prev_hp[64];                  // life of each slot last frame, to count hits
 static int s_dead_frames;
 static int s_booted;
+static int s_prog_t;                           // frames since the room restarted, to hand the "progreso" objects once the room is on screen
 
 // 16 directions (x4 so the ring is round enough): the unit of each step is r/4 px.
 static const int8_t s_ring_x[16] = { 4, 4, 0, -4, -4, -4, 0, 4, 4, 3, 2, 0, -3, -4, -2, 2 };
@@ -182,6 +188,7 @@ int minirom_boot(void) {
         if (g_arpg.level < 10) { g_arpg.level = 10; g_arpg_level = g_arpg.level; }   // its sockets are open
         for (int i = 0; i < MR_N_MECANICAS; i++) arpg_inv_minirom_equip(MR_MECANICAS[i]);
     }
+    if (MR_SALAS_LIMPIAS) enc_minirom_progress(0, 1);       // every group of the cathedral already dead: nothing shuts a reja, nobody stands in the way
     return 1;
 }
 
@@ -193,6 +200,7 @@ void minirom_boot_done(void) {
 void minirom_on_restart(void) {
     s_spawned = 0;
     s_dead_frames = 0;
+    s_prog_t = 0;
     for (int i = 0; i < MR_MAX_LIST; i++) { s_slot[i] = -1; s_dead_for[i] = 0; }
     memset(s_prev_hp, 0, sizeof(s_prev_hp));
     if (s_booted) g_minirom_dbg.restarts++;
@@ -268,6 +276,8 @@ int minirom_teleport(int *x, int *y) {
 }
 
 int minirom_frame(int hero_x, int hero_y, Enemy *enemies, int max_enemies) {
+    // "progreso.llevando": the objects arrive as when a mission group falls (name, "Llévalo a la hoguera", icon), a moment after the room shows.
+    if (MR_LLEVANDO && s_prog_t <= 45 && ++s_prog_t == 45) enc_minirom_progress(MR_LLEVANDO, MR_SALAS_LIMPIAS);
     // Listed enemies: placed once per run of the room (dx/dy from the hero, falling back towards him in steps when the
     // spot is a wall, as exvoto_test.c does) and, with "reaparecen", again 120 frames after each death at the same spot.
     if (list_n() > 0) {
