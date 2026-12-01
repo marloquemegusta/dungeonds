@@ -20,7 +20,7 @@ Regla del lote 01: nunca el mismo personaje en pantalla dos días seguidos.
 | 4 | 04 Martín Arce | Corazón Abierto | ¿Fue el más afortunado de la Columna… o el más castigado? | — |
 | 5 | 05 La Columna de Lázaro | Abanderado, el Ojo, procesión de exvotos | ¿Cruzados… o verdugos? | — |
 | 6 | 06 Tadeo, el herrero | Cireneo | ¿Es culpable el que clava por orden? | — |
-| 7 | 07 El que calló y el que se plantó | Párroco frente al Abanderado | ¿Quién de los dos pecó? | Escribir en `LORE.md` que Tomás marcha bajo el estandarte de Íñigo |
+| 7 | 07 Íñigo y Tomás | Abanderado, Párroco y monaguillos | ¿Se puede perdonar al que calló? | — |
 
 **Material nuevo:** `exvoto_bebe` y `exvoto_parroco` (andar, rezar de pie, rezar de rodillas, levantarse; el Párroco también corre) en `assets/models/characters/`. Ninguno tiene la zancada medida: con ellos, planos quietos o andando en el sitio; los trayectos, solo con el exvoto.
 
@@ -148,15 +148,31 @@ Estilo: A
 > [cerca · entero · S] Bartolomé: «Yo le perdoné. Él no se perdona.»
 > Pregunta: «¿Es culpable el que clava por orden?»
 
-## 07 · CÓDICE · V — EL QUE CALLÓ Y EL QUE SE PLANTÓ
+## 07 · CÓDICE · V — ÍÑIGO Y TOMÁS
+Estilo: A
 ### Parte 1 · abanderado_solo · cortes · lento 1.5
-- [cerca · S] Íñigo Albar calló ante el Tribunal. Don Tomás Ayuso se plantó en su puerta.
-### Parte 2 · exvoto_parroco_walk · cortes
-- [cerca · entero · S] A uno le quemaron al hombre que amaba. Al otro le condenaron.
+- [cerca · S] El mismo Tribunal llamó a dos puertas de Valdenoche. Un hombre calló. El otro se plantó.
+- [SE · altar lejos · medio] Íñigo Albar era capitán de la Columna de Lázaro. Cuando vinieron a por Lope, el hombre al que amaba, tenía rango para plantarles cara.
+- [SW] No se atrevió. Calló para conservar el mando, y Lope ardió en la plaza.
+### Parte 2 · exvoto_parroco_guardia · cortes
+- [cerca · entero · S] Don Tomás Ayuso no tenía mando. Solo una parroquia vieja y los muchachos del coro.
+- [SW] Cuando el Tribunal fue a por ellos, cerró la puerta de su iglesia y se puso delante.
+- [cerca · entero · S] Lo sacaron a rastras y Gaspar lo condenó. No entregó a ninguno.
 ### Parte 3 · abanderado_solo + monaguillo_walk · cortes · lento 1.5
-- [N · multitud 9 · solemne] Hoy marchan juntos, con los mismos muchachos en medio. Íñigo los recogió. Tomás no se aparta de ellos.
-> [cerca · S] Íñigo: «Tú no callaste.»
-> Pregunta: «¿Quién de los dos pecó?»
+- [N · multitud 9 · solemne] En la Catedral, esos muchachos encontraron a quién seguir: el estandarte de Íñigo.
+### Parte 4 · abanderado_solo + exvoto_parroco_guardia · cortes · lento 1.5
+- [cerca · A SE · B SW] Y donde van ellos, va don Tomás.
+- [cerca · A SE · B SW] Así que el que se plantó marcha hoy detrás del que calló.
+- [cerca · A SE · B SW] Íñigo da órdenes a toda la Columna. A él, nunca.
+### Parte 5 · abanderado_solo · cortes · lento 1.5
+- [cerca · S] Y junto al asta, donde aprieta la mano, lleva cosida la mortaja de Lope.
+> [cerca · S] Íñigo: «Tú no callaste. (pausa 0.5) Yo sí.»
+> Pregunta: «¿Se puede perdonar al que calló?»
+
+**Notas del 07:**
+- Cabecera de una línea («ÍÑIGO Y TOMÁS»): con la de dos líneas («EL QUE CALLÓ Y / EL QUE SE PLANTÓ») el zoom metía las manos del Párroco bajo la cabecera. El título largo queda para redes.
+- Sin animaciones nuevas: `abanderado_solo`, `exvoto_parroco_guardia` y `monaguillo_walk`. Plano nuevo: los dos juntos (`abanderado_solo + exvoto_parroco_guardia`, `cerca · A SE · B SW`), mirándose.
+- Lore nuevo en `LORE.md`: Tomás marcha en la Columna porque sigue a sus muchachos, y Íñigo nunca le da órdenes.
 
 ---
 
@@ -170,6 +186,7 @@ Estilo: A
 | 04 Martín Arce (Remotion) | ¿Fue el más afortunado de la Columna… o el más castigado? | | | |
 | 05 La Columna de Lázaro (Remotion) | ¿Cruzados… o verdugos? | | | |
 | 06 Tadeo, el herrero (Remotion) | ¿Es culpable el que clava por orden? | | | |
+| 07 Íñigo y Tomás (Remotion) | ¿Se puede perdonar al que calló? | | | |
 
 - **01 Los Bebés** (lista 2026-11-26): `assets/videos/lore02_01_los_bebes_remotion.mp4` (Remotion, composición `Lore0201`, 69,1 s, con voz) y `lore02_01_los_bebes.mp4` (clásico).
   - **Título (YouTube y portada):** «Los Bebés · Códice». Alternativa: «Yo les di cera · Códice».
@@ -258,3 +275,18 @@ Estilo: A
   - **Encuesta (Instagram):** «¿Es culpable el que clava por orden?» · Culpable / Inocente.
   - **Comentario fijado (en las tres redes):** «¿Es culpable el que clava por orden?»
   - **Subido 2026-12-01 desde Chrome:** Instagram elcodicends (https://www.instagram.com/elcodicends/reel/DgZ8gJeIzTB/), TikTok elcodicends (TikTok Studio, en revisión) y YouTube elcodicends (https://youtube.com/shorts/lSkv7-bf4R8). Falta fijar el comentario y la encuesta de Instagram desde la app.
+- **07 Íñigo y Tomás** (lista 2026-12-01): `assets/videos/lore02_07_inigo_y_tomas_remotion.mp4` (Remotion, `LoreVideo` como `Lore0207`, 92,8 s, con voz) y `lore02_07_inigo_y_tomas.mp4` (clásico). Sin animaciones nuevas.
+  - **Título (YouTube y portada):** «El que calló y el que se plantó · Códice». Alternativa: «Tú no callaste. Yo sí · Códice».
+  - **TikTok e Instagram:**
+    > ¿Se puede perdonar al que calló?
+    >
+    > Íñigo Albar, capitán de la Columna de Lázaro, tenía rango para plantar cara al Tribunal cuando vino a por Lope, el hombre al que amaba. Calló para conservar el mando, y Lope ardió.
+    > Don Tomás, el párroco, no tenía mando: cerró la puerta de su iglesia y no entregó a sus muchachos. Hoy marcha con ellos bajo el estandarte de Íñigo. Íñigo nunca le da una orden.
+    >
+    > Deja tu veredicto en los comentarios.
+    > Próximamente en tu Nintendo DS.
+    >
+    > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
+  - **Encuesta (Instagram):** «¿Se puede perdonar al que calló?» · Sí / No.
+  - **Comentario fijado (en las tres redes):** «¿Se puede perdonar al que calló?»
+  - **Sin subir:** aprobado por el usuario el 2026-12-01; se publica el día que le toque en el calendario.
