@@ -103,6 +103,7 @@ typedef struct {
     uint8_t fixed_block;
     uint8_t camp_exit;          // 1 = walking out of the foot of the room leaves for the camp (Nave 1)
     uint8_t down_exit;          // 1 + room: walking out of the foot of the room goes down to that room (lands under its upper door)
+    uint8_t passage;            // 1 = room of passage (DESIGN.md 12): extra groups (s_xg) and its normal groups come back when the hero walks in by a door
 } RoomDef;
 // Six gates of the key (DESIGN.md 7, "Seis rejas estrictas de llave"). The three inner ones cross block 1 of the destination room, between solid walls past
 // its lateral entrance (the pattern of the Capilla con llave); the others close the back door.
@@ -138,14 +139,14 @@ enum { G_REBANO = 0, G_PROCESION, G_CORRILLO,                 // Nave 1 (peldañ
 // Pockets (RoomDef.pocket): the north block of Nave 1, Claustro bajo, Claustro alto, Osario and Nave 4 (chest of guaranteed rarity).
 static const RoomDef s_rooms[ENC_ROOM_COUNT] = {
     { .name = "Nave 1", .blocks = 3, .level = 1, .nave = 1, .type = RT_NORMAL, .altar = 1, .gate = GATE_NAVE2, .camp_exit = 1,
-      .chest = 1, .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2,
+      .chest = 1, .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2, .passage = 1,
       .n_doors = 3, .doors = { DL(2, 8), DR(4, 6), DU(1) } },
-    { .name = "Nave 2", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .down_exit = 1 + 0,
+    { .name = "Nave 2", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .down_exit = 1 + 0, .passage = 1,
       .n_doors = 1, .doors = { DU(2) } },
-    { .name = "Nave 3", .blocks = 3, .level = 3, .nave = 3, .type = RT_NORMAL, .altar = 1, .gate = GATE_NAVE4, .down_exit = 1 + 1,
+    { .name = "Nave 3", .blocks = 3, .level = 3, .nave = 3, .type = RT_NORMAL, .altar = 1, .gate = GATE_NAVE4, .down_exit = 1 + 1, .passage = 1,
       .n_doors = 3, .doors = { DL(4, 11), DR(4, 13), DU(3) } },
     { .name = "Nave 4", .blocks = 3, .level = 4, .nave = 4, .type = RT_NORMAL, .altar = 2, .gate = GATE_CRIPTA, .down_exit = 1 + 2,
-      .chest = 1, .prize_min_rar = ARPG_RAR_EPIC, .pocket = 1 + 2,
+      .chest = 1, .prize_min_rar = ARPG_RAR_EPIC, .pocket = 1 + 2, .passage = 1,
       .n_doors = 3, .doors = { DR(2, 14), DL(2, 12), DU(15) } },
     { .name = "Galería del cofre", .blocks = 1, .level = 1, .nave = 1, .type = RT_NORMAL, .chest = 1, .prize_mech = 1 + ARPG_MECH_CILICIO,
       .n_doors = 1, .doors = { DL(1, 6) } },
@@ -153,15 +154,15 @@ static const RoomDef s_rooms[ENC_ROOM_COUNT] = {
       .prize_min_rar = ARPG_RAR_RARE,
       .n_doors = 1, .doors = { DL(1, 7) } },
     { .name = "Claustro bajo", .blocks = 3, .level = 1, .nave = 1, .type = RT_NORMAL,
-      .chest = 1, .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2,
+      .chest = 1, .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2, .passage = 1,
       .n_doors = 3, .doors = { DL(1, 0), DR(2, 4), DR(4, 7) } },
     { .name = "Claustro alto", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .chest = 1,
-      .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2,
+      .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2, .passage = 1,
       .n_doors = 2, .doors = { DL(2, 6), DR(4, 5) } },
-    { .name = "Enfermería", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .gate = GATE_HOSPITAL,
+    { .name = "Enfermería", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .gate = GATE_HOSPITAL, .passage = 1,
       .n_doors = 2, .doors = { DR(1, 0), DL(5, 9) } },
     { .name = "Osario", .blocks = 3, .level = 3, .nave = 3, .type = RT_NORMAL, .chest = 1,
-      .prize_min_rar = ARPG_RAR_EPIC, .pocket = 1 + 2,
+      .prize_min_rar = ARPG_RAR_EPIC, .pocket = 1 + 2, .passage = 1,
       .n_doors = 2, .doors = { DR(1, 8), DL(4, 10) } },
     { .name = "Capilla del párroco", .blocks = 1, .level = 3, .nave = 3, .type = RT_PARROQUIA, .chest = 1,
       .prize_min_rar = ARPG_RAR_RARE,
@@ -169,10 +170,10 @@ static const RoomDef s_rooms[ENC_ROOM_COUNT] = {
     { .name = "Galería de la Misa", .blocks = 2, .level = 3, .nave = 3, .type = RT_MISA, .special_block = 1,
       .prize_min_rar = ARPG_RAR_EPIC, .prize_mech = 1 + ARPG_MECH_ZARZA, .gate = GATE_MISA,
       .n_doors = 1, .doors = { DR(1, 2) } },
-    { .name = "Galería de bajada", .blocks = 2, .level = 3, .nave = 3, .type = RT_NORMAL, .chest = 1,
+    { .name = "Galería de bajada", .blocks = 2, .level = 3, .nave = 3, .type = RT_NORMAL, .chest = 1, .passage = 1,
       .n_doors = 2, .doors = { DR(1, 3), DL(2, 2) } },
     { .name = "Capilla con llave", .blocks = 3, .level = 4, .nave = 4, .type = RT_NORMAL, .chest = 1,
-      .prize_min_rar = ARPG_RAR_LEGENDARY, .prize_mech = 1 + ARPG_MECH_DOBLE_SELLO, .gate = GATE_CAPILLA, .locked_door = 2,
+      .prize_min_rar = ARPG_RAR_LEGENDARY, .prize_mech = 1 + ARPG_MECH_DOBLE_SELLO, .gate = GATE_CAPILLA, .locked_door = 2, .passage = 1,
       .n_doors = 2, .doors = { DL(1, 2), DR(5, 0) } },
     { .name = "Galería de la monjaraña", .blocks = 2, .level = 4, .nave = 4, .type = RT_MONJARANA, .special_block = 1,
       .prize_min_rar = ARPG_RAR_EPIC,
@@ -390,6 +391,15 @@ static EncRuntime s_rt[ENC_STAGES];
 // counted in EncStats.members_placed, s_slot_member the ordinal of the member living in each pool slot (0xFF: not a placed member).
 static uint16_t s_member_mask[ENC_STAGES], s_member_full[ENC_STAGES], s_member_seen[ENC_STAGES];
 static uint8_t s_slot_member[64];
+// Rooms of passage (DESIGN.md 12). Extra groups (s_xg): one small group per listed block, its own pack XG_PACK0 + block, independent of the group of
+// the block (own wake, never shuts an exit, not needed to clear the block). s_xg_mask = members placed (bit = ordinal), s_xg_awake / s_xg_skip =
+// bit per block (skip: the group of the block was dead when the room was loaded, so the block stays empty). s_respawned = blocks whose group came
+// back by walking in through a door: it does not shut exits (cl_tramo_live).
+#define XG_PACK0 3
+#define XG_MEMBERS 3
+static uint8_t s_xg_mask[ENC_STAGES], s_xg_awake, s_xg_skip, s_respawned;
+// [0] extra members placed this visit, [1] extra members alive now, [2] placements given up, [3] s_respawned, [4] s_xg_skip, [5] s_xg_awake, [6] times the respawn rule revived a group since boot
+volatile uint8_t g_xg_dbg[8];
 static void leo_reset(void);
 static void ans_reset(void);
 extern volatile uint8_t g_leo_dbg[8];
@@ -652,6 +662,9 @@ void enc_init(uint32_t seed) {
     }
     memset(s_rt, 0, sizeof(s_rt));
     memset(s_member_mask, 0, sizeof(s_member_mask));
+    memset(s_xg_mask, 0, sizeof(s_xg_mask));
+    s_xg_awake = s_xg_skip = 0;
+    g_xg_dbg[0] = g_xg_dbg[1] = g_xg_dbg[2] = 0;
     memset(s_member_full, 0, sizeof(s_member_full));
     memset(s_member_seen, 0, sizeof(s_member_seen));
     memset(s_slot_member, 0xFF, sizeof(s_slot_member));
@@ -675,7 +688,10 @@ void enc_init(uint32_t seed) {
     for (int k = 0; k < room->blocks; k++) {
         if (!block_is_dead(k)) continue;
         s_rt[k].spawned = s_rt[k].awake = s_rt[k].cleared = s_rt[k].wave2_done = s_rt[k].barrier_open = 1;
+        s_xg_skip |= (uint8_t)(1u << k);
     }
+    g_xg_dbg[3] = s_respawned;
+    g_xg_dbg[4] = s_xg_skip;
     if (room->chest && ((g_arpg.chests_open >> s_room) & 1)) s_rt[room->blocks - 1].chest_open = 1;
     if (room->altar && ((g_arpg.altars_lo >> s_room) & 1)) s_rt[room->altar == 2 ? room->blocks - 1 : 0].altar_touched = 1;
     cl_init();
@@ -976,6 +992,20 @@ int enc_block_has_door(int32_t block) {
 int enc_room_top_block(void) { return s_first_block - (room_def()->blocks - 1); }
 
 static void tomas_reset(void);
+static int voto_vigente(void);
+// Rooms of passage (DESIGN.md 12): walking in through a door brings back the normal groups the hero killed here. Not the encounters of a mission
+// (mission_at: Tribunal, Tomas, Bartolome, Anselmo, Leonor), not the bosses (boss_dead is another bit), not under the Voto de Abstencion nor in the
+// Huida de Terror. The camp entrance does its own world rest (arpg_world_rest). The revived groups do not shut the exits (s_respawned).
+static void respawn_normal_groups(int from_room) {
+    s_respawned = 0;
+    if (from_room < 0 || !room_def()->passage || huida_here() || voto_vigente()) return;
+    for (int k = 0; k < room_def()->blocks; k++) {
+        if (mission_at(k) >= 0 || !((g_arpg.dead_groups[s_room] >> k) & 1)) continue;
+        g_arpg.dead_groups[s_room] &= (uint8_t)~(1u << k);
+        s_respawned |= (uint8_t)(1u << k);
+        if (g_xg_dbg[6] < 255) g_xg_dbg[6]++;
+    }
+}
 void enc_room_select(int room, int from_room) {
     pickups_bank_relics();           // a relic left on the floor must not be lost with the room
     s_room = (room >= 0 && room < ENC_ROOM_COUNT) ? room : 0;
@@ -983,6 +1013,7 @@ void enc_room_select(int room, int from_room) {
     if (from_room < 0 && minirom_from_room() >= 0) from_room = minirom_from_room();   // mini ROM "desde": he lands by the door of that room
 #endif
     s_from_room = from_room;
+    respawn_normal_groups(from_room);
     if (s_save_delay > 0) { s_save_delay = 0; arpg_progress_save_quiet(); }     // loading screen: the stall is hidden
     s_world_bonus = arpg_quest_world_tier();      // the peldaño of this room's groups, fixed for the visit
     tomas_reset();
@@ -1548,7 +1579,7 @@ static int cl_tramo_live(int slot) {
     int lo = cl_entry_block, hi = cl_slot_block(slot);
     if (lo > hi) { const int t = lo; lo = hi; hi = t; }
     for (int k = lo; k <= hi && k < r->blocks; k++)
-        if (!voto_ignora(k) && group_of_block(k) >= 0 && !block_is_pocket(k) && !s_rt[k].cleared) return 1;
+        if (!voto_ignora(k) && group_of_block(k) >= 0 && !block_is_pocket(k) && !s_rt[k].cleared && !((s_respawned >> k) & 1)) return 1;
     return 0;
 }
 
@@ -2083,6 +2114,110 @@ static void wake_owner(Enemy *enemies, int max_enemies, int owner) {
         e->state_timer = 0;
         e->home_flags &= (uint8_t)~ENEMY_HOME_HIDDEN;
     }
+}
+
+// ---------------------------------------------------------------------------
+// Extra groups of the rooms of passage (DESIGN.md 12, decided 2026-12-01): small groups (3 bodies) in the gap between two groups of the room, in the
+// central aisle, so the hero does not walk long without a fight. Pack XG_PACK0 + block. Only the types the room already carries are used:
+// what the art pool of the room does not hold (or the Ojo before M1) falls back to a Monaguillo and then to a Bebe. Never in the encounter blocks of
+// the missions, in the secret pockets, under the Voto de Abstencion or in the Huida de Terror.
+// ---------------------------------------------------------------------------
+typedef struct { uint8_t room, block; int16_t cx, cy; uint8_t kind[XG_MEMBERS]; } XgDef;   // cx: floor-local x of the centre, cy: block-local y
+#define XG_B RK_BEBE
+#define XG_M RK_MONAGUILLO
+#define XG_O RK_OJO
+static const XgDef s_xg[] = {
+    { 0, 0, 118, 230, { XG_B, XG_B, XG_B } },     // Nave 1
+    { 0, 1,  90, 300, { XG_B, XG_B, XG_B } },
+    { 1, 1, 118, 300, { XG_B, XG_B, XG_M } },     // Nave 2
+    { 1, 2,  90, 300, { XG_B, XG_M, XG_B } },
+    { 2, 0, 118, 230, { XG_B, XG_B, XG_M } },     // Nave 3 (its north block is Bartolome)
+    { 2, 1,  90, 300, { XG_B, XG_B, XG_O } },
+    { 3, 0, 118, 230, { XG_M, XG_B, XG_B } },     // Nave 4
+    { 3, 1,  90, 300, { XG_B, XG_B, XG_O } },
+    { 6, 0, 118, 300, { XG_B, XG_B, XG_B } },     // Claustro bajo
+    { 6, 1,  90, 300, { XG_B, XG_B, XG_B } },
+    { 7, 0, 118, 300, { XG_B, XG_B, XG_M } },     // Claustro alto
+    { 7, 1,  90, 300, { XG_B, XG_B, XG_O } },
+    { 8, 0, 118, 300, { XG_B, XG_B, XG_M } },     // Enfermeria (south of the reja)
+    { 8, 2,  90, 300, { XG_B, XG_M, XG_B } },
+    { 9, 0, 118, 300, { XG_B, XG_B, XG_B } },     // Osario
+    { 9, 1,  90, 300, { XG_B, XG_B, XG_O } },
+    { 12, 1, 118, 300, { XG_B, XG_B, XG_M } },    // Galeria de bajada
+    { 13, 0, 118, 300, { XG_B, XG_M, XG_B } },    // Capilla con llave (its antechamber)
+};
+static const int8_t s_xg_off[XG_MEMBERS][2] = { { -24, 6 }, { 24, 6 }, { 0, -16 } };
+
+static const XgDef *xg_def(int k) {
+    for (unsigned i = 0; i < sizeof(s_xg) / sizeof(s_xg[0]); i++)
+        if (s_xg[i].room == s_room && s_xg[i].block == k) return &s_xg[i];
+    return 0;
+}
+static int xg_art_loaded(int rk) {
+    const int g = g_char_group[enemy_type_char_id(enemy_type_of(s_room_kinds[rk].enc_type))];
+    return g < 0 || ((g_chars_loaded >> g) & 1u);
+}
+// The kind of body that really stands in the slot of `want`: -1 = the room carries no art for any of them.
+static int xg_kind(int want) {
+    int rk = want;
+    if (rk == RK_OJO && (!arpg_quest_delivered(QUEST_SELLO) || !xg_art_loaded(RK_OJO))) rk = RK_MONAGUILLO;
+    if (rk == RK_MONAGUILLO && !xg_art_loaded(RK_MONAGUILLO)) rk = RK_BEBE;
+    return xg_art_loaded(rk) ? rk : -1;
+}
+
+// Places, asleep, the members of the extra groups of the blocks lo..hi-1 whose post is near the hero (same proximity rule and pool cap as the groups).
+static void xg_place(Enemy *enemies, int max_enemies, int lo, int hi, int py) {
+    if (huida_here() || voto_vigente() || cl_population_off()) return;
+    for (int k = lo; k < hi; k++) {
+        const XgDef *d = xg_def(k);
+        if (!d || ((s_xg_skip >> k) & 1u)) continue;
+        const int top = window_top(block_of_encounter(k));
+        int made = 0;
+        for (int i = 0; i < XG_MEMBERS; i++) {
+            if ((s_xg_mask[k] >> i) & 1u) continue;
+            const int y = top + d->cy + s_xg_off[i][1];
+            if (!member_near(y, py) || active_enemies(enemies, max_enemies) >= MAX_GAMEPLAY_ENEMIES) continue;
+            int slot = -1;
+            for (int s = 0; s < max_enemies; s++) if (!enemies[s].active) { slot = s; break; }
+            if (slot < 0) break;
+            const int rk = xg_kind(d->kind[i]);
+            const int x = ENC_FLOOR_X + d->cx + s_xg_off[i][0];
+            int placed = 0;
+            for (int t = 0; t < 8 && rk >= 0 && !placed; t++) {            // nudge around a prop before giving up on the post
+                static const int8_t nud[8][2] = { { 0, 0 }, { 12, 0 }, { -12, 0 }, { 0, 12 }, { 0, -12 }, { 24, 0 }, { -24, 0 }, { 0, 24 } };
+                const int tx = x + nud[t][0], ty = y + nud[t][1];
+                if (position_is_free(TO_FIXED(tx), TO_FIXED(ty))) {
+                    place_room_enemy(&enemies[slot], &s_room_kinds[rk], tx, ty, i, XG_PACK0 + k, 100, 0);
+                    rest_assign(slot, rest_mode_for(s_room_kinds[rk].enc_type, 0), &enemies[slot]);
+                    s_slot_member[slot] = (uint8_t)i;
+                    placed = 1;
+                }
+            }
+            s_xg_mask[k] |= (uint8_t)(1u << i);                             // a post that cannot be filled is not retried
+            if (placed) { made++; if (g_xg_dbg[0] < 255) g_xg_dbg[0]++; }
+            else if (g_xg_dbg[2] < 255) g_xg_dbg[2]++;
+        }
+        if (made && ((s_xg_awake >> k) & 1u)) wake_owner(enemies, max_enemies, XG_PACK0 + k);   // joins a group already awake
+    }
+}
+// After rest_update: an extra group wakes by itself, when the hero is inside the warning radius of a member (crawlers: rest_update) or hits one.
+// Returns the number of extra bodies alive in blocks lo..hi-1 (stats).
+static int xg_wake(Enemy *enemies, int max_enemies, int lo, int hi) {
+    int alive_all = 0;
+    for (int k = lo; k < hi; k++) {
+        if (!s_xg_mask[k]) continue;
+        const int pack = XG_PACK0 + k;
+        const uint32_t b = 1u << pack;
+        int hurt;
+        alive_all += alive_of(enemies, max_enemies, pack, &hurt);
+        if ((s_xg_awake >> k) & 1u) continue;
+        if ((s_rest_group_mask & b) ? !(s_rest_wake_mask & b) : !((s_near_mask & b) || (s_rest_wake_mask & b) || hurt)) continue;
+        s_xg_awake |= (uint8_t)(1u << k);
+        wake_owner(enemies, max_enemies, pack);
+    }
+    g_xg_dbg[1] = (uint8_t)(alive_all > 255 ? 255 : alive_all);
+    g_xg_dbg[5] = s_xg_awake;
+    return alive_all;
 }
 
 // Miniboss don Tomas (DESIGN.md, Capilla del párroco): the Parroco of the room. The group waking is held until the entrance
@@ -3052,6 +3187,8 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         e->active = 0;
         if (pk >= 0 && pk < nblocks && !is_boss_stage(pk) && !s_rt[pk].cleared) {
             if (i < (int)sizeof(s_slot_member) && s_slot_member[i] != 0xFF) s_member_mask[pk] &= (uint16_t)~(1u << s_slot_member[i]);
+        } else if (pk >= XG_PACK0 && pk < XG_PACK0 + ENC_STAGES) {          // a body of an extra group: its post is placed again if the hero comes back
+            if (i < (int)sizeof(s_slot_member) && s_slot_member[i] != 0xFF) s_xg_mask[pk - XG_PACK0] &= (uint8_t)~(1u << s_slot_member[i]);
         }
         if (i < (int)sizeof(s_slot_member)) s_slot_member[i] = 0xFF;
     }
@@ -3108,6 +3245,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         }
     }
 
+    xg_place(enemies, max_enemies, lo, hi, py);
     rest_update(enemies, max_enemies, px, py);
     if (ans_room()) ans_update(enemies, max_enemies, room->special_block, px, py);
     // Wake the room the hero steps into, with at most ARPG_ROOM_MAX_AWAKE groups around him.
@@ -3145,6 +3283,8 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (is_boss_stage(k)) boss_begin(enemies, max_enemies);           // close the room, intro
         if (k == cur) st->wake_frames = 0;
     }
+
+    xg_wake(enemies, max_enemies, lo, hi);
 
     for (int k = lo; k < hi; k++) {
         EncRuntime *rt = &s_rt[k];
@@ -3367,6 +3507,7 @@ void enc_relic_hit(int damage) { (void)damage; }
 int enc_untouchable(const Enemy *e) {
     int k = e->pack;
     // A resting group (crawling, sweeping...) is hittable: the hit wakes it (rest_update), so the ray reaches it from afar.
+    if (k >= XG_PACK0 && k < XG_PACK0 + ENC_STAGES) return !((s_xg_awake >> (k - XG_PACK0)) & 1u) && !(s_rest_group_mask & (1u << k));   // extra group
     return k >= 0 && k < ENC_STAGES && s_rt[k].spawned && !s_rt[k].awake && !(s_rest_group_mask & (1u << k));
 }
 
