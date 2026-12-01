@@ -1,0 +1,10 @@
+{
+  "nombre": "ojo-estante",
+  "sala": "Osario",
+  "enemigos": [ { "tipo": "ojo", "dx": 60, "dy": -40, "estado": "awake" } ],
+  "heroe": { "equipo": "inicial", "mecanicas": [] },
+  "pruebas": { "invulnerable": false, "enemigos_inmortales": false, "reaparecen": false, "vida_jefe": 0 },
+  "depuracion": [],
+  "animaciones": "auto",
+  "extra_archivos": []
+}

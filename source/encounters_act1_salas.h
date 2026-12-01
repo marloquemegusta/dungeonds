@@ -293,6 +293,8 @@ static const EncPieceDef s_r05_b0_p[] = {
     { STRIP_PIECE_CAPULLO, 0, 0 },
     { STRIP_PIECE_CAPULLO, 48, 232 },
     { STRIP_PIECE_CAPULLO, 16, 248 },
+    { STRIP_PIECE_COLUMNA_ENTERA, 72, 104 },
+    { STRIP_PIECE_COLUMNA_ENTERA, 128, 160 },
     { STRIP_PIECE_SACOS, 16, 312 },
     { STRIP_PIECE_SACOS_B, 80, 312 },
     { STRIP_PIECE_SACOS_B, 0, 352 },
@@ -305,13 +307,13 @@ static const EncRectDef s_r05_b0_r[] = {
     { ENC_R_SACOS, 144, 364, 64, 4 },
 };
 static const RoomMember s_r05_b0_m[] = {
-    { ENC_E_MONAGUILLO, ENC_S_SWAY, 150, 98 },
-    { ENC_E_MONAGUILLO, ENC_S_SWAY, 150, 140 },
-    { ENC_E_BEBE, ENC_S_CRAWL, 112, 138 },
-    { ENC_E_BEBE, ENC_S_CRAWL, 96, 162 },
-    { ENC_E_BEBE, ENC_S_GUARD, 128, 170 },
-    { ENC_E_BEBE, ENC_S_CRAWL, 160, 178 },
-    { ENC_E_BEBE, ENC_S_CRAWL, 122, 112 },
+    { ENC_E_OJO, ENC_S_SWEEP, 76, 128 },
+    { ENC_E_MONAGUILLO, ENC_S_SWAY, 68, 158 },
+    { ENC_E_MONAGUILLO, ENC_S_SWAY, 70, 196 },
+    { ENC_E_EXVOTO, ENC_S_PRAY, 52, 110 },
+    { ENC_E_OJO, ENC_S_SWEEP, 180, 262 },
+    { ENC_E_OJO, ENC_S_SWEEP, 184, 294 },
+    { ENC_E_EXVOTO, ENC_S_PRAY, 196, 258 },
 };
 static const EncPieceDef s_r06_b0_p[] = {
     { STRIP_PIECE_COLUMNA_ENTERA, 16, 8 },

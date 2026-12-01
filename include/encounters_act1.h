@@ -96,6 +96,7 @@ void enc_room_select(int room, int from_room);
 uint32_t enc_room_seed(int room);
 // Room the next restart loads when coming from the camp: the last altar touched (Nave 1 without one) or the debug start.
 int enc_room_entry(void);
+extern int g_enc_entry_from;
 int enc_room_current(void);
 int enc_room_floor_bottom(void);            // window y of the south edge of the room (foot of block 0): the camera never shows beyond it
 int enc_room_level(void);                   // fixed level of the current room (1..5)

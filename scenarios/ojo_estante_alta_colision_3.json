@@ -1,0 +1,60 @@
+{
+  "name": "ojo_estante_alta_colision_3",
+  "description": "Mini ROM ojo-estante (Osario, sala 9): el pie de las estanterias altas (osario_lado, derecha e izquierda en espejo) escribe colision 3 (cuerpos y disparos/mirada): 4 celdas de 2 bits = byte 255. Antes del arreglo valian 1 (byte 85). Lee s_collision_a (buffer activo al arrancar). Con ese valor los Ojos las tratan como columna (los.c / ojo_ray_wall_dist cortan en ==3).",
+  "suite": false,
+  "tags": [
+    "ojo-tribunal-estante"
+  ],
+  "state": {
+    "elf": "../.ds-game-dev/build/out/dungeonds-mini-ojo-estante.elf",
+    "symbols": {
+      "dbg": "g_minirom_dbg",
+      "ca": "s_collision_a"
+    },
+    "default_symbol": "dbg",
+    "fields": {
+      "frames": {
+        "offset": 20,
+        "type": "u32"
+      },
+      "estanteria_derecha_fila370_celdas72_75": {
+        "symbol": "ca",
+        "offset": 11858,
+        "type": "u8"
+      },
+      "estanteria_izquierda_fila378_celdas40_43": {
+        "symbol": "ca",
+        "offset": 12106,
+        "type": "u8"
+      }
+    }
+  },
+  "steps": [
+    {
+      "wait_until": {
+        "field": "frames",
+        "min_value": 12,
+        "timeout_frames": 900
+      }
+    },
+    {
+      "frames": 5,
+      "capture": "01_osario",
+      "state_capture": "x"
+    }
+  ],
+  "assertions": {
+    "state_changes": [
+      {
+        "at": "x",
+        "field": "estanteria_derecha_fila370_celdas72_75",
+        "equals": 255
+      },
+      {
+        "at": "x",
+        "field": "estanteria_izquierda_fila378_celdas40_43",
+        "equals": 255
+      }
+    ]
+  }
+}

@@ -3800,7 +3800,7 @@ static void arena_restart(void) {
     if (s_strip_mode) {
 #if ENCOUNTERS_PROTO
         // A run starts in the room of the last altar touched (Nave 1 without one); every room is always the same.
-        enc_room_select(enc_room_entry(), -1);
+        enc_room_select(enc_room_entry(), g_enc_entry_from);
         uint32_t seed = enc_room_seed(enc_room_current());
 #else
         uint32_t seed = s_frame_index ^ (uint32_t)cpuGetTiming() ^ (uint32_t)strip_shift_total_px();

@@ -29,6 +29,9 @@
 #define MR_PROB_BOTIN 0
 #endif
 
+#ifndef MR_DESDE                 // headers generated before "desde" existed
+#define MR_DESDE ""
+#endif
 #define MR_RESPAWN_FRAMES 120      // a dead enemy of the list comes back this many frames later (reaparecen)
 #define MR_DEATH_FRAMES 90         // dead hero: the room restarts after this
 #define MR_MAX_LIST 16
@@ -160,6 +163,10 @@ int minirom_boot(void) {
         if (room < 0) { g_minirom_dbg.error = 1; return 0; }
     }
     g_enc_debug.start_room = (uint8_t)(room + 1);
+    if (MR_DESDE[0]) {
+        g_enc_entry_from = enc_room_find(MR_DESDE);
+        if (g_enc_entry_from < 0) { g_minirom_dbg.error = 1; return 0; }
+    }
     g_enc_debug.god = MR_INVULNERABLE;
     g_enc_debug.boss_hp = MR_VIDA_JEFE;
 #if MR_EQUIPO_TODO
