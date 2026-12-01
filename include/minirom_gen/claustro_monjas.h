@@ -9,6 +9,7 @@
 #define MR_REAPARECEN 1
 #define MR_VIDA_JEFE 0
 #define MR_NIVEL_HEROE 0
+#define MR_MISION 0
 #define MR_TOMO_GLIFO 0
 #define MR_PELDANO 0
 #define MR_PROB_BOTIN 0
