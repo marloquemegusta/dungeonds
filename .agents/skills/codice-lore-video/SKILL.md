@@ -103,7 +103,9 @@ python .agents/skills/codice-lore-video/scripts/render_guiones.py --guiones <lot
 python .agents/skills/codice-lore-video/scripts/render_guiones.py --guiones <lote.md> [--solo 01,03] [--prefijo prueba]
 ```
 
-Salida: `assets/videos/loreXX_NN_<titulo>.mp4` y una tira de 6 fotogramas en `walkthroughs/lore-lote-XX/assets/` (`--tiras` lo cambia). Antes de entregar, mirar fotogramas de cada plano (arranque, cortes, trayectos), no solo la tira.
+Salida: `assets/videos/loreXX_NN_<titulo>.mp4` y una tira de 6 fotogramas en `walkthroughs/lore-lote-XX/assets/` (`--tiras` lo cambia). Antes de entregar, mirar fotogramas de cada plano (arranque, cortes, trayectos), no solo la tira. El MP4 que se entrega pesa menos de 30 MB (si no, se re-codifica): por encima no se ve en el móvil.
+
+**Publicar** (vídeos de lore y devlogs): solo tras el visto bueno del usuario a ese vídeo concreto en un mensaje anterior, nunca en el mismo turno en que se le pide. Tras publicar, se apunta el enlace de cada red en `## Publicado` del lote.
 
 ---
 
