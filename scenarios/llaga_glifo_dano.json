@@ -1,0 +1,534 @@
+{
+ "name": "llaga_glifo_dano",
+ "description": "Mini ROM llaga: el Glifo detona sobre los monaguillos quietos con la vida del heroe llena (Llaga +0 %) y al 40 % (faltan 3 quintos, Llaga +60 %); se mide la vida perdida del monaguillo central. Esperado: 80 de da\u00f1o con vida llena y 128 (+60 %) al 40 %.",
+ "suite": false,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-llaga.elf",
+  "symbols": {
+   "dbg": "g_minirom_dbg",
+   "gps": "g_player_state",
+   "en": "g_enemies",
+   "pl": "s_player",
+   "arpg": "g_arpg"
+  },
+  "default_symbol": "dbg",
+  "fields": {
+   "room": {
+    "offset": 0,
+    "type": "s16"
+   },
+   "enemies": {
+    "offset": 2,
+    "type": "s16"
+   },
+   "enemy_hp": {
+    "offset": 4,
+    "type": "s32"
+   },
+   "restarts": {
+    "offset": 12,
+    "type": "u16"
+   },
+   "error": {
+    "offset": 14,
+    "type": "u8"
+   },
+   "room_ok": {
+    "offset": 15,
+    "type": "u8"
+   },
+   "frames": {
+    "offset": 20,
+    "type": "u32"
+   },
+   "boss_hp": {
+    "offset": 16,
+    "type": "s32"
+   },
+   "frozen": {
+    "offset": 24,
+    "type": "u8"
+   },
+   "hero_hp": {
+    "symbol": "gps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "tp_boss": {
+    "offset": 25,
+    "type": "u8"
+   },
+   "mech_mask": {
+    "offset": 72,
+    "type": "u32"
+   },
+   "hits": {
+    "offset": 76,
+    "type": "u16"
+   },
+   "hero_x": {
+    "offset": 68,
+    "type": "s16"
+   },
+   "hero_y": {
+    "offset": 70,
+    "type": "s16"
+   },
+   "e0_x": {
+    "offset": 28,
+    "type": "s16"
+   },
+   "e0_y": {
+    "offset": 30,
+    "type": "s16"
+   },
+   "e0_alive": {
+    "offset": 33,
+    "type": "u8"
+   },
+   "e0_drift": {
+    "offset": 34,
+    "type": "s16"
+   },
+   "e0_shift": {
+    "offset": 36,
+    "type": "s16"
+   },
+   "e1_x": {
+    "offset": 38,
+    "type": "s16"
+   },
+   "e1_y": {
+    "offset": 40,
+    "type": "s16"
+   },
+   "e1_alive": {
+    "offset": 43,
+    "type": "u8"
+   },
+   "e1_drift": {
+    "offset": 44,
+    "type": "s16"
+   },
+   "e1_shift": {
+    "offset": 46,
+    "type": "s16"
+   },
+   "e2_x": {
+    "offset": 48,
+    "type": "s16"
+   },
+   "e2_y": {
+    "offset": 50,
+    "type": "s16"
+   },
+   "e2_alive": {
+    "offset": 53,
+    "type": "u8"
+   },
+   "e2_drift": {
+    "offset": 54,
+    "type": "s16"
+   },
+   "e2_shift": {
+    "offset": 56,
+    "type": "s16"
+   },
+   "e3_x": {
+    "offset": 58,
+    "type": "s16"
+   },
+   "e3_y": {
+    "offset": 60,
+    "type": "s16"
+   },
+   "e3_alive": {
+    "offset": 63,
+    "type": "u8"
+   },
+   "e3_drift": {
+    "offset": 64,
+    "type": "s16"
+   },
+   "e3_shift": {
+    "offset": 66,
+    "type": "s16"
+   },
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "mhp": {
+    "symbol": "gps",
+    "offset": 4,
+    "type": "s32"
+   },
+   "god": {
+    "symbol": "gps",
+    "offset": 20,
+    "type": "s32"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "spell": {
+    "symbol": "arpg",
+    "offset": 18,
+    "type": "u16"
+   },
+   "e0x": {
+    "symbol": "en",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e0y": {
+    "symbol": "en",
+    "offset": 4,
+    "type": "s32"
+   },
+   "e0hp": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "e0st": {
+    "symbol": "en",
+    "offset": 41,
+    "type": "u8"
+   },
+   "e0stun": {
+    "symbol": "en",
+    "offset": 76,
+    "type": "s32"
+   },
+   "e1x": {
+    "symbol": "en",
+    "offset": 124,
+    "type": "s32"
+   },
+   "e1y": {
+    "symbol": "en",
+    "offset": 128,
+    "type": "s32"
+   },
+   "e1hp": {
+    "symbol": "en",
+    "offset": 152,
+    "type": "s32"
+   },
+   "e1st": {
+    "symbol": "en",
+    "offset": 165,
+    "type": "u8"
+   },
+   "e1stun": {
+    "symbol": "en",
+    "offset": 200,
+    "type": "s32"
+   },
+   "e2x": {
+    "symbol": "en",
+    "offset": 248,
+    "type": "s32"
+   },
+   "e2y": {
+    "symbol": "en",
+    "offset": 252,
+    "type": "s32"
+   },
+   "e2hp": {
+    "symbol": "en",
+    "offset": 276,
+    "type": "s32"
+   },
+   "e2st": {
+    "symbol": "en",
+    "offset": 289,
+    "type": "u8"
+   },
+   "e2stun": {
+    "symbol": "en",
+    "offset": 324,
+    "type": "s32"
+   },
+   "e3x": {
+    "symbol": "en",
+    "offset": 372,
+    "type": "s32"
+   },
+   "e3y": {
+    "symbol": "en",
+    "offset": 376,
+    "type": "s32"
+   },
+   "e3hp": {
+    "symbol": "en",
+    "offset": 400,
+    "type": "s32"
+   },
+   "e3st": {
+    "symbol": "en",
+    "offset": 413,
+    "type": "u8"
+   },
+   "e3stun": {
+    "symbol": "en",
+    "offset": 448,
+    "type": "s32"
+   },
+   "hp": {
+    "symbol": "gps",
+    "offset": 0,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 150
+  },
+  {
+   "poke": [
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "spell",
+     "value": 1
+    },
+    {
+     "field": "hp",
+     "value": 410
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "e0x",
+     "value": 70144
+    },
+    {
+     "field": "e0y",
+     "value": 356608
+    },
+    {
+     "field": "e0hp",
+     "value": 4000
+    },
+    {
+     "field": "e0stun",
+     "value": 3000
+    },
+    {
+     "field": "e1x",
+     "value": 61440
+    },
+    {
+     "field": "e1y",
+     "value": 356608
+    },
+    {
+     "field": "e1hp",
+     "value": 4000
+    },
+    {
+     "field": "e1stun",
+     "value": 3000
+    },
+    {
+     "field": "e2x",
+     "value": 65792
+    },
+    {
+     "field": "e2y",
+     "value": 356608
+    },
+    {
+     "field": "e2hp",
+     "value": 4000
+    },
+    {
+     "field": "e2stun",
+     "value": 3000
+    },
+    {
+     "field": "e3x",
+     "value": 65792
+    },
+    {
+     "field": "e3y",
+     "value": 353280
+    },
+    {
+     "field": "e3hp",
+     "value": 4000
+    },
+    {
+     "field": "e3stun",
+     "value": 3000
+    }
+   ],
+   "frames": 3,
+   "capture": "pre_a",
+   "state_capture": "pre_a"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 48
+   },
+   "frames": 8
+  },
+  {
+   "release": true,
+   "frames": 300,
+   "capture": "post_a",
+   "state_capture": "post_a"
+  },
+  {
+   "poke": [
+    {
+     "field": "god",
+     "value": 1
+    },
+    {
+     "field": "mana",
+     "value": 200
+    },
+    {
+     "field": "spell",
+     "value": 1
+    },
+    {
+     "field": "hp",
+     "value": 164
+    },
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    },
+    {
+     "field": "e0x",
+     "value": 70144
+    },
+    {
+     "field": "e0y",
+     "value": 356608
+    },
+    {
+     "field": "e0hp",
+     "value": 4000
+    },
+    {
+     "field": "e0stun",
+     "value": 3000
+    },
+    {
+     "field": "e1x",
+     "value": 61440
+    },
+    {
+     "field": "e1y",
+     "value": 356608
+    },
+    {
+     "field": "e1hp",
+     "value": 4000
+    },
+    {
+     "field": "e1stun",
+     "value": 3000
+    },
+    {
+     "field": "e2x",
+     "value": 65792
+    },
+    {
+     "field": "e2y",
+     "value": 356608
+    },
+    {
+     "field": "e2hp",
+     "value": 4000
+    },
+    {
+     "field": "e2stun",
+     "value": 3000
+    },
+    {
+     "field": "e3x",
+     "value": 65792
+    },
+    {
+     "field": "e3y",
+     "value": 353280
+    },
+    {
+     "field": "e3hp",
+     "value": 4000
+    },
+    {
+     "field": "e3stun",
+     "value": 3000
+    }
+   ],
+   "frames": 3,
+   "capture": "pre_b",
+   "state_capture": "pre_b"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 48
+   },
+   "frames": 8
+  },
+  {
+   "release": true,
+   "frames": 300,
+   "capture": "post_b",
+   "state_capture": "post_b"
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "post_a",
+    "field": "e2hp",
+    "equals": 3920
+   },
+   {
+    "at": "post_b",
+    "field": "e2hp",
+    "equals": 3872
+   },
+   {
+    "at": "post_b",
+    "field": "hero_hp",
+    "equals": 164
+   }
+  ]
+ }
+}

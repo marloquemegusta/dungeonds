@@ -1373,8 +1373,8 @@ static void burn_fx_update(Enemy *enemies, int max_enemies) {
             if ((age & 3) == 3) b->x += b->vx;
         } else if (b->kind == 7) {
             int age = b->max_life - b->life;
-            if ((age & 1) == 0) b->y -= 1;                 // pale mote: half a px a frame
-            if ((age % 5) == 4) b->x += b->vx;
+            if ((age % 3) == 0) b->y -= 1;                 // pale mote: a third of a px a frame
+            if ((age % 8) == 7) b->x += b->vx;
         } else if (b->kind == 4 || b->kind == 5) {
             int age = b->max_life - b->life;
             if ((age & 3) != 3) b->y -= 1;                 // climbs 3/4 px a frame: ~20 px over its life
@@ -1385,6 +1385,7 @@ static void burn_fx_update(Enemy *enemies, int max_enemies) {
             if ((age & 3) == 3) b->x += b->vx;             // slight drift
         } else if (b->kind == 6) {
             if (b->y < b->depth) b->y += 1;                // Llaga B blood drop: falls 1 px a frame, then splats on the floor
+            else if (b->life > 30) b->life = 30;           // the splat lasts ~0.5 s
         }
     }
     s_burn_live = live;
@@ -1610,11 +1611,11 @@ static void llaga_update(void) {
     s_llaga_missing = g_player_state.is_dead ? 0 : missing;
     if (s_llaga_missing == 0 || g_design_variant == 2) return;
     const int m = s_llaga_missing;
-    int drops = (aura_rand8() & 31) < m * m * 2 ? 1 : 0;           // 2, 8, 18, 32 in 32 frames per missing heart count
-    if (m >= 4 && (aura_rand8() & 1)) drops++;
+    static const uint8_t drop_rate[5] = { 0, 1, 2, 3, 5 };         // drops per 32 frames
+    int drops = (aura_rand8() & 31) < drop_rate[m] ? 1 : 0;
     for (int k = 0; k < drops; k++)
-        burn_ember_new(6, s_hero_x + (aura_rand8() % 5) - 2, s_hero_y - 20, s_hero_y + 1 + (aura_rand8() & 3), m >= 3 ? 52 : 40, 0);
-    static const uint8_t mote_rate[5] = { 0, 3, 8, 14, 22 };       // ascended motes per 32 frames: a few at 1 missing, a swarm at 4
+        burn_ember_new(6, s_hero_x + ((aura_rand8() & 1) ? 4 : -4), s_hero_y - 10, s_hero_y + 1 + (aura_rand8() & 3), m >= 3 ? 52 : 40, 0);
+    static const uint8_t mote_rate[5] = { 0, 1, 4, 7, 11 };        // ascended motes per 32 frames: half the old rate
     for (int k = 0; k < (m >= 3 ? 2 : 1); k++)
         if ((aura_rand8() & 31) < mote_rate[m] >> k)
             burn_ember_new(7, s_hero_x + (aura_rand8() % 17) - 8, s_hero_y - 4 - (aura_rand8() % 30), s_hero_y, 24 + (aura_rand8() & 7), (aura_rand8() % 3) - 1);
@@ -2768,23 +2769,15 @@ static void siphons_draw(const FxTarget *t, int cam_x, int cam_y) {
     }
 }
 
-// Llaga Abierta B halo: a dithered pale ring round the body (drawn behind the sprite, so it reads as rim light), from 3 hearts
-// missing; at 4 a second, wider ring that pulses. 16 / 32 points a frame at most.
+// Llaga Abierta B halo: a faint dithered smoke ring round the body (drawn behind the sprite), only at 4 hearts missing. 16 points a frame.
 static void llaga_halo_draw(const FxTarget *t, int cam_x, int cam_y) {
     const int m = s_llaga_missing;
-    if (m < 3 || g_design_variant == 2) return;
+    if (m < 4 || g_design_variant == 2) return;
     const int cx = s_hero_x - cam_x, cy = s_hero_y - 14 - cam_y;
     const int ph = (int)s_burn_tick;
     for (int a = (ph & 1); a < 32; a += 2) {                       // checker: half the points each frame, alternating
         int x = cx + ((s_ell_cos[a] * 11) >> 8), y = cy + ((s_ell_sin[a] * 17) >> 8);
-        put_px(t, x, y, m >= 4 ? FX_SH_GOLD : FX_SH_SMOKE_L);
-    }
-    if (m >= 4) {
-        const int r = 14 + ((ph >> 3) & 1) * 2;                      // slow pulse
-        for (int a = ((ph >> 1) & 1); a < 32; a += 2) {
-            int x = cx + ((s_ell_cos[a] * r) >> 8), y = cy + ((s_ell_sin[a] * (r + 8)) >> 8);
-            put_px(t, x, y, (a & 2) ? FX_SH_SMOKE_M : FX_SH_ASH_A);
-        }
+        put_px(t, x, y, FX_SH_SMOKE_L);
     }
 }
 
@@ -2805,15 +2798,14 @@ static void burn_fx_draw(const FxTarget *t, int cam_x, int cam_y, int behind) {
         if (!behind) occ_begin(cam_x, cam_y, b->depth);
         if (b->kind == 7) {                              // Llaga B: pale ascended mote, ivory fading to warm ash
             int f4 = (b->max_life - b->life) * 4 / b->max_life;
-            put_px(t, sx, sy, f4 == 0 ? FX_SH_IVORY : f4 == 1 ? FX_SH_GOLD : f4 == 2 ? FX_SH_SMOKE_L : FX_SH_SMOKE_M);
-            if (f4 == 0) put_px(t, sx, sy - 1, FX_SH_GOLD);
+            put_px(t, sx, sy, f4 == 0 ? FX_SH_IVORY : f4 <= 2 ? FX_SH_SMOKE_L : FX_SH_SMOKE_M);
         } else if (b->kind == 6) {                       // Llaga B: blood drop falling from the chest wound, then a fading splat
             if (b->y < b->depth) {
                 put_px(t, sx, sy, FX_SH_CRIMSON);
                 put_px(t, sx, sy - 1, FX_SH_DEEP);
             } else {
-                int age = b->max_life - b->life;
-                if (age < 34 || (age & 1)) { put_px(t, sx - 1, sy, FX_SH_DEEP); put_px(t, sx, sy, FX_SH_CRIMSON); put_px(t, sx + 1, sy, FX_SH_DEEP); }
+                put_px(t, sx, sy, b->life > 15 ? FX_SH_CRIMSON : FX_SH_DEEP);   // short splat: crimson + deep for ~15 frames, then 1 px deep
+                if (b->life > 15) put_px(t, sx + 1, sy, FX_SH_DEEP);
             }
         } else if (b->kind == 3) {                       // ash smoke (C)
             smoke_puff(t, sx, sy, b->max_life - b->life);
