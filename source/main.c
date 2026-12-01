@@ -25,6 +25,7 @@
 #include "remate.h"
 #include "campanero_sprite.h"
 #include "chars_pool.h"
+#include "farol_sprite.h"
 #include "remate_sprites.h"
 #include "punch.h"
 #include "levgesto.h"
@@ -40,6 +41,8 @@
 #include "intro.h"
 #include "hud_icons_gfx.h"
 #include "arpg_hud_gfx.h"
+#include "arpg_quest_icons.h"
+#include "arpg_quest.h"
 #include "dmg_numbers.h"
 #include "menu.h"
 #include "title_screen.h"
@@ -221,6 +224,9 @@ _Static_assert(sizeof(Enemy) == 124 && offsetof(Enemy, hp) == 28 && offsetof(Ene
 _Static_assert(sizeof(PlayerState) == 32 && offsetof(PlayerState, hp) == 0 && offsetof(PlayerState, invuln_timer) == 16 &&
                offsetof(PlayerState, mana) == 24,
                "PlayerState layout used by the scenarios changed");
+#if PERF_PROFILE
+volatile uint32_t g_pp_map_ticks;   // ticks of the last arpg_map_draw (scenarios read it)
+#endif
 volatile int32_t g_strip_debug[4]; // height px, accumulated shift, alive enemies, player hp
 static int s_best_height_m;
 static int s_death_screen_frames;
@@ -528,11 +534,12 @@ static const uint16_t *sprite_tint(const uint16_t *src, const uint16_t *runs, in
     return s_tint_buf;
 }
 
-// Llaga Abierta B (DESIGN-ROGUELIKE.md 6.12.12): the hero looks ascended, not hurt: a faint pale-gold brightening of the opaque pixels.
+// Llaga Abierta B (DESIGN-ROGUELIKE.md 6.12.12): the hero looks ascended, not hurt: a pull of the opaque pixels toward a pale bone grey (1/10 .. 2/5).
 // Level 1..4 = hearts missing: faint to clearly ascended. Same buffer and cost as the tint; only the hero with the relic pays it.
 static const uint16_t *sprite_glow(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh, int level) {
     if (pitch * bh > 64 * 64) return src;
-    const int sh = level >= 3 ? 3 : level == 2 ? 4 : 5;
+    static const uint8_t pull[5] = { 0, 26, 51, 77, 102 };       // 1/10, 1/5, 3/10, 2/5 in 8.8 fixed point
+    const int k = pull[level > 4 ? 4 : level];
     for (int y = 0; y < bh; y++) {
         const uint16_t *rr = runs + runs[y], *rend = runs + runs[y + 1];
         for (; rr < rend; rr++) {
@@ -540,9 +547,7 @@ static const uint16_t *sprite_glow(const uint16_t *src, const uint16_t *runs, in
             for (int x = a; x < a + n; x++) {
                 uint32_t c = src[y * pitch + x];
                 int r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
-                r += ((31 - r) >> sh) + level; g += ((31 - g) >> sh) + level; b += (31 - b) >> (sh + 1);
-                if (r > 31) r = 31;
-                if (g > 31) g = 31;
+                r += ((26 - r) * k) >> 8; g += ((25 - g) * k) >> 8; b += ((22 - b) * k) >> 8;   // same pull to a pale warm grey on all channels
                 s_tint_buf[y * pitch + x] = (uint16_t)(r | (g << 5) | (b << 10) | BIT(15));
             }
         }
@@ -1145,7 +1150,7 @@ static void draw_player(uint16_t *buffer, int cam_x, int cam_y) {
         // Post-remate invulnerability: soft warm ivory pulse (distinct from red hit flash).
         frame = sprite_wax_glow(frame, runs, pitch, bw, bh, 2);
     } else {
-        const int lt = weapons_llaga_tint();                // Llaga Abierta B: blood red as the hearts drop
+        const int lt = weapons_llaga_tint();                // Llaga Abierta B: the hero pales toward bone as the fifths drop
         if (lt > 0) frame = sprite_glow(frame, runs, pitch, bw, bh, lt);
     }
     blit_stride(buffer, frame, runs, pitch, bw, bh,
@@ -1165,6 +1170,23 @@ static void draw_hit_spark(uint16_t *buffer, int x, int y, int cam_x, int cam_y,
         if (bx >= 0 && bx < SCREEN_W && by >= 0 && by < SCREEN_H &&
             !occlusion_blocks_pixel(x, y + d, s_draw_item_depth))
         { buffer[by * SCREEN_W + bx] = ((d + phase) & 1) ? ivory : cyan; dirty_row(by, bx, bx + 1); }
+    }
+}
+
+// A blow that rebounds (Padre Anselmo untouchable, a farol): a bigger spark than a hit, an X with a cross, ivory and amber, fading over
+// the hit timer. No damage number: the body is not hurt.
+__attribute__((noinline)) static void draw_bounce_spark(uint16_t *buffer, int x, int y, int cam_x, int cam_y, int phase) {
+    const uint16_t ivory = RGB15(31, 29, 21) | BIT(15), amber = RGB15(28, 20, 8) | BIT(15);
+    const int r = 2 + phase;                                     // opens as the timer runs out (hit_timer counts down 8..1)
+    const int span = r > 8 ? 8 : r;
+    for (int d = -span; d <= span; d++) {
+        for (int k = 0; k < 4; k++) {
+            const int wx = x + (k == 0 ? d : k == 1 ? 0 : k == 2 ? d : -d), wy = y + (k == 0 ? 0 : k == 1 ? d : d);
+            const int sx = wx - cam_x, sy = wy - cam_y;
+            if ((unsigned)sy >= SCREEN_H || (unsigned)sx >= SCREEN_W || occlusion_blocks_pixel(wx, wy, s_draw_item_depth)) continue;
+            buffer[sy * SCREEN_W + sx] = ((d + k) & 1) ? ivory : amber;
+            dirty_row(sy, sx, sx + 1);
+        }
     }
 }
 
@@ -1280,7 +1302,53 @@ __attribute__((noinline)) static void lk_draw_sheared(uint16_t *buffer, const ui
         blit_stride(buffer, frame, runs, pitch, bw, bh, left, top, cam_x, cam_y, s_draw_item_depth);
 }
 
+// Padre Anselmo (M4, DESIGN.md): the body of the Ojo in another tone, a pale desaturated ivory (never a primary). Same buffer and limits as sprite_tint.
+__attribute__((noinline)) static const uint16_t *sprite_hue(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh) {
+    if (pitch * bh > 64 * 64) return src;
+    for (int y = 0; y < bh; y++) {
+        const uint16_t *rr = runs + runs[y], *rend = runs + runs[y + 1];
+        for (; rr < rend; rr++) {
+            int a = *rr & 0xFF, n = *rr >> 8;
+            for (int x = a; x < a + n; x++) {
+                uint32_t c = src[y * pitch + x];
+                int r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
+                const int gray = (r + g + b) / 3;
+                r = gray + (gray >> 1) + 5;               // pale bone-ivory alb (the Ojo is dark brown-red): reads at a glance against the floor, never neon
+                g = gray + (gray >> 2) + 4;
+                b = gray - (gray >> 3) + 3;
+                if (r > 31) r = 31;
+                if (g > 31) g = 31;
+                if (b > 31) b = 31;
+                s_tint_buf[y * pitch + x] = (uint16_t)(r | (g << 5) | (b << 10) | BIT(15));
+            }
+        }
+    }
+    return s_tint_buf;
+}
+
+// Farol de Absolucion (Padre Anselmo, M4): the candelabro de pie of the decorations as a still prop with life (farol_sprite.h). Its feet are
+// the ground point; three small muted flames flicker above the candles while it stands. A blow that lands leaves the hit spark.
+__attribute__((noinline)) static void draw_farol(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
+    const int px = player_screen_x(e->x, e->y), py = player_screen_y(e->x, e->y);
+    const int left = px - FAROL_W / 2, top = py - FAROL_H + 3;
+    blit_stride(buffer, g_farol_frame.pix, g_farol_frame.runs, g_farol_frame.pitch, g_farol_frame.w, g_farol_frame.h, left, top, cam_x, cam_y, s_draw_item_depth);   // values from another unit: constants would make the compiler clone blit_stride in ITCM (+3.7 KB)
+    static const uint16_t c_flame = RGB15(24, 17, 6) | BIT(15), c_tip = RGB15(29, 24, 12) | BIT(15);
+    for (int i = 0; i < FAROL_N_FLAMES; i++) {
+        const int ph = (int)(s_frame_index >> 2) + i * 5 + (int)(e - g_enemies);
+        const int hgt = 3 + ((ph & 3) == 0 ? 1 : 0) - ((ph % 7) == 0 ? 1 : 0);
+        for (int j = 0; j < hgt; j++) {
+            const int wy = top + g_farol_flames[i][1] - 1 - j, wx = left + g_farol_flames[i][0];
+            const int sy = wy - cam_y, sx = wx - cam_x;
+            if ((unsigned)sy >= SCREEN_H || (unsigned)sx >= SCREEN_W || occlusion_blocks_pixel(wx, wy, s_draw_item_depth)) continue;
+            buffer[sy * SCREEN_W + sx] = j == hgt - 1 ? c_tip : c_flame;
+            dirty_row(sy, sx, sx + 1);
+        }
+    }
+    if (e->hit_timer > 0) { draw_hit_spark(buffer, px, py - 14, cam_x, cam_y, e->hit_timer); draw_bounce_spark(buffer, px, py - 14, cam_x, cam_y, 9 - e->hit_timer); }
+}
+
 static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
+    if (e->home_flags & ENEMY_HOME_FAROL) { draw_farol(buffer, e, cam_x, cam_y); return; }
     if (e->state == ENEMY_STATE_REMATE && remate_active()) return;   // the remate cell draws it (with the hero); during the dash it stands here
     if (!chars_ready(e->char_id)) return;                            // art not in the room pool and it did not fit: skip it
     int px = player_screen_x(e->x, e->y);
@@ -1357,6 +1425,8 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
     lk_enemy_view(e, bh, &lv);
     if (e->type == ENEMY_TYPE_PARROCO && e->gesture > 0 && sprite_pitch(bw) * bh <= 64 * 64) {   // the Ray broke on it: wax-white flash
         frame = sprite_wax_flash(frame, runs, sprite_pitch(bw), bw, bh);
+    } else if (e->home_flags & ENEMY_HOME_ANSELMO) {      // Padre Anselmo: the Ojo's body in his own tone
+        frame = sprite_hue(frame, runs, sprite_pitch(bw), bw, bh);
     } else if (e->state == ENEMY_STATE_SUSPENDED && !(e->home_flags & ENEMY_HOME_SHELL)) {   // Viatico: drained, it loses colour
         frame = sprite_fade(frame, runs, sprite_pitch(bw), bw, bh, e->suspend_timer <= SUSPEND_FRAMES / 2);
     } else if (e->state == ENEMY_STATE_WOBBLE || (leo_pulse = enc_scene_pulse((int)(e - g_enemies)))) {   // reeling (or Sor Leonor's heartbeat before her bridge): warm pulse, never white
@@ -1422,8 +1492,10 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
         }
     }
 #endif
-    if (e->hit_timer > 0)
+    if (e->hit_timer > 0) {
         draw_hit_spark(buffer, px, py - ((e->type == ENEMY_TYPE_CAMPANERO ? 60 : sh) * 3) / 5, cam_x, cam_y, e->hit_timer);
+        if (enc_anselmo_bounces(e)) draw_bounce_spark(buffer, px, py - (sh * 3) / 5, cam_x, cam_y, 9 - e->hit_timer);   // the rebound of the untouchable Padre Anselmo
+    }
 }
 
 // A dying Exvoto (DESIGN.md 17.2): the sprite it died with sinks into the floor, feet first. The lowest
@@ -1578,6 +1650,7 @@ static int shadow_select(const DrawItem *it, ShadowSel *sel) {
     if (it->ref <= -2 && it->ref > -2 - MAX_ENEMIES) {
         const Enemy *e = &g_enemies[-2 - it->ref];
         if (e->state == ENEMY_STATE_REMATE && remate_active()) return 0;   // its shadow is baked in the remate cell
+        if (e->home_flags & ENEMY_HOME_FAROL) return 0;                    // the farol is a prop: no actor shadow
         if (!chars_ready(e->char_id)) return 0;
         int shw = g_characters[e->char_id].shadow_w;
         int shh = g_characters[e->char_id].shadow_h;
@@ -2149,6 +2222,20 @@ static void hud_square(uint16_t *buffer, int x, int y, int size, uint16_t fill, 
 }
 
 // Level / xp HUD (DESIGN-ROGUELIKE.md 6.12.8), three looks selected by g_design_variant.
+static void draw_hud_sprite(uint16_t *buffer, int x0, int y0, int w, int h, const uint16_t *sprite);
+// Mission-object icon (16 px, bit order of QUEST_*), optionally ringed in amber (1 px, corners cut).
+static void draw_quest_icon(uint16_t *buffer, int x, int y, int q, int ring) {
+    draw_hud_sprite(buffer, x, y, QUEST_ICON_PX, QUEST_ICON_PX, g_quest_icons[q]);
+    if (!ring) return;
+    const uint16_t amber = RGB15(26, 18, 7) | BIT(15);
+    const int x0 = x - 2, y0 = y - 2, x1 = x + QUEST_ICON_PX + 1, y1 = y + QUEST_ICON_PX + 1;
+    for (int i = x0 + 1; i < x1; i++) { hud_px(buffer, i, y0, amber); hud_px(buffer, i, y1, amber); }
+    for (int j = y0 + 1; j < y1; j++) { hud_px(buffer, x0, j, amber); hud_px(buffer, x1, j, amber); }
+    dirty_row(y0, x0, x1 + 1);
+    dirty_row(y1, x0, x1 + 1);
+    for (int j = y0 + 1; j < y1; j++) dirty_row(j, x0, x1 + 1);
+}
+
 #if !ENCOUNTERS_PROTO
 static void hud_rect(uint16_t *buffer, int x, int y, int w, int h, uint16_t c) {
     for (int row = 0; row < h; row++) {
@@ -2444,6 +2531,14 @@ static void draw_run_hud(uint16_t *buffer) {
                 hud_text(buffer, 6, 6, line, RGB15(27, 20, 11) | BIT(15));
             }
         }
+        {   // Huida de Terror (Sor Leonor, DESIGN.md 7): the clock of the escape, m:ss, small and at the top right, opposite the room name (red in the last 30 s)
+            const int secs = enc_huida_clock_sec();
+            if (secs >= 0) {
+                char clock[16];
+                snprintf(clock, sizeof(clock), "%d:%02d", secs / 60, secs % 60);
+                hud_text(buffer, SCREEN_W - hud_text_width(clock) - 6, 6, clock, secs < 30 ? red : (RGB15(26, 23, 17) | BIT(15)));
+            }
+        }
 #else
         // Intro capture ROMs (cathedral-sandbox, remate-sandbox): no "Nv. N" or xp bar in the clips.
 #if SANDBOX && (CATHEDRAL_AI == 1 || REMATE_SANDBOX)
@@ -2480,6 +2575,16 @@ static void draw_run_hud(uint16_t *buffer) {
             hud_text(buffer, rx, amp_y - 12, line, mana_blink_off ? (uint16_t)(RGB15(27, 8, 6) | BIT(15)) : num_ink);
         }
 #if ENCOUNTERS_PROTO
+        {   // The mission object in hand, right of the Chalice (gone on delivery).
+            const int held = g_quest.carrying & 0x1F;
+            if (held) {
+                int q = 0;
+                while (!((held >> q) & 1)) q++;
+                draw_quest_icon(buffer, 55, 166, q, 1);
+            }
+        }
+#endif
+#if ENCOUNTERS_PROTO
         {   // Active spell Viril Solar to the left of the Reliquary.
             const uint16_t *viril = (g_arpg.spell == 1) ? g_hud_viril_glifo : g_hud_viril_rayo;
             draw_hud_sprite(buffer, 203 - (HUD_VIRIL_RAYO_W / 2), SCREEN_H - HUD_VIRIL_RAYO_H,
@@ -2507,7 +2612,20 @@ static void draw_run_hud(uint16_t *buffer) {
 #if ENCOUNTERS_PROTO
         {   // Short notices (first-time tips, key, relic picked up, full bag), centred near the top of the touch screen: clear of the hero, the orbs and their numbers.
             const char *toast = pickups_loot_toast();
-            if (toast && !dialog_active()) hud_text(buffer, (SCREEN_W - hud_text_width(toast)) / 2, 30, toast, RGB15(27, 24, 18) | BIT(15));
+            if (toast && !dialog_active()) {
+                const int icons = pickups_loot_toast_icons() & 0x1F;
+                int n = 0;
+                for (int q = 0; q < 5; q++) n += (icons >> q) & 1;
+                const int iw = n ? n * (QUEST_ICON_PX + 2) + 2 : 0;      // icons + a gap before the text
+                int x = (SCREEN_W - (iw + hud_text_width(toast))) / 2;
+                for (int q = 0; q < 5; q++) {
+                    if (!((icons >> q) & 1)) continue;
+                    draw_quest_icon(buffer, x, 26, q, 0);
+                    x += QUEST_ICON_PX + 2;
+                }
+                if (n) x += 2;
+                hud_text(buffer, x, 30, toast, RGB15(27, 24, 18) | BIT(15));
+            }
         }
         if (dialog_active()) draw_dialog_box(buffer);
         else if (enc_scene_arrow()) draw_look_arrow(buffer);
@@ -2750,14 +2868,17 @@ typedef struct {
 static void death_chunks_spawn(const DeathSpawn *e) {
     const fixed hit_vx = e->hit_vx, hit_vy = e->hit_vy;
     CampSprite cs;
-    const int is_camp = (e->char_id == CHAR_CAMPANERO) && campanero_sprite_get(e->clip, e->dir, e->frame & 7, &cs);
-    if (!is_camp && !chars_ready(e->char_id)) return;
-    const uint8_t *bounds = is_camp ? cs.bounds : g_character_frame_bounds[e->char_id][e->dir][e->frame];
+    const int is_farol = e->char_id < 0;                    // the Farol de Absolucion breaks into chunks of its own sprite
+    const int is_camp = !is_farol && (e->char_id == CHAR_CAMPANERO) && campanero_sprite_get(e->clip, e->dir, e->frame & 7, &cs);
+    if (!is_camp && !is_farol && !chars_ready(e->char_id)) return;
+    static const uint8_t farol_bounds[4] = { 0, 0, FAROL_W, FAROL_H };
+    const uint8_t *bounds = is_farol ? farol_bounds : is_camp ? cs.bounds : g_character_frame_bounds[e->char_id][e->dir][e->frame];
     int min_x = bounds[0], min_y = bounds[1];
     int width = bounds[2], height = bounds[3];
     if (width == 0 || height == 0) return;
-    int sw = g_characters[e->char_id].sprite_w;
-    const uint16_t *frame = is_camp ? cs.pix : character_frame_ptr(e->char_id, e->dir, e->frame);
+    int sw = is_farol ? FAROL_W : g_characters[e->char_id].sprite_w;
+    const int anchor = is_farol ? FAROL_H - 3 : s_char_ground_anchor[e->char_id][e->dir];
+    const uint16_t *frame = is_farol ? g_farol_pix : is_camp ? cs.pix : character_frame_ptr(e->char_id, e->dir, e->frame);
 
     for (int piece = 0; piece < 6; piece++) {
         int column = piece & 1;
@@ -2794,7 +2915,7 @@ static void death_chunks_spawn(const DeathSpawn *e) {
         uint32_t hash = seed * 0x45d9f3bu + (uint32_t)piece * 0x27d4eb2du;
         hash ^= hash >> 16;
         int offset_x = sx + DEATH_CHUNK_SIZE / 2 - sw / 2;
-        int offset_y = sy + DEATH_CHUNK_SIZE / 2 - s_char_ground_anchor[e->char_id][e->dir];
+        int offset_y = sy + DEATH_CHUNK_SIZE / 2 - anchor;
         fixed screen_x = offset_x * (1 << FIXED_SHIFT);
         fixed screen_y = offset_y * (1 << FIXED_SHIFT);
         chunk->x = e->x + screen_x;
@@ -2836,6 +2957,16 @@ static void death_chunks_frame_begin(void) {
 static void on_enemy_death(const Enemy *e, fixed hit_vx, fixed hit_vy) {
     CRASH_MARK(CL_DEATH_CHUNKS, e->char_id, e->dir);
     DeathSpawn spawn = { e->x, e->y, hit_vx, hit_vy, e->char_id, e->dir, e->frame, e->kneel };
+    if (e->home_flags & ENEMY_HOME_FAROL) {                  // a farol breaks: chunks of its sprite, no loot, no xp (the encounter pays)
+        spawn.char_id = -1;
+        if (g_death_phase == DEATH_BOOKKEEPING) return;
+        if (s_death_spawn_budget > 0) { s_death_spawn_budget--; death_chunks_spawn(&spawn); }
+        else if (s_pending_count < MAX_PENDING_DEATHS) {
+            s_pending_deaths[(s_pending_head + s_pending_count) & (MAX_PENDING_DEATHS - 1)] = spawn;
+            s_pending_count++;
+        }
+        return;
+    }
     const int dead_slot = (e >= g_enemies && e < g_enemies + MAX_ENEMIES) ? (int)(e - g_enemies) : -1;
     const int dead_was_ally = dead_slot >= 0 && dead_slot < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[dead_slot];
     if (g_death_phase == DEATH_BOOKKEEPING) {
@@ -2858,11 +2989,12 @@ static void on_enemy_death(const Enemy *e, fixed hit_vx, fixed hit_vy) {
 #if ENCOUNTERS_PROTO
     // ARPG: the hook gets a const pointer into g_enemies. An ally drops no loot; its corpse and the finished Exvotos' (allies.c).
     allies_on_enemy_death(e, g_enemies, MAX_ENEMIES);
+    if (!dead_was_ally) enc_voto_enemy_died(e);         // M3: a kill of the hero breaks the Voto de Abstencion
     {   // ARPG: experiencia directa al matar (sin runas en el suelo) y caída de reliquias.
         int floor = enc_current_encounter();        // fixed level of the room the hero is in
-        int xp = dead_was_ally ? 0 : arpg_enemy_xp(e->type, floor);
+        int xp = (dead_was_ally || (e->home_flags & ENEMY_HOME_ANSELMO)) ? 0 : arpg_enemy_xp(e->type, floor);   // Anselmo pays through the encounter (280 xp + the key), not as an Ojo
         if (xp > 0) arpg_add_xp(xp);
-        if (!dead_was_ally) pickups_drop_enemy_loot(e->type, floor, e->x, e->y);
+        if (!dead_was_ally && !(e->home_flags & ENEMY_HOME_ANSELMO)) pickups_drop_enemy_loot(e->type, floor, e->x, e->y);
     }
 #endif
     weapons_enemy_died(e);                    // Martirio Contagioso (needs the burn layers, still intact here)
@@ -3567,7 +3699,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     }
     g_hero_crouched = s_crouched;
     const int cur_char = CHAR_HERO;
-    fixed current_speed = g_characters[cur_char].speed * g_mods.speed_pct / 100;
+    fixed current_speed = g_characters[cur_char].speed * HERO_WALK_SPEED_MULT * g_mods.speed_pct / 100;
     if (s_crouched) current_speed = current_speed * CROUCH_SPEED_PCT / 100;
     // Paso de Procesion (DESIGN-ROGUELIKE.md 6.12.10): while charging the hero walks at 35 % of that speed. Via Crucis (ARPG, DESIGN.md 5)
     // is the same walk with the figure of its relic (30 % at Nv.4, +3 per level, can pass 100 %); with both, the higher one.
@@ -3578,7 +3710,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     // Pegando andando el heroe avanza al PUNCH_WALK_SPEED_PCT %; la cadencia del andar se alarga en la misma
     // proporcion para que la zancada siga cuadrando con el avance y los pies no deslicen.
     if (punch_active()) current_speed = current_speed * PUNCH_WALK_PCT_V / 100;      // 0 = pies plantados
-    int current_period = g_characters[s_crouched ? CHAR_HERO_CROUCH_WALK : cur_char].anim_period;
+    int current_period = HERO_WALK_PERIOD(g_characters[s_crouched ? CHAR_HERO_CROUCH_WALK : cur_char].anim_period);
     if (punch_active() && PUNCH_WALK_PCT_V > 0)
         current_period = (current_period * 100 + PUNCH_WALK_PCT_V / 2) / PUNCH_WALK_PCT_V;
 
@@ -3679,7 +3811,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
                 // Charging on the move: the walk cycle plays at the pace of the advance so the planted foot stays put. The timer counts
                 // in 1/256 ticks and gains 256 * pct / WALK_STRIDE_PCT per frame: the sheet's stance foot travels WALK_STRIDE_PCT % of
                 // what the hero advances per frame step (measured on the sprite), so the cadence is that fraction of the speed.
-                s_player.anim_timer += (256 * procession_pct + WALK_STRIDE_PCT / 2) / WALK_STRIDE_PCT;
+                s_player.anim_timer += (256 * procession_pct * HERO_WALK_SPEED_MULT + WALK_STRIDE_PCT / 2) / WALK_STRIDE_PCT;
                 while (s_player.anim_timer >= current_period * 256) {
                     s_player.anim_timer -= current_period * 256;
                     // Moving away from where the stylus points: the cycle runs backwards. Sideways (dot 0) runs forwards.
@@ -3800,7 +3932,7 @@ static void arena_restart(void) {
     if (s_strip_mode) {
 #if ENCOUNTERS_PROTO
         // A run starts in the room of the last altar touched (Nave 1 without one); every room is always the same.
-        enc_room_select(enc_room_entry(), -1);
+        enc_room_select(enc_room_entry(), g_enc_entry_from);
         uint32_t seed = enc_room_seed(enc_room_current());
 #else
         uint32_t seed = s_frame_index ^ (uint32_t)cpuGetTiming() ^ (uint32_t)strip_shift_total_px();
@@ -4056,6 +4188,9 @@ static void on_vblank_irq(void) {
 // The camp is its own playable room (camp.c): one screen wide and two tall, shown whole across both
 // screens. Entering it swaps g_arena to the camp, places the hero by the bonfire and stops the run.
 static void enter_camp_scene(void) {
+#if ENCOUNTERS_PROTO
+    enc_huida_cancel();             // whatever brings the hero to the camp (death, retreat, end of the demo, new game, continue) ends the Huida de Terror
+#endif
     camp_set_active(1);
     g_arena = camp_arena();
     apply_arena_palette();
@@ -4758,6 +4893,7 @@ int main(void) {
                        !menu_is_open() && !ENC_STOPPED() && !LAB_PAUSED() &&
                        (!s_strip_mode || !g_player_state.is_dead) && !entered_camp;
             if (!menu_is_open() && !simulate) g_hitstop_frames--;
+            if (menu_is_open()) glifo_release_io();   // pause / level-up / inventory: no file left open by the clip read-ahead
             if (simulate) {
                 death_chunks_frame_begin();
                 sandbox_update(g_enemies, MAX_ENEMIES, &s_player.x, &s_player.y);
@@ -4875,17 +5011,33 @@ int main(void) {
                 inventory_render_top(s_top_page);
                 g_dirty_cur = saved;
             }
+#if HW_SHADOWS
+            hwshadow_begin(1);      // the world is not rendered: drop last frame's OBJ (gates, shadows) so they do not stay over the panel
+#endif
         } else {
             if (s_inv_top_on) {
                 // Al cerrar el inventario la pantalla superior está tapada por el panel:
                 // forzar el repintado completo del mundo.
                 for (int y = 0; y < SCREEN_H; y++) { s_dirty_top[y].x0 = 0; s_dirty_top[y].x1 = SCREEN_W; }
             }
+#if ENCOUNTERS_PROTO && HW_SHADOWS
+            // The map covers the whole upper screen: no gate (nor its shadow) as OBJ on top of it.
+            g_verja_hidden = (uint8_t)(arpg_map_is_open() && s_strip_mode && (s_run_started || camp_active()));
+#endif
             if (!BOT_FAST()) render_screen(s_top_page, s_dirty_top, view_x, view_y - SCREEN_H, 1, &top_floor, &top_sh, &top_bl);
+#if ENCOUNTERS_PROTO && HW_SHADOWS
+            g_verja_hidden = 0;
+#endif
 #if ENCOUNTERS_PROTO
             if (arpg_map_is_open() && s_strip_mode && (s_run_started || camp_active())) {
                 g_dirty_cur = s_dirty_top;      // the next render_screen of this page clears the lines
+#if PERF_PROFILE
+                uint32_t pp_map0 = cpuGetTiming();
+#endif
                 arpg_map_draw(s_top_page, TO_INT(s_player.x), TO_INT(s_player.y), (int)s_frame_index, camp_active());
+#if PERF_PROFILE
+                g_pp_map_ticks = cpuGetTiming() - pp_map0;
+#endif
             }
 #endif
         }

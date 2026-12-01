@@ -8,7 +8,7 @@
 
 // Hero life is in points (not hearts): base plus per level.
 #define ARPG_HP_BASE 100            // [TUNABLE-PLACEHOLDER] life at level 1
-#define ARPG_HP_PER_LEVEL 80        // [TUNABLE-PLACEHOLDER] life gained per level
+#define ARPG_HP_PER_LEVEL 40        // [TUNABLE-PLACEHOLDER] life gained per level
 // Mana: spent by spells, regenerated slowly.
 #define ARPG_MANA_BASE 60           // [TUNABLE-PLACEHOLDER] mana at level 1
 #define ARPG_MANA_PER_LEVEL 10       // [TUNABLE-PLACEHOLDER] mana gained per level
@@ -23,6 +23,8 @@
 #define ARPG_GUARD_SPEED_X 6        // [TUNABLE-PLACEHOLDER] a bodyguard runs to the line at this multiple of its walking speed
 #define ARPG_GUARD_BODY_HALF 12    // [TUNABLE-PLACEHOLDER] ground px: half a body; the escorting Monaguillo stops two of these in front of his ally and queues a pair apart
 #define ARPG_ESCORT_SIDE_PCT 150   // [TUNABLE-PLACEHOLDER] % of his pace at which an escorting Monaguillo steps sideways back onto the line hero -> ally
+#define ARPG_MONAGUILLO_STUN_FRAMES 30 // [TUNABLE-PLACEHOLDER] frames a hero's blow stuns a Monaguillo (no bite, no walk, no escort)
+#define ARPG_MONAGUILLO_SHOVE_PX 18    // [TUNABLE-PLACEHOLDER] ground px the blow shoves him sideways over those frames, away from his ally
 #define ARPG_GUARD_LINE_TOL 6       // [TUNABLE-PLACEHOLDER] ground px of sideways slack that count as "on the line" for the advancing Monaguillo
 #define ARPG_PARROCO_FLASH_FRAMES 5 // [TUNABLE-PLACEHOLDER] frames the PÃ¡rroco's body flashes wax-white when the ray breaks on it
 #define ARPG_SMONJA_GLIFO_SPEED 768 // [TUNABLE-PLACEHOLDER] 8.8 ground px/frame of the SÃºper Monja's dash out of a glifo (3 px/frame)
@@ -30,7 +32,7 @@
 #define ARPG_SMONJA_GLIFO_MARGIN 14 // [TUNABLE-PLACEHOLDER] ground px past the glifo's edge she keeps running to
 #define ARPG_DMG_MONJA 10           // [TUNABLE-PLACEHOLDER] support tier: her blow is weak when cornered
 #define ARPG_DMG_CIRENEO 36         // [TUNABLE-PLACEHOLDER] ENEMY_TYPE_CHARGER
-#define ARPG_DMG_OJO 15             // [TUNABLE-PLACEHOLDER] ENEMY_TYPE_SHOOTER (was 30: killed a level 1 hero in 4 hits in the Nave 2)
+#define ARPG_DMG_OJO 30             // [TUNABLE-PLACEHOLDER] ENEMY_TYPE_SHOOTER (difficulty pass 2026-12-01: back to 30; i-frames are now 30)
 #define ARPG_DMG_ABANDERADO 25      // [TUNABLE-PLACEHOLDER]
 #define ARPG_DMG_CAMPANERO 25       // [TUNABLE-PLACEHOLDER] contact damage of the Campanero (DESIGN.md 9)
 #define ARPG_DMG_CAMPANERO_TOQUE 30 // [TUNABLE-PLACEHOLDER] the major toll's ring on the hero
@@ -63,6 +65,14 @@
 // into spiders (transition, then the scuttling walk, hasted) and get up again (transition played backwards) when they leave.
 #define ARPG_SMONJA_POSSESS_RADIUS 96   // [TUNABLE-PLACEHOLDER] ground px (dy counts double): they are possessed inside this circle
 #define ARPG_SMONJA_POSSESS_HYST 16     // [TUNABLE-PLACEHOLDER] ground px: they are released only beyond RADIUS + this (no flicker at the edge)
+// Huida de Terror (M5, DESIGN.md 7: Sor Leonor): tuning of the escape. All of it is read by encounters_act1.c (witnesses, clock) and enemy_ai.c (Leonor).
+#define ARPG_HUIDA_FRAMES 9000          // [TUNABLE-PLACEHOLDER] the clock: 2:30 at 60 FPS, paused while the game is (maps, menus, scenes)
+#define ARPG_HUIDA_LEO_DELAY 60         // [TUNABLE-PLACEHOLDER] frames after the hero lands in a room until Leonor comes through the same door (1 s)
+#define ARPG_HUIDA_WITNESS_R 48         // [TUNABLE-PLACEHOLDER] ground px (dy counts double): a witness turns into a spider when Leonor passes this close
+#define ARPG_HUIDA_SPIDER_MAX 8         // [TUNABLE-PLACEHOLDER] spiders alive at once; a ninth recycles the one farthest from the hero
+#define ARPG_HUIDA_RECYCLE_MIN 96       // [TUNABLE-PLACEHOLDER] ground px: only a spider this far from the hero is recycled (otherwise the new one waits)
+#define ARPG_LEONOR_HUIDA_SPEED 576     // [TUNABLE-PLACEHOLDER] 8.8 ground px/frame of Leonor chasing (2.25 px/frame; the hero walks 652 = 2.55)
+#define ARPG_LEONOR_CONTACT_R 48        // [TUNABLE-PLACEHOLDER] ground px (dy counts double; the hero body keeps her 30-42 away): her touch kills the hero
 #define ARPG_BITE_WARN_FRAMES 14        // [TUNABLE-PLACEHOLDER] frames a melee enemy trembles before biting; a hit cancels the bite
 #define ARPG_MONJA_KEEP_FLEE 60         // [TUNABLE-PLACEHOLDER] ground px: hero closer than this makes her walk away
 #define ARPG_MONJA_KEEP_FLEE_STOP 90    // [TUNABLE-PLACEHOLDER] ground px: she stops fleeing (and prays) from this distance
@@ -87,8 +97,8 @@
 #define ARPG_SMONJA_WARN_FRAMES 30      // [TUNABLE-PLACEHOLDER] still and trembling before the charge (0.5 s)
 #define ARPG_SMONJA_CHARGE_SPEED 768    // [TUNABLE-PLACEHOLDER] 8.8 ground px/frame of the charge (3 px/frame)
 #define ARPG_SMONJA_CHARGE_FRAMES 48    // [TUNABLE-PLACEHOLDER] max frames of the charge (~144 ground px) if it touches nothing
-#define ARPG_SMONJA_HIT_RADIUS 24       // [TUNABLE-PLACEHOLDER] ground px: the headbutt lands (and the charge stops) inside this
-#define ARPG_SMONJA_CHARGE_LOCK_DIST 40 // [TUNABLE-PLACEHOLDER] ground px: the charge steers after the hero until this close, then locks its heading
+#define ARPG_SMONJA_HIT_RADIUS 16       // [TUNABLE-PLACEHOLDER] ground px: the headbutt lands (and the charge stops) inside this
+#define ARPG_SMONJA_CHARGE_LOCK_DIST 90 // [TUNABLE-PLACEHOLDER] ground px: the charge steers after the hero until this close, then locks its heading
 #define ARPG_SMONJA_CHARGE_STEER 2      // [TUNABLE-PLACEHOLDER] steering sharpness: heading = (heading * (2^N - 1) + toward hero) / 2^N each frame
 #define ARPG_SMONJA_CHARGE_DAMAGE 30    // [TUNABLE-PLACEHOLDER] damage of the charge
 #define ARPG_SMONJA_RECOVER_FRAMES 9    // [TUNABLE-PLACEHOLDER] still after the headbutt / end of the charge: her weak moment

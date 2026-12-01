@@ -44,6 +44,9 @@ void pickups_drop_enemy_loot(int enemy_type, int floor, fixed x, fixed y);
 // Last loot pickup toast message for HUD (NULL if expired).
 const char *pickups_loot_toast(void);
 void pickups_toast_next(const char *msg, int frames);   // queued: shown when the toast on screen ends
+void pickups_toast_icons(int quest_mask);        // mission icons (bit = QUEST_*) in front of the toast just set
+void pickups_toast_next_icons(int quest_mask);   // same, for the queued one
+int pickups_loot_toast_icons(void);              // icons of the toast on screen (0 = none)
 void pickups_toast(const char *msg, int frames);   // rotulo corto en la pantalla tactil (avisos de primera vez ~180)
 // Painter's list (render_screen).
 int pickups_item(int i, int cam_x, int cam_y, int *depth);

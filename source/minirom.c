@@ -9,6 +9,7 @@
 #include "arpg_inv.h"
 #include "arpg_progress.h"
 #include "arpg_quest.h"
+#include "arpg_campaign.h"
 #include "camp.h"
 
 #define MINIROM_STR2(x) #x
@@ -20,6 +21,15 @@
 #include "pickups.h"
 #include <nds.h>
 
+#ifndef MR_MISION                 // headers generated before "mision" existed
+#define MR_MISION 0
+#endif
+// Measurement build (minirom/perf-glifo-ds.json): the user plays it by hand on the DS with the perf log. The hero stands between the lateral gates
+// once the room has settled, mana is always full and the Glifo spell is selected. Inert in every other variant.
+#ifndef PERF_GLIFO_DS
+#define PERF_GLIFO_DS 0
+#endif
+
 #ifndef MR_NIVEL_HEROE            // headers generated before "heroe.nivel" / "bolsa" / "botin" existed
 #define MR_NIVEL_HEROE 0
 #define MR_N_BOLSA 0
@@ -27,6 +37,18 @@
 #define MR_TOMO_GLIFO 0
 #define MR_PELDANO 0
 #define MR_PROB_BOTIN 0
+#endif
+#ifndef MR_HEROE_MISION        // headers generated before "heroe.mision" existed
+#define MR_HEROE_MISION 0
+#endif
+
+#ifndef MR_LLEVANDO               // headers generated before "progreso" existed
+#define MR_LLEVANDO 0
+#define MR_SALAS_LIMPIAS 0
+#endif
+
+#ifndef MR_DESDE                 // headers generated before "desde" existed
+#define MR_DESDE ""
 #endif
 
 #define MR_RESPAWN_FRAMES 120      // a dead enemy of the list comes back this many frames later (reaparecen)
@@ -44,6 +66,7 @@ static int16_t s_shift[MR_MAX_LIST];           // requested spot -> placed spot
 static int16_t s_prev_hp[64];                  // life of each slot last frame, to count hits
 static int s_dead_frames;
 static int s_booted;
+static int s_prog_t;                           // frames since the room restarted, to hand the "progreso" objects once the room is on screen
 
 // 16 directions (x4 so the ring is round enough): the unit of each step is r/4 px.
 static const int8_t s_ring_x[16] = { 4, 4, 0, -4, -4, -4, 0, 4, 4, 3, 2, 0, -3, -4, -2, 2 };
@@ -59,6 +82,8 @@ void minirom_tick(void) {
     g_minirom_dbg.quest_offered = g_quest.offered;
     g_minirom_dbg.altar_bits = (uint8_t)(g_arpg.altars_lo & 0xFFu);
     g_minirom_dbg.in_camp = (uint8_t)camp_active();
+    g_minirom_dbg.mision = (uint8_t)MR_MISION;
+    g_minirom_dbg.level = (uint8_t)g_arpg.level;
     g_minirom_dbg.camp_selector = (uint8_t)camp_altar_list_open();
     if (MR_SALA_CAMPAMENTO && camp_active()) g_minirom_dbg.frames++;
 }
@@ -119,6 +144,8 @@ static void apply_gear(const MrGear *g, int n) {
 }
 
 // Campaign ROM (DESIGN.md 7, "Seis penitencias"): the hero level of the start of each mission (the simulator of tools/campaign: 1, 3, 4, 4, 5, 6).
+int minirom_room_forced(void) { return MR_MISION > 0; }
+
 void minirom_apply_mission(int m) {
     static const uint8_t level[6] = { 1, 3, 4, 4, 5, 6 };
     static const uint16_t xp[6] = { 0, 42, 76, 360, 379, 51 };
@@ -130,13 +157,14 @@ void minirom_apply_mission(int m) {
     g_quest.offered = (uint8_t)m;                       // the voice has named the delivered ones; the next one is for the bonfire
     g_arpg.quest_delivered = g_quest.delivered;
     g_arpg.quest_offered = g_quest.offered;
+    g_voto = (m == 2) ? VOTO_JURADO : VOTO_NINGUNO;      // M3 starts sworn (the bonfire swears it again)
     g_arpg.altars_lo |= 1u;                             // the altar of Nave 1
     g_arpg.last_altar = 0;
     if (m >= 3) { g_arpg.altars_lo |= 1u << 2; g_arpg.last_altar = 2; }   // M3 delivered: the altar of Nave 3 is lit
     g_arpg.level = level[m];
     g_arpg.xp = xp[m];                                  // the rest over the level, as arpg_sleep keeps it (cumulative 0, 222, 496, 780, 1279, 1911)
     g_arpg_level = g_arpg.level;
-    if (m >= 2) arpg_inv_minirom_glifo();               // the Tomo del Glifo of M2's chest
+    if (m >= 2) { arpg_inv_minirom_glifo(); g_arpg.tips |= ARPG_TIP_GLIFO; }   // the Tomo del Glifo of M2's chest; its tip was already shown then
     switch (m) {
     case 1: apply_gear(s_gear_m2, (int)(sizeof(s_gear_m2) / sizeof(s_gear_m2[0]))); break;
     case 2: apply_gear(s_gear_m3, (int)(sizeof(s_gear_m3) / sizeof(s_gear_m3[0]))); break;
@@ -160,9 +188,16 @@ int minirom_boot(void) {
         if (room < 0) { g_minirom_dbg.error = 1; return 0; }
     }
     g_enc_debug.start_room = (uint8_t)(room + 1);
+    if (MR_DESDE[0]) {
+        g_enc_entry_from = enc_room_find(MR_DESDE);
+        if (g_enc_entry_from < 0) { g_minirom_dbg.error = 1; return 0; }
+    }
     g_enc_debug.god = MR_INVULNERABLE;
     g_enc_debug.boss_hp = MR_VIDA_JEFE;
-#if MR_EQUIPO_TODO
+#if MR_HEROE_MISION > 0
+    arpg_inv_new_game();                       // the start of that mission of the campaign: previous ones delivered, its level, gear and xp
+    minirom_apply_mission(MR_HEROE_MISION - 1);
+#elif MR_EQUIPO_TODO
     g_arpg.level = 10;
     g_arpg.points = 0;
     arpg_inv_unlock_all();
@@ -178,10 +213,15 @@ int minirom_boot(void) {
     }
 #endif
     if (MR_TOMO_GLIFO) arpg_inv_minirom_glifo();
+    if (MR_MISION > 0) minirom_apply_mission(MR_MISION - 1);   // "mision": the missions before it delivered, the level and the gear of the simulator (as the panel of the camp ROM does)
     if (MR_N_MECANICAS > 0) {
         if (g_arpg.level < 10) { g_arpg.level = 10; g_arpg_level = g_arpg.level; }   // its sockets are open
         for (int i = 0; i < MR_N_MECANICAS; i++) arpg_inv_minirom_equip(MR_MECANICAS[i]);
     }
+    if (MR_SALAS_LIMPIAS) enc_minirom_progress(0, 1);       // every group of the cathedral already dead: nothing shuts a reja, nobody stands in the way
+#if PERF_GLIFO_DS
+    g_arpg.spell = 1;      // the Glifo tome is the active spell from the start
+#endif
     return 1;
 }
 
@@ -193,10 +233,14 @@ void minirom_boot_done(void) {
 void minirom_on_restart(void) {
     s_spawned = 0;
     s_dead_frames = 0;
+    s_prog_t = 0;
     for (int i = 0; i < MR_MAX_LIST; i++) { s_slot[i] = -1; s_dead_for[i] = 0; }
     memset(s_prev_hp, 0, sizeof(s_prev_hp));
     if (s_booted) g_minirom_dbg.restarts++;
 }
+
+// Room the hero is said to come from (JSON "desde"): he lands by that door, as in the game. -1 = as at boot (the foot of the room).
+int minirom_from_room(void) { return MR_DESDE[0] ? enc_room_find(MR_DESDE) : -1; }
 
 int minirom_loot_floor(void) { return MR_PELDANO; }
 int minirom_loot_chance(void) { return MR_PROB_BOTIN; }
@@ -258,7 +302,14 @@ static void place_at(Enemy *enemies, int max_enemies, int i, int x, int y) {
 
 static int s_boss_x, s_boss_y, s_boss_seen;   // target of tp_boss: the boss, else the first listed enemy, else any enemy
 
+#if PERF_GLIFO_DS
+static int s_pgd_frames, s_pgd_tp;
+#endif
+
 int minirom_teleport(int *x, int *y) {
+#if PERF_GLIFO_DS
+    if (s_pgd_tp) { s_pgd_tp = 0; *x = 256; *y = 1070; return 1; }   // between the two lateral gates (holes about y 872..1128): the encierro closes
+#endif
     if (!g_minirom_dbg.tp_boss) return 0;
     g_minirom_dbg.tp_boss = 0;
     if (!s_boss_seen) return 0;
@@ -268,6 +319,12 @@ int minirom_teleport(int *x, int *y) {
 }
 
 int minirom_frame(int hero_x, int hero_y, Enemy *enemies, int max_enemies) {
+    // "progreso.llevando": the objects arrive as when a mission group falls (name, "Llévalo a la hoguera", icon), a moment after the room shows.
+    if (MR_LLEVANDO && s_prog_t <= 45 && ++s_prog_t == 45) enc_minirom_progress(MR_LLEVANDO, MR_SALAS_LIMPIAS);
+#if PERF_GLIFO_DS
+    if (s_pgd_frames < 1000 && ++s_pgd_frames == 60) s_pgd_tp = 1;      // once the room has settled
+    if (g_player_state.max_mana > 0) g_player_state.mana = g_player_state.max_mana;
+#endif
     // Listed enemies: placed once per run of the room (dx/dy from the hero, falling back towards him in steps when the
     // spot is a wall, as exvoto_test.c does) and, with "reaparecen", again 120 frames after each death at the same spot.
     if (list_n() > 0) {
@@ -354,7 +411,7 @@ int minirom_frame(int hero_x, int hero_y, Enemy *enemies, int max_enemies) {
     }
     g_minirom_dbg.frames++;
     g_minirom_dbg.frozen = 0;
-    if (MR_SALA_CAMPAMENTO) return 0;      // the campaign ROM plays like the game: death and the end of the demo go to the camp (main.c)
+    if (MR_SALA_CAMPAMENTO || MR_MISION > 0) return 0;      // the campaign ROM (camp or "mision") plays like the game: death and the end of the demo go to the camp (main.c)
 
     if (g_player_state.is_dead || g_player_state.hp <= 0) {
         if (++s_dead_frames >= MR_DEATH_FRAMES) return 1;

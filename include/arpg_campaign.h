@@ -12,6 +12,9 @@ void arpg_campaign_descent_begin(void);   // leaving the camp: remember the bag 
 void arpg_campaign_on_death(int floor_extra);        // death: carried object lost, half of the loot of this descent lost, repopulate
 void arpg_campaign_on_retreat(void);      // pause menu "volver al campamento": only the carried object is lost
 void arpg_campaign_arrive_on_foot(void);  // back in the camp walking: delivers the carried objects and pays the rewards
+// Voto de Abstencion (M3): sworn at the bonfire when it gives M3, broken by any kill of the hero outside the arena of Bartolome, fulfilled when the arena group falls.
+enum { VOTO_NINGUNO = 0, VOTO_JURADO, VOTO_ROTO, VOTO_CUMPLIDO };
+extern uint8_t g_voto;
 void arpg_campaign_confess(void);         // confessional: queues the text of the next penance (or the closing line)
 
 // Objective of the overlay map (SELECT): one entry (the penance in force; missions come one at a time). room = id of the room that

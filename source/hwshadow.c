@@ -164,6 +164,7 @@ void hwshadow_ember_palette(const uint16_t *in, uint16_t *out) {
 }
 
 void hwshadow_add_verja(int sub, int x, int y, int lift_px, int in_front, int pal) {
+    if (g_verja_hidden) return;
     if (lift_px < 0) lift_px = 0;
     if (lift_px >= VERJA_H) return;
     if (y + (VERJA_H - lift_px) <= 0 || y >= SCREEN_H) return;
@@ -194,6 +195,7 @@ void hwshadow_add_verja(int sub, int x, int y, int lift_px, int in_front, int pa
 #define VSH_SPLIT 56
 static uint8_t s_vsh_bits[VSH_ROWS_MAX * 13];   // rows x 7 B (left half) then rows x 6 B (right half)
 static uint8_t s_vsh_r0, s_vsh_rows, s_vsh_dir;
+volatile uint8_t g_verja_hidden;
 volatile uint8_t g_verja_shadow_off;   // scenarios only (poke 1): hides the gate shadow to compare frames; 0 in the game
 
 void hwshadow_verja_set(const uint16_t *palette, const uint8_t *shadow, int r0, int rows, int dir) {
@@ -218,7 +220,7 @@ void hwshadow_verja_set(const uint16_t *palette, const uint8_t *shadow, int r0, 
 // x, y: top-left corner of the gate pair (as hwshadow_add_verja); one shadow per 104 px copy.
 void hwshadow_add_verja_shadow(int sub, int x, int y, int lift_px) {
     const int rows = s_vsh_rows;
-    if (!rows || g_verja_shadow_off) return;
+    if (!rows || g_verja_shadow_off || g_verja_hidden) return;
     if (lift_px < 0) lift_px = 0;
     const int cut = rows * lift_px / VERJA_H;
     const int bh = rows - cut;

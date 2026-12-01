@@ -1,0 +1,32 @@
+{
+  "nombre": "perf-glifo-ds",
+  "sala": "Nave 3",
+  "enemigos": "como_en_el_juego",
+  "heroe": {
+    "equipo": "inicial",
+    "mecanicas": [
+      "redil"
+    ],
+    "nivel": 10,
+    "bolsa": [],
+    "tomos": [
+      "glifo"
+    ]
+  },
+  "pruebas": {
+    "invulnerable": true,
+    "enemigos_inmortales": true,
+    "reaparecen": false,
+    "vida_jefe": 0
+  },
+  "depuracion": [
+    "PERF_PROFILE=1",
+    "PERF_GLIFO_DS=1"
+  ],
+  "animaciones": "auto",
+  "extra_archivos": [
+    "chars/*",
+    "rooms/*",
+    "punch/*"
+  ]
+}

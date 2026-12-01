@@ -15,14 +15,18 @@ ADD = [
     ('capullo', 0, 0, 0),
     ('sacos_remate', 0, 144, 352),
     ('sacos_b', 0, 0, 352),
+    ('columna_entera', 0, 72, 104),
+    ('columna_entera', 0, 128, 160),
 ]
 
 
-# La puerta (izquierda, y 206..244) es la entrada; el cofre esta al fondo (x 90..125, y 66..89), reservado x 72..136, y 44..100.
+# La puerta (izquierda) es la entrada: el heroe llega en (20, 178); el cofre esta al fondo (x 90..125, y 66..89), reservado x 72..136, y 44..100.
+# M1 El Tribunal del Claustro (DESIGN.md 7): el juego lo coloca desde encounters_act1.c (G_TRIBUNAL, tribunal_post()), no desde aqui; esta lista
+# solo lo documenta con los mismos puestos. Vanguardia entre la puerta y las columnas; retaguardia tras ellas (pies x 75..107, y 208..224 y
+# x 131..163, y 260..276), de modo que desde la puerta las columnas cortan la linea de vision y la sentencia de los 2 Ojos traseros.
 GRUPOS = [
-    {"nombre": "Procesion", "formacion": "enjambre", "k": 0,   # dos monaguillos custodian el cofre desde el lado de la puerta cerrada; los bebes distraen en el centro
-     "miembros": [("monaguillo", 150, 98, "vaiven"), ("monaguillo", 150, 140, "vaiven"),
-                  ("bebe", 112, 138, "gatea"), ("bebe", 96, 162, "gatea"), ("bebe", 128, 170, "quieto"),
-                  ("bebe", 160, 178, "gatea"), ("bebe", 122, 112, "gatea")],
+    {"nombre": "El Tribunal del Claustro", "formacion": "escalonada", "k": 0,
+     "miembros": [("ojo", 76, 128, "barre"), ("monaguillo", 68, 158, "vaiven"), ("monaguillo", 70, 196, "vaiven"), ("monja", 52, 110, "reza"),
+                  ("ojo", 180, 262, "barre"), ("ojo", 184, 294, "barre"), ("monja", 196, 258, "reza")],
      "ruta": None},
 ]

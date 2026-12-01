@@ -1,0 +1,110 @@
+{
+ "nombre": "dificultad",
+ "sala": "pruebas",
+ "enemigos": [
+  {
+   "tipo": "monaguillo",
+   "dx": -40,
+   "dy": -60,
+   "estado": "awake"
+  },
+  {
+   "tipo": "monaguillo",
+   "dx": -20,
+   "dy": -75,
+   "estado": "awake"
+  },
+  {
+   "tipo": "monaguillo",
+   "dx": 0,
+   "dy": -60,
+   "estado": "awake"
+  },
+  {
+   "tipo": "exvoto",
+   "dx": 20,
+   "dy": -80,
+   "estado": "awake"
+  },
+  {
+   "tipo": "bebe",
+   "dx": 40,
+   "dy": -55,
+   "estado": "awake"
+  },
+  {
+   "tipo": "bebe",
+   "dx": 55,
+   "dy": -70,
+   "estado": "awake"
+  },
+  {
+   "tipo": "bebe",
+   "dx": 30,
+   "dy": -90,
+   "estado": "awake"
+  },
+  {
+   "tipo": "ojo",
+   "dx": 70,
+   "dy": -100,
+   "estado": "awake"
+  }
+ ],
+ "heroe": {
+  "equipo": "inicial",
+  "nivel": 5,
+  "tomos": [
+   "glifo"
+  ],
+  "mecanicas": [],
+  "bolsa": [
+   {
+    "escuela": "ejecucion",
+    "rareza": "rara",
+    "nivel": 3,
+    "pasiva": "absolucion"
+   },
+   {
+    "escuela": "rayo",
+    "rareza": "rara",
+    "nivel": 4,
+    "pasiva": "via_crucis"
+   },
+   {
+    "escuela": "glifo",
+    "rareza": "rara",
+    "nivel": 4,
+    "pasiva": "juicio"
+   },
+   {
+    "escuela": "rayo",
+    "rareza": "comun",
+    "nivel": 3,
+    "lineas": [
+     [
+      "damage",
+      10
+     ]
+    ]
+   },
+   {
+    "escuela": "pecho",
+    "rareza": "rara",
+    "nivel": 3,
+    "pasiva": "cilicio",
+    "cifra": 24,
+    "aro": 14
+   }
+  ]
+ },
+ "pruebas": {
+  "invulnerable": false,
+  "enemigos_inmortales": false,
+  "reaparecen": false,
+  "vida_jefe": 0
+ },
+ "depuracion": [],
+ "animaciones": "auto",
+ "extra_archivos": []
+}

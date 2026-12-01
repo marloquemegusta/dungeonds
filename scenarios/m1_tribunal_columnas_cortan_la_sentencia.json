@@ -1,0 +1,273 @@
+{
+  "name": "m1_tribunal_columnas_cortan_la_sentencia",
+  "description": "Mini ROM m1-tribunal (Galeria del secreto, M1; el heroe entra por la puerta izquierda, mundo ~172,1328): el Tribunal sale con 2 Ojos, 1 Monaguillo y 1 Monja de cera (stats). Para aislar la columna, el escenario coloca al Ojo trasero (slot 3) en mundo 326,1358 con su bandera de vision borrada. La columna A (pie mundo x227..259, y1358..1374) esta en la linea con un heroe al oeste (216,1366, a 110 px: dentro de la vista): no lo fija en 55 frames. Con el heroe a la misma distancia sin columna (232,1330) si lo fija. Con el heroe al este de la columna (282,1364) su linea de sentencia termina en la columna.",
+  "suite": false,
+  "tags": [
+    "m1-tribunal"
+  ],
+  "state": {
+    "elf": "../.ds-game-dev/build/out/dungeonds-mini-m1-tribunal.elf",
+    "symbols": {
+      "dbg": "g_minirom_dbg",
+      "gps": "g_player_state",
+      "pl": "s_player",
+      "en": "g_enemies",
+      "stats": "g_enc_stats"
+    },
+    "default_symbol": "dbg",
+    "fields": {
+      "frames": {
+        "offset": 20,
+        "type": "u32"
+      },
+      "hero_hp": {
+        "symbol": "gps",
+        "offset": 0,
+        "type": "s32"
+      },
+      "px": {
+        "symbol": "pl",
+        "offset": 0,
+        "type": "s32"
+      },
+      "py": {
+        "symbol": "pl",
+        "offset": 4,
+        "type": "s32"
+      },
+      "ojos": {
+        "symbol": "stats",
+        "offset": 192,
+        "type": "u8"
+      },
+      "monjas": {
+        "symbol": "stats",
+        "offset": 194,
+        "type": "u8"
+      },
+      "monaguillos": {
+        "symbol": "stats",
+        "offset": 195,
+        "type": "u8"
+      },
+      "ojo_tras_x": {
+        "symbol": "en",
+        "offset": 372,
+        "type": "s32"
+      },
+      "ojo_tras_y": {
+        "symbol": "en",
+        "offset": 376,
+        "type": "s32"
+      },
+      "ojo_tras_type": {
+        "symbol": "en",
+        "offset": 412,
+        "type": "u8"
+      },
+      "ojo_tras_state": {
+        "symbol": "en",
+        "offset": 413,
+        "type": "u8"
+      },
+      "ojo_tras_los": {
+        "symbol": "en",
+        "offset": 436,
+        "type": "s32"
+      },
+      "hero_x": {
+        "offset": 68,
+        "type": "s16"
+      },
+      "hero_y": {
+        "offset": 70,
+        "type": "s16"
+      }
+    }
+  },
+  "steps": [
+    {
+      "wait_until": {
+        "field": "frames",
+        "min_value": 12,
+        "timeout_frames": 900
+      },
+      "capture": "00_desde_la_puerta",
+      "state_capture": "colocado"
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 65536
+        },
+        {
+          "field": "py",
+          "value": 382976
+        }
+      ],
+      "frames": 25,
+      "capture": "01_tribunal_colocado"
+    },
+    {
+      "poke": [
+        {
+          "field": "ojo_tras_x",
+          "value": 83456
+        },
+        {
+          "field": "ojo_tras_y",
+          "value": 347648
+        },
+        {
+          "field": "ojo_tras_los",
+          "value": 0
+        },
+        {
+          "field": "ojo_tras_state",
+          "value": 0
+        }
+      ],
+      "frames": 2
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 55296
+        },
+        {
+          "field": "py",
+          "value": 349696
+        },
+        {
+          "field": "hero_hp",
+          "value": 100
+        }
+      ],
+      "frames": 3
+    },
+    {
+      "frames": 55,
+      "capture": "02_heroe_tras_la_columna",
+      "state_capture": "oeste"
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 59392
+        },
+        {
+          "field": "py",
+          "value": 340480
+        },
+        {
+          "field": "hero_hp",
+          "value": 100
+        }
+      ],
+      "frames": 3
+    },
+    {
+      "wait_until": {
+        "field": "ojo_tras_state",
+        "min_value": 8,
+        "timeout_frames": 300
+      },
+      "state_capture": "despejado",
+      "capture": "03_sin_columna_si_fija"
+    },
+    {
+      "wait_until": {
+        "field": "ojo_tras_state",
+        "max_value": 7,
+        "timeout_frames": 600
+      },
+      "frames": 10
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 72192
+        },
+        {
+          "field": "py",
+          "value": 349184
+        },
+        {
+          "field": "hero_hp",
+          "value": 100
+        }
+      ],
+      "frames": 3
+    },
+    {
+      "wait_until": {
+        "field": "ojo_tras_state",
+        "equals": 9,
+        "timeout_frames": 400
+      },
+      "frames": 4,
+      "state_capture": "fijado",
+      "capture": "04_linea_fija_termina_en_la_columna"
+    },
+    {
+      "frames": 12,
+      "capture": "05_sentencia_corta_en_la_columna",
+      "state_capture": "sentencia"
+    }
+  ],
+  "assertions": {
+    "state_changes": [
+      {
+        "at": "colocado",
+        "field": "ojos",
+        "equals": 2
+      },
+      {
+        "at": "colocado",
+        "field": "monaguillos",
+        "equals": 1
+      },
+      {
+        "at": "colocado",
+        "field": "monjas",
+        "equals": 1
+      },
+      {
+        "at": "colocado",
+        "field": "ojo_tras_type",
+        "equals": 2
+      },
+      {
+        "at": "oeste",
+        "field": "ojo_tras_state",
+        "max_value": 7
+      },
+      {
+        "at": "despejado",
+        "field": "ojo_tras_state",
+        "min_value": 8
+      },
+      {
+        "at": "fijado",
+        "field": "ojo_tras_state",
+        "equals": 9
+      },
+      {
+        "at": "colocado",
+        "field": "hero_x",
+        "min_value": 160,
+        "max_value": 190
+      },
+      {
+        "at": "colocado",
+        "field": "hero_y",
+        "min_value": 1310,
+        "max_value": 1345
+      }
+    ]
+  }
+}

@@ -103,6 +103,7 @@ typedef struct {
     uint8_t fixed_block;
     uint8_t camp_exit;          // 1 = walking out of the foot of the room leaves for the camp (Nave 1)
     uint8_t down_exit;          // 1 + room: walking out of the foot of the room goes down to that room (lands under its upper door)
+    uint8_t passage;            // 1 = room of passage (DESIGN.md 12): extra groups (s_xg) and its normal groups come back when the hero walks in by a door
 } RoomDef;
 // Six gates of the key (DESIGN.md 7, "Seis rejas estrictas de llave"). The three inner ones cross block 1 of the destination room, between solid walls past
 // its lateral entrance (the pattern of the Capilla con llave); the others close the back door.
@@ -120,7 +121,7 @@ enum { G_REBANO = 0, G_PROCESION, G_CORRILLO,                 // Nave 1 (peldañ
        G_GUARDIA, G_CORTEJO, G_ASALTO,                        // Nave 4 (peldaño 4)
        G_CABILDO, G_CLAUSURA, G_VIGILIA,                      // peldaño 5: escalon 3 (Parroco, Super Monja) in normal groups
        G_NORMAL_COUNT,   // the ones above are drawn by hash from the list of their peldaño
-       G_PARROQUIA = G_NORMAL_COUNT, G_MISA, G_MONJARANA, G_GUARDIA_SECRETO, G_COUNT };   // fixed groups, never drawn
+       G_PARROQUIA = G_NORMAL_COUNT, G_MISA, G_MONJARANA, G_TRIBUNAL, G_GUARDIA_SECRETO, G_BARTOLOME, G_COUNT };   // fixed groups, never drawn
 
 #define DL(p, d) { DOOR_LEFT, (p), (d) }
 #define DR(p, d) { DOOR_RIGHT, (p), (d) }
@@ -138,30 +139,30 @@ enum { G_REBANO = 0, G_PROCESION, G_CORRILLO,                 // Nave 1 (peldañ
 // Pockets (RoomDef.pocket): the north block of Nave 1, Claustro bajo, Claustro alto, Osario and Nave 4 (chest of guaranteed rarity).
 static const RoomDef s_rooms[ENC_ROOM_COUNT] = {
     { .name = "Nave 1", .blocks = 3, .level = 1, .nave = 1, .type = RT_NORMAL, .altar = 1, .gate = GATE_NAVE2, .camp_exit = 1,
-      .chest = 1, .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2,
+      .chest = 1, .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2, .passage = 1,
       .n_doors = 3, .doors = { DL(2, 8), DR(4, 6), DU(1) } },
-    { .name = "Nave 2", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .down_exit = 1 + 0,
+    { .name = "Nave 2", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .down_exit = 1 + 0, .passage = 1,
       .n_doors = 1, .doors = { DU(2) } },
-    { .name = "Nave 3", .blocks = 3, .level = 3, .nave = 3, .type = RT_NORMAL, .altar = 1, .gate = GATE_NAVE4, .down_exit = 1 + 1,
+    { .name = "Nave 3", .blocks = 3, .level = 3, .nave = 3, .type = RT_NORMAL, .altar = 1, .gate = GATE_NAVE4, .down_exit = 1 + 1, .passage = 1,
       .n_doors = 3, .doors = { DL(4, 11), DR(4, 13), DU(3) } },
     { .name = "Nave 4", .blocks = 3, .level = 4, .nave = 4, .type = RT_NORMAL, .altar = 2, .gate = GATE_CRIPTA, .down_exit = 1 + 2,
-      .chest = 1, .prize_min_rar = ARPG_RAR_EPIC, .pocket = 1 + 2,
+      .chest = 1, .prize_min_rar = ARPG_RAR_EPIC, .pocket = 1 + 2, .passage = 1,
       .n_doors = 3, .doors = { DR(2, 14), DL(2, 12), DU(15) } },
     { .name = "Galería del cofre", .blocks = 1, .level = 1, .nave = 1, .type = RT_NORMAL, .chest = 1, .prize_mech = 1 + ARPG_MECH_CILICIO,
       .n_doors = 1, .doors = { DL(1, 6) } },
     { .name = "Galería del secreto", .blocks = 1, .level = 1, .nave = 1, .type = RT_NORMAL, .chest = 1,
-      .prize_min_rar = ARPG_RAR_RARE, .fixed_group = 1 + G_GUARDIA_SECRETO, .fixed_block = 0,
+      .prize_min_rar = ARPG_RAR_RARE,
       .n_doors = 1, .doors = { DL(1, 7) } },
     { .name = "Claustro bajo", .blocks = 3, .level = 1, .nave = 1, .type = RT_NORMAL,
-      .chest = 1, .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2,
+      .chest = 1, .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2, .passage = 1,
       .n_doors = 3, .doors = { DL(1, 0), DR(2, 4), DR(4, 7) } },
     { .name = "Claustro alto", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .chest = 1,
-      .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2,
+      .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2, .passage = 1,
       .n_doors = 2, .doors = { DL(2, 6), DR(4, 5) } },
-    { .name = "Enfermería", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .gate = GATE_HOSPITAL,
+    { .name = "Enfermería", .blocks = 3, .level = 2, .nave = 2, .type = RT_NORMAL, .gate = GATE_HOSPITAL, .passage = 1,
       .n_doors = 2, .doors = { DR(1, 0), DL(5, 9) } },
     { .name = "Osario", .blocks = 3, .level = 3, .nave = 3, .type = RT_NORMAL, .chest = 1,
-      .prize_min_rar = ARPG_RAR_EPIC, .pocket = 1 + 2,
+      .prize_min_rar = ARPG_RAR_EPIC, .pocket = 1 + 2, .passage = 1,
       .n_doors = 2, .doors = { DR(1, 8), DL(4, 10) } },
     { .name = "Capilla del párroco", .blocks = 1, .level = 3, .nave = 3, .type = RT_PARROQUIA, .chest = 1,
       .prize_min_rar = ARPG_RAR_RARE,
@@ -169,10 +170,10 @@ static const RoomDef s_rooms[ENC_ROOM_COUNT] = {
     { .name = "Galería de la Misa", .blocks = 2, .level = 3, .nave = 3, .type = RT_MISA, .special_block = 1,
       .prize_min_rar = ARPG_RAR_EPIC, .prize_mech = 1 + ARPG_MECH_ZARZA, .gate = GATE_MISA,
       .n_doors = 1, .doors = { DR(1, 2) } },
-    { .name = "Galería de bajada", .blocks = 2, .level = 3, .nave = 3, .type = RT_NORMAL, .chest = 1,
+    { .name = "Galería de bajada", .blocks = 2, .level = 3, .nave = 3, .type = RT_NORMAL, .chest = 1, .passage = 1,
       .n_doors = 2, .doors = { DR(1, 3), DL(2, 2) } },
     { .name = "Capilla con llave", .blocks = 3, .level = 4, .nave = 4, .type = RT_NORMAL, .chest = 1,
-      .prize_min_rar = ARPG_RAR_LEGENDARY, .prize_mech = 1 + ARPG_MECH_DOBLE_SELLO, .gate = GATE_CAPILLA, .locked_door = 2,
+      .prize_min_rar = ARPG_RAR_LEGENDARY, .prize_mech = 1 + ARPG_MECH_DOBLE_SELLO, .gate = GATE_CAPILLA, .locked_door = 2, .passage = 1,
       .n_doors = 2, .doors = { DL(1, 2), DR(5, 0) } },
     { .name = "Galería de la monjaraña", .blocks = 2, .level = 4, .nave = 4, .type = RT_MONJARANA, .special_block = 1,
       .prize_min_rar = ARPG_RAR_EPIC,
@@ -191,6 +192,38 @@ static int s_room;                            // room loaded now (enc_room_selec
 static int s_world_bonus;                     // arpg_quest_world_tier() when the room was selected (peldaño of its groups, see tier_step)
 static int s_from_room = -1;                  // room the hero came from (where he lands), -1 = from the camp
 static const RoomDef *room_def(void) { return &s_rooms[s_room]; }
+
+// ---------------------------------------------------------------------------
+// Huida de Terror (M5, DESIGN.md 7): state that outlives the rooms. The escape runs from the end of Sor Leonor's bridge until the hero walks into the camp
+// (success, arpg_campaign_arrive_on_foot), dies or retreats (enc_huida_cancel). Route: 14 -> 3 -> 12 -> 2 -> 13 -> 0 -> camp. The code is below the scene of Leonor.
+// ---------------------------------------------------------------------------
+#define HUIDA_ROUTE_N 6
+static const uint8_t s_huida_route[HUIDA_ROUTE_N] = { 14, 3, 12, 2, 13, 0 };   // Galeria de la monjarana, Nave 4, Galeria de bajada, Nave 3, Capilla con llave, Nave 1
+static uint8_t s_huida;                       // 1 = the escape is on (Leonor's bridge has begun)
+static uint8_t s_huida_started;               // 1 = the hero has the control back (the bridge begins): the clock runs
+static uint8_t s_huida_placed;                // witnesses of this room are in the pool (reset with every room)
+static int s_huida_leo_t;                     // frames until Leonor comes in through the door of this room; -1 = she is here already (or none is due)
+static int s_arr_x, s_arr_y;                  // where the hero landed in this room (enc_room_arrival): Leonor comes in there
+typedef struct {
+    uint16_t clock;        // 0  frames of the clock left (poke it to speed the scenarios up)
+    uint8_t on;            // 2  the escape is on
+    uint8_t started;       // 3  the clock runs (the bridge has begun)
+    uint8_t spiders;       // 4  spiders of the escape alive now
+    uint8_t witnesses;     // 5  witnesses standing still now
+    uint8_t leo;           // 6  pool slot of Leonor + 1 in this room (0 = she is not here)
+    uint8_t recycled;      // 7  spiders recycled by the cap since boot
+    uint8_t turned;        // 8  witnesses turned into spiders since boot
+    uint8_t peak;          // 9  most spiders alive at once since boot
+    uint8_t placed;        // 10 witnesses placed in this room
+    uint8_t pad;
+} HuidaDbg;
+volatile HuidaDbg g_huida_dbg;
+static int huida_route_index(int room) {
+    for (int i = 0; i < HUIDA_ROUTE_N; i++) if (s_huida_route[i] == room) return i;
+    return -1;
+}
+static int huida_on_route(int room) { return s_huida && huida_route_index(room) >= 0; }
+static int huida_here(void) { return huida_on_route(s_room); }
 static int is_boss_stage(int k) {             // block k holds the boss machinery (Cripta)
     const RoomDef *r = room_def();
     return r->type == RT_CRIPTA && k == r->special_block;
@@ -258,7 +291,7 @@ static void prize_fixed(const RoomDef *room, int px, int py) {
 // ---------------------------------------------------------------------------
 // Mission encounters (DESIGN.md 7, "Seis penitencias" v5; arpg_quest.h). One row per mission: the room and block whose group falls to hand
 // over the object, and what the fall pays in xp (instead of ARPG_XP_SPECIAL; not twice). The group that stands in that block today is the
-// encounter of the mission (the miniboss rooms keep theirs: Parroquia, la Misa, la monjarana, the guardian of the secreto; the Nave 3 block
+// encounter of the mission (the miniboss rooms keep theirs: Parroquia, la Misa, la monjarana; the Galeria del secreto holds the Tribunal of M1 until M1 is delivered; the Nave 3 block
 // is a normal group for now). The second wave of sessions replaces each one HERE: mission_encounter_group() is the hook that picks the
 // group of the encounter (-1 = keep the room's own), and mission_encounter_fell() runs when it falls. M6 pays nothing here: the xp of the boss.
 // ---------------------------------------------------------------------------
@@ -280,10 +313,23 @@ static int mission_at(int k) {
         if (s_mission_enc[q].room == s_room && s_mission_enc[q].block == k) return q;
     return -1;
 }
-// Group of the encounter of mission q (G_*), or -1 to keep what the room has: no second-wave encounter exists yet.
-static int mission_encounter_group(int q) { (void)q; return -1; }
+// Group of the encounter of mission q (G_*), or -1 to keep what the room has.
+// M1: the Tribunal only until M1 is delivered; then the room draws normal groups (Ojos unlocked).
+// M3: Bartolome's group while the Clavo is in force (until delivered).
+static int mission_encounter_group(int q) {
+    if (q == QUEST_SELLO && !arpg_quest_delivered(QUEST_SELLO)) return G_TRIBUNAL;
+    if (q == QUEST_CLAVO && arpg_quest_delivered(QUEST_LISTA) && !arpg_quest_delivered(QUEST_CLAVO)) return G_BARTOLOME;
+    return -1;
+}
 // The encounter of mission q fell (first time its object is handed over): hook for scenes or rewards of the second wave.
-static void mission_encounter_fell(int q) { (void)q; }
+// M5: the false group of Sor Leonor fell, the Denuncia is in the hero's hands and the apagon (or, once seen, her bridge alone) begins (leo_group_fell).
+static void voto_fulfilled(void);
+static void leo_group_fell(void);
+static int leo_seen(void);
+static void mission_encounter_fell(int q) {
+    if (q == QUEST_CLAVO) voto_fulfilled();
+    if (q == QUEST_DENUNCIA) leo_group_fell();
+}
 
 // Mission objects: handed once, when the block of the encounter falls. Taking one repopulates every other room
 // (the world rest of arpg_world_rest, the groups part), one peldaño harder when the hero walks back; the room of the boss stays as it is.
@@ -300,7 +346,10 @@ static void quest_pick(int q) {
     arpg_log_event(CLOG_PICK, g_quest_logname[q]);
     if (q != QUEST_ABANDERADO) {
         arpg_log_event(CLOG_MINIBOSS, g_quest_logname[q]);
-        if (s_mission_enc[q].xp) arpg_add_xp(s_mission_enc[q].xp);   // the reward of the mission, instead of the xp of a special encounter
+        if (s_mission_enc[q].xp && !(q == QUEST_DENUNCIA && leo_seen()) && !((g_arpg.quest_xp_paid >> q) & 1)) {   // xp only the first time the object is picked (a revived boss pays nothing again)
+            g_arpg.quest_xp_paid |= (uint8_t)(1u << q);
+            arpg_add_xp(s_mission_enc[q].xp);
+        }   // the reward of the mission, instead of the xp of a special encounter (the Huida repeated after a death pays nothing again)
         mission_encounter_fell(q);
     }
     quest_revive_others();
@@ -342,7 +391,18 @@ static EncRuntime s_rt[ENC_STAGES];
 // counted in EncStats.members_placed, s_slot_member the ordinal of the member living in each pool slot (0xFF: not a placed member).
 static uint16_t s_member_mask[ENC_STAGES], s_member_full[ENC_STAGES], s_member_seen[ENC_STAGES];
 static uint8_t s_slot_member[64];
+// Rooms of passage (DESIGN.md 12). Extra groups (s_xg): one small group per listed block, its own pack XG_PACK0 + block, independent of the group of
+// the block (own wake, never shuts an exit, not needed to clear the block). s_xg_mask = members placed (bit = ordinal), s_xg_awake / s_xg_skip =
+// bit per block (skip: the group of the block was dead when the room was loaded, so the block stays empty). s_respawned = blocks whose group came
+// back by walking in through a door: it does not shut exits (cl_tramo_live).
+#define XG_PACK0 3
+#define XG_MEMBERS 3
+static uint8_t s_xg_mask[ENC_STAGES], s_xg_awake, s_xg_skip, s_respawned;
+// [0] extra members placed this visit, [1] extra members alive now, [2] placements given up, [3] s_respawned, [4] s_xg_skip, [5] s_xg_awake, [6] times the respawn rule revived a group since boot
+volatile uint8_t g_xg_dbg[8];
 static void leo_reset(void);
+static void ans_reset(void);
+extern volatile uint8_t g_leo_dbg[8];
 static int leo_room(void);
 static int s_leo_slot = -1;       // pool slot of Leonor once placed (for the scenarios' mailbox)
 static int s_exit_room = -1;                  // crossing requested by enc_update(), consumed by main.c
@@ -384,6 +444,17 @@ static uint8_t s_lat_t;                 // frame counter of the flames of the la
 static uint16_t s_cl_lift[CL_SLOTS];    // 0 = down; ENC_VERJA_H (vertical) / ARPG_ROOM_HOLE_H_PX (lateral) = risen
 static int cl_rect(int slot, int *blk, int *x, int *y, int *w, int *h);
 static void cl_init(void);
+// Voto de Abstencion (M3) and the arena of Bartolome: see the block after enc_update's hero position (voto_*, bart_*).
+#define BART_MEMBER 7                   // slot of the group grid of G_BARTOLOME that is Bartolome (the first Cireneo)
+static uint8_t s_bart_st;               // entrance scene of Bartolome: 0 none, 1 talking, 2 done
+static uint8_t s_voto_enter;             // 1 = "Bajo el Voto" is due (first frame of the room)
+static uint8_t s_seal_cd;               // frames before the "Bartolome no te recibe" toast can repeat
+static int voto_vigente(void);
+static int voto_ignora(int k);
+static int voto_seals(int k);
+static void voto_update(int py);
+static int bart_wake_gate(int k);
+static int bart_post(int g, int i, int *lx, int *ly);
 static int group_of_block(int k);
 
 // The inner gates (Enfermeria, Misa, Capilla con llave) cross the room beside the lateral entrance, where no opening of a door reaches; the others close the back door.
@@ -400,6 +471,7 @@ static int gate_local_y(void) {
 }
 // What the reja of this room asks for (DESIGN.md 7, "Seis rejas estrictas de llave"): carrying counts, so the hero walks through with the object in hand.
 static int gate_satisfied(void) {
+    if (huida_here() && !gate_inner(room_def()->gate)) return 0;   // the escape: the Cripta (and the back doors) stay shut even with the Denuncia in his hands
     switch (room_def()->gate) {
     case GATE_HOSPITAL: return arpg_quest_has(QUEST_SELLO);
     case GATE_NAVE2:    return arpg_quest_has(QUEST_SELLO) && arpg_quest_has(QUEST_LISTA);
@@ -411,6 +483,7 @@ static int gate_satisfied(void) {
     }
 }
 static const char *gate_hint(void) {
+    if (huida_here()) return "Cerrado";
     switch (room_def()->gate) {
     case GATE_HOSPITAL: return "Necesitas el Sello del Claustro";
     case GATE_NAVE2:    return arpg_quest_has(QUEST_SELLO) ? "Necesitas la Lista del Coro" : "Necesitas el Sello del Claustro";
@@ -420,6 +493,28 @@ static const char *gate_hint(void) {
     default:            return "Necesitas la Denuncia de Sor Leonor";
     }
 }
+// What opens the reja of this room, as a mask of QUEST_* bits (the icons of the "abre la reja" notice) and its text.
+static int gate_icons(void) {
+    switch (room_def()->gate) {
+    case GATE_HOSPITAL: return 1 << QUEST_SELLO;
+    case GATE_NAVE2:    return (1 << QUEST_SELLO) | (1 << QUEST_LISTA);
+    case GATE_MISA:     return 1 << QUEST_CLAVO;
+    case GATE_CAPILLA:
+    case GATE_NAVE4:    return 1 << QUEST_LLAVE;
+    default:            return 1 << QUEST_DENUNCIA;
+    }
+}
+static const char *gate_opens_msg(void) {
+    switch (room_def()->gate) {
+    case GATE_HOSPITAL: return "El Sello del Claustro abre la reja";
+    case GATE_NAVE2:    return "El Sello y la Lista abren la reja";
+    case GATE_MISA:     return "El Clavo de Tadeo abre la reja";
+    case GATE_CAPILLA:
+    case GATE_NAVE4:    return "La Llave de la Capilla abre la reja";
+    default:            return "La Denuncia de Sor Leonor abre la reja";
+    }
+}
+static uint16_t s_gate_told;                  // bit per GATE_* type: the "abre la reja" notice was already shown since power-on (RAM only)
 static int s_boss_locked;                     // the bottom barrier of the boss room is closed (boss mode)
 static int s_deaths;
 static int s_was_dead;
@@ -567,10 +662,14 @@ void enc_init(uint32_t seed) {
     }
     memset(s_rt, 0, sizeof(s_rt));
     memset(s_member_mask, 0, sizeof(s_member_mask));
+    memset(s_xg_mask, 0, sizeof(s_xg_mask));
+    s_xg_awake = s_xg_skip = 0;
+    g_xg_dbg[0] = g_xg_dbg[1] = g_xg_dbg[2] = 0;
     memset(s_member_full, 0, sizeof(s_member_full));
     memset(s_member_seen, 0, sizeof(s_member_seen));
     memset(s_slot_member, 0xFF, sizeof(s_slot_member));
     leo_reset();
+    ans_reset();
     g_enc_stats.members_placed = 0;
     g_enc_stats.placed_ojos = g_enc_stats.placed_cireneos = g_enc_stats.placed_monjas = g_enc_stats.placed_monaguillos = 0;
     g_enc_stats.placed_orantes = g_enc_stats.orante_hp_max = g_enc_stats.orantes_guard = 0;
@@ -589,10 +688,14 @@ void enc_init(uint32_t seed) {
     for (int k = 0; k < room->blocks; k++) {
         if (!block_is_dead(k)) continue;
         s_rt[k].spawned = s_rt[k].awake = s_rt[k].cleared = s_rt[k].wave2_done = s_rt[k].barrier_open = 1;
+        s_xg_skip |= (uint8_t)(1u << k);
     }
+    g_xg_dbg[3] = s_respawned;
+    g_xg_dbg[4] = s_xg_skip;
     if (room->chest && ((g_arpg.chests_open >> s_room) & 1)) s_rt[room->blocks - 1].chest_open = 1;
     if (room->altar && ((g_arpg.altars_lo >> s_room) & 1)) s_rt[room->altar == 2 ? room->blocks - 1 : 0].altar_touched = 1;
     cl_init();
+    s_voto_enter = 1;
     g_enc_debug.start_dones = 0;       // a new room never inherits a "apply Dones now" debug request
     s_victory = 0;
     s_boss_locked = 0;
@@ -764,6 +867,15 @@ int enc_block_rects(int32_t block, EncRect *out, int max) {
             n++;
         }
     }
+    // Broken Voto: the arena of Bartolome is sealed with a body barrier across the south end of its block (invisible; the toast says why).
+    if (b.kind == ENC_BLOCK_ENCOUNTER && n < max && voto_seals(b.idx)) {
+        out[n].kind = ENC_R_BARRERA;
+        out[n].x = ENC_FLOOR_X;
+        out[n].y = ENC_BLOCK_H - ENC_BARRIER_H;
+        out[n].w = ENC_FLOOR_W;
+        out[n].h = ENC_BARRIER_H;
+        n++;
+    }
     // Reja de cierre: a body barrier in every exit whose reja is down.
     if (b.kind == ENC_BLOCK_ENCOUNTER) {
         for (int s = 0; s < CL_SLOTS && n < max; s++) {
@@ -880,13 +992,33 @@ int enc_block_has_door(int32_t block) {
 int enc_room_top_block(void) { return s_first_block - (room_def()->blocks - 1); }
 
 static void tomas_reset(void);
+static int voto_vigente(void);
+// Rooms of passage (DESIGN.md 12): walking in through a door brings back the normal groups the hero killed here. Not the encounters of a mission
+// (mission_at: Tribunal, Tomas, Bartolome, Anselmo, Leonor), not the bosses (boss_dead is another bit), not under the Voto de Abstencion nor in the
+// Huida de Terror. The camp entrance does its own world rest (arpg_world_rest). The revived groups do not shut the exits (s_respawned).
+static void respawn_normal_groups(int from_room) {
+    s_respawned = 0;
+    if (from_room < 0 || !room_def()->passage || huida_here() || voto_vigente()) return;
+    for (int k = 0; k < room_def()->blocks; k++) {
+        if (mission_at(k) >= 0 || !((g_arpg.dead_groups[s_room] >> k) & 1)) continue;
+        g_arpg.dead_groups[s_room] &= (uint8_t)~(1u << k);
+        s_respawned |= (uint8_t)(1u << k);
+        if (g_xg_dbg[6] < 255) g_xg_dbg[6]++;
+    }
+}
 void enc_room_select(int room, int from_room) {
     pickups_bank_relics();           // a relic left on the floor must not be lost with the room
     s_room = (room >= 0 && room < ENC_ROOM_COUNT) ? room : 0;
+#if MINIROM
+    if (from_room < 0 && minirom_from_room() >= 0) from_room = minirom_from_room();   // mini ROM "desde": he lands by the door of that room
+#endif
     s_from_room = from_room;
+    respawn_normal_groups(from_room);
     if (s_save_delay > 0) { s_save_delay = 0; arpg_progress_save_quiet(); }     // loading screen: the stall is hidden
     s_world_bonus = arpg_quest_world_tier();      // the peldaño of this room's groups, fixed for the visit
     tomas_reset();
+    s_bart_st = 0;
+    s_seal_cd = 0;
     room_light_load(s_room);       // loading screen: the room's light pack (kit, hero, enemy tables); the clips and remates read from it
     if (!((g_arpg.rooms_seen >> s_room) & 1)) {      // first visit: the overlay map reveals it (kept in the save)
         g_arpg.rooms_seen |= (uint16_t)(1u << s_room);
@@ -961,6 +1093,8 @@ int enc_map_hero(int px, int py, int *mx, int *my) {
 
 uint32_t enc_room_seed(int room) { return hash32(0x53414c41u + (uint32_t)room * 0x9e3779b9u) | 1u; }
 
+int g_enc_entry_from = -1;   // mini ROM ("desde"): the room the hero walks in from, so he lands at that door (-1: the usual arrival)
+
 int enc_room_entry(void) {
 #if ENC_START_TOMAS
     // partial ROM: the hero who really reaches the Capilla (DESIGN.md 7): level 2 (xp of the Nave 1 groups), only the Rayo
@@ -1011,7 +1145,14 @@ static void arrival_free(const RoomDef *r, int *x, int *y) {
     }
 }
 
+static int enc_room_arrival_spot(int *out_x, int *out_y, int *out_dir);
 int enc_room_arrival(int *out_x, int *out_y, int *out_dir) {
+    const int r = enc_room_arrival_spot(out_x, out_y, out_dir);
+    s_arr_x = *out_x;                      // the Huida de Terror: Leonor comes in through the door he used
+    s_arr_y = *out_y;
+    return r;
+}
+static int enc_room_arrival_spot(int *out_x, int *out_y, int *out_dir) {
     const RoomDef *r = room_def();
     if (s_from_room >= 0) {
         for (int i = 0; i < r->n_doors; i++) {          // by the lateral door that leads back to the room he comes from
@@ -1336,10 +1477,18 @@ static const GroupDef s_groups[G_COUNT] = {
     [G_VIGILIA]       = { "Vigilia",          5, 4, { { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 1 }, { RK_CIRENEO, 2 }, { RK_MONAGUILLO, 2 } } },
     // Special encounters (the nuns come first: they take the back slots; the Parroco and the Monaguillos stand in front).
     [G_PARROQUIA]  = { "Parroquia",  99, 3, { { RK_EXVOTO_PRAY, 4 }, { RK_MONAGUILLO, 4 }, { RK_PARROCO, 1 } } },   // miniboss don Tomas (DESIGN.md)
-    [G_MISA]       = { "La Misa",    99, 4, { { RK_EXVOTO, 4 }, { RK_MONAGUILLO, 3 }, { RK_PARROCO, 2 }, { RK_MONJA, 2 } } },
-    [G_MONJARANA]  = { "La monjaraña", 99, 5, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 4 }, { RK_PARROCO, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 4 } } },
+    [G_MISA]       = { "La Misa",    99, 4, { { RK_EXVOTO_PRAY, 2 }, { RK_OJO, 2 }, { RK_CIRENEO, 1 }, { RK_MONAGUILLO, 2 } } },   // the escort of each farol of Padre Anselmo (ans_populate places it; this list loads the art)
+    // The false group of the Huida de Terror (M5, decided 2026-12-01): five Monjas de cera that pray standing and heal in chain with five
+    // Monaguillos. Sor Leonor is not in it: she is placed by the scene (leo_swap) or, once seen, as a statue behind the middle nun.
+    [G_MONJARANA]  = { "La monjaraña", 99, 2, { { RK_EXVOTO_PRAY, 5 }, { RK_MONAGUILLO, 5 } } },
+    // M1 El Tribunal del Claustro (Galeria del secreto, DESIGN.md 7): the Ojos' debut. 1 Ojo + 1 Monaguillo + 1 Monja de cera in front, 1 Ojo
+    // behind the tall columns (posts of tribunal_post()). Exempt from the unlock of enemies (it is not a normal group).
+    [G_TRIBUNAL]  = { "El Tribunal del Claustro", 99, 3, { { RK_OJO, 2 }, { RK_MONAGUILLO, 1 }, { RK_EXVOTO_PRAY, 1 } } },
     // Guardian of the Galeria del secreto: a peldaño 2 group fixed in place, the first Ojo of the way.
     [G_GUARDIA_SECRETO]  = { "Guardia del secreto", 99, 4, { { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 3 }, { RK_BEBE, 3 } } },
+    // Miniboss Bartolome (M3, Nave 3 north): 3 praying nuns, 4 Monaguillos and 3 Cireneos, the first of them Bartolome (BART_MEMBER, double life);
+    // slots fill in this order, their posts are fixed by bart_post().
+    [G_BARTOLOME]  = { "Bartolomé", 99, 3, { { RK_EXVOTO_PRAY, 3 }, { RK_MONAGUILLO, 4 }, { RK_CIRENEO, 3 } } },
 };
 
 // Peldaño of the groups of the current room (DESIGN.md, campaign): the nave of the room plus the objects delivered plus one
@@ -1351,10 +1500,11 @@ static int tier_step(void) { const int t = room_def()->nave + s_world_bonus; ret
 static int group_of_block(int k) {
     const RoomDef *r = room_def();
     if (r->type == RT_CRIPTA) return -1;
+    if (huida_here()) return -1;                       // the Huida de Terror: the witnesses of huida_place_witnesses take the place of every group of the route
+    if (g_enc_debug.force_group && g_enc_debug.force_group <= G_NORMAL_COUNT && r->type == RT_NORMAL) return g_enc_debug.force_group - 1;
     {   const int mq = mission_at(k);                  // the encounter of a mission, when the second wave brings it
         if (mq >= 0 && mission_encounter_group(mq) >= 0) return mission_encounter_group(mq);
     }
-    if (g_enc_debug.force_group && g_enc_debug.force_group <= G_NORMAL_COUNT && r->type == RT_NORMAL) return g_enc_debug.force_group - 1;
     if (r->fixed_group && k == r->fixed_block) return r->fixed_group - 1;
     if (r->type == RT_MISA) return k == r->special_block ? G_MISA : -1;
     if (r->type == RT_MONJARANA) return k == r->special_block ? G_MONJARANA : -1;
@@ -1400,23 +1550,36 @@ static int cl_population_off(void) {
 static int block_is_pocket(int k) { const RoomDef *r = room_def(); return r->pocket && r->pocket - 1 == k; }
 
 // Exceptions of the campaign to the reja de cierre: 1 = this room shuts nothing now. Hook of the second wave of sessions:
-// the Voto de Abstencion (M3) keeps the rejas of Naves 1..3 up while it lasts, and the Huida de Terror (M5) turns the closing off in its
-// five escape rooms (DESIGN.md 7, "Excepciones de campana"). Nothing suspends it yet.
-static int cierre_suspendido(int room) { (void)room; return 0; }
+// the Voto de Abstencion (M3) keeps the rejas of Naves 1..3 up while it lasts (not built yet), and the Huida de Terror (M5) turns the closing off in the
+// rooms of its route (DESIGN.md 7, "Excepciones de campana").
+static int cierre_suspendido(int room) { return huida_on_route(room); }
 
 static int cl_entry_block;          // block of the entrance of this visit: the door's block, 0 at the foot, the last one at the high altar
 static int cl_slot_block(int slot) {
     int blk, x, y, w, h;
     return cl_rect(slot, &blk, &x, &y, &w, &h) ? blk : 0;
 }
+// Huida de Terror: only the doors of the route stay open (the ones to the room before and after on the route; the foot of Nave 1 leads to the camp).
+// Every other exit of those rooms (the Cripta even with the Denuncia in his hands, the way down, the side rooms) is shut with its reja for good.
+static int huida_slot_open(const RoomDef *r, int slot) {
+    const int idx = huida_route_index(s_room);
+    const int prev = idx > 0 ? s_huida_route[idx - 1] : -1;
+    const int next = idx >= 0 && idx < HUIDA_ROUTE_N - 1 ? s_huida_route[idx + 1] : -1;
+    if (slot == CL_FOOT) return next < 0 && r->camp_exit;
+    for (int i = 0; i < r->n_doors; i++)
+        if (cl_slot_of_door(r, i) == slot) return r->doors[i].side != DOOR_UP && (r->doors[i].dest == prev || r->doors[i].dest == next);
+    return 0;
+}
+
 // 1 while a live group (not a pocket) stands in the tramo between the entrance and the exit of the slot.
 static int cl_tramo_live(int slot) {
     const RoomDef *r = room_def();
+    if (huida_here()) return !huida_slot_open(r, slot);   // the escape: a shut exit of the route rooms never opens, an open one never shuts
     if (r->type == RT_CRIPTA || cl_population_off()) return 0;
     int lo = cl_entry_block, hi = cl_slot_block(slot);
     if (lo > hi) { const int t = lo; lo = hi; hi = t; }
     for (int k = lo; k <= hi && k < r->blocks; k++)
-        if (group_of_block(k) >= 0 && !block_is_pocket(k) && !s_rt[k].cleared) return 1;
+        if (!voto_ignora(k) && group_of_block(k) >= 0 && !block_is_pocket(k) && !s_rt[k].cleared && !((s_respawned >> k) & 1)) return 1;
     return 0;
 }
 
@@ -1432,7 +1595,14 @@ static void cl_init(void) {
     for (int i = 0; i < r->n_doors && s_from_room >= 0; i++)
         if (r->doors[i].dest == s_from_room) { entrance = cl_slot_of_door(r, i); cl_entry_block = door_block(r, &r->doors[i]); break; }
     if (r->altar == 2 && s_from_room < 0 && g_arpg.last_altar == s_room) { entrance = -1; cl_entry_block = r->blocks - 1; }   // high altar: the lower tramos stay behind
-    if (cierre_suspendido(s_room)) return;
+    if (cierre_suspendido(s_room)) {                       // the escape: no group closes anything, but only the doors of the route are open
+        for (int i = 0; i < r->n_doors; i++) {
+            const int s = cl_slot_of_door(r, i);
+            if (!huida_slot_open(r, s)) s_cl_mask |= (uint8_t)(1u << s);
+        }
+        if ((r->camp_exit || r->down_exit) && !huida_slot_open(r, CL_FOOT)) s_cl_mask |= (uint8_t)(1u << CL_FOOT);
+        return;
+    }
     for (int i = 0; i < r->n_doors; i++) {
         const int s = cl_slot_of_door(r, i);
         if (s != entrance && cl_tramo_live(s)) s_cl_mask |= (uint8_t)(1u << s);
@@ -1478,7 +1648,7 @@ static void cl_update(int px, int py) {
     s_lat_t++;
     if (!s_cl_mask) return;
     if (!s_cl_toast && cl_pushing(px, py)) {
-        pickups_toast("Limpia la sala", 150);
+        pickups_toast(huida_here() ? "Cerrado" : "Limpia la sala", 150);
         s_cl_toast = 1;
     }
     int freed = 0;
@@ -1542,6 +1712,12 @@ static void room_art_prepare_current(void) {
             for (int i = 0; i < bd->n_escort[ph]; i++)
                 mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
     }
+    if (huida_here()) {                                      // the Huida de Terror: only the witnesses, their spiders and Leonor's spider (no other group lives on the route)
+        mask = (1u << CG_EXVOTO) | (1u << CG_MONAGUILLO) | (1u << CG_SMONJA);
+        mask |= (1u << CG_ARANA_EXVOTO) | (1u << CG_ARANA_MONA);
+    } else if (r->type == RT_MONJARANA) {                      // Leonor's gallery: the fake group, then her bridge and her spiders (the escape begins here)
+        mask |= (1u << CG_EXVOTO) | (1u << CG_MONAGUILLO) | (1u << CG_SMONJA);
+    }
     if (r->type == RT_PARROQUIA) mask |= 1u << CG_TOMAS;      // don Tomás: guard walk, smash and kneeling (miniboss of the room)
     if (arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) mask |= 1u << CG_EXVOTO;   // the tome raises Exvotos
 #if ARPG_OJO_TEST
@@ -1570,13 +1746,13 @@ static void room_art_prepare_current(void) {
         if (mask & (1u << CG_EXVOTO)) mask |= 1u << CG_ARANA_EXVOTO;
         if (mask & (1u << CG_MONAGUILLO)) mask |= 1u << CG_ARANA_MONA;
         // Her kneeling prayer and getting-up clips: Leonor (Galeria de la monjaraña) never kneels, she stands, scuttles and bridges.
-        if (r->type != RT_MONJARANA) mask |= 1u << CG_SMONJA_POSES;
+        if (r->type != RT_MONJARANA && !huida_here()) mask |= 1u << CG_SMONJA_POSES;
     }
     room_art_prepare(mask, campanero);
     room_kit_load(s_room);                      // the props only this room uses (nitrofiles/rooms/sala_NN.rmk) after its enemy art
     // Via Crucis (DESIGN.md 5): the hero's walk-while-charging clip (~140 KB) goes into the pool LAST, after the enemies, the Campanero and the room's
     // props, and only if the relic is socketed as the room loads (one socketed inside a room shows it from the next one). Whatever the room has already taken
-    // wins: if the clip does not fit (the Campanero's room, the Galeria de la monjara�a) the load fails whole and the hero walks with the plain walk.
+    // wins: if the clip does not fit (the Campanero's room, the Galeria de la monjarana) the load fails whole and the hero walks with the plain walk.
     {
         int want = !campanero && arpg_inv_has_mechanic(ARPG_MECH_VIA_CRUCIS);
 #if MINIROM
@@ -1649,7 +1825,7 @@ static void place_room_enemy(Enemy *e, const RoomKind *kind, int x, int y, int o
     e->strafe_dir = (ordinal & 1) ? 1 : -1;
     e->state = ENEMY_STATE_DORMANT;
     if (kind->guard == 2) {              // praying nun: the post is her pose, no home fields (the Exvoto dodge uses them)
-        e->home_flags = ENEMY_HOME_GUARD;
+        e->home_flags = ENEMY_HOME_GUARD | ENEMY_HOME_NUN;
         enemy_exvoto_start_praying(e, leo_room() ? 0 : (ordinal & 1), (ordinal * 2) % 8);   // the nuns of Sor Leonor's gallery all pray standing: the husk is the one that kneels
     } else if (type == ENEMY_TYPE_SHOOTER || kind->guard) {
         // The Ojo is never garrison (it would hold its post until the hero is within GUARD_RELEASE_DIST): it keeps only its post leash.
@@ -1716,9 +1892,10 @@ static void member_note(int k, int i, int slot) {
 // blackout); once the scene has been seen (ARPG_TIP_LEONOR, saved) she stands behind the nun in the middle of the praying court, who
 // is a husk (cascaron). The nuns (RK_EXVOTO_PRAY) pray at fixed posts of this room; the second one is the middle one.
 #define LEO_BEHIND_PX 18          // ground px between the husk and Leonor, behind it (away from the hero)
-#define LEO_NUNS 4
+#define LEO_NUNS 5
+#define LEO_STATUE_MEMBER 11      // member slot of the group that stands for Leonor's statue once she has been seen
 #define LEO_MID_NUN 1             // ordinal of the middle nun among the praying ones
-static const int16_t s_leo_nun_post[LEO_NUNS][2] = { { 38, 112 }, { 99, 108 }, { 158, 118 }, { 66, 142 } };   // floor x, y local to the block
+static const int16_t s_leo_nun_post[LEO_NUNS][2] = { { 38, 112 }, { 99, 108 }, { 158, 118 }, { 66, 142 }, { 134, 148 } };   // floor x, y local to the block
 static int leo_room(void) { return room_def()->type == RT_MONJARANA; }
 static int leo_seen(void) { return (g_arpg.tips & ARPG_TIP_LEONOR) != 0; }
 // Member index (slot of the group grid) of the ordinal-th praying nun / of Leonor; -1 when absent.
@@ -1727,9 +1904,18 @@ static int leo_nun_member(const int8_t *kinds, int ordinal) {
     for (int i = 0; i < 12; i++) if (kinds[i] == RK_EXVOTO_PRAY && n++ == ordinal) return i;
     return -1;
 }
-static int leo_member(const int8_t *kinds) {
-    for (int i = 0; i < 12; i++) if (kinds[i] == RK_MONJA) return i;
-    return -1;
+// Members of the gallery group that are no fight: the husk of the middle nun and Leonor's statue (retry, once she has been seen). They have no life, so they never
+// count as alive, and they must not keep the group from being "fallen" if the hero clears it from afar and they were never placed (their post was not near).
+static uint16_t leo_virtual_members(int k) {
+    if (!leo_room() || !leo_seen() || s_huida || k != room_def()->special_block) return 0;
+    const int g = group_of_block(k);
+    if (g < 0) return 0;
+    int8_t kinds[12];
+    group_kinds(g, kinds);
+    uint16_t bits = (uint16_t)(1u << LEO_STATUE_MEMBER);
+    const int nun = leo_nun_member(kinds, LEO_MID_NUN);
+    if (nun >= 0) bits |= (uint16_t)(1u << nun);
+    return bits;
 }
 // Fixed posts of this gallery (floor px local to the block) for the praying nuns and for Leonor behind the middle one; 0 = use the grid.
 static int leo_post(const int8_t *kinds, int i, int *lx, int *ly) {
@@ -1748,6 +1934,25 @@ static int leo_post(const int8_t *kinds, int i, int *lx, int *ly) {
     }
     return 0;
 }
+// Fixed posts of the Tribunal (floor px local to the block, Galeria del secreto): the hero walks in by the left door (about 20, 178). The vanguard
+// stands between the door and the two tall columns (feet x 75..107, y 208..224 and x 131..163, y 260..276); the rear stands behind them, so from
+// the door the columns cut the line of sight and the sentence of the rear Ojo.
+// Per kind, in order: Ojo (front, rear), Monaguillo (front), Monja de cera (front). 0 = use the grid.
+static int tribunal_post(const int8_t *kinds, int i, int *lx, int *ly) {
+    static const int16_t s_ojo[2][2] = { { 76, 128 }, { 180, 262 } };
+    static const int16_t s_mon[1][2] = { { 68, 158 } };
+    static const int16_t s_nun[1][2] = { { 52, 110 } };
+    int n = 0;
+    for (int j = 0; j < i; j++) if (kinds[j] == kinds[i]) n++;
+    const int16_t (*t)[2] = 0;
+    if (kinds[i] == RK_OJO && n < 2) t = s_ojo;
+    else if (kinds[i] == RK_MONAGUILLO && n < 1) t = s_mon;
+    else if (kinds[i] == RK_EXVOTO_PRAY && n < 1) t = s_nun;
+    if (!t) return 0;
+    *lx = t[n][0];
+    *ly = t[n][1];
+    return 1;
+}
 // Leonor before the fight: on her feet (her own standing pose); wake_owner puts her into her spider form when the room wakes.
 static void leo_stand(Enemy *e) {
     e->char_id = exvoto_pose_char(e->type, EXVOTO_POSE_PRAY_STAND);
@@ -1757,6 +1962,7 @@ static void leo_stand(Enemy *e) {
 }
 // Turns a praying nun into the husk: kneeling on the last frame of the kneeling prayer, no life, no hit, no AI (state SUSPENDED is inert
 // for every system; the flag keeps enemy_suspend_update from ending it).
+static void leo_make_statue(Enemy *e);
 static void leo_make_shell(Enemy *e) {
     e->hp = 0;
     e->state = ENEMY_STATE_SUSPENDED;
@@ -1771,6 +1977,13 @@ static void leo_make_shell(Enemy *e) {
     e->suspend_req = 0;
     e->suspend_timer = 0xFF;
     e->burning = 0;
+}
+// Leonor before her bridge: the shell's inertia (hp 0, SUSPENDED, ENEMY_HOME_SHELL: nothing aims at her, nothing finishes her) but on her feet. huida_begin wakes her.
+static void leo_make_statue(Enemy *e) {
+    leo_make_shell(e);
+    e->kneel = 0;
+    leo_stand(e);
+    e->pack = ENEMY_PACK_LEONOR;
 }
 
 static int spawn_layout_group(Enemy *enemies, int max_enemies, int k, const RoomLayout *lay, int py) {
@@ -1824,13 +2037,13 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
 #if ARPG_BOT
     bot_group_density(kinds);
 #endif
+    if (leo_room() && leo_seen() && !s_huida && kinds[LEO_STATUE_MEMBER] < 0) kinds[LEO_STATUE_MEMBER] = RK_MONJA;   // seen already: Leonor stands behind the husk from the start (a member, so the room waits for her)
     int active = active_enemies(enemies, max_enemies);
     int made = 0;
     s_member_full[k] = 0;
     for (int i = 0; i < 12; i++) if (kinds[i] >= 0) s_member_full[k] |= (uint16_t)(1u << i);
     for (int i = 0; i < 12 && active + made < MAX_GAMEPLAY_ENEMIES; i++) {
         if (kinds[i] < 0 || ((s_member_mask[k] >> i) & 1u)) continue;
-        if (leo_room() && kinds[i] == RK_MONJA && !leo_seen()) continue;   // not seen yet: her entrance scene places her
         int slot = -1;
         for (int s = 0; s < max_enemies; s++) if (!enemies[s].active) { slot = s; break; }
         if (slot < 0) break;
@@ -1838,12 +2051,12 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
         room_group_slot(k, i, &x, &y);
         {
             int lx, ly;
-            if (leo_post(kinds, i, &lx, &ly)) { x = ENC_FLOOR_X + lx; y = window_top(block_of_encounter(k)) + ly; }
+            if (leo_post(kinds, i, &lx, &ly) || (g == G_TRIBUNAL && tribunal_post(kinds, i, &lx, &ly)) || bart_post(g, i, &lx, &ly)) { x = ENC_FLOOR_X + lx; y = window_top(block_of_encounter(k)) + ly; }
         }
         if (!member_near(y, py)) continue;
         RoomKind leo_kind;
         const RoomKind *kind = &s_room_kinds[kinds[i]];
-        if (leo_room() && kinds[i] == RK_MONJA) { leo_kind = *kind; leo_kind.guard = 0; kind = &leo_kind; }   // Leonor: no garrison post, she hunts when the room wakes
+        if (leo_room() && kinds[i] == RK_MONJA) { leo_kind = *kind; leo_kind.guard = 0; kind = &leo_kind; }   // Leonor: no garrison post
         const int tier2 = (kinds[i] == RK_OJO || kinds[i] == RK_CIRENEO) ? tier2_of(k, i) : 0;
         int placed = 0;
         for (int t = 0; t < 4 && !placed; t++) {           // nudge around a prop before giving up on the slot
@@ -1851,9 +2064,10 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
             int ty = y + (t == 3 ? 12 : 0);
             if (position_is_free(TO_FIXED(tx), TO_FIXED(ty))) {
                 place_room_enemy(&enemies[slot], kind, tx, ty, i, k, 100, tier2);
-                rest_assign(slot, block_is_pocket(k) ? 0 : rest_mode_for(kind->enc_type, kind->guard), &enemies[slot]);   // a pocket sleeps still
-                if (leo_room() && kinds[i] == RK_MONJA) { leo_stand(&enemies[slot]); s_leo_slot = slot; }          // on her feet, facing the way the hero comes from
-                if (leo_room() && kinds[i] == RK_EXVOTO_PRAY && i == leo_nun_member(kinds, LEO_MID_NUN) && leo_seen()) leo_make_shell(&enemies[slot]);
+                rest_assign(slot, block_is_pocket(k) || g == G_BARTOLOME ? 0 : rest_mode_for(kind->enc_type, kind->guard), &enemies[slot]);   // a pocket sleeps still; so does Bartolome's ring
+                if (g == G_BARTOLOME && i == BART_MEMBER) { enemies[slot].max_hp = enemies[slot].max_hp * 2; enemies[slot].hp = enemies[slot].max_hp; }   // Bartolome: twice the life of a Cireneo
+                if (leo_room() && kinds[i] == RK_MONJA) { leo_make_statue(&enemies[slot]); s_leo_slot = slot; g_leo_dbg[2] = (uint8_t)(slot + 1); }   // on her feet, still, until her bridge
+                if (leo_room() && kinds[i] == RK_EXVOTO_PRAY && i == leo_nun_member(kinds, LEO_MID_NUN) && leo_seen()) { leo_make_shell(&enemies[slot]); g_leo_dbg[1] = (uint8_t)(slot + 1); }
                 placed = 1;
             }
         }
@@ -1895,15 +2109,115 @@ static void wake_owner(Enemy *enemies, int max_enemies, int owner) {
     for (int i = 0; i < max_enemies; i++) {
         Enemy *e = &enemies[i];
         if (!e->active || e->pack != owner) continue;
-        // The other nuns of Leonor's gallery wake with the fight (DESIGN-ARPG.md, El apagon): the aura possesses them once they chase.
-        // The husk (state SUSPENDED, ENEMY_HOME_SHELL) stays as it is.
-        if (leo_room() && e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY && !(e->home_flags & ENEMY_HOME_SHELL)) { enemy_exvoto_wake(e); continue; }
         if (e->state != ENEMY_STATE_DORMANT) continue;
         e->state = (e->home_flags & ENEMY_HOME_GUARD) ? ENEMY_STATE_GUARD : ENEMY_INITIAL_STATE(e->type);
         e->state_timer = 0;
         e->home_flags &= (uint8_t)~ENEMY_HOME_HIDDEN;
-        if (e->type == ENEMY_TYPE_MONJA && leo_room()) { e->char_id = CHAR_SMONJA_ARANA_TRANS; e->dir = DIR_SOUTH; e->frame = 0; e->anim_timer = 0; }   // Leonor arches into her spider form (enemy_ai.c plays the bridge once)
     }
+}
+
+// ---------------------------------------------------------------------------
+// Extra groups of the rooms of passage (DESIGN.md 12, decided 2026-12-01): small groups (3 bodies) in the gap between two groups of the room, in the
+// central aisle, so the hero does not walk long without a fight. Pack XG_PACK0 + block. Only the types the room already carries are used:
+// what the art pool of the room does not hold (or the Ojo before M1) falls back to a Monaguillo and then to a Bebe. Never in the encounter blocks of
+// the missions, in the secret pockets, under the Voto de Abstencion or in the Huida de Terror.
+// ---------------------------------------------------------------------------
+typedef struct { uint8_t room, block; int16_t cx, cy; uint8_t kind[XG_MEMBERS]; } XgDef;   // cx: floor-local x of the centre, cy: block-local y
+#define XG_B RK_BEBE
+#define XG_M RK_MONAGUILLO
+#define XG_O RK_OJO
+static const XgDef s_xg[] = {
+    { 0, 0, 118, 230, { XG_B, XG_B, XG_B } },     // Nave 1
+    { 0, 1,  90, 300, { XG_B, XG_B, XG_B } },
+    { 1, 1, 118, 300, { XG_B, XG_B, XG_M } },     // Nave 2
+    { 1, 2,  90, 300, { XG_B, XG_M, XG_B } },
+    { 2, 0, 118, 230, { XG_B, XG_B, XG_M } },     // Nave 3 (its north block is Bartolome)
+    { 2, 1,  90, 300, { XG_B, XG_B, XG_O } },
+    { 3, 0, 118, 230, { XG_M, XG_B, XG_B } },     // Nave 4
+    { 3, 1,  90, 300, { XG_B, XG_B, XG_O } },
+    { 6, 0, 118, 300, { XG_B, XG_B, XG_B } },     // Claustro bajo
+    { 6, 1,  90, 300, { XG_B, XG_B, XG_B } },
+    { 7, 0, 118, 300, { XG_B, XG_B, XG_M } },     // Claustro alto
+    { 7, 1,  90, 300, { XG_B, XG_B, XG_O } },
+    { 8, 0, 118, 300, { XG_B, XG_B, XG_M } },     // Enfermeria (south of the reja)
+    { 8, 2,  90, 300, { XG_B, XG_M, XG_B } },
+    { 9, 0, 118, 300, { XG_B, XG_B, XG_B } },     // Osario
+    { 9, 1,  90, 300, { XG_B, XG_B, XG_O } },
+    { 12, 1, 118, 300, { XG_B, XG_B, XG_M } },    // Galeria de bajada
+    { 13, 0, 118, 300, { XG_B, XG_M, XG_B } },    // Capilla con llave (its antechamber)
+};
+static const int8_t s_xg_off[XG_MEMBERS][2] = { { -24, 6 }, { 24, 6 }, { 0, -16 } };
+
+static const XgDef *xg_def(int k) {
+    for (unsigned i = 0; i < sizeof(s_xg) / sizeof(s_xg[0]); i++)
+        if (s_xg[i].room == s_room && s_xg[i].block == k) return &s_xg[i];
+    return 0;
+}
+static int xg_art_loaded(int rk) {
+    const int g = g_char_group[enemy_type_char_id(enemy_type_of(s_room_kinds[rk].enc_type))];
+    return g < 0 || ((g_chars_loaded >> g) & 1u);
+}
+// The kind of body that really stands in the slot of `want`: -1 = the room carries no art for any of them.
+static int xg_kind(int want) {
+    int rk = want;
+    if (rk == RK_OJO && (!arpg_quest_delivered(QUEST_SELLO) || !xg_art_loaded(RK_OJO))) rk = RK_MONAGUILLO;
+    if (rk == RK_MONAGUILLO && !xg_art_loaded(RK_MONAGUILLO)) rk = RK_BEBE;
+    return xg_art_loaded(rk) ? rk : -1;
+}
+
+// Places, asleep, the members of the extra groups of the blocks lo..hi-1 whose post is near the hero (same proximity rule and pool cap as the groups).
+static void xg_place(Enemy *enemies, int max_enemies, int lo, int hi, int py) {
+    if (huida_here() || voto_vigente() || cl_population_off()) return;
+    for (int k = lo; k < hi; k++) {
+        const XgDef *d = xg_def(k);
+        if (!d || ((s_xg_skip >> k) & 1u)) continue;
+        const int top = window_top(block_of_encounter(k));
+        int made = 0;
+        for (int i = 0; i < XG_MEMBERS; i++) {
+            if ((s_xg_mask[k] >> i) & 1u) continue;
+            const int y = top + d->cy + s_xg_off[i][1];
+            if (!member_near(y, py) || active_enemies(enemies, max_enemies) >= MAX_GAMEPLAY_ENEMIES) continue;
+            int slot = -1;
+            for (int s = 0; s < max_enemies; s++) if (!enemies[s].active) { slot = s; break; }
+            if (slot < 0) break;
+            const int rk = xg_kind(d->kind[i]);
+            const int x = ENC_FLOOR_X + d->cx + s_xg_off[i][0];
+            int placed = 0;
+            for (int t = 0; t < 8 && rk >= 0 && !placed; t++) {            // nudge around a prop before giving up on the post
+                static const int8_t nud[8][2] = { { 0, 0 }, { 12, 0 }, { -12, 0 }, { 0, 12 }, { 0, -12 }, { 24, 0 }, { -24, 0 }, { 0, 24 } };
+                const int tx = x + nud[t][0], ty = y + nud[t][1];
+                if (position_is_free(TO_FIXED(tx), TO_FIXED(ty))) {
+                    place_room_enemy(&enemies[slot], &s_room_kinds[rk], tx, ty, i, XG_PACK0 + k, 100, 0);
+                    rest_assign(slot, rest_mode_for(s_room_kinds[rk].enc_type, 0), &enemies[slot]);
+                    s_slot_member[slot] = (uint8_t)i;
+                    placed = 1;
+                }
+            }
+            s_xg_mask[k] |= (uint8_t)(1u << i);                             // a post that cannot be filled is not retried
+            if (placed) { made++; if (g_xg_dbg[0] < 255) g_xg_dbg[0]++; }
+            else if (g_xg_dbg[2] < 255) g_xg_dbg[2]++;
+        }
+        if (made && ((s_xg_awake >> k) & 1u)) wake_owner(enemies, max_enemies, XG_PACK0 + k);   // joins a group already awake
+    }
+}
+// After rest_update: an extra group wakes by itself, when the hero is inside the warning radius of a member (crawlers: rest_update) or hits one.
+// Returns the number of extra bodies alive in blocks lo..hi-1 (stats).
+static int xg_wake(Enemy *enemies, int max_enemies, int lo, int hi) {
+    int alive_all = 0;
+    for (int k = lo; k < hi; k++) {
+        if (!s_xg_mask[k]) continue;
+        const int pack = XG_PACK0 + k;
+        const uint32_t b = 1u << pack;
+        int hurt;
+        alive_all += alive_of(enemies, max_enemies, pack, &hurt);
+        if ((s_xg_awake >> k) & 1u) continue;
+        if ((s_rest_group_mask & b) ? !(s_rest_wake_mask & b) : !((s_near_mask & b) || (s_rest_wake_mask & b) || hurt)) continue;
+        s_xg_awake |= (uint8_t)(1u << k);
+        wake_owner(enemies, max_enemies, pack);
+    }
+    g_xg_dbg[1] = (uint8_t)(alive_all > 255 ? 255 : alive_all);
+    g_xg_dbg[5] = s_xg_awake;
+    return alive_all;
 }
 
 // Miniboss don Tomas (DESIGN.md, Capilla del párroco): the Parroco of the room. The group waking is held until the entrance
@@ -1986,19 +2300,303 @@ static void tomas_update(Enemy *enemies, int max_enemies, int k) {
     }
 }
 
+// ---- Padre Anselmo, miniboss of the Galeria de la Misa (M4, DESIGN.md) ----------------------------------------------------------------
+// Three Faroles de Absolucion (the candelabro de pie as a prop with life, ENEMY_HOME_FAROL) stand along the gallery, each with its own escort on
+// guard. While any farol burns, Anselmo (the body of an Ojo that never shoots, ENEMY_HOME_ANSELMO) is untouchable: blows rebound
+// (enc_anselmo_bounces). He waits beside the lowest farol still burning; when it breaks he runs to the next one and its escort charges the hero.
+// With the third broken he is cornered at the back, speaks (dialog), and then falls in a couple of blows. The encounter is the block of the Misa
+// (pack = special block: Anselmo and the faroles): it ends, with the key and its xp, when he dies. The escorts are packs ANS_PACK0 + farol: they
+// come out as the hero nears (the pool holds 24) and do not hold the encounter open.
+#define ANS_FAROLES 3
+#define ANS_ESCORT 7
+#define ANS_PACK0 8                    // pack of the escort of farol f (blocks use packs 0..2)
+#define ANS_FAROL_HP 40                // [TUNABLE-PLACEHOLDER] about four or five punches of the hero (6..10 each at level 4)
+#define ANS_HP 24                      // [TUNABLE-PLACEHOLDER] once he has spoken: two or three punches
+#define ANS_RUN_SPEED 480              // 8.8 fixed: faster than the hero (326): he runs, in plain sight (a farol to the next in ~7 s)
+#define ANS_SPAWN_PX 250               // an escort is placed when the hero is this close (world y) to its farol
+#define ANS_WAKE_PX 80                 // ground px from the farol: the hero this close wakes its escort (as does a hit, or the farol breaking)
+#define ANS_BESIDE_DX 30                // where he stands, from the farol he waits at (in front of it)
+#define ANS_BESIDE_DY 6
+#define ANS_TALK_PX 190                // ground px: cornered Anselmo speaks when the hero is this close
+static const int16_t s_ans_farol[ANS_FAROLES][3] = { { 88, 0, 60 }, { 104, 1, 332 }, { 104, 1, 115 } };   // floor x, block, y local to the block: the first is 150+ px in from the door; the second keeps its escort clear of the reja (bars and shadow end at world y 1048); the lane between the benches is world x 190..314
+static const int16_t s_ans_corner[3] = { 104, 1, 52 };
+static const struct { uint8_t kind; int8_t dx, dy; } s_ans_escort[ANS_ESCORT] = {
+    { RK_OJO, -38, -22 }, { RK_OJO, 36, -28 }, { RK_CIRENEO, -6, 48 }, { RK_EXVOTO_PRAY, -38, 12 }, { RK_EXVOTO_PRAY, 36, 36 },
+    { RK_MONAGUILLO, -16, -34 }, { RK_MONAGUILLO, 14, -36 },
+};
+static const char *const s_ans_speech[5] = {
+    "¡Esperad! Yo solo confesaba...", "La Iglesia lo sabía y calló.", "Los muchachos mentían.", "El farol me examinó y no halló culpa.", "Tomad la llave. Tomadla y dejadme.",
+};
+enum { ANS_TALK_NONE = 0, ANS_TALK_ON, ANS_TALK_DONE };
+static uint8_t s_ans_init, s_ans_seen, s_ans_talk, s_ans_woken, s_ans_open;
+static uint8_t s_ans_mask[ANS_FAROLES];      // escort members already placed (a dead one is not placed again)
+
+static int ans_room(void) { return room_def()->type == RT_MISA; }
+static void ans_reset(void) {
+    s_ans_init = s_ans_seen = s_ans_talk = s_ans_woken = s_ans_open = 0;
+    memset(s_ans_mask, 0, sizeof(s_ans_mask));
+}
+int enc_anselmo_bounces(const Enemy *e) { return (e->home_flags & ENEMY_HOME_ANSELMO) && !s_ans_open; }
+
+static void ans_pos(int f, int *x, int *y) {
+    *x = ENC_FLOOR_X + s_ans_farol[f][0];
+    *y = window_top(block_of_encounter(s_ans_farol[f][1])) + s_ans_farol[f][2];
+}
+
+static int ans_free_slot(Enemy *enemies, int max_enemies) {
+    if (active_enemies(enemies, max_enemies) >= MAX_GAMEPLAY_ENEMIES) return -1;
+    for (int s = 0; s < max_enemies; s++) if (!enemies[s].active) return s;
+    return -1;
+}
+
+static int ans_place(Enemy *enemies, int max_enemies, int kind, int x, int y, int ordinal, int pack) {
+    const int slot = ans_free_slot(enemies, max_enemies);
+    if (slot < 0) return -1;
+    int px = x, py = y, ok = 0;
+    for (int t = 0; t < 4 && !ok; t++) {               // nudge around a prop before giving up on the spot
+        px = x + (t == 1 ? 12 : t == 2 ? -12 : 0);
+        py = y + (t == 3 ? 12 : 0);
+        ok = position_is_free(TO_FIXED(px), TO_FIXED(py));
+    }
+    if (!ok) return -1;
+    place_room_enemy(&enemies[slot], &s_room_kinds[kind], px, py, ordinal, pack, 100, 0);
+    rest_assign(slot, 0, &enemies[slot]);
+    return slot;
+}
+
+static void ans_populate(Enemy *enemies, int max_enemies, int k, int py) {
+    int x, y;
+    if (!s_ans_init) {                                 // Anselmo and the three faroles, together, as the room loads
+        if (!gate_satisfied()) return;                 // without the Clavo the reja stays shut: faroles in front of it and one behind would leave him running at the bars
+        if (active_enemies(enemies, max_enemies) > MAX_GAMEPLAY_ENEMIES - 4) return;
+        for (int f = 0; f < ANS_FAROLES; f++) {
+            ans_pos(f, &x, &y);
+            const int s = ans_place(enemies, max_enemies, RK_MONAGUILLO, x, y, f, k);
+            if (s < 0) continue;
+            Enemy *e = &enemies[s];
+            e->home_flags = ENEMY_HOME_FAROL;
+            e->max_hp = e->hp = ANS_FAROL_HP;
+            e->dir = f;                                // the farol's own number
+        }
+        ans_pos(0, &x, &y);
+        const int s = ans_place(enemies, max_enemies, RK_OJO, x + ANS_BESIDE_DX, y + ANS_BESIDE_DY, 3, k);
+        if (s >= 0) {
+            Enemy *e = &enemies[s];
+            e->home_flags |= ENEMY_HOME_ANSELMO;
+            e->max_hp = e->hp = ANS_HP;
+            e->dir = DIR_WEST;
+        }
+        s_ans_init = 1;
+        s_rt[k].spawned = s_rt[k].awake = 1;
+        s_member_full[k] = s_member_mask[k] = 1;       // one virtual member: the encounter is clear when the pack of Anselmo is gone
+        return;
+    }
+    for (int f = 0; f < ANS_FAROLES; f++) {            // the escorts come out as the hero nears (all that fit; the rest on a later frame)
+        if (s_ans_mask[f] == (1u << ANS_ESCORT) - 1u) continue;
+        ans_pos(f, &x, &y);
+        if (y < py - ANS_SPAWN_PX || y > py + ANS_SPAWN_PX) continue;
+        for (int i = 0; i < ANS_ESCORT; i++) {
+            if ((s_ans_mask[f] >> i) & 1u) continue;
+            const int s = ans_place(enemies, max_enemies, s_ans_escort[i].kind, x + s_ans_escort[i].dx, y + s_ans_escort[i].dy, i, ANS_PACK0 + f);
+            if (s < 0) break;
+            s_ans_mask[f] |= (uint8_t)(1u << i);
+            if (s_ans_woken & (1u << f)) {                 // late arrivals of a farol already broken charge at once (the praying Monjas too: wake_owner leaves them outside Leonor's room)
+                wake_owner(enemies, max_enemies, ANS_PACK0 + f);
+                if (enemies[s].type == ENEMY_TYPE_EXVOTO && enemies[s].state == ENEMY_STATE_PRAY) enemy_exvoto_wake(&enemies[s]);
+            }
+        }
+    }
+}
+
+// One step of Anselmo towards (tx, ty) along the 8 directions, sliding along what blocks him. 0 = he is there.
+static int ans_move(Enemy *e, int tx, int ty, int speed) {
+    const int dx = tx - TO_INT(e->x), dy = ty - TO_INT(e->y);
+    if (dx * dx + GROUND_DY2(dy) <= 36) return 0;
+    const int dir = enemy_dir_from_vector(TO_FIXED(dx), TO_FIXED(dy));
+    const fixed vx = (s_rest_vx[dir] * speed) >> 8, vy = (s_rest_vy[dir] * speed) >> 8;
+    e->dir = dir;
+    const fixed ox = e->x, oy = e->y;
+    if (!sweep_position(&e->x, &e->y, vx, vy) && !(vx && sweep_position(&e->x, &e->y, vx, 0))) { if (vy) sweep_position(&e->x, &e->y, 0, vy); }
+    return e->x != ox || e->y != oy;                  // stuck against a wall: he is not running
+}
+
+static void ans_update(Enemy *enemies, int max_enemies, int k, int px, int py) {
+    if (s_rt[k].cleared || cl_population_off()) return;
+    ans_populate(enemies, max_enemies, k, py);
+    if (!s_ans_init) return;
+    Enemy *a = 0;
+    int burning = 0, hit_mask = 0;
+    for (int i = 0; i < max_enemies; i++) {
+        Enemy *e = &enemies[i];
+        if (!e->active || e->hp <= 0 || e->pack != k) continue;
+        if (e->home_flags & ENEMY_HOME_ANSELMO) a = e;
+        else if (e->home_flags & ENEMY_HOME_FAROL) {
+            burning |= 1 << (e->dir & 3);
+            if (e->hp < e->max_hp) hit_mask |= 1 << (e->dir & 3);   // a blow on the farol wakes its escort
+        }
+    }
+    if (!a) {
+        if (!s_ans_seen) return;
+        s_ans_seen = 0;                                          // he fell: his escorts fall with him
+        g_death_phase = DEATH_VISUALS;                           // they break up with the usual debris, but pay no xp and drop nothing: the encounter pays
+        for (int i = 0; i < max_enemies; i++)
+            if (enemies[i].active && enemies[i].hp > 0 && enemies[i].pack >= ANS_PACK0) enemy_expire(&enemies[i]);
+        g_death_phase = DEATH_ALL;
+        return;
+    }
+    s_ans_seen = 1;
+    for (int f = 0; f < ANS_FAROLES; f++) {                      // the escort of a farol that broke (or was hit) charges; so does one the hero walks up to
+        if ((s_ans_woken >> f) & 1u) continue;
+        int fx, fy;
+        ans_pos(f, &fx, &fy);
+        const int dx = px - fx, dy = py - fy;
+        const int near = dx * dx + GROUND_DY2(dy) <= ANS_WAKE_PX * ANS_WAKE_PX;
+        if (!((burning >> f) & 1) || ((hit_mask >> f) & 1) || near || ((s_rest_wake_mask >> (ANS_PACK0 + f)) & 1u)) {
+            s_ans_woken |= (uint8_t)(1u << f);
+            wake_owner(enemies, max_enemies, ANS_PACK0 + f);
+            for (int i = 0; i < max_enemies; i++)
+                if (enemies[i].active && enemies[i].pack == ANS_PACK0 + f && enemies[i].type == ENEMY_TYPE_EXVOTO && enemies[i].state == ENEMY_STATE_PRAY) enemy_exvoto_wake(&enemies[i]);
+        }
+    }
+    // Where Anselmo stands: beside the lowest farol that still burns; with none left, in the corner at the back.
+    int tx, ty, cur = -1;
+    for (int f = 0; f < ANS_FAROLES && cur < 0; f++) if ((burning >> f) & 1) cur = f;
+    if (cur >= 0) {
+        ans_pos(cur, &tx, &ty);
+        tx += ANS_BESIDE_DX; ty += ANS_BESIDE_DY;
+        if (cur == 2 && !s_gate_open && !s_gate_opening && room_def()->gate && gate_satisfied()) {   // the reja of the gallery rises for the run to the back
+            s_gate_opening = 1;
+            sfx_play(SND_DOOR_OPEN, -1);
+        }
+    } else {
+        tx = ENC_FLOOR_X + s_ans_corner[0];
+        ty = window_top(block_of_encounter(s_ans_corner[1])) + s_ans_corner[2];
+    }
+    a->state = ENEMY_STATE_DORMANT;                              // he never fights: no AI of the Ojo touches him
+    int moving = 0;
+    if (!dialog_active()) moving = ans_move(a, tx, ty, ANS_RUN_SPEED);
+    if (!moving) {
+        a->dir = enemy_dir_from_vector(TO_FIXED(px - TO_INT(a->x)), TO_FIXED(py - TO_INT(a->y)));   // he watches the hero
+        a->frame = 0;
+        a->anim_timer = 0;
+    } else {
+        int period = g_characters[a->char_id].anim_period;
+        if (period <= 0) period = 4;
+        if (++a->anim_timer >= period / 2 + 1) { a->anim_timer = 0; a->frame = (a->frame + 1) % PLAYER_NUM_FRAMES; }   // running: the walk twice as fast
+    }
+    if (cur < 0 && !moving && s_ans_talk == ANS_TALK_NONE) {     // cornered: three last excuses, then he can be hit
+        const int dx = px - TO_INT(a->x), dy = py - TO_INT(a->y);
+        if (dx * dx + GROUND_DY2(dy) <= ANS_TALK_PX * ANS_TALK_PX) {
+            dialog_start("Padre Anselmo", s_ans_speech, 5);
+            s_ans_talk = ANS_TALK_ON;
+        }
+    }
+    if (s_ans_talk == ANS_TALK_ON && !dialog_active()) { s_ans_talk = ANS_TALK_DONE; s_ans_open = 1; }
+}
+
 // Escort and phases live in boss.c (BossDef above); these are the hooks it calls. They need the enemy pool and the hero
 // position the last enc_update saw.
 static Enemy *s_pool;
 static int s_pool_n, s_hero_px, s_hero_py;
 
-// Entrance scene of Sor Leonor. The first time (ARPG_TIP_LEONOR) the group of the gallery is held asleep: the nuns pray aloud with the
-// dialog box, the screen goes black (~1/6 s), in the dark the middle nun becomes a husk and Leonor appears behind her, the light comes
-// back slowly (~1/3 s) and Leonor speaks. Then the group wakes: the fight begins. The hero never moves meanwhile (the game is frozen).
-// When the group wakes, Leonor arches back into her spider form with her own bridge clip (CHAR_SMONJA_ARANA_TRANS, wake_owner +
-// enemy_ai.c) and keeps it for the fight.
+// ---- Voto de Abstencion (M3, DESIGN.md 7) and the arena of Bartolome (Nave 3 north) ---------------------------------------------------
+// g_voto (arpg_campaign.h) is RAM only. While sworn: the rejas de cierre of Naves 1..3 ignore every group but the arena's (voto_ignora),
+// any death of a non-ally outside the arena group breaks the Voto (enc_voto_enemy_died: the rejas of the room fall again at once and the
+// arena is sealed by an invisible body barrier across the south end of its block, voto_seals) and the passive damage leaves enemies at 1
+// life (enc_voto_spares). Bartolome's group falling fulfils it.
+static const char *const s_bart_intro[4] = { "¿Vienes a por el clavo de Tadeo?", "Le pedí que no le temblara el pulso.", "La cruz la pedí yo. Para no volver a huir.", "Esta vez no me voy a mover de aquí." };
+// Posts (floor px local to the block) of the 10 slots: 3 praying nuns in the middle, ringed by 4 Monaguillos and 3 Cireneos in front and on the flanks (the middle one is Bartolome).
+static const int16_t s_bart_posts[10][2] = {
+    { 94, 112 }, { 114, 112 }, { 104, 94 },                      // nuns, ~20 px apart
+    { 62, 106 }, { 146, 106 }, { 104, 66 }, { 104, 148 },        // Monaguillos: W, E, N, S of the nuns at ~40 px
+    { 104, 186 }, { 44, 162 }, { 164, 162 },                     // Bartolome in front, a Cireneo on each flank (>= 60 px apart)
+};
+static int bart_post(int g, int i, int *lx, int *ly) {
+    if (g != G_BARTOLOME || i < 0 || i >= 10) return 0;
+    *lx = s_bart_posts[i][0];
+    *ly = s_bart_posts[i][1];
+    return 1;
+}
+static int voto_arena(int k) { return s_room == s_mission_enc[QUEST_CLAVO].room && k == s_mission_enc[QUEST_CLAVO].block; }
+static int voto_vigente(void) { return g_voto == VOTO_JURADO && !arpg_quest_delivered(QUEST_CLAVO); }
+static int voto_ignora(int k) { return voto_vigente() && s_room <= 2 && !voto_arena(k); }
+static int voto_seals(int k) { return g_voto == VOTO_ROTO && voto_arena(k) && !s_rt[k].cleared && !arpg_quest_delivered(QUEST_CLAVO); }
+static int voto_arena_enemy(const Enemy *e) { return voto_arena(e->pack) && group_of_block(e->pack) == G_BARTOLOME; }
+int enc_voto_spares(const Enemy *e) { return voto_vigente() && !voto_arena_enemy(e); }
+
+static void voto_reimpose(void) {
+    cl_init();                                       // the rule of every other day: the rejas of the tramos with a live group
+    for (int sl = 0; sl < CL_SLOTS; sl++) {
+        int blk, x, y, w, h;
+        if (!((s_cl_mask >> sl) & 1) || !cl_rect(sl, &blk, &x, &y, &w, &h)) continue;
+        strip_collision_fill_win(x, window_top(block_of_encounter(blk)) + y, w, h, enc_collision_value(ENC_R_BARRERA));
+    }
+    const int ak = s_mission_enc[QUEST_CLAVO].block;
+    if (voto_seals(ak)) {                            // the arena: only if the hero is still south of its barrier
+        const int line = window_top(block_of_encounter(ak)) + ENC_BLOCK_H - ENC_BARRIER_H;
+        if (s_hero_py > line + ENC_BARRIER_H) strip_collision_fill_win(ENC_FLOOR_X, line, ENC_FLOOR_W, ENC_BARRIER_H, enc_collision_value(ENC_R_BARRERA));
+    }
+    nav_refresh_begin(s_hero_px, s_hero_py);
+}
+
+// An enemy that is not an ally has died (on_enemy_death, main.c): any death caused by the hero breaks the Voto, except the arena group's.
+void enc_voto_enemy_died(const Enemy *e) {
+    if (!voto_vigente() || voto_arena_enemy(e)) return;
+    g_voto = VOTO_ROTO;
+    pickups_toast("Has roto el Voto", 150);
+    pickups_toast_next("Vuelve a la hoguera a jurarlo", 150);
+    if (s_room <= 2) voto_reimpose();
+}
+
+static uint8_t s_voto_done_t, s_voto_gap;            // "Voto cumplido" waits behind the toasts of the Clavo
+static void voto_fulfilled(void) {
+    if (g_voto == VOTO_JURADO) { g_voto = VOTO_CUMPLIDO; s_voto_done_t = 30; s_voto_gap = 0; }
+    if (room_def()->altar) {                         // the Altar of Nave 3 is lit by the fall
+        g_arpg.altars_lo |= (uint8_t)(1u << s_room);
+        s_rt[room_altar_block()].altar_touched = 1;
+    }
+}
+
+static void voto_update(int py) {
+    if (s_voto_enter) {
+        s_voto_enter = 0;
+        if (voto_vigente() && s_room <= 2) pickups_toast("Bajo el Voto: no mates a nadie", 150);
+    }
+    if (s_seal_cd) s_seal_cd--;
+    const int ak = s_mission_enc[QUEST_CLAVO].block;
+    if (voto_seals(ak) && !s_seal_cd) {
+        const int line = window_top(block_of_encounter(ak)) + ENC_BLOCK_H - ENC_BARRIER_H;
+        if (py >= line && py <= line + ENC_BARRIER_H + 28) { pickups_toast("Bartolomé no te recibe", 150); s_seal_cd = 200; }
+    }
+    if (s_voto_done_t > 1) s_voto_done_t--;
+    else if (s_voto_done_t == 1) {
+        if (pickups_loot_toast()) s_voto_gap = 0;
+        else if (++s_voto_gap >= 3) { pickups_toast("Voto cumplido", 150); s_voto_done_t = 0; s_voto_gap = 0; }
+    }
+}
+
+// Entrance scene of Bartolome (as don Tomas's): the first time the group is about to wake, his four lines; it wakes when the dialog closes.
+static int bart_wake_gate(int k) {
+    if (!voto_arena(k) || group_of_block(k) != G_BARTOLOME || s_bart_st == 2) return 1;
+    if (s_bart_st == 0) {
+        dialog_start("Bartolomé", s_bart_intro, 4);
+        s_bart_st = 1;
+        return 0;
+    }
+    if (dialog_active()) return 0;
+    s_bart_st = 2;
+    return 1;
+}
+
+// Scene of Sor Leonor (M5, preliminary version decided 2026-12-01). Acto 1: the first time (ARPG_TIP_LEONOR) the false group is held asleep while the nuns
+// pray aloud with the dialog box (LS_NUNS), then it wakes and the hero fights it (LS_FIGHT). When it falls (leo_group_fell, called by quest_pick: the Denuncia is
+// already in his hands) comes Acto 2: the screen goes black (~1/6 s), in the dark a husk kneels where the middle nun stood and Leonor appears behind it, the
+// light comes back slowly (~1/3 s) and Leonor speaks. Acto 3: she looks up, beats twice and arches into her spider form (CHAR_SMONJA_ARANA_TRANS, enemy_ai.c)
+// and the escape begins (huida_begin). Once seen, a retry goes straight from the fall of the group to the look and the bridge (no dialog, no blackout).
+// The hero never moves meanwhile (the game is frozen).
 static const char *const s_leo_nuns[3] = { "Señor, que esta noche no me llame a mí.", "Que llame a otra. A otra, Señor.", "Leonor le dijo que no. Mira cómo acabó." };
 static const char *const s_leo_speech[4] = { "Rezabais para que eligiera a otra.", "Me eligió a mí. Y le dije que no.", "Dijeron que tenía el demonio dentro.", "Ahora el demonio soy yo. No me arrodillo." };
-enum { LS_IDLE = 0, LS_NUNS, LS_OUT, LS_BLACK, LS_IN, LS_LEO, LS_DONE, LS_LOOK };   // LS_LOOK: after her last line, before the bridge (frozen)
+enum { LS_IDLE = 0, LS_NUNS, LS_OUT, LS_BLACK, LS_IN, LS_LEO, LS_DONE, LS_LOOK, LS_FIGHT };   // LS_LOOK: after her last line, before the bridge (frozen); LS_FIGHT: the false group fights
 #define LEO_OUT_FRAMES 10
 #define LEO_BLACK_FRAMES 60
 #define LEO_SWAP_FRAME 20         // in the black: the husk and Leonor appear, the bell tolls
@@ -2020,51 +2618,106 @@ static void leo_reset(void) {
     s_leo_slot = -1;
     memset((void *)g_leo_dbg, 0, sizeof(g_leo_dbg));
     if (dialog_active()) dialog_cancel();
+    s_huida_placed = 0;                                   // a new room: the witnesses of the escape are placed again and Leonor comes in by the door after her delay
+    s_huida_leo_t = s_huida ? ARPG_HUIDA_LEO_DELAY : -1;
+    g_huida_dbg.placed = 0;
 }
 
-// Wake gate of the gallery group: 1 = go ahead, 0 = hold it (scene in progress or about to begin).
+// Wake gate of the gallery group: 1 = go ahead, 0 = hold it (the rezo is about to begin or is on).
 static int leo_wake_gate(void) {
-    if (!leo_room() || s_leo_st == LS_DONE) return 1;
+    if (!leo_room()) return 1;
     if (s_leo_st == LS_IDLE) {
         if (leo_seen()) return 1;
         dialog_start("Monja de cera", s_leo_nuns, 3);
         s_leo_st = LS_NUNS;
+        return 0;
     }
-    return 0;
+    return s_leo_st != LS_NUNS;
 }
 
-// In the dark: the middle nun turns into the husk and Leonor stands behind her, facing the hero.
-static void leo_swap(void) {
-    const int k = room_def()->special_block;
-    int8_t kinds[12];
-    group_kinds(group_of_block(k), kinds);
-    const int nun_i = leo_nun_member(kinds, LEO_MID_NUN), leo_i = leo_member(kinds);
-    if (!s_pool || nun_i < 0 || leo_i < 0) return;
-    Enemy *nun = 0;
-    for (int s = 0; s < s_pool_n && s < (int)sizeof(s_slot_member); s++)
-        if (s_pool[s].active && s_pool[s].pack == k && s_slot_member[s] == nun_i && s_pool[s].hp > 0) { nun = &s_pool[s]; break; }
-    if (!nun) return;
-    int slot = -1;
-    for (int s = 0; s < s_pool_n; s++) if (!s_pool[s].active) { slot = s; break; }
-    if (slot < 0) return;
-    const int nx = TO_INT(nun->x), ny = TO_INT(nun->y);
-    int lx = nx, ly = ny - LEO_BEHIND_PX;
+static int pool_free_slot(void) {
+    for (int s = 0; s < s_pool_n; s++) if (!s_pool[s].active) return s;
+    return -1;
+}
+// The middle nun's post and the spot behind it where Leonor stands (window px).
+static void leo_posts(int *nx, int *ny, int *lx, int *ly) {
+    const int top = window_top(block_of_encounter(room_def()->special_block));
+    *nx = ENC_FLOOR_X + s_leo_nun_post[LEO_MID_NUN][0];
+    *ny = top + s_leo_nun_post[LEO_MID_NUN][1];
+    *lx = *nx;
+    *ly = *ny - LEO_BEHIND_PX;
+}
+// Leonor's statue (inert, on her feet, facing the hero). Returns her slot or -1.
+static int leo_spawn_statue(int lx, int ly) {
+    if (!s_pool) return -1;
+    const int slot = pool_free_slot();
+    if (slot < 0) return -1;
+    int fx = lx, fy = ly;
     for (int t = 0; t < 4; t++) {
-        const int tx = nx + (t == 1 ? 10 : t == 2 ? -10 : 0), ty = ny - LEO_BEHIND_PX + (t == 3 ? 8 : 0);
-        if (position_is_free(TO_FIXED(tx), TO_FIXED(ty))) { lx = tx; ly = ty; break; }
+        const int tx = lx + (t == 1 ? 10 : t == 2 ? -10 : 0), ty = ly + (t == 3 ? 8 : 0);
+        if (position_is_free(TO_FIXED(tx), TO_FIXED(ty))) { fx = tx; fy = ty; break; }
     }
     RoomKind kind = s_room_kinds[RK_MONJA];
     kind.guard = 0;
-    place_room_enemy(&s_pool[slot], &kind, lx, ly, leo_i, k, 100, 0);
-    rest_assign(slot, 0, &s_pool[slot]);
-    leo_stand(&s_pool[slot]);
-    s_pool[slot].dir = enemy_dir_from_vector(TO_FIXED(s_hero_px - lx), TO_FIXED(s_hero_py - ly));
-    member_note(k, leo_i, slot);
-    leo_make_shell(nun);
+    place_room_enemy(&s_pool[slot], &kind, fx, fy, 0, ENEMY_PACK_LEONOR, 100, 0);
+    leo_make_statue(&s_pool[slot]);
+    s_pool[slot].dir = enemy_dir_from_vector(TO_FIXED(s_hero_px - fx), TO_FIXED(s_hero_py - fy));
     s_leo_slot = slot;
+    return slot;
+}
+
+// In the dark: a husk kneels at the middle nun's post and Leonor stands behind it, facing the hero.
+static void leo_swap(void) {
+    if (!s_pool) return;
+    const int k = room_def()->special_block;
+    int nx, ny, lx, ly;
+    leo_posts(&nx, &ny, &lx, &ly);
+    const int a = pool_free_slot();
+    if (a >= 0) {
+        RoomKind nun = s_room_kinds[RK_EXVOTO_PRAY];
+        place_room_enemy(&s_pool[a], &nun, nx, ny, LEO_MID_NUN, k, 100, 0);
+        leo_make_shell(&s_pool[a]);
+        g_leo_dbg[1] = (uint8_t)(a + 1);                 // pool slots (+1) of the husk and of Leonor, for the scenarios
+    }
+    const int slot = leo_spawn_statue(lx, ly);
+    if (slot >= 0) g_leo_dbg[2] = (uint8_t)(slot + 1);
     arpg_tip_take(ARPG_TIP_LEONOR);                      // seen: from now on the husk and Leonor are simply there
-    g_leo_dbg[1] = (uint8_t)(nun - s_pool + 1);          // pool slots (+1) of the husk and of Leonor, for the scenarios
-    g_leo_dbg[2] = (uint8_t)(slot + 1);
+}
+
+// The false group fell and the Denuncia is in the hero's hands (quest_pick -> mission_encounter_fell): Acto 2, or only her bridge when she was seen already.
+static void leo_group_fell(void) {
+    if (!leo_room()) return;
+    s_leo_t = 0;
+    if (!leo_seen()) { s_leo_st = LS_OUT; return; }
+    if (s_leo_slot < 0 || !s_pool || !s_pool[s_leo_slot].active) {      // never placed (the hero was not near yet): she stands behind the husk now
+        int nx, ny, lx, ly;
+        leo_posts(&nx, &ny, &lx, &ly);
+        leo_spawn_statue(lx, ly);
+    }
+    s_leo_st = LS_LOOK;
+}
+
+// The bridge begins and the escape with it: Leonor wakes into her spider; the hero has the control back and the clock starts now (wherever he and she are).
+static void huida_begin(void) {
+    s_huida = 1;
+    s_huida_started = 1;
+    s_huida_placed = 0;                                   // the witnesses of the gallery go in with the next enc_update
+    s_huida_leo_t = -1;                                   // Leonor is in the room already
+    g_huida_dbg.clock = ARPG_HUIDA_FRAMES;
+    if (s_leo_slot >= 0 && s_pool && s_pool[s_leo_slot].active) {
+        Enemy *e = &s_pool[s_leo_slot];
+        e->hp = e->max_hp;
+        e->home_flags = 0;
+        e->pack = ENEMY_PACK_LEONOR;
+        e->state = ENEMY_STATE_CHASE;
+        e->state_timer = 0;
+        e->kneel = 0;
+        e->suspend_timer = 0;
+        e->char_id = CHAR_SMONJA_ARANA_TRANS;            // enemy_ai.c plays the bridge once and she stays a spider
+        e->dir = DIR_SOUTH;
+        e->frame = 0;
+        e->anim_timer = 0;
+    }
 }
 
 void enc_scene_tick(void) {
@@ -2075,12 +2728,12 @@ void enc_scene_tick(void) {
     }
     if (s_leo_st == LS_IDLE || s_leo_st == LS_DONE) return;
     g_leo_dbg[0] = s_leo_st;
+    if (s_leo_st == LS_FIGHT) return;
     if (g_leo_dbg[3] < 255) g_leo_dbg[3]++;
     switch (s_leo_st) {
     case LS_NUNS:
         if (dialog_active()) break;
-        s_leo_st = LS_OUT;
-        s_leo_t = 0;
+        s_leo_st = LS_FIGHT;                              // the rezo is over: the group wakes (leo_wake_gate)
         break;
     case LS_OUT:
         s_leo_t++;
@@ -2118,8 +2771,9 @@ void enc_scene_tick(void) {
     case LS_LOOK:
         s_leo_t++;
         if (s_leo_t >= LEO_LOOK_FRAMES) {
-            s_leo_st = LS_DONE;                           // the group wakes on the next enc_update
+            s_leo_st = LS_DONE;
             g_leo_dbg[0] = LS_DONE;
+            huida_begin();                                // she arches into her spider and the escape is on
         }
         break;
     default: break;
@@ -2140,6 +2794,185 @@ int enc_scene_pulse(int slot) {
     return p < LEO_BEAT_FRAMES / 2 ? p : LEO_BEAT_FRAMES - 1 - p;   // triangle 0..6
 }
 int enc_scene_fade(void) { return s_leo_fade; }
+
+// ---------------------------------------------------------------------------
+// Huida de Terror (M5, preliminary version decided 2026-12-01). From the end of Leonor's bridge the hero has ARPG_HUIDA_FRAMES to cross the route
+// 14 -> 3 -> 12 -> 2 -> 13 -> 0 -> camp. In those rooms (huida_here) no group lives and no reja de cierre shuts: witnesses (Monjas de cera and Monaguillos standing
+// still) are spread along the way from the door of entry to the door of exit and turn into spiders when Sor Leonor passes close to them (at most ARPG_HUIDA_SPIDER_MAX alive).
+// Leonor (ENEMY_PACK_LEONOR: invulnerable, her touch kills) comes in through the door the hero used ARPG_HUIDA_LEO_DELAY frames after him. The clock only runs
+// in the rooms of the route and while the game is simulated (maps, menus, dialogs and fades pause it). At 0 she reaches him: the hero dies like in any death.
+// ---------------------------------------------------------------------------
+static const uint8_t s_huida_count[HUIDA_ROUTE_N] = { 6, 8, 8, 10, 8, 4 };   // witnesses of each room of the route
+
+// Door of this room that leads to `dest` (lateral doors only): where the hero lands coming from it / leaves towards it.
+static int huida_door_xy(const RoomDef *r, int dest, int *x, int *y) {
+    for (int i = 0; i < r->n_doors; i++) {
+        const RoomDoor *d = &r->doors[i];
+        if (d->dest != dest || d->side == DOOR_UP) continue;
+        *x = d->side == DOOR_LEFT ? ENC_FLOOR_X + 20 : ENC_FLOOR_X + ENC_FLOOR_W - 20;
+        *y = window_top(block_of_encounter(door_block(r, d))) + door_hole_y(d) + ARPG_ROOM_HOLE_ARRIVE_PX;
+        return 1;
+    }
+    return 0;
+}
+
+// The way of the hero through the room of the route idx: from where he lands to the door (or the foot, towards the camp) he leaves by.
+static void huida_path(const RoomDef *r, int idx, int *sx, int *sy, int *ex, int *ey) {
+    const int cx = ENC_FLOOR_X + ENC_FLOOR_W / 2;
+    const int foot = window_top(block_of_encounter(0)) + ENC_BLOCK_H;
+    const int prev = idx > 0 ? s_huida_route[idx - 1] : -1;
+    const int next = idx < HUIDA_ROUTE_N - 1 ? s_huida_route[idx + 1] : -1;
+    if (prev < 0) {                                   // the gallery: the escape begins in the middle of the fight block
+        *sx = cx;
+        *sy = window_top(block_of_encounter(r->special_block)) + 230;
+    } else if (!huida_door_xy(r, prev, sx, sy)) {     // one-way arrivals (Nave 3, Nave 1): the foot of the room
+        *sx = cx;
+        *sy = foot - ARPG_ROOM_FOOT_OFFSET_PX;
+    }
+    if (next < 0 || !huida_door_xy(r, next, ex, ey)) {   // towards the camp: the foot of Nave 1
+        *ex = cx;
+        *ey = foot - 20;
+    }
+}
+
+// Stands the witnesses of this room along the way (alternating sides, a little off the line so the way stays free).
+static void huida_place_witnesses(Enemy *enemies, int max_enemies) {
+    static const int8_t nudge[9][2] = { { 0, 0 }, { 14, 0 }, { -14, 0 }, { 0, 12 }, { 0, -12 }, { 28, 0 }, { -28, 0 }, { 0, 24 }, { 0, -24 } };
+    const int idx = huida_route_index(s_room);
+    if (idx < 0) return;
+    int sx, sy, ex, ey;
+    huida_path(room_def(), idx, &sx, &sy, &ex, &ey);
+    const int n = s_huida_count[idx];
+    const int horizontal = (ex > sx ? ex - sx : sx - ex) >= (ey > sy ? ey - sy : sy - ey);
+    int placed = 0;
+    for (int i = 0; i < n; i++) {
+        const uint32_t h = hash32(0x57495431u + (uint32_t)s_room * 977u + (uint32_t)i * 131u);
+        const int t = 40 + (i * 200) / n;               // 0..256 along the way, never right at the entrance
+        int x = sx + (ex - sx) * t / 256;
+        int y = sy + (ey - sy) * t / 256;
+        const int side = (i & 1) ? 1 : -1;
+        if (horizontal) y += side * (14 + (int)(h % 17u));
+        else x += side * (24 + (int)(h % 25u));
+        if (x < ENC_FLOOR_X + 16) x = ENC_FLOOR_X + 16;
+        if (x > ENC_FLOOR_X + ENC_FLOOR_W - 16) x = ENC_FLOOR_X + ENC_FLOOR_W - 16;
+        int slot = -1;
+        for (int sl = 0; sl < max_enemies; sl++) if (!enemies[sl].active) { slot = sl; break; }
+        if (slot < 0) break;
+        for (int t2 = 0; t2 < 9; t2++) {
+            const int tx = x + nudge[t2][0], ty = y + nudge[t2][1];
+            if (!position_is_free(TO_FIXED(tx), TO_FIXED(ty))) continue;
+            place_room_enemy(&enemies[slot], &s_room_kinds[(i & 1) ? RK_MONAGUILLO : RK_EXVOTO], tx, ty, (int)((h >> 8) & 3u), ENEMY_PACK_HUIDA, 100, 0);
+            enemies[slot].dir = (int)((h >> 12) % 8u);   // standing, looking at nothing in particular (place_room_enemy leaves it DORMANT)
+            placed++;
+            break;
+        }
+    }
+    g_huida_dbg.placed = (uint8_t)placed;
+}
+
+static Enemy *huida_find_leonor(Enemy *enemies, int max_enemies) {
+    for (int i = 0; i < max_enemies; i++)
+        if (enemies[i].active && enemies[i].hp > 0 && enemy_is_leonor(&enemies[i])) return &enemies[i];
+    return 0;
+}
+
+// Leonor comes in through the door the hero used (the spot where he landed), as a spider already.
+static Enemy *huida_spawn_leonor(Enemy *enemies, int max_enemies) {
+    int slot = -1;
+    for (int sl = 0; sl < max_enemies; sl++) if (!enemies[sl].active) { slot = sl; break; }
+    if (slot < 0) return 0;
+    RoomKind kind = s_room_kinds[RK_MONJA];
+    kind.guard = 0;
+    place_room_enemy(&enemies[slot], &kind, s_arr_x, s_arr_y, 0, ENEMY_PACK_LEONOR, 100, 0);
+    Enemy *e = &enemies[slot];
+    e->state = ENEMY_STATE_CHASE;
+    e->char_id = enemy_type_char_id(ENEMY_TYPE_MONJA);   // the spider walk
+    e->frame = 0;
+    e->anim_timer = 0;
+    e->dir = enemy_dir_from_vector(TO_FIXED(s_hero_px - s_arr_x), TO_FIXED(s_hero_py - s_arr_y));
+    return e;
+}
+
+// The clock: one tick per simulated frame (enc_update does not run in menus, maps or fades). At 0 she reaches him: a death like any other (the camp,
+// the Denuncia lost), forced every frame until it happens (a finisher in progress cannot hold it off).
+static void huida_clock(void) {
+    if (!s_huida_started) return;
+    if (g_huida_dbg.clock > 0) g_huida_dbg.clock--;
+    if (g_huida_dbg.clock == 0) player_force_death(&g_player_state);
+}
+
+static void huida_update(Enemy *enemies, int max_enemies, int px, int py) {
+    g_possess_always = 0;
+    g_huida_dbg.on = s_huida;
+    g_huida_dbg.started = s_huida_started;
+    if (!huida_here()) { g_huida_dbg.leo = 0; huida_clock(); return; }   // outside the route (it should not happen): the clock does not wait
+    g_possess_always = 1;                                  // every awake Exvoto / Monaguillo of the route is a spider and stays one
+    if (!s_huida_placed) {
+        s_huida_placed = 1;
+        huida_place_witnesses(enemies, max_enemies);
+    }
+    Enemy *leo = huida_find_leonor(enemies, max_enemies);
+    if (!leo && s_huida_leo_t > 0 && --s_huida_leo_t == 0) {
+        leo = huida_spawn_leonor(enemies, max_enemies);
+        if (!leo) s_huida_leo_t = 1;                       // no free slot this frame: again on the next
+    }
+    g_huida_dbg.leo = leo ? (uint8_t)(leo - enemies + 1) : 0;
+
+    // Witnesses -> spiders: Leonor close to one, or a hit on it. The ninth recycles the spider farthest from the hero (if it is far enough).
+    int spiders = 0, witnesses = 0;
+    for (int i = 0; i < max_enemies; i++) {
+        const Enemy *e = &enemies[i];
+        if (!e->active || e->pack != ENEMY_PACK_HUIDA || e->hp <= 0) continue;
+        if (e->state == ENEMY_STATE_DORMANT) witnesses++; else spiders++;
+    }
+    for (int i = 0; i < max_enemies; i++) {
+        Enemy *e = &enemies[i];
+        if (!e->active || e->pack != ENEMY_PACK_HUIDA || e->hp <= 0 || e->state != ENEMY_STATE_DORMANT) continue;
+        int turn = e->hp < e->max_hp;
+        if (!turn && leo && leo->state != ENEMY_STATE_SUSPENDED) {
+            const int dx = TO_INT(e->x - leo->x), dy = TO_INT(e->y - leo->y);
+            turn = dx * dx + GROUND_DY2(dy) <= ARPG_HUIDA_WITNESS_R * ARPG_HUIDA_WITNESS_R;
+        }
+        if (!turn) continue;
+        if (spiders >= ARPG_HUIDA_SPIDER_MAX) {
+            int far_i = -1, far_d = -1;
+            for (int j = 0; j < max_enemies; j++) {
+                const Enemy *o = &enemies[j];
+                if (!o->active || o->pack != ENEMY_PACK_HUIDA || o->hp <= 0 || o->state == ENEMY_STATE_DORMANT || o->state == ENEMY_STATE_REMATE) continue;   // never the one the hero is finishing
+                const int ox = px - TO_INT(o->x), oy = py - TO_INT(o->y);
+                const int d = ox * ox + GROUND_DY2(oy);
+                if (d > far_d) { far_d = d; far_i = j; }
+            }
+            if (far_i < 0 || far_d < ARPG_HUIDA_RECYCLE_MIN * ARPG_HUIDA_RECYCLE_MIN) continue;   // all of them on top of him: the new one waits its turn
+            enemies[far_i].active = 0;
+            spiders--;
+            if (g_huida_dbg.recycled < 255) g_huida_dbg.recycled++;
+        }
+        enemy_huida_spiderize(e);
+        spiders++;
+        witnesses--;
+        if (g_huida_dbg.turned < 255) g_huida_dbg.turned++;
+    }
+    g_huida_dbg.spiders = (uint8_t)spiders;
+    g_huida_dbg.witnesses = (uint8_t)witnesses;
+    if (spiders > g_huida_dbg.peak) g_huida_dbg.peak = (uint8_t)spiders;
+
+    huida_clock();
+}
+
+void enc_huida_cancel(void) {
+    s_huida = 0;
+    s_huida_started = 0;
+    s_huida_leo_t = -1;
+    g_possess_always = 0;
+    g_huida_dbg.on = 0;
+    g_huida_dbg.started = 0;
+}
+
+int enc_huida_clock_sec(void) {
+    if (!s_huida || !s_huida_started) return -1;
+    return (int)((g_huida_dbg.clock + 59u) / 60u);
+}
 
 static void boss_spawn_escort(EnemyType type, int floor_x) {
     if (!s_pool) return;
@@ -2298,6 +3131,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         g_relic_drop_debug = 0;
     }
     if (g_player_state.is_dead) {
+        if (s_huida) enc_huida_cancel();                // the Denuncia is lost with the death (arpg_campaign_on_death) and the escape is over
         if (!s_was_dead) {
             s_was_dead = 1;
             s_deaths++;
@@ -2345,15 +3179,21 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         Enemy *e = &enemies[i];
         if (!e->active) { if (i < (int)sizeof(s_slot_member)) s_slot_member[i] = 0xFF; continue; }
         if (e->hp <= 0) continue;
-        if (TO_INT(e->y) <= py + ARPG_ROOM_DESPAWN_BEHIND_PX) continue;
+        if (TO_INT(e->y) <= py + ARPG_ROOM_DESPAWN_BEHIND_PX || ans_room()) continue;   // la Misa: Anselmo, his faroles and escorts stay
         if (i < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[i]) continue;   // a raised ally follows the hero and expires by its own timer (DESIGN.md 18)
+        if (enemy_is_leonor(e)) continue;                            // Sor Leonor is never recycled: she is the one chasing him
+        if (e->pack == ENEMY_PACK_HUIDA) continue;                   // witnesses and spiders of the escape stay (the huida places them once per room and nothing would put them back)
         int pk = e->pack;
         e->active = 0;
         if (pk >= 0 && pk < nblocks && !is_boss_stage(pk) && !s_rt[pk].cleared) {
             if (i < (int)sizeof(s_slot_member) && s_slot_member[i] != 0xFF) s_member_mask[pk] &= (uint16_t)~(1u << s_slot_member[i]);
+        } else if (pk >= XG_PACK0 && pk < XG_PACK0 + ENC_STAGES) {          // a body of an extra group: its post is placed again if the hero comes back
+            if (i < (int)sizeof(s_slot_member) && s_slot_member[i] != 0xFF) s_xg_mask[pk - XG_PACK0] &= (uint8_t)~(1u << s_slot_member[i]);
         }
         if (i < (int)sizeof(s_slot_member)) s_slot_member[i] = 0xFF;
     }
+
+    huida_update(enemies, max_enemies, px, py);      // the Huida de Terror: witnesses, Leonor's entrance, spiders, clock
 
     // Place the groups ahead (asleep). spawn_room_group respects the pool cap: with no slots the room
     // stays unspawned and retries on a later frame.
@@ -2369,6 +3209,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (sound_test_rooms_empty()) continue;     // prueba-sonidos: a scene (1..7) owns the enemies; scene 0 is the normal map
 #endif
         if (is_boss_stage(k) ? rt->spawned : rt->cleared) continue;
+        if (ans_room() && k == room->special_block) continue;      // Padre Anselmo places his own (ans_update)
         const int top = window_top(block_of_encounter(k));
         const int bottom = top + ENC_BLOCK_H;
         if (is_boss_stage(k)) {
@@ -2404,7 +3245,9 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         }
     }
 
+    xg_place(enemies, max_enemies, lo, hi, py);
     rest_update(enemies, max_enemies, px, py);
+    if (ans_room()) ans_update(enemies, max_enemies, room->special_block, px, py);
     // Wake the room the hero steps into, with at most ARPG_ROOM_MAX_AWAKE groups around him.
     for (int k = lo; k < hi; k++) {
         EncRuntime *rt = &s_rt[k];
@@ -2428,7 +3271,11 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         }
         if (k == room->special_block && !leo_wake_gate()) continue;   // the entrance scene of Sor Leonor holds the group asleep
         if (!tomas_wake_gate()) continue;                          // the entrance scene of don Tomas holds the group asleep
-        if (room->gate == GATE_HOSPITAL && !s_gate_open && k == gate_block()) continue;   // behind the bars of the Enfermeria: asleep until they rise
+        if (!bart_wake_gate(k)) continue;                          // the entrance scene of Bartolome holds his group asleep
+        // Behind the bars of the Enfermeria: asleep until they rise, but only while the bars stand between the group (north of them) and the hero
+        // (coming back from the Osario he lands north of the bars, beside the group, and it must wake).
+        if (room->gate == GATE_HOSPITAL && !s_gate_open && k == gate_block() &&
+            py > window_top(block_of_encounter(gate_block())) + gate_local_y()) continue;
         rt->awake = 1;
         if (s_room + 1 > g_arpg.deepest) g_arpg.deepest = (uint16_t)(s_room + 1);   // progress: the highest room reached
         wake_owner(enemies, max_enemies, k);
@@ -2436,6 +3283,8 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (is_boss_stage(k)) boss_begin(enemies, max_enemies);           // close the room, intro
         if (k == cur) st->wake_frames = 0;
     }
+
+    xg_wake(enemies, max_enemies, lo, hi);
 
     for (int k = lo; k < hi; k++) {
         EncRuntime *rt = &s_rt[k];
@@ -2454,7 +3303,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
                     alive = 0;
                 }
             }
-            if (alive == 0 && (is_boss || (hurt == 0 && s_member_mask[k] == s_member_full[k]))) {
+            if (alive == 0 && (is_boss || (hurt == 0 && (uint16_t)(s_member_mask[k] | leo_virtual_members(k)) == s_member_full[k]))) {
                 if (!rt->cleared) {
                     rt->cleared = 1;
                     const int first_time = !((g_arpg.boss_ever >> s_room) & 1);   // read before block_mark_dead sets it
@@ -2515,6 +3364,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
     }
 
     cl_update(px, py);
+    voto_update(py);
 
     // The reja: rises when the hero carries what it asks for and comes close; without it, a toast on touching it.
     if (room->gate && !s_gate_open) {
@@ -2523,10 +3373,15 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (s_gate_toast_cd) s_gate_toast_cd--;
         const int shut_by_cl = !gate_inner(room->gate) && ((s_cl_mask >> CL_BACK) & 1);   // the red reja is down in the same threshold
         if (!s_gate_opening && !shut_by_cl && py >= gy - 24 && py <= gy + ENC_GATE_NEAR_PX) {
-            if (ok && py <= gy + ENC_GATE_NEAR_PX) {
+            if (ok) {
                 s_gate_opening = 1;
                 sfx_play(SND_DOOR_OPEN, -1);
-            } else if (!ok && py <= gy + 10 && !s_gate_toast_cd) {
+                if (!((s_gate_told >> room->gate) & 1)) {
+                    s_gate_told |= (uint16_t)(1u << room->gate);
+                    pickups_toast(gate_opens_msg(), 150);
+                    pickups_toast_icons(gate_icons());
+                }
+            } else if (!s_gate_toast_cd) {
                 pickups_toast(gate_hint(), 150);
                 s_gate_toast_cd = 240;
             }
@@ -2652,6 +3507,7 @@ void enc_relic_hit(int damage) { (void)damage; }
 int enc_untouchable(const Enemy *e) {
     int k = e->pack;
     // A resting group (crawling, sweeping...) is hittable: the hit wakes it (rest_update), so the ray reaches it from afar.
+    if (k >= XG_PACK0 && k < XG_PACK0 + ENC_STAGES) return !((s_xg_awake >> (k - XG_PACK0)) & 1u) && !(s_rest_group_mask & (1u << k));   // extra group
     return k >= 0 && k < ENC_STAGES && s_rt[k].spawned && !s_rt[k].awake && !(s_rest_group_mask & (1u << k));
 }
 
@@ -2992,9 +3848,13 @@ int enc_dynamic_fixture_item(int index, int cam_x, int cam_y, int *out_depth) {
     return 1;
 }
 
+
 void enc_dynamic_fixture_draw(int index, uint16_t *buffer, int cam_x, int cam_y, int depth) {
     if (index < 0 || index >= s_fixture_n) return;
     const EncFixture *f = &s_fixtures[index];
+#if HW_SHADOWS
+    if (g_verja_hidden && (f->kind == ENC_FIX_VERJA || f->kind == ENC_FIX_REJA_LAT)) return;   // the map covers this screen: no gate over it
+#endif
     if (f->kind == ENC_FIX_VERJA) { verja_draw(f->k, buffer, cam_x, cam_y); return; }
     if (f->kind == ENC_FIX_REJA_LAT) { reja_lat_draw(f, buffer, cam_x, cam_y); return; }
     const EncRoomSprite *s = &s_enc_room_sprites[f->sprite];
@@ -3096,10 +3956,15 @@ static uint8_t s_vj_run[VERJA_H][VERJA_RUNS_MAX][2];   // {start, length}
 static uint8_t s_vj_ready;
 static uint16_t s_vj_ember[16];                          // the ember palette of the closing gates (BIT(15) set)
 static uint8_t s_lf_h[4][LAT_W];                         // cortina de brasas: height of each column of a tongue row, 4 animation frames
+static uint16_t s_lf_col[LF_H][LF_H + 1];                // cortina de brasas, gate at rest: painted colour of the pixel j rows above the foot of a tongue hs rows tall (0 = none); lat_bake
+// One row of tongues as a column list: the columns with a flame, tallest first (xs, hs), and how many reach above row j (cnt[j]); one entry per
+// (animation frame, stagger) at full height (the gate at rest); lat_bake.
+typedef struct { uint8_t xs[LAT_W], hs[LAT_W], cnt[LF_H + 1], hmax; } LfRow;
+static LfRow s_lf_rows[12];
 static uint8_t s_lat_ready;
 
 // The gate art (g_verja_pixels / g_verja_palette) was overwritten with the room's light: bake the runs again.
-void enc_verja_gfx_changed(void) { s_vj_ready = 0; s_lat_ready = 0; }
+void enc_verja_gfx_changed(void) { s_vj_ready = 0; }   // the lateral gate (lat_bake) only uses constants
 
 static void verja_bake_runs(void) {
     hwshadow_ember_palette(g_verja_palette, s_vj_ember);
@@ -3175,32 +4040,47 @@ static void lat_bake(void) {
             if (h > LF_H) h = LF_H;
             s_lf_h[f][x] = (uint8_t)h;
         }
+    // The gate at rest (lift 0: scale 256, ramp shift 0), the only case reja_lat_draw paints on its own: colours of each pixel of a tongue
+    // (amber base, ember, crimson, deep tip) and, per frame and stagger, the columns with a flame sorted tallest first.
+    for (int j = 0; j < LF_H; j++)
+        for (int hs = 0; hs <= LF_H; hs++) {
+            const int ci = j >= hs ? 0 : j * 4 < hs ? 1 : j * 3 < 2 * hs ? 2 : (j >= hs - 2 ? 4 : 3);
+            s_lf_col[j][hs] = ci ? k_lf_ramp[ci] : 0;
+        }
+    for (int fr = 0; fr < 4; fr++)
+        for (int pi = 0; pi < 3; pi++) {
+            LfRow *r = &s_lf_rows[fr * 3 + pi];
+            uint8_t hsx[LAT_W];
+            int hm = 0, n = 0;
+            for (int x = 0; x < LAT_W; x++) {
+                int idx = x + pi * 2; if (idx >= LAT_W) idx -= LAT_W;
+                hsx[x] = s_lf_h[fr][idx];
+                if (hsx[x] > hm) hm = hsx[x];
+            }
+            for (int h = hm; h > 0; h--)
+                for (int x = 0; x < LAT_W; x++)
+                    if (hsx[x] == h) { r->xs[n] = (uint8_t)x; r->hs[n] = (uint8_t)h; n++; }
+            for (int j = 0; j <= LF_H; j++) {
+                int c = 0;
+                for (int x = 0; x < LAT_W; x++) if (hsx[x] > j) c++;
+                r->cnt[j] = (uint8_t)c;
+            }
+            r->hmax = (uint8_t)hm;
+        }
     s_lat_ready = 1;
 }
 
-ITCM_CODE static void reja_lat_draw(const EncFixture *f, uint16_t *buffer, int cam_x, int cam_y) {
-    const int slot = f->k, lift = s_cl_lift[slot];
-    if (lat_ext(slot) <= 0) return;
-    if (!s_lat_ready) lat_bake();
-    const int sx0 = f->x - cam_x;
-    if (sx0 + LAT_W <= 0 || sx0 >= SCREEN_W) return;
-    const int y0 = lat_y0(slot), yend = y0 + ARPG_ROOM_HOLE_H_PX;
-    const int depth = yend - 1;
-    const int wa = y0 > cam_y ? y0 : cam_y, wb = yend < cam_y + SCREEN_H ? yend : cam_y + SCREEN_H;
-    if (wb <= wa) return;
-    static uint8_t hid[SCREEN_H];                              // per screen row: behind the south module
-    for (int wy = wa; wy < wb; wy++)
-        hid[wy - cam_y] = (uint8_t)(wy - y0 >= LAT_OCC_FROM && world_span_hidden(wy, f->x, f->x + LAT_W, depth));
+// The gate while it opens or closes (smoke, embers, shrinking tongues): the general painter, outside ITCM.
+__attribute__((noinline)) static void reja_lat_slow(uint16_t *buffer, int cam_y, int sx0, int y0, int yend, int wa, int wb, int xa, int xb,
+                                                    int lift, int t, const uint8_t *hid) {
     const int scale = lift >= LF_DIE ? 0 : 256 * (LF_DIE - lift) / LF_DIE;   // 256 = full height
     const int shift = lift / 48;                                // the ramp darkens as it dies
-    const int xa = sx0 < 0 ? -sx0 : 0, xb = sx0 + LAT_W > SCREEN_W ? SCREEN_W - sx0 : LAT_W;
-    const int t = s_lat_t;
     for (int k = 0, base = y0 + 8; base - LF_H < wb && base < yend + LF_STEP; k++, base += LF_STEP) {
         if (base < wa) continue;                               // its whole body is north of the visible band
         const int fr = ((t >> 2) + k * 3) & 3;
         const int ph = (k * 4) % 6;                            // stagger the tongues of neighbouring rows
         for (int x = xa; x < xb; x++) {
-            uint16_t *col = buffer + sx0 + x;
+            uint16_t *col = buffer + (sx0 + x);
             if (scale) {
                 const int hs = (s_lf_h[fr][(x + ph) % LAT_W] * scale + 255) >> 8;
                 for (int j = 0; j < hs; j++) {
@@ -3225,6 +4105,52 @@ ITCM_CODE static void reja_lat_draw(const EncFixture *f, uint16_t *buffer, int c
     }
     const int x0 = sx0 < 0 ? 0 : sx0, x1 = sx0 + LAT_W > SCREEN_W ? SCREEN_W : sx0 + LAT_W;
     for (int wy = wa; wy < wb; wy++) dirty_row(wy - cam_y, x0, x1);
+}
+
+ITCM_CODE static void reja_lat_draw(const EncFixture *f, uint16_t *buffer, int cam_x, int cam_y) {
+    const int slot = f->k, lift = s_cl_lift[slot];
+    if (lat_ext(slot) <= 0) return;
+    if (!s_lat_ready) lat_bake();
+    const int sx0 = f->x - cam_x;
+    if (sx0 + LAT_W <= 0 || sx0 >= SCREEN_W) return;
+    const int y0 = lat_y0(slot), yend = y0 + ARPG_ROOM_HOLE_H_PX;
+    const int depth = yend - 1;
+    const int wa = y0 > cam_y ? y0 : cam_y, wb = yend < cam_y + SCREEN_H ? yend : cam_y + SCREEN_H;
+    if (wb <= wa) return;
+    static uint8_t hid[SCREEN_H];                              // per screen row: behind the south module
+    for (int wy = wa; wy < wb; wy++)
+        hid[wy - cam_y] = (uint8_t)(wy - y0 >= LAT_OCC_FROM && world_span_hidden(wy, f->x, f->x + LAT_W, depth));
+    const int xa = sx0 < 0 ? -sx0 : 0, xb = sx0 + LAT_W > SCREEN_W ? SCREEN_W - sx0 : LAT_W;
+    const int t = s_lat_t;
+    if (lift == 0) {   // gate at rest: the same tongues as reja_lat_slow, written row by row from the tables of lat_bake (the ramp shift is 0 and the scale 256 then; camera shake only moves sx0)
+        const int whole = xa == 0 && xb == LAT_W;
+        for (int k = 0, base = y0 + 8; base - LF_H < wb && base < yend + LF_STEP; k++, base += LF_STEP) {
+            if (base < wa) continue;
+            const int ph = (k * 4) % 6;                          // 0, 4 or 2: the stagger of this row
+            const LfRow *r = &s_lf_rows[(((t >> 2) + k * 3) & 3) * 3 + (ph >> 1)];
+            for (int j = 0; j < r->hmax; j++) {
+                const int wy = base - j;
+                if (wy < wa) break;
+                if (wy >= wb || hid[wy - cam_y]) continue;
+                uint16_t *row = buffer + (wy - cam_y) * SCREEN_W;
+                const uint16_t *ct = s_lf_col[j];
+                const int cnt = r->cnt[j];
+                if (whole) {
+                    row += sx0;
+                    for (int i = 0; i < cnt; i++) row[r->xs[i]] = ct[r->hs[i]];
+                } else {                                         // cut by the edge of the screen: no pointer before the row
+                    for (int i = 0; i < cnt; i++) {
+                        const int x = r->xs[i];
+                        if (x >= xa && x < xb) row[sx0 + x] = ct[r->hs[i]];
+                    }
+                }
+            }
+        }
+        const int fx0 = sx0 < 0 ? 0 : sx0, fx1 = sx0 + LAT_W > SCREEN_W ? SCREEN_W : sx0 + LAT_W;
+        for (int wy = wa; wy < wb; wy++) dirty_row(wy - cam_y, fx0, fx1);
+        return;
+    }
+    reja_lat_slow(buffer, cam_y, sx0, y0, yend, wa, wb, xa, xb, lift, t, hid);
 }
 
 // Per-screen routing. The gate is a hardware sprite (free). Its priority decides the occlusion: above the page
@@ -3365,9 +4291,24 @@ int enc_minirom_place(Enemy *enemies, int max_enemies, const EncEnemyDef *d, int
     }
     if (slot < 0) return -1;
     const int awake = d->state == ENC_S_AWAKE;
-    place_enemy(&enemies[slot], d, x, y, ordinal, awake ? -1 : 0, awake);
+    const int nun = d->type == ENC_E_EXVOTO && d->state == ENC_S_PRAY;      // a real praying nun, as the groups of a room place her
+    place_enemy(&enemies[slot], d, x, y, ordinal, awake || nun ? -1 : 0, awake);   // owner -1 = the awake pack; the rest sleep as pack 0
+    if (nun) {
+        Enemy *e = &enemies[slot];
+        e->max_hp = ARPG_MONJA_HP * BAL_AT(hp_pct, ENEMY_TYPE_EXVOTO, 100) / 100;
+        e->hp = e->max_hp;
+        e->home_flags = ENEMY_HOME_GUARD | ENEMY_HOME_NUN;
+        enemy_exvoto_start_praying(e, ordinal & 1, (ordinal * 2) % 8);
+        return slot;
+    }
     rest_assign(slot, awake ? 0 : d->state, &enemies[slot]);
     return slot;
+}
+
+void enc_minirom_progress(int quest_mask, int clean_rooms) {
+    if (clean_rooms) for (int r = 0; r < ENC_ROOM_COUNT; r++) g_arpg.dead_groups[r] = 0xFF;
+    for (int q = 0; q < QUEST_ABANDERADO; q++) if ((quest_mask >> q) & 1) quest_pick(q);
+    if (clean_rooms) for (int r = 0; r < ENC_ROOM_COUNT; r++) g_arpg.dead_groups[r] = 0xFF;   // quest_pick revives the other rooms
 }
 
 uint32_t enc_minirom_art(const EncEnemyDef *d) { return 1u << g_char_group[enemy_type_char_id(enemy_type_of(d->type))]; }

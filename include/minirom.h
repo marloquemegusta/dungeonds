@@ -50,12 +50,16 @@ typedef struct {
     uint8_t altar_bits;       // 81 u8  g_arpg.altars_lo & 0xFF (bit = room: 0 Nave 1, 2 Nave 3, 3 Nave 4 alto)
     uint8_t camp_selector;    // 82 u8  1 while the M1..M6 selector is open (camp ROM)
     uint8_t in_camp;          // 83 u8  1 while the hero is in the camp
+    uint8_t mision;           // 84 u8  "mision" of the JSON (1..6; 0 = none): a campaign ROM that starts in a room
+    uint8_t level;            // 85 u8  hero level now
 } MiniromDbg;
 extern volatile MiniromDbg g_minirom_dbg;
 
 void minirom_tick(void);                // every pass of the main loop: the campaign mailbox (quest bits, altars, camp)
 int minirom_camp_start(void);          // 1 = the JSON asks for the camp ("sala": "campamento"): main.c enters the camp and opens the selector
+int  minirom_room_forced(void);        // mini ROM with "mision": every descent lands in the room of the JSON (no altar list at the camp door)
 void minirom_apply_mission(int m);     // camp ROM: mission m (0..5) is the penance in force; the previous ones are delivered, their altars touched
+int minirom_from_room(void);           // room named by "desde" (the hero lands by its door), -1 = none
 int minirom_boot(void);                // sets room, tests and hero kit; 0 = room not found. Call before the first arena_restart()
 void minirom_boot_done(void);          // after that first arena_restart()
 void minirom_on_restart(void);         // called by arena_restart(): the list of enemies is placed again
@@ -70,6 +74,7 @@ int minirom_hero_cargado(void);        // 1 when the bag holds Via Crucis (its w
 int enc_room_find(const char *name);   // index in s_rooms[] by name, -1 if none (encounters_act1.c)
 // Places one listed enemy in a free slot; returns the slot or -1 (encounters_act1.c).
 int enc_minirom_place(Enemy *enemies, int max_enemies, const EncEnemyDef *d, int x, int y, int ordinal);
+void enc_minirom_progress(int quest_mask, int clean_rooms);   // "progreso": clean_rooms = every group of every room dead; quest_mask = QUEST_* bits picked as in the game (toast, icon)
 uint32_t enc_minirom_art(const EncEnemyDef *d);   // 1 << character group of the enemy
 void arpg_inv_minirom_equip(int mech);            // adds a relic of ARPG_MECH_* to its school and equips it (arpg_inv.c)
 int arpg_inv_minirom_bag(const MiniromRelic *r);  // (returns the bag slot) adds a relic of the JSON "heroe.bolsa" to the bag, not equipped (arpg_inv.c)

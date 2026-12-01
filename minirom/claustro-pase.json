@@ -1,0 +1,31 @@
+{
+  "nombre": "claustro-pase",
+  "sala": "Claustro bajo",
+  "enemigos": [
+    {
+      "tipo": "exvoto",
+      "dx": 0,
+      "dy": -150,
+      "estado": "pray"
+    },
+    {
+      "tipo": "monaguillo",
+      "dx": 0,
+      "dy": -100,
+      "estado": "awake"
+    }
+  ],
+  "heroe": {
+    "equipo": "inicial",
+    "mecanicas": []
+  },
+  "pruebas": {
+    "invulnerable": false,
+    "enemigos_inmortales": false,
+    "reaparecen": false,
+    "vida_jefe": 0
+  },
+  "depuracion": [],
+  "animaciones": "auto",
+  "extra_archivos": []
+}

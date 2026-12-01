@@ -1,0 +1,68 @@
+{
+ "nombre": "dificultad-smonja",
+ "sala": "pruebas",
+ "enemigos": [
+  {
+   "tipo": "monja",
+   "dx": 0,
+   "dy": -160,
+   "estado": "awake"
+  }
+ ],
+ "heroe": {
+  "equipo": "inicial",
+  "nivel": 5,
+  "tomos": [
+   "glifo"
+  ],
+  "mecanicas": [],
+  "bolsa": [
+   {
+    "escuela": "ejecucion",
+    "rareza": "rara",
+    "nivel": 3,
+    "pasiva": "absolucion"
+   },
+   {
+    "escuela": "rayo",
+    "rareza": "rara",
+    "nivel": 4,
+    "pasiva": "via_crucis"
+   },
+   {
+    "escuela": "glifo",
+    "rareza": "rara",
+    "nivel": 4,
+    "pasiva": "juicio"
+   },
+   {
+    "escuela": "rayo",
+    "rareza": "comun",
+    "nivel": 3,
+    "lineas": [
+     [
+      "damage",
+      10
+     ]
+    ]
+   },
+   {
+    "escuela": "pecho",
+    "rareza": "rara",
+    "nivel": 3,
+    "pasiva": "cilicio",
+    "cifra": 24,
+    "aro": 14
+   }
+  ]
+ },
+ "pruebas": {
+  "invulnerable": false,
+  "enemigos_inmortales": false,
+  "reaparecen": false,
+  "vida_jefe": 0
+ },
+ "depuracion": [],
+ "animaciones": "auto",
+ "extra_archivos": []
+}

@@ -36,6 +36,7 @@ static char s_loot_toast[48];
 static int s_loot_toast_t = 0;
 static char s_toast_next[40];         // notice queued behind the one on screen ("" = none)
 static int s_toast_next_t = 0;
+static uint8_t s_toast_icons, s_toast_next_icons;   // mission icons (bit = QUEST_*) drawn left of the toast text
 static int s_relic_tip_pending = 0;   // aviso "engarzala" a continuacion del "+ nombre"
 
 #if SANDBOX || LEVANTAR_TEST
@@ -214,12 +215,18 @@ void pickups_drop_enemy_loot(int enemy_type, int floor, fixed x, fixed y) {
 void pickups_toast(const char *msg, int frames) {
     snprintf(s_loot_toast, sizeof(s_loot_toast), "%s", msg);
     s_loot_toast_t = frames;
+    s_toast_icons = 0;
 }
 
 void pickups_toast_next(const char *msg, int frames) {
     snprintf(s_toast_next, sizeof(s_toast_next), "%s", msg);
     s_toast_next_t = frames;
+    s_toast_next_icons = 0;
 }
+
+void pickups_toast_icons(int quest_mask) { s_toast_icons = (uint8_t)quest_mask; }
+void pickups_toast_next_icons(int quest_mask) { s_toast_next_icons = (uint8_t)quest_mask; }
+int pickups_loot_toast_icons(void) { return s_toast_icons; }
 
 const char *pickups_loot_toast(void) {
     return (s_loot_toast_t > 0 && s_loot_toast[0]) ? s_loot_toast : 0;
@@ -298,7 +305,9 @@ void pickups_update(fixed player_x, fixed player_y, PlayerState *player) {
     if (s_loot_toast_t > 0) s_loot_toast_t--;
     if (s_loot_toast_t <= 0 && s_toast_next[0]) {
         pickups_toast(s_toast_next, s_toast_next_t);
+        s_toast_icons = s_toast_next_icons;
         s_toast_next[0] = 0;
+        s_toast_next_icons = 0;
     }
     if (s_loot_toast_t <= 0 && s_relic_tip_pending) {
         s_relic_tip_pending = 0;

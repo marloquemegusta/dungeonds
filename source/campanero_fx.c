@@ -259,7 +259,14 @@ static uint16_t r_hgen[HCELL_H];             // frame stamp of each r_hid row: a
 static uint16_t s_gen;
 static uint16_t r_dx0[SCREEN_H], r_dx1[SCREEN_H];   // painted span per row, flushed to dirty_row once at the end
 
-__attribute__((target("arm"), optimize("O3"), noinline)) ITCM_CODE static void put_impl(int wx, int wy, uint16_t col) {
+// Measurement builds (PERF_PROFILE) run these two from main RAM: the perf variant of arpg already overflowed the fast memory by 64 B.
+#if defined(PERF_PROFILE) && PERF_PROFILE
+#define CFX_ITCM
+#else
+#define CFX_ITCM ITCM_CODE
+#endif
+
+__attribute__((target("arm"), optimize("O3"), noinline)) CFX_ITCM static void put_impl(int wx, int wy, uint16_t col) {
     CP_COUNT_INC(CP_PUT);
     const int sx = wx - r_camx, sy = wy - r_camy;
     if ((unsigned)sx >= SCREEN_W || (unsigned)sy >= SCREEN_H) return;
@@ -291,7 +298,7 @@ static inline void put(int wx, int wy, uint16_t col) { CP_BEGIN(CP_PUTT); put_im
 
 // Line; colb (when not 0xFFFF) is also drawn one pixel below every pixel of the line.
 // Os: the loop is almost all calls to put_impl (noinline); unrolling it (O3) only costs ITCM bytes.
-__attribute__((target("arm"), optimize("Os"))) ITCM_CODE static void put_line2(int x0, int y0, int x1, int y1, uint16_t col, uint16_t colb) {
+__attribute__((target("arm"), optimize("Os"))) CFX_ITCM static void put_line2(int x0, int y0, int x1, int y1, uint16_t col, uint16_t colb) {
     const int dx = x1 > x0 ? x1 - x0 : x0 - x1, dy = y1 > y0 ? y0 - y1 : y1 - y0;   // dy <= 0
     const int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
     int err = dx + dy;

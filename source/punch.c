@@ -166,7 +166,7 @@ static void punch_apply(Enemy *enemies, int idx, fixed hero_x, fixed hero_y, int
     enemy_hit(e, dmg, px, py);
     // enemy_hit solo usa el empuje al morir: al que sobrevive se le da aqui el retroceso y un hit-stun corto
     // (DESIGN.md 2), que enemy_ai mueve con deslizamiento mientras dura.
-    if (e->active && e->hp > 0) {
+    if (e->active && e->hp > 0 && !enemy_is_leonor(e)) {
         e->knock_vx = px;
         e->knock_vy = py;
         if (e->stun_timer < PUNCH_HITSTUN_FRAMES) e->stun_timer = PUNCH_HITSTUN_FRAMES;

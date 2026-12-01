@@ -207,6 +207,18 @@ int player_take_damage(PlayerState *player, int damage) {
     return 1;
 }
 
+// Death that no invulnerability (i-frames, finisher, god mode) can stop: the Huida de Terror (Sor Leonor's touch, the clock at 0). 1 = it killed.
+int player_force_death(PlayerState *player) {
+    if (!player || player->is_dead) return 0;
+    player->hp = 0;
+    player->is_dead = 1;
+    player->invuln_timer = 0;
+    dmg_numbers_spawn_player(1, DMG_NUM_PLAYER);
+    sfx_stop_charge();
+    sfx_play(SND_PLAYER_HURT, -1);
+    return 1;
+}
+
 int player_take_hit(PlayerState *player) {
     return player_take_damage(player, ARPG_DMG_DEFAULT);
 }
@@ -279,7 +291,7 @@ uint8_t g_enemy_sentence_pct[MAX_GAMEPLAY_ENEMIES];    // reel threshold while s
 
 void enemy_sentence(Enemy *e, int pct) {
     const int slot = (int)(e - g_enemies);
-    if (slot < 0 || slot >= MAX_GAMEPLAY_ENEMIES || pct <= REEL_PCT_DEFAULT) return;
+    if (slot < 0 || slot >= MAX_GAMEPLAY_ENEMIES || pct <= REEL_PCT_DEFAULT || enemy_is_leonor(e)) return;   // Sor Leonor in the escape: nothing sentences her
     g_enemy_sentence_t[slot] = SENTENCE_FRAMES;
     if (pct > 100) pct = 100;
     if (pct > g_enemy_sentence_pct[slot]) g_enemy_sentence_pct[slot] = (uint8_t)pct;
@@ -327,13 +339,19 @@ static int tomas_takes_blow(Enemy *e, int damage) {
 static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int quiet) {
     if (!e || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || e->state == ENEMY_STATE_REMATE) return;
 #if ENCOUNTERS_PROTO
+    if (enemy_is_leonor(e)) return;              // Sor Leonor of the Huida de Terror: nothing hurts her (rays, punches, Glifo, fire, blasts)
+    if (enc_anselmo_bounces(e)) {                // Padre Anselmo while a farol burns: the blow rebounds (spark and hit sound, no damage, no number)
+        if (!quiet) { e->hit_timer = 8; if (!g_enemy_hit_silent) sfx_play(SND_ENEMY_HIT, TO_INT(e->x)); }
+        return;
+    }
     if (boss_blocks_damage(e)) return;           // the invulnerable second of a phase change (DESIGN.md 17.4.7)
     if (tomas_takes_blow(e, damage)) return;     // don Tomas never dies in combat: he kneels at the reel threshold (DESIGN.md)
+    if (quiet && enc_voto_spares(e) && e->hp - damage < 1) { damage = e->hp - 1; if (damage <= 0) return; }   // Voto de Abstencion: burns and Cilicio do not kill
 #endif
     e->hp -= damage;
     dmg_numbers_spawn(e->x, e->y - TO_FIXED(16), damage, quiet ? DMG_NUM_DOT : DMG_NUM_NORMAL);
     if (!quiet) {
-        e->hit_timer = 8;
+        e->hit_timer = e->type == ENEMY_TYPE_MONAGUILLO ? ARPG_MONAGUILLO_STUN_FRAMES : 8;
         int hitstop = e->hp <= 0 ? 4 : 3;
         if (g_hitstop_frames < hitstop) g_hitstop_frames = hitstop;
     }
@@ -369,7 +387,9 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
 #endif
     } else {
         // The praying nun (Monja de cera) is frail: any hit cuts the prayer and the heal and makes her reel (DESIGN.md).
-        const int nun_praying = !quiet && e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY && e->beam_len == 2;
+        // Whatever her pack does (praying awake, asleep, or fighting alone as the last one) the first hit reels her; a plain Exvoto does not.
+        const int nun = e->type == ENEMY_TYPE_EXVOTO && ((e->home_flags & ENEMY_HOME_NUN) || (e->state == ENEMY_STATE_PRAY && e->beam_len == 2));
+        const int nun_praying = !quiet && nun && (e->state == ENEMY_STATE_PRAY || e->state == ENEMY_STATE_RISE || e->state == ENEMY_STATE_CHASE || e->state == ENEMY_STATE_ATTACK);
         // Burn ticks, blasts and bites (quiet) also leave it reeling; an ally never reels (it is not a finisher target).
         const int slot = (int)(e - g_enemies);
         const int ally = slot >= 0 && slot < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[slot];
@@ -386,8 +406,8 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
              e->state == ENEMY_STATE_TRACK || e->state == ENEMY_STATE_LOCK || e->state == ENEMY_STATE_SENTENCE ||
              e->state == ENEMY_STATE_COOLDOWN || e->state == ENEMY_STATE_POSITION ||
              e->state == ENEMY_STATE_WOBBLE ||
-             (e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY && e->beam_len == 2))) {   // the praying nun reels too, once her pack is awake
-            if (e->state == ENEMY_STATE_PRAY) {                  // the praying nun gets up reeling: no prayer, no heal, walk sheet
+             (nun && (e->state == ENEMY_STATE_PRAY || e->state == ENEMY_STATE_RISE)))) {   // the nun reels too, praying (any state of her pack) or rising
+            if (e->state == ENEMY_STATE_PRAY || e->state == ENEMY_STATE_RISE) {   // the praying (or rising) nun gets up reeling: no prayer, no heal, walk sheet
                 e->char_id = enemy_type_char_id(e->type);
                 e->gesture = 0;
                 e->strafe_dir = 0;
@@ -400,6 +420,7 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
                 wobble_cue_schedule(e);
             }
             e->state = ENEMY_STATE_WOBBLE;
+            e->home_flags &= (uint8_t)~ENEMY_HOME_NUN;           // only her first hit reels her at any life; afterwards the usual threshold
             e->aim_px = e->aim_py = 0;                          // a dodge or charge in progress is cancelled
         }
         if (!quiet) {
@@ -461,7 +482,10 @@ void burn_ignite_src(Enemy *e, int dps) {
 }
 
 void burn_ignite(Enemy *e) {
-    if (!e || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE) return;
+    if (!e || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || enemy_is_leonor(e)) return;   // Sor Leonor does not burn
+#if ENCOUNTERS_PROTO
+    if (enc_anselmo_bounces(e)) return;           // the fire does not take on an untouchable Anselmo
+#endif
     if (!e->burning) {
         e->burn_tick = 0;
         const int sl = (int)(e - g_enemies);
