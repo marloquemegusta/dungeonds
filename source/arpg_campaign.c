@@ -32,7 +32,8 @@ static const QuestInfo s_quest[QUEST_COUNT] = {
         "La capilla del párroco está al fondo.", 0 } },
     { "Clavo de Tadeo", ARPG_MECH_VIA_CRUCIS, ROOM_NAVE3, "Trae el clavo de Tadeo",
       { "Tadeo clavó la cruz de Bartolomé.", "Trae el clavo de Tadeo.",
-        "Sube por las Naves 1 y 2 hasta la Nave 3.", "Bartolomé lo guarda al fondo de la Nave 3.", 0, 0 } },
+        "Sube por las Naves 1 y 2 hasta la Nave 3.", "Bartolomé lo guarda al fondo de la Nave 3.",
+        "Jura no matar a nadie hasta Bartolomé.", 0 } },
     { "Llave de la capilla", ARPG_MECH_JUICIO, ROOM_MISA, "Trae la llave de la capilla",
       { "Anselmo guarda la llave de la capilla.", "Trae la llave de la capilla.",
         "En la Nave 3, sal por la izquierda.", "Sigue la Galería de la Misa hasta el altar.", 0, 0 } },
@@ -158,6 +159,14 @@ static void lose_carried(void) {
     arpg_quest_drop_carried();
 }
 
+static int quest_in_force(void);
+// Back in the camp by death or retreat with M3 in force: the Voto is sworn again (as the bonfire does) and the camp says so.
+static void voto_resworn_in_camp(void) {
+    if (quest_in_force() != QUEST_CLAVO) return;
+    g_voto = VOTO_JURADO;
+    notice_push("Jura no matar a nadie hasta Bartolomé.");
+}
+
 void arpg_campaign_on_death(int floor_extra) {
     arpg_log_event(CLOG_DEATH, 0);
     notice_clear();
@@ -175,6 +184,7 @@ void arpg_campaign_on_death(int floor_extra) {
     }
     lose_carried();
     s_snap_valid = 0;
+    voto_resworn_in_camp();
     arpg_world_rest();      // the cathedral fills up again (it also does when entering from the camp)
 }
 
@@ -182,6 +192,7 @@ void arpg_campaign_on_retreat(void) {
     notice_clear();
     lose_carried();
     s_snap_valid = 0;
+    voto_resworn_in_camp();
 }
 
 // ---- Arrival on foot ----
@@ -200,6 +211,9 @@ void arpg_campaign_arrive_on_foot(void) {
     }
 }
 
+// The Voto de Abstencion of M3 (DESIGN.md 7): RAM only, not saved. Read by encounters_act1.c (rejas, arena) and gameplay.c (passive damage).
+uint8_t g_voto = VOTO_NINGUNO;
+
 // ---- Confessional ----
 // The penance in force: the first undelivered one (strict order). QUEST_COUNT when the demo is over.
 static int quest_in_force(void) {
@@ -217,6 +231,7 @@ void arpg_campaign_confess(void) {
             if (s_done_text[i]) notice_push(s_done_text[i]);
         return;
     }
+    if (q == QUEST_CLAVO) g_voto = VOTO_JURADO;       // the Voto de Abstencion: sworn (or sworn again, if it was broken) when the bonfire gives M3
     for (int i = 0; i < QUEST_LINES && s_quest[q].text[i]; i++) notice_push(s_quest[q].text[i]);
 }
 

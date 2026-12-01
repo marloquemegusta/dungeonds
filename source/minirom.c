@@ -9,6 +9,7 @@
 #include "arpg_inv.h"
 #include "arpg_progress.h"
 #include "arpg_quest.h"
+#include "arpg_campaign.h"
 #include "camp.h"
 
 #define MINIROM_STR2(x) #x
@@ -130,13 +131,14 @@ void minirom_apply_mission(int m) {
     g_quest.offered = (uint8_t)m;                       // the voice has named the delivered ones; the next one is for the bonfire
     g_arpg.quest_delivered = g_quest.delivered;
     g_arpg.quest_offered = g_quest.offered;
+    g_voto = (m == 2) ? VOTO_JURADO : VOTO_NINGUNO;      // M3 starts sworn (the bonfire swears it again)
     g_arpg.altars_lo |= 1u;                             // the altar of Nave 1
     g_arpg.last_altar = 0;
     if (m >= 3) { g_arpg.altars_lo |= 1u << 2; g_arpg.last_altar = 2; }   // M3 delivered: the altar of Nave 3 is lit
     g_arpg.level = level[m];
     g_arpg.xp = xp[m];                                  // the rest over the level, as arpg_sleep keeps it (cumulative 0, 222, 496, 780, 1279, 1911)
     g_arpg_level = g_arpg.level;
-    if (m >= 2) arpg_inv_minirom_glifo();               // the Tomo del Glifo of M2's chest
+    if (m >= 2) { arpg_inv_minirom_glifo(); g_arpg.tips |= ARPG_TIP_GLIFO; }   // the Tomo del Glifo of M2's chest; its tip was already shown then
     switch (m) {
     case 1: apply_gear(s_gear_m2, (int)(sizeof(s_gear_m2) / sizeof(s_gear_m2[0]))); break;
     case 2: apply_gear(s_gear_m3, (int)(sizeof(s_gear_m3) / sizeof(s_gear_m3[0]))); break;

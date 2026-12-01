@@ -158,6 +158,8 @@ int enc_scene_pulse(int slot);
 int enc_tomas_guarding(const Enemy *e);   // 1 = don Tomás with his guard up (anything but the open window and the kneeling): the punches bounce
 int enc_tomas_scene_done(void);            // 1 = the entrance scene of don Tomás is over (the fight proper has begun)
 int enc_is_tomas(const Enemy *e);          // 1 = the Parroco of the Capilla del parroco (miniboss don Tomas, DESIGN.md)
+void enc_voto_enemy_died(const Enemy *e);  // a non-ally enemy died (main.c on_enemy_death): breaks the Voto de Abstencion (M3) unless it was of Bartolome's group
+int enc_voto_spares(const Enemy *e);       // 1 = under the Voto passive damage (quiet) must leave this enemy at 1 life
 int enc_untouchable(const Enemy *e);       // 1 = the enemy belongs to an encounter that has not woken: no damage
 void enc_note_beam_hit(const Enemy *e);   // stats: the ray hurt this enemy (after the damage was applied)
 void enc_player_hit(void);                 // stats: the hero took a hit

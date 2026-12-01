@@ -329,6 +329,7 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
 #if ENCOUNTERS_PROTO
     if (boss_blocks_damage(e)) return;           // the invulnerable second of a phase change (DESIGN.md 17.4.7)
     if (tomas_takes_blow(e, damage)) return;     // don Tomas never dies in combat: he kneels at the reel threshold (DESIGN.md)
+    if (quiet && enc_voto_spares(e) && e->hp - damage < 1) { damage = e->hp - 1; if (damage <= 0) return; }   // Voto de Abstencion: burns and Cilicio do not kill
 #endif
     e->hp -= damage;
     dmg_numbers_spawn(e->x, e->y - TO_FIXED(16), damage, quiet ? DMG_NUM_DOT : DMG_NUM_NORMAL);

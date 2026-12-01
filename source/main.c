@@ -2858,6 +2858,7 @@ static void on_enemy_death(const Enemy *e, fixed hit_vx, fixed hit_vy) {
 #if ENCOUNTERS_PROTO
     // ARPG: the hook gets a const pointer into g_enemies. An ally drops no loot; its corpse and the finished Exvotos' (allies.c).
     allies_on_enemy_death(e, g_enemies, MAX_ENEMIES);
+    if (!dead_was_ally) enc_voto_enemy_died(e);         // M3: a kill of the hero breaks the Voto de Abstencion
     {   // ARPG: experiencia directa al matar (sin runas en el suelo) y caída de reliquias.
         int floor = enc_current_encounter();        // fixed level of the room the hero is in
         int xp = dead_was_ally ? 0 : arpg_enemy_xp(e->type, floor);
