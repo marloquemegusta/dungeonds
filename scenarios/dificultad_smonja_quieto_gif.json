@@ -1,0 +1,599 @@
+{
+ "name": "dificultad_smonja_quieto_gif",
+ "description": "Super Monja: heroe quieto, cabezazo (capturas cada 4 frames).",
+ "suite": false,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-dificultad-smonja.elf",
+  "symbols": {
+   "dbg": "g_minirom_dbg",
+   "gps": "g_player_state",
+   "en": "g_enemies"
+  },
+  "default_symbol": "dbg",
+  "fields": {
+   "room": {
+    "offset": 0,
+    "type": "s16"
+   },
+   "enemies": {
+    "offset": 2,
+    "type": "s16"
+   },
+   "enemy_hp": {
+    "offset": 4,
+    "type": "s32"
+   },
+   "restarts": {
+    "offset": 12,
+    "type": "u16"
+   },
+   "error": {
+    "offset": 14,
+    "type": "u8"
+   },
+   "room_ok": {
+    "offset": 15,
+    "type": "u8"
+   },
+   "frames": {
+    "offset": 20,
+    "type": "u32"
+   },
+   "boss_hp": {
+    "offset": 16,
+    "type": "s32"
+   },
+   "frozen": {
+    "offset": 24,
+    "type": "u8"
+   },
+   "hero_hp": {
+    "symbol": "gps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "tp_boss": {
+    "offset": 25,
+    "type": "u8"
+   },
+   "mech_mask": {
+    "offset": 72,
+    "type": "u32"
+   },
+   "hits": {
+    "offset": 76,
+    "type": "u16"
+   },
+   "hero_x": {
+    "offset": 68,
+    "type": "s16"
+   },
+   "hero_y": {
+    "offset": 70,
+    "type": "s16"
+   },
+   "e0_x": {
+    "offset": 28,
+    "type": "s16"
+   },
+   "e0_y": {
+    "offset": 30,
+    "type": "s16"
+   },
+   "e0_alive": {
+    "offset": 33,
+    "type": "u8"
+   },
+   "e0_drift": {
+    "offset": 34,
+    "type": "s16"
+   },
+   "e0_shift": {
+    "offset": 36,
+    "type": "s16"
+   }
+  }
+ },
+ "steps": [
+  {
+   "wait_until": {
+    "field": "frames",
+    "min_value": 150,
+    "timeout_frames": 900
+   }
+  },
+  {
+   "wait_until": {
+    "field": "frozen",
+    "equals": 0,
+    "timeout_frames": 1500
+   },
+   "frames": 2
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 6
+  },
+  {
+   "frames": 4,
+   "capture": "c00",
+   "state_capture": "c00"
+  },
+  {
+   "frames": 4,
+   "capture": "c01",
+   "state_capture": "c01"
+  },
+  {
+   "frames": 4,
+   "capture": "c02",
+   "state_capture": "c02"
+  },
+  {
+   "frames": 4,
+   "capture": "c03",
+   "state_capture": "c03"
+  },
+  {
+   "frames": 4,
+   "capture": "c04",
+   "state_capture": "c04"
+  },
+  {
+   "frames": 4,
+   "capture": "c05",
+   "state_capture": "c05"
+  },
+  {
+   "frames": 4,
+   "capture": "c06",
+   "state_capture": "c06"
+  },
+  {
+   "frames": 4,
+   "capture": "c07",
+   "state_capture": "c07"
+  },
+  {
+   "frames": 4,
+   "capture": "c08",
+   "state_capture": "c08"
+  },
+  {
+   "frames": 4,
+   "capture": "c09",
+   "state_capture": "c09"
+  },
+  {
+   "frames": 4,
+   "capture": "c10",
+   "state_capture": "c10"
+  },
+  {
+   "frames": 4,
+   "capture": "c11",
+   "state_capture": "c11"
+  },
+  {
+   "frames": 4,
+   "capture": "c12",
+   "state_capture": "c12"
+  },
+  {
+   "frames": 4,
+   "capture": "c13",
+   "state_capture": "c13"
+  },
+  {
+   "frames": 4,
+   "capture": "c14",
+   "state_capture": "c14"
+  },
+  {
+   "frames": 4,
+   "capture": "c15",
+   "state_capture": "c15"
+  },
+  {
+   "frames": 4,
+   "capture": "c16",
+   "state_capture": "c16"
+  },
+  {
+   "frames": 4,
+   "capture": "c17",
+   "state_capture": "c17"
+  },
+  {
+   "frames": 4,
+   "capture": "c18",
+   "state_capture": "c18"
+  },
+  {
+   "frames": 4,
+   "capture": "c19",
+   "state_capture": "c19"
+  },
+  {
+   "frames": 4,
+   "capture": "c20",
+   "state_capture": "c20"
+  },
+  {
+   "frames": 4,
+   "capture": "c21",
+   "state_capture": "c21"
+  },
+  {
+   "frames": 4,
+   "capture": "c22",
+   "state_capture": "c22"
+  },
+  {
+   "frames": 4,
+   "capture": "c23",
+   "state_capture": "c23"
+  },
+  {
+   "frames": 4,
+   "capture": "c24",
+   "state_capture": "c24"
+  },
+  {
+   "frames": 4,
+   "capture": "c25",
+   "state_capture": "c25"
+  },
+  {
+   "frames": 4,
+   "capture": "c26",
+   "state_capture": "c26"
+  },
+  {
+   "frames": 4,
+   "capture": "c27",
+   "state_capture": "c27"
+  },
+  {
+   "frames": 4,
+   "capture": "c28",
+   "state_capture": "c28"
+  },
+  {
+   "frames": 4,
+   "capture": "c29",
+   "state_capture": "c29"
+  },
+  {
+   "frames": 4,
+   "capture": "c30",
+   "state_capture": "c30"
+  },
+  {
+   "frames": 4,
+   "capture": "c31",
+   "state_capture": "c31"
+  },
+  {
+   "frames": 4,
+   "capture": "c32",
+   "state_capture": "c32"
+  },
+  {
+   "frames": 4,
+   "capture": "c33",
+   "state_capture": "c33"
+  },
+  {
+   "frames": 4,
+   "capture": "c34",
+   "state_capture": "c34"
+  },
+  {
+   "frames": 4,
+   "capture": "c35",
+   "state_capture": "c35"
+  },
+  {
+   "frames": 4,
+   "capture": "c36",
+   "state_capture": "c36"
+  },
+  {
+   "frames": 4,
+   "capture": "c37",
+   "state_capture": "c37"
+  },
+  {
+   "frames": 4,
+   "capture": "c38",
+   "state_capture": "c38"
+  },
+  {
+   "frames": 4,
+   "capture": "c39",
+   "state_capture": "c39"
+  }
+ ]
+}
