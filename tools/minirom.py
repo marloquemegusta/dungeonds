@@ -29,6 +29,7 @@ DEFAULTS = {
     "extra_archivos": [],
     "contrato_completo": False,
     "progreso": {"llevando": [], "salas_limpias": False},
+    "mision": 0,
 }
 
 QUESTS = {"sello": 0, "lista": 1, "clavo": 2, "llave": 3, "denuncia": 4}   # bit order of QUEST_* (include/arpg_quest.h)
@@ -163,6 +164,13 @@ def validate(spec):
     check_type(pg, "salas_limpias", bool, "progreso")
     if is_camp(spec) and (pg["llevando"] or pg["salas_limpias"]):
         fail("'progreso' no vale con 'sala': 'campamento' (tiene su panel M1..M6)")
+    check_type(spec, "mision", int, "spec")
+    if not 0 <= spec["mision"] <= 6:
+        fail("'mision': 0 (ninguna) o 1..6 (la penitencia en curso; las anteriores quedan entregadas, con el nivel y el equipo del simulador)")
+    if spec["mision"] and (is_camp(spec) or spec["sala"].lower() == "pruebas" or spec["enemigos"] != "como_en_el_juego"
+                           or spec["pruebas"] != DEFAULTS["pruebas"] or spec["heroe"]["equipo"] != "inicial"
+                           or spec["heroe"]["mecanicas"] or spec["heroe"]["nivel"] or spec["heroe"]["bolsa"] or spec["heroe"]["tomos"]):
+        fail("'mision' arranca en una sala de la catedral jugando como el juego: 'heroe' {equipo: inicial} sin mecanicas, nivel, bolsa ni tomos, sin lista de enemigos ni pruebas (el equipo lo pone la mision)")
     if is_camp(spec) and (spec["enemigos"] != "como_en_el_juego" or spec["pruebas"] != DEFAULTS["pruebas"]):
         fail("'sala': 'campamento' juega como el juego: sin lista de enemigos ni pruebas")
     for k in ("depuracion", "extra_archivos"):
@@ -180,6 +188,11 @@ def is_camp(spec):
     return spec["sala"].lower() == "campamento"
 
 
+def campaign(spec):
+    """The ROM plays like the full game (rejas, death to the camp, chained rooms): the camp ROM, or a room with a mission."""
+    return is_camp(spec) or spec["mision"] > 0
+
+
 def spec_ident(name):
     return name.replace("-", "_")
 
@@ -193,6 +206,7 @@ def gen_header(spec):
     pruebas = spec["sala"].lower() == "pruebas"
     lines = [
         "#define MR_SALA_CAMPAMENTO %s" % c_bool(is_camp(spec)),
+        "#define MR_MISION %d" % spec["mision"],
         "// GENERADO por tools/minirom.py desde minirom/%s.json. No editar." % spec["nombre"],
         "#define MR_SALA_PRUEBAS %s" % c_bool(pruebas),
         '#define MR_SALA "%s"' % ("" if pruebas or is_camp(spec) else spec["sala"].replace("\\", "\\\\").replace('"', '\\"')),
@@ -205,7 +219,7 @@ def gen_header(spec):
     ]
     mech = ["ARPG_MECH_" + m.upper() for m in h["mecanicas"]]
     lines.append("#define MR_NIVEL_HEROE %d" % h["nivel"])
-    lines.append("#define MR_MISION %d" % h["mision"])
+    lines.append("#define MR_HEROE_MISION %d" % h["mision"])
     lines.append("#define MR_TOMO_GLIFO %s" % c_bool("glifo" in h["tomos"]))
     lines.append("#define MR_PELDANO %d" % spec["botin"]["peldano"])
     lines.append("#define MR_PROB_BOTIN %d" % spec["botin"]["prob"])
@@ -267,9 +281,43 @@ def gen_scenario_camp(spec):
     }
 
 
+def gen_scenario_mision(spec):
+    """Campaign ROM that starts in a room (e.g. m5-leonor): it boots in the room of the JSON with the missions before `mision` delivered; no restart by death (it goes to the camp)."""
+    n = spec["nombre"]
+    fields = {
+        "room": {"offset": 0, "type": "s16"}, "enemies": {"offset": 2, "type": "s16"}, "error": {"offset": 14, "type": "u8"},
+        "room_ok": {"offset": 15, "type": "u8"}, "frames": {"offset": 20, "type": "u32"},
+        "hero_hp": {"symbol": "gps", "offset": 0, "type": "s32"},
+        "quest_delivered": {"offset": 78, "type": "u8"}, "quest_carrying": {"offset": 79, "type": "u8"},
+        "in_camp": {"offset": 83, "type": "u8"}, "mision": {"offset": 84, "type": "u8"}, "level": {"offset": 85, "type": "u8"},
+    }
+    steps = [{"wait_until": {"field": "frames", "min_value": 12, "timeout_frames": 900}, "capture": "00a_arranque", "state_capture": "00a_arranque"},
+             {"wait_until": {"field": "frames", "min_value": 150, "timeout_frames": 900}, "capture": "00_sala", "state_capture": "00_sala"}]
+    return {
+        "name": "minirom_" + n,
+        "description": "Mini ROM %s: arranca en %s (campana: muerte al campamento, rejas) con las misiones anteriores a la %d entregadas." % (n, spec["sala"], spec["mision"]),
+        "suite": False,
+        "state": {"elf": "../.ds-game-dev/build/out/dungeonds-mini-%s.elf" % n, "symbols": {"dbg": "g_minirom_dbg", "gps": "g_player_state"}, "default_symbol": "dbg", "fields": fields},
+        "steps": steps,
+        "assertions": {
+            "state_changes": [
+                {"at": "00_sala", "field": "error", "equals": 0},
+                {"at": "00_sala", "field": "room_ok", "equals": 1},
+                {"at": "00_sala", "field": "in_camp", "equals": 0},
+                {"at": "00_sala", "field": "mision", "equals": spec["mision"]},
+                {"at": "00_sala", "field": "quest_delivered", "equals": (1 << (spec["mision"] - 1)) - 1},
+                {"at": "00_sala", "field": "quest_carrying", "equals": 0},
+                {"at": "00_sala", "field": "hero_hp", "min_value": 1},
+            ],
+        },
+    }
+
+
 def gen_scenario(spec):
     if is_camp(spec):
         return gen_scenario_camp(spec)
+    if spec["mision"]:
+        return gen_scenario_mision(spec)
     n, p, en = spec["nombre"], spec["pruebas"], spec["enemigos"]
     listed = en != "como_en_el_juego"
     sym = {"dbg": "g_minirom_dbg", "gps": "g_player_state", "en": "g_enemies"}
@@ -391,7 +439,7 @@ def main():
     write("include/minirom_gen/%s.h" % spec_ident(n), gen_header(spec))
     write("scenarios/minirom_%s.json" % n, json.dumps(gen_scenario(spec), indent=2) + "\n")
     variant = "mini-" + n
-    defines = ["MINIROM=1", "MINIROM_SPEC=" + spec_ident(n), "SKIP_TITLE=1"] + (["MINIROM_CAMP=1"] if is_camp(spec) else []) + [d if "=" in d else d + "=1" for d in spec["depuracion"]]
+    defines = ["MINIROM=1", "MINIROM_SPEC=" + spec_ident(n), "SKIP_TITLE=1"] + (["MINIROM_CAMP=1"] if campaign(spec) else []) + [d if "=" in d else d + "=1" for d in spec["depuracion"]]
     dstr = ",".join(defines)
     rom_name = "dungeonds-mini-%s.nds" % n
 
@@ -413,7 +461,7 @@ def main():
     if extra:
         with open(os.path.join(ROOT, contract), "a", encoding="utf-8", newline="") as f:
             f.write("".join("archivo: %s\n" % x for x in extra))
-    if spec["contrato_completo"] or is_camp(spec):
+    if spec["contrato_completo"] or campaign(spec):
         # The campaign ROM walks the whole cathedral: the scenario only opens the camp, so the contract adds every concept of the
         # catalog the demo can reach (all but the intro cinematic and the Campanero, which no room of the demo uses).
         with open(os.path.join(ROOT, ".ds-game-dev/partial/catalogo.json"), encoding="utf-8") as f:

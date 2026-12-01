@@ -21,6 +21,9 @@
 #include "pickups.h"
 #include <nds.h>
 
+#ifndef MR_MISION                 // headers generated before "mision" existed
+#define MR_MISION 0
+#endif
 #ifndef MR_NIVEL_HEROE            // headers generated before "heroe.nivel" / "bolsa" / "botin" existed
 #define MR_NIVEL_HEROE 0
 #define MR_N_BOLSA 0
@@ -29,9 +32,8 @@
 #define MR_PELDANO 0
 #define MR_PROB_BOTIN 0
 #endif
-#ifndef MR_MISION               // headers generated before "heroe.mision" / "desde"
-#define MR_MISION 0
-#define MR_DESDE ""
+#ifndef MR_HEROE_MISION        // headers generated before "heroe.mision" existed
+#define MR_HEROE_MISION 0
 #endif
 
 #ifndef MR_LLEVANDO               // headers generated before "progreso" existed
@@ -74,6 +76,8 @@ void minirom_tick(void) {
     g_minirom_dbg.quest_offered = g_quest.offered;
     g_minirom_dbg.altar_bits = (uint8_t)(g_arpg.altars_lo & 0xFFu);
     g_minirom_dbg.in_camp = (uint8_t)camp_active();
+    g_minirom_dbg.mision = (uint8_t)MR_MISION;
+    g_minirom_dbg.level = (uint8_t)g_arpg.level;
     g_minirom_dbg.camp_selector = (uint8_t)camp_altar_list_open();
     if (MR_SALA_CAMPAMENTO && camp_active()) g_minirom_dbg.frames++;
 }
@@ -134,6 +138,8 @@ static void apply_gear(const MrGear *g, int n) {
 }
 
 // Campaign ROM (DESIGN.md 7, "Seis penitencias"): the hero level of the start of each mission (the simulator of tools/campaign: 1, 3, 4, 4, 5, 6).
+int minirom_room_forced(void) { return MR_MISION > 0; }
+
 void minirom_apply_mission(int m) {
     static const uint8_t level[6] = { 1, 3, 4, 4, 5, 6 };
     static const uint16_t xp[6] = { 0, 42, 76, 360, 379, 51 };
@@ -182,9 +188,9 @@ int minirom_boot(void) {
     }
     g_enc_debug.god = MR_INVULNERABLE;
     g_enc_debug.boss_hp = MR_VIDA_JEFE;
-#if MR_MISION > 0
+#if MR_HEROE_MISION > 0
     arpg_inv_new_game();                       // the start of that mission of the campaign: previous ones delivered, its level, gear and xp
-    minirom_apply_mission(MR_MISION - 1);
+    minirom_apply_mission(MR_HEROE_MISION - 1);
 #elif MR_EQUIPO_TODO
     g_arpg.level = 10;
     g_arpg.points = 0;
@@ -201,6 +207,7 @@ int minirom_boot(void) {
     }
 #endif
     if (MR_TOMO_GLIFO) arpg_inv_minirom_glifo();
+    if (MR_MISION > 0) minirom_apply_mission(MR_MISION - 1);   // "mision": the missions before it delivered, the level and the gear of the simulator (as the panel of the camp ROM does)
     if (MR_N_MECANICAS > 0) {
         if (g_arpg.level < 10) { g_arpg.level = 10; g_arpg_level = g_arpg.level; }   // its sockets are open
         for (int i = 0; i < MR_N_MECANICAS; i++) arpg_inv_minirom_equip(MR_MECANICAS[i]);
@@ -384,7 +391,7 @@ int minirom_frame(int hero_x, int hero_y, Enemy *enemies, int max_enemies) {
     }
     g_minirom_dbg.frames++;
     g_minirom_dbg.frozen = 0;
-    if (MR_SALA_CAMPAMENTO) return 0;      // the campaign ROM plays like the game: death and the end of the demo go to the camp (main.c)
+    if (MR_SALA_CAMPAMENTO || MR_MISION > 0) return 0;      // the campaign ROM (camp or "mision") plays like the game: death and the end of the demo go to the camp (main.c)
 
     if (g_player_state.is_dead || g_player_state.hp <= 0) {
         if (++s_dead_frames >= MR_DEATH_FRAMES) return 1;

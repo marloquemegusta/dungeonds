@@ -279,6 +279,12 @@ static int s_sel_mode = 0;
 void camp_minirom_selector_open(void) { s_sel_mode = 1; s_altar_n = CAMP_SEL_N; s_altar_sel = 0; s_altar_open = 1; }
 #endif
 
+#if MINIROM_CAMP
+#define CAMP_ROOM_FORCED() minirom_room_forced()
+#else
+#define CAMP_ROOM_FORCED() 0
+#endif
+
 static void altar_list_try_open(void) {
     s_altar_n = 0;
     s_altar_sel = 0;
@@ -431,7 +437,7 @@ int camp_update(Player *p, uint32_t keys_held, uint32_t keys_down, int touch_pre
         if (tapped && prop_hit(s_focus, touch_x, touch_y)) trigger = 1;
         if (trigger) act = fp->act;
     }
-    if (act == CAMP_ACT_DOOR) {              // several altars touched: pick the nave first
+    if (act == CAMP_ACT_DOOR && !CAMP_ROOM_FORCED()) {   // several altars touched: pick the nave first (a mini ROM that starts in a room always goes back to it: no list)
         altar_list_try_open();
         if (s_altar_open) act = CAMP_ACT_NONE;
     }

@@ -2239,6 +2239,20 @@ static void possess_release(Enemy *e) {
     e->kneel = 0;
 }
 
+int g_possess_always;   // Huida de Terror: set by encounters_act1.c each frame while the escape runs in the room
+
+// A witness of the Huida de Terror (standing still, DORMANT) becomes its spider at once: no lying-down clip, it runs for the hero hasted.
+void enemy_huida_spiderize(Enemy *e) {
+    e->state = ENEMY_STATE_CHASE;
+    e->state_timer = 0;
+    e->char_id = possess_walk_char(e);
+    e->frame = 0;
+    e->anim_timer = 0;
+    e->kneel = 0;
+    e->gesture = 0;
+    e->home_flags &= (uint8_t)~ENEMY_HOME_HIDDEN;
+}
+
 // Once a frame, before the AI: starts, reverses and ends the possessions and marks the hasted ones (s_haste).
 static void possession_update(Enemy *enemies, int num_enemies) {
     if (num_enemies > MAX_GAMEPLAY_ENEMIES) num_enemies = MAX_GAMEPLAY_ENEMIES;
@@ -2276,8 +2290,8 @@ static void possession_update(Enemy *enemies, int num_enemies) {
             const int q = dx * dx + GROUND_DY2(dy);
             if (q < d2) d2 = q;
         }
-        const int in = d2 <= ARPG_SMONJA_POSSESS_RADIUS * ARPG_SMONJA_POSSESS_RADIUS;
-        const int out = d2 > (ARPG_SMONJA_POSSESS_RADIUS + ARPG_SMONJA_POSSESS_HYST) * (ARPG_SMONJA_POSSESS_RADIUS + ARPG_SMONJA_POSSESS_HYST);
+        const int in = g_possess_always || d2 <= ARPG_SMONJA_POSSESS_RADIUS * ARPG_SMONJA_POSSESS_RADIUS;
+        const int out = !g_possess_always && d2 > (ARPG_SMONJA_POSSESS_RADIUS + ARPG_SMONJA_POSSESS_HYST) * (ARPG_SMONJA_POSSESS_RADIUS + ARPG_SMONJA_POSSESS_HYST);
         if (ph == 0) {
             if (in && e->char_id == enemy_type_char_id(e->type)) {   // lie down
                 e->char_id = possess_trans_char(e);
@@ -2471,6 +2485,31 @@ __attribute__((noinline)) static int leonor_bridge_step(Enemy *e, fixed player_x
     return 1;
 }
 
+// Sor Leonor in the Huida de Terror (encounters_act1.c): invulnerable, never staggered, she runs straight down the hero's field at
+// ARPG_LEONOR_HUIDA_SPEED (no ring, no charge) and her touch kills. Out of the ITCM (one enemy). Returns 1 when she was handled.
+__attribute__((noinline)) static int leonor_huida_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, fixed player_x, fixed player_y) {
+    if (!enemy_is_leonor(e)) return 0;
+    e->stun_timer = 0;
+    e->hit_timer = 0;
+    e->burning = 0;
+    e->knock_vx = e->knock_vy = 0;
+    if (g_player_state.is_dead) { update_animation(e, 0); return 1; }
+    const int wx = TO_INT(e->x), wy = TO_INT(e->y);
+    const int px = TO_INT(player_x), py = TO_INT(player_y);
+    const int dx = px - wx, dy = py - wy;
+    const int ground_dist_sq = dx * dx + GROUND_DY2(dy);
+    if (ground_dist_sq <= ARPG_LEONOR_CONTACT_R * ARPG_LEONOR_CONTACT_R &&
+        los_has_line_of_sight(wx, wy, px, py, 0) && line_is_walkable(wx, wy, px, py)) {   // nothing solid between them (a pillar or a bench saves him)
+        player_force_death(&g_player_state);                       // her touch is not a bite: no i-frames or finisher save him
+        update_animation(e, 0);
+        return 1;
+    }
+    refresh_view(e, idx, wx, wy, px, py, ground_dist_sq, CHASE_DIRECT_RANGE);
+    chase_step(e, enemies, num_enemies, idx, ARPG_LEONOR_HUIDA_SPEED, wx, wy, px, py, ground_dist_sq);
+    e->frame = (int)((s_ai_tick / 2u) % 6u);                       // the scuttle of her walk sheet (frames 0-5; 6/7 are the pause)
+    return 1;
+}
+
 ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, fixed player_y) {
     if (!enemies || num_enemies <= 0) return;
 
@@ -2489,8 +2528,10 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
 
     for (int i = 0; i < num_enemies; i++) {
         Enemy *e = &enemies[i];
+        s_lod_mult = 1;                                                  // the multiplier of the previous enemy must not leak (Leonor, guards, dormant ones read it before the LOD block)
         if (g_enemy_ally[i]) continue;                                   // ARPG: allies walk and fight in allies_update (allies.c)
         if (!e->active || e->state == ENEMY_STATE_SUSPENDED) continue;   // Viatico: inert until enemy_suspend_update ends it
+        if (enemy_is_leonor(e)) e->stun_timer = 0;                       // Huida de Terror: nothing staggers her
 
         if (e->hit_timer > 0) e->hit_timer--;
         if (e->state == ENEMY_STATE_REMATE) continue;       // the finisher animation owns it (remate.c)
@@ -2564,6 +2605,7 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
 
         // Sor Leonor's bridge (encounters_act1.c wake_owner starts it): standing -> spider, once, still, facing the hero; then her normal AI.
         if (leonor_bridge_step(e, player_x, player_y)) continue;
+        if (leonor_huida_step(e, enemies, num_enemies, i, player_x, player_y)) continue;
 
         // Level of detail: off-screen enemies that are only walking (CHASE / POSITION) think every 2nd frame,
         // staggered by index, and cover twice the distance on that frame.

@@ -207,6 +207,18 @@ int player_take_damage(PlayerState *player, int damage) {
     return 1;
 }
 
+// Death that no invulnerability (i-frames, finisher, god mode) can stop: the Huida de Terror (Sor Leonor's touch, the clock at 0). 1 = it killed.
+int player_force_death(PlayerState *player) {
+    if (!player || player->is_dead) return 0;
+    player->hp = 0;
+    player->is_dead = 1;
+    player->invuln_timer = 0;
+    dmg_numbers_spawn_player(1, DMG_NUM_PLAYER);
+    sfx_stop_charge();
+    sfx_play(SND_PLAYER_HURT, -1);
+    return 1;
+}
+
 int player_take_hit(PlayerState *player) {
     return player_take_damage(player, ARPG_DMG_DEFAULT);
 }
@@ -279,7 +291,7 @@ uint8_t g_enemy_sentence_pct[MAX_GAMEPLAY_ENEMIES];    // reel threshold while s
 
 void enemy_sentence(Enemy *e, int pct) {
     const int slot = (int)(e - g_enemies);
-    if (slot < 0 || slot >= MAX_GAMEPLAY_ENEMIES || pct <= REEL_PCT_DEFAULT) return;
+    if (slot < 0 || slot >= MAX_GAMEPLAY_ENEMIES || pct <= REEL_PCT_DEFAULT || enemy_is_leonor(e)) return;   // Sor Leonor in the escape: nothing sentences her
     g_enemy_sentence_t[slot] = SENTENCE_FRAMES;
     if (pct > 100) pct = 100;
     if (pct > g_enemy_sentence_pct[slot]) g_enemy_sentence_pct[slot] = (uint8_t)pct;
@@ -327,6 +339,7 @@ static int tomas_takes_blow(Enemy *e, int damage) {
 static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int quiet) {
     if (!e || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || e->state == ENEMY_STATE_REMATE) return;
 #if ENCOUNTERS_PROTO
+    if (enemy_is_leonor(e)) return;              // Sor Leonor of the Huida de Terror: nothing hurts her (rays, punches, Glifo, fire, blasts)
     if (enc_anselmo_bounces(e)) {                // Padre Anselmo while a farol burns: the blow rebounds (spark and hit sound, no damage, no number)
         if (!quiet) { e->hit_timer = 8; if (!g_enemy_hit_silent) sfx_play(SND_ENEMY_HIT, TO_INT(e->x)); }
         return;
@@ -469,7 +482,7 @@ void burn_ignite_src(Enemy *e, int dps) {
 }
 
 void burn_ignite(Enemy *e) {
-    if (!e || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE) return;
+    if (!e || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || enemy_is_leonor(e)) return;   // Sor Leonor does not burn
 #if ENCOUNTERS_PROTO
     if (enc_anselmo_bounces(e)) return;           // the fire does not take on an untouchable Anselmo
 #endif

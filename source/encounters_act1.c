@@ -191,6 +191,38 @@ static int s_room;                            // room loaded now (enc_room_selec
 static int s_world_bonus;                     // arpg_quest_world_tier() when the room was selected (peldaño of its groups, see tier_step)
 static int s_from_room = -1;                  // room the hero came from (where he lands), -1 = from the camp
 static const RoomDef *room_def(void) { return &s_rooms[s_room]; }
+
+// ---------------------------------------------------------------------------
+// Huida de Terror (M5, DESIGN.md 7): state that outlives the rooms. The escape runs from the end of Sor Leonor's bridge until the hero walks into the camp
+// (success, arpg_campaign_arrive_on_foot), dies or retreats (enc_huida_cancel). Route: 14 -> 3 -> 12 -> 2 -> 13 -> 0 -> camp. The code is below the scene of Leonor.
+// ---------------------------------------------------------------------------
+#define HUIDA_ROUTE_N 6
+static const uint8_t s_huida_route[HUIDA_ROUTE_N] = { 14, 3, 12, 2, 13, 0 };   // Galeria de la monjarana, Nave 4, Galeria de bajada, Nave 3, Capilla con llave, Nave 1
+static uint8_t s_huida;                       // 1 = the escape is on (Leonor's bridge has begun)
+static uint8_t s_huida_started;               // 1 = the hero has the control back (the bridge begins): the clock runs
+static uint8_t s_huida_placed;                // witnesses of this room are in the pool (reset with every room)
+static int s_huida_leo_t;                     // frames until Leonor comes in through the door of this room; -1 = she is here already (or none is due)
+static int s_arr_x, s_arr_y;                  // where the hero landed in this room (enc_room_arrival): Leonor comes in there
+typedef struct {
+    uint16_t clock;        // 0  frames of the clock left (poke it to speed the scenarios up)
+    uint8_t on;            // 2  the escape is on
+    uint8_t started;       // 3  the clock runs (the bridge has begun)
+    uint8_t spiders;       // 4  spiders of the escape alive now
+    uint8_t witnesses;     // 5  witnesses standing still now
+    uint8_t leo;           // 6  pool slot of Leonor + 1 in this room (0 = she is not here)
+    uint8_t recycled;      // 7  spiders recycled by the cap since boot
+    uint8_t turned;        // 8  witnesses turned into spiders since boot
+    uint8_t peak;          // 9  most spiders alive at once since boot
+    uint8_t placed;        // 10 witnesses placed in this room
+    uint8_t pad;
+} HuidaDbg;
+volatile HuidaDbg g_huida_dbg;
+static int huida_route_index(int room) {
+    for (int i = 0; i < HUIDA_ROUTE_N; i++) if (s_huida_route[i] == room) return i;
+    return -1;
+}
+static int huida_on_route(int room) { return s_huida && huida_route_index(room) >= 0; }
+static int huida_here(void) { return huida_on_route(s_room); }
 static int is_boss_stage(int k) {             // block k holds the boss machinery (Cripta)
     const RoomDef *r = room_def();
     return r->type == RT_CRIPTA && k == r->special_block;
@@ -289,8 +321,14 @@ static int mission_encounter_group(int q) {
     return -1;
 }
 // The encounter of mission q fell (first time its object is handed over): hook for scenes or rewards of the second wave.
+// M5: the false group of Sor Leonor fell, the Denuncia is in the hero's hands and the apagon (or, once seen, her bridge alone) begins (leo_group_fell).
 static void voto_fulfilled(void);
-static void mission_encounter_fell(int q) { if (q == QUEST_CLAVO) voto_fulfilled(); }
+static void leo_group_fell(void);
+static int leo_seen(void);
+static void mission_encounter_fell(int q) {
+    if (q == QUEST_CLAVO) voto_fulfilled();
+    if (q == QUEST_DENUNCIA) leo_group_fell();
+}
 
 // Mission objects: handed once, when the block of the encounter falls. Taking one repopulates every other room
 // (the world rest of arpg_world_rest, the groups part), one peldaño harder when the hero walks back; the room of the boss stays as it is.
@@ -307,7 +345,7 @@ static void quest_pick(int q) {
     arpg_log_event(CLOG_PICK, g_quest_logname[q]);
     if (q != QUEST_ABANDERADO) {
         arpg_log_event(CLOG_MINIBOSS, g_quest_logname[q]);
-        if (s_mission_enc[q].xp) arpg_add_xp(s_mission_enc[q].xp);   // the reward of the mission, instead of the xp of a special encounter
+        if (s_mission_enc[q].xp && !(q == QUEST_DENUNCIA && leo_seen())) arpg_add_xp(s_mission_enc[q].xp);   // the reward of the mission, instead of the xp of a special encounter (the Huida repeated after a death pays nothing again)
         mission_encounter_fell(q);
     }
     quest_revive_others();
@@ -351,6 +389,7 @@ static uint16_t s_member_mask[ENC_STAGES], s_member_full[ENC_STAGES], s_member_s
 static uint8_t s_slot_member[64];
 static void leo_reset(void);
 static void ans_reset(void);
+extern volatile uint8_t g_leo_dbg[8];
 static int leo_room(void);
 static int s_leo_slot = -1;       // pool slot of Leonor once placed (for the scenarios' mailbox)
 static int s_exit_room = -1;                  // crossing requested by enc_update(), consumed by main.c
@@ -419,6 +458,7 @@ static int gate_local_y(void) {
 }
 // What the reja of this room asks for (DESIGN.md 7, "Seis rejas estrictas de llave"): carrying counts, so the hero walks through with the object in hand.
 static int gate_satisfied(void) {
+    if (huida_here() && !gate_inner(room_def()->gate)) return 0;   // the escape: the Cripta (and the back doors) stay shut even with the Denuncia in his hands
     switch (room_def()->gate) {
     case GATE_HOSPITAL: return arpg_quest_has(QUEST_SELLO);
     case GATE_NAVE2:    return arpg_quest_has(QUEST_SELLO) && arpg_quest_has(QUEST_LISTA);
@@ -430,6 +470,7 @@ static int gate_satisfied(void) {
     }
 }
 static const char *gate_hint(void) {
+    if (huida_here()) return "Cerrado";
     switch (room_def()->gate) {
     case GATE_HOSPITAL: return "Necesitas el Sello del Claustro";
     case GATE_NAVE2:    return arpg_quest_has(QUEST_SELLO) ? "Necesitas la Lista del Coro" : "Necesitas el Sello del Claustro";
@@ -1070,7 +1111,14 @@ static void arrival_free(const RoomDef *r, int *x, int *y) {
     }
 }
 
+static int enc_room_arrival_spot(int *out_x, int *out_y, int *out_dir);
 int enc_room_arrival(int *out_x, int *out_y, int *out_dir) {
+    const int r = enc_room_arrival_spot(out_x, out_y, out_dir);
+    s_arr_x = *out_x;                      // the Huida de Terror: Leonor comes in through the door he used
+    s_arr_y = *out_y;
+    return r;
+}
+static int enc_room_arrival_spot(int *out_x, int *out_y, int *out_dir) {
     const RoomDef *r = room_def();
     if (s_from_room >= 0) {
         for (int i = 0; i < r->n_doors; i++) {          // by the lateral door that leads back to the room he comes from
@@ -1396,7 +1444,9 @@ static const GroupDef s_groups[G_COUNT] = {
     // Special encounters (the nuns come first: they take the back slots; the Parroco and the Monaguillos stand in front).
     [G_PARROQUIA]  = { "Parroquia",  99, 3, { { RK_EXVOTO_PRAY, 4 }, { RK_MONAGUILLO, 4 }, { RK_PARROCO, 1 } } },   // miniboss don Tomas (DESIGN.md)
     [G_MISA]       = { "La Misa",    99, 4, { { RK_EXVOTO_PRAY, 2 }, { RK_OJO, 2 }, { RK_CIRENEO, 1 }, { RK_MONAGUILLO, 2 } } },   // the escort of each farol of Padre Anselmo (ans_populate places it; this list loads the art)
-    [G_MONJARANA]  = { "La monjaraña", 99, 5, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 4 }, { RK_PARROCO, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 4 } } },
+    // The false group of the Huida de Terror (M5, decided 2026-12-01): five Monjas de cera that pray standing and heal in chain with five
+    // Monaguillos. Sor Leonor is not in it: she is placed by the scene (leo_swap) or, once seen, as a statue behind the middle nun.
+    [G_MONJARANA]  = { "La monjaraña", 99, 2, { { RK_EXVOTO_PRAY, 5 }, { RK_MONAGUILLO, 5 } } },
     // M1 El Tribunal del Claustro (Galeria del secreto, DESIGN.md 7): the Ojos' debut. 1 Ojo + 2 Monaguillos + 1 Monja de cera in front, 2 Ojos + 1 Monja
     // behind the tall columns (posts of tribunal_post()). Exempt from the unlock of enemies (it is not a normal group).
     [G_TRIBUNAL]  = { "El Tribunal del Claustro", 99, 3, { { RK_OJO, 3 }, { RK_MONAGUILLO, 2 }, { RK_EXVOTO_PRAY, 2 } } },
@@ -1416,6 +1466,7 @@ static int tier_step(void) { const int t = room_def()->nave + s_world_bonus; ret
 static int group_of_block(int k) {
     const RoomDef *r = room_def();
     if (r->type == RT_CRIPTA) return -1;
+    if (huida_here()) return -1;                       // the Huida de Terror: the witnesses of huida_place_witnesses take the place of every group of the route
     if (g_enc_debug.force_group && g_enc_debug.force_group <= G_NORMAL_COUNT && r->type == RT_NORMAL) return g_enc_debug.force_group - 1;
     {   const int mq = mission_at(k);                  // the encounter of a mission, when the second wave brings it
         if (mq >= 0 && mission_encounter_group(mq) >= 0) return mission_encounter_group(mq);
@@ -1465,18 +1516,31 @@ static int cl_population_off(void) {
 static int block_is_pocket(int k) { const RoomDef *r = room_def(); return r->pocket && r->pocket - 1 == k; }
 
 // Exceptions of the campaign to the reja de cierre: 1 = this room shuts nothing now. Hook of the second wave of sessions:
-// the Voto de Abstencion (M3) keeps the rejas of Naves 1..3 up while it lasts, and the Huida de Terror (M5) turns the closing off in its
-// five escape rooms (DESIGN.md 7, "Excepciones de campana"). Nothing suspends it yet.
-static int cierre_suspendido(int room) { (void)room; return 0; }
+// the Voto de Abstencion (M3) keeps the rejas of Naves 1..3 up while it lasts (not built yet), and the Huida de Terror (M5) turns the closing off in the
+// rooms of its route (DESIGN.md 7, "Excepciones de campana").
+static int cierre_suspendido(int room) { return huida_on_route(room); }
 
 static int cl_entry_block;          // block of the entrance of this visit: the door's block, 0 at the foot, the last one at the high altar
 static int cl_slot_block(int slot) {
     int blk, x, y, w, h;
     return cl_rect(slot, &blk, &x, &y, &w, &h) ? blk : 0;
 }
+// Huida de Terror: only the doors of the route stay open (the ones to the room before and after on the route; the foot of Nave 1 leads to the camp).
+// Every other exit of those rooms (the Cripta even with the Denuncia in his hands, the way down, the side rooms) is shut with its reja for good.
+static int huida_slot_open(const RoomDef *r, int slot) {
+    const int idx = huida_route_index(s_room);
+    const int prev = idx > 0 ? s_huida_route[idx - 1] : -1;
+    const int next = idx >= 0 && idx < HUIDA_ROUTE_N - 1 ? s_huida_route[idx + 1] : -1;
+    if (slot == CL_FOOT) return next < 0 && r->camp_exit;
+    for (int i = 0; i < r->n_doors; i++)
+        if (cl_slot_of_door(r, i) == slot) return r->doors[i].side != DOOR_UP && (r->doors[i].dest == prev || r->doors[i].dest == next);
+    return 0;
+}
+
 // 1 while a live group (not a pocket) stands in the tramo between the entrance and the exit of the slot.
 static int cl_tramo_live(int slot) {
     const RoomDef *r = room_def();
+    if (huida_here()) return !huida_slot_open(r, slot);   // the escape: a shut exit of the route rooms never opens, an open one never shuts
     if (r->type == RT_CRIPTA || cl_population_off()) return 0;
     int lo = cl_entry_block, hi = cl_slot_block(slot);
     if (lo > hi) { const int t = lo; lo = hi; hi = t; }
@@ -1497,7 +1561,14 @@ static void cl_init(void) {
     for (int i = 0; i < r->n_doors && s_from_room >= 0; i++)
         if (r->doors[i].dest == s_from_room) { entrance = cl_slot_of_door(r, i); cl_entry_block = door_block(r, &r->doors[i]); break; }
     if (r->altar == 2 && s_from_room < 0 && g_arpg.last_altar == s_room) { entrance = -1; cl_entry_block = r->blocks - 1; }   // high altar: the lower tramos stay behind
-    if (cierre_suspendido(s_room)) return;
+    if (cierre_suspendido(s_room)) {                       // the escape: no group closes anything, but only the doors of the route are open
+        for (int i = 0; i < r->n_doors; i++) {
+            const int s = cl_slot_of_door(r, i);
+            if (!huida_slot_open(r, s)) s_cl_mask |= (uint8_t)(1u << s);
+        }
+        if ((r->camp_exit || r->down_exit) && !huida_slot_open(r, CL_FOOT)) s_cl_mask |= (uint8_t)(1u << CL_FOOT);
+        return;
+    }
     for (int i = 0; i < r->n_doors; i++) {
         const int s = cl_slot_of_door(r, i);
         if (s != entrance && cl_tramo_live(s)) s_cl_mask |= (uint8_t)(1u << s);
@@ -1543,7 +1614,7 @@ static void cl_update(int px, int py) {
     s_lat_t++;
     if (!s_cl_mask) return;
     if (!s_cl_toast && cl_pushing(px, py)) {
-        pickups_toast("Limpia la sala", 150);
+        pickups_toast(huida_here() ? "Cerrado" : "Limpia la sala", 150);
         s_cl_toast = 1;
     }
     int freed = 0;
@@ -1607,6 +1678,12 @@ static void room_art_prepare_current(void) {
             for (int i = 0; i < bd->n_escort[ph]; i++)
                 mask |= 1u << g_char_group[enemy_type_char_id(bd->escort[ph][i].type)];
     }
+    if (huida_here()) {                                      // the Huida de Terror: only the witnesses, their spiders and Leonor's spider (no other group lives on the route)
+        mask = (1u << CG_EXVOTO) | (1u << CG_MONAGUILLO) | (1u << CG_SMONJA);
+        mask |= (1u << CG_ARANA_EXVOTO) | (1u << CG_ARANA_MONA);
+    } else if (r->type == RT_MONJARANA) {                      // Leonor's gallery: the fake group, then her bridge and her spiders (the escape begins here)
+        mask |= (1u << CG_EXVOTO) | (1u << CG_MONAGUILLO) | (1u << CG_SMONJA);
+    }
     if (r->type == RT_PARROQUIA) mask |= 1u << CG_TOMAS;      // don Tomás: guard walk, smash and kneeling (miniboss of the room)
     if (arpg_inv_has_spell(ARPG_SPELL_LEVANTAR)) mask |= 1u << CG_EXVOTO;   // the tome raises Exvotos
 #if ARPG_OJO_TEST
@@ -1635,7 +1712,7 @@ static void room_art_prepare_current(void) {
         if (mask & (1u << CG_EXVOTO)) mask |= 1u << CG_ARANA_EXVOTO;
         if (mask & (1u << CG_MONAGUILLO)) mask |= 1u << CG_ARANA_MONA;
         // Her kneeling prayer and getting-up clips: Leonor (Galeria de la monjaraña) never kneels, she stands, scuttles and bridges.
-        if (r->type != RT_MONJARANA) mask |= 1u << CG_SMONJA_POSES;
+        if (r->type != RT_MONJARANA && !huida_here()) mask |= 1u << CG_SMONJA_POSES;
     }
     room_art_prepare(mask, campanero);
     room_kit_load(s_room);                      // the props only this room uses (nitrofiles/rooms/sala_NN.rmk) after its enemy art
@@ -1781,9 +1858,10 @@ static void member_note(int k, int i, int slot) {
 // blackout); once the scene has been seen (ARPG_TIP_LEONOR, saved) she stands behind the nun in the middle of the praying court, who
 // is a husk (cascaron). The nuns (RK_EXVOTO_PRAY) pray at fixed posts of this room; the second one is the middle one.
 #define LEO_BEHIND_PX 18          // ground px between the husk and Leonor, behind it (away from the hero)
-#define LEO_NUNS 4
+#define LEO_NUNS 5
+#define LEO_STATUE_MEMBER 11      // member slot of the group that stands for Leonor's statue once she has been seen
 #define LEO_MID_NUN 1             // ordinal of the middle nun among the praying ones
-static const int16_t s_leo_nun_post[LEO_NUNS][2] = { { 38, 112 }, { 99, 108 }, { 158, 118 }, { 66, 142 } };   // floor x, y local to the block
+static const int16_t s_leo_nun_post[LEO_NUNS][2] = { { 38, 112 }, { 99, 108 }, { 158, 118 }, { 66, 142 }, { 134, 148 } };   // floor x, y local to the block
 static int leo_room(void) { return room_def()->type == RT_MONJARANA; }
 static int leo_seen(void) { return (g_arpg.tips & ARPG_TIP_LEONOR) != 0; }
 // Member index (slot of the group grid) of the ordinal-th praying nun / of Leonor; -1 when absent.
@@ -1792,9 +1870,18 @@ static int leo_nun_member(const int8_t *kinds, int ordinal) {
     for (int i = 0; i < 12; i++) if (kinds[i] == RK_EXVOTO_PRAY && n++ == ordinal) return i;
     return -1;
 }
-static int leo_member(const int8_t *kinds) {
-    for (int i = 0; i < 12; i++) if (kinds[i] == RK_MONJA) return i;
-    return -1;
+// Members of the gallery group that are no fight: the husk of the middle nun and Leonor's statue (retry, once she has been seen). They have no life, so they never
+// count as alive, and they must not keep the group from being "fallen" if the hero clears it from afar and they were never placed (their post was not near).
+static uint16_t leo_virtual_members(int k) {
+    if (!leo_room() || !leo_seen() || s_huida || k != room_def()->special_block) return 0;
+    const int g = group_of_block(k);
+    if (g < 0) return 0;
+    int8_t kinds[12];
+    group_kinds(g, kinds);
+    uint16_t bits = (uint16_t)(1u << LEO_STATUE_MEMBER);
+    const int nun = leo_nun_member(kinds, LEO_MID_NUN);
+    if (nun >= 0) bits |= (uint16_t)(1u << nun);
+    return bits;
 }
 // Fixed posts of this gallery (floor px local to the block) for the praying nuns and for Leonor behind the middle one; 0 = use the grid.
 static int leo_post(const int8_t *kinds, int i, int *lx, int *ly) {
@@ -1841,6 +1928,7 @@ static void leo_stand(Enemy *e) {
 }
 // Turns a praying nun into the husk: kneeling on the last frame of the kneeling prayer, no life, no hit, no AI (state SUSPENDED is inert
 // for every system; the flag keeps enemy_suspend_update from ending it).
+static void leo_make_statue(Enemy *e);
 static void leo_make_shell(Enemy *e) {
     e->hp = 0;
     e->state = ENEMY_STATE_SUSPENDED;
@@ -1855,6 +1943,13 @@ static void leo_make_shell(Enemy *e) {
     e->suspend_req = 0;
     e->suspend_timer = 0xFF;
     e->burning = 0;
+}
+// Leonor before her bridge: the shell's inertia (hp 0, SUSPENDED, ENEMY_HOME_SHELL: nothing aims at her, nothing finishes her) but on her feet. huida_begin wakes her.
+static void leo_make_statue(Enemy *e) {
+    leo_make_shell(e);
+    e->kneel = 0;
+    leo_stand(e);
+    e->pack = ENEMY_PACK_LEONOR;
 }
 
 static int spawn_layout_group(Enemy *enemies, int max_enemies, int k, const RoomLayout *lay, int py) {
@@ -1908,13 +2003,13 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
 #if ARPG_BOT
     bot_group_density(kinds);
 #endif
+    if (leo_room() && leo_seen() && !s_huida && kinds[LEO_STATUE_MEMBER] < 0) kinds[LEO_STATUE_MEMBER] = RK_MONJA;   // seen already: Leonor stands behind the husk from the start (a member, so the room waits for her)
     int active = active_enemies(enemies, max_enemies);
     int made = 0;
     s_member_full[k] = 0;
     for (int i = 0; i < 12; i++) if (kinds[i] >= 0) s_member_full[k] |= (uint16_t)(1u << i);
     for (int i = 0; i < 12 && active + made < MAX_GAMEPLAY_ENEMIES; i++) {
         if (kinds[i] < 0 || ((s_member_mask[k] >> i) & 1u)) continue;
-        if (leo_room() && kinds[i] == RK_MONJA && !leo_seen()) continue;   // not seen yet: her entrance scene places her
         int slot = -1;
         for (int s = 0; s < max_enemies; s++) if (!enemies[s].active) { slot = s; break; }
         if (slot < 0) break;
@@ -1927,7 +2022,7 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
         if (!member_near(y, py)) continue;
         RoomKind leo_kind;
         const RoomKind *kind = &s_room_kinds[kinds[i]];
-        if (leo_room() && kinds[i] == RK_MONJA) { leo_kind = *kind; leo_kind.guard = 0; kind = &leo_kind; }   // Leonor: no garrison post, she hunts when the room wakes
+        if (leo_room() && kinds[i] == RK_MONJA) { leo_kind = *kind; leo_kind.guard = 0; kind = &leo_kind; }   // Leonor: no garrison post
         const int tier2 = (kinds[i] == RK_OJO || kinds[i] == RK_CIRENEO) ? tier2_of(k, i) : 0;
         int placed = 0;
         for (int t = 0; t < 4 && !placed; t++) {           // nudge around a prop before giving up on the slot
@@ -1937,8 +2032,8 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
                 place_room_enemy(&enemies[slot], kind, tx, ty, i, k, 100, tier2);
                 rest_assign(slot, block_is_pocket(k) || g == G_BARTOLOME ? 0 : rest_mode_for(kind->enc_type, kind->guard), &enemies[slot]);   // a pocket sleeps still; so does Bartolome's ring
                 if (g == G_BARTOLOME && i == BART_MEMBER) { enemies[slot].max_hp = enemies[slot].max_hp * 2; enemies[slot].hp = enemies[slot].max_hp; }   // Bartolome: twice the life of a Cireneo
-                if (leo_room() && kinds[i] == RK_MONJA) { leo_stand(&enemies[slot]); s_leo_slot = slot; }          // on her feet, facing the way the hero comes from
-                if (leo_room() && kinds[i] == RK_EXVOTO_PRAY && i == leo_nun_member(kinds, LEO_MID_NUN) && leo_seen()) leo_make_shell(&enemies[slot]);
+                if (leo_room() && kinds[i] == RK_MONJA) { leo_make_statue(&enemies[slot]); s_leo_slot = slot; g_leo_dbg[2] = (uint8_t)(slot + 1); }   // on her feet, still, until her bridge
+                if (leo_room() && kinds[i] == RK_EXVOTO_PRAY && i == leo_nun_member(kinds, LEO_MID_NUN) && leo_seen()) { leo_make_shell(&enemies[slot]); g_leo_dbg[1] = (uint8_t)(slot + 1); }
                 placed = 1;
             }
         }
@@ -1980,14 +2075,10 @@ static void wake_owner(Enemy *enemies, int max_enemies, int owner) {
     for (int i = 0; i < max_enemies; i++) {
         Enemy *e = &enemies[i];
         if (!e->active || e->pack != owner) continue;
-        // The other nuns of Leonor's gallery wake with the fight (DESIGN-ARPG.md, El apagon): the aura possesses them once they chase.
-        // The husk (state SUSPENDED, ENEMY_HOME_SHELL) stays as it is.
-        if (leo_room() && e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY && !(e->home_flags & ENEMY_HOME_SHELL)) { enemy_exvoto_wake(e); continue; }
         if (e->state != ENEMY_STATE_DORMANT) continue;
         e->state = (e->home_flags & ENEMY_HOME_GUARD) ? ENEMY_STATE_GUARD : ENEMY_INITIAL_STATE(e->type);
         e->state_timer = 0;
         e->home_flags &= (uint8_t)~ENEMY_HOME_HIDDEN;
-        if (e->type == ENEMY_TYPE_MONJA && leo_room()) { e->char_id = CHAR_SMONJA_ARANA_TRANS; e->dir = DIR_SOUTH; e->frame = 0; e->anim_timer = 0; }   // Leonor arches into her spider form (enemy_ai.c plays the bridge once)
     }
 }
 
@@ -2359,14 +2450,15 @@ static int bart_wake_gate(int k) {
     return 1;
 }
 
-// Entrance scene of Sor Leonor. The first time (ARPG_TIP_LEONOR) the group of the gallery is held asleep: the nuns pray aloud with the
-// dialog box, the screen goes black (~1/6 s), in the dark the middle nun becomes a husk and Leonor appears behind her, the light comes
-// back slowly (~1/3 s) and Leonor speaks. Then the group wakes: the fight begins. The hero never moves meanwhile (the game is frozen).
-// When the group wakes, Leonor arches back into her spider form with her own bridge clip (CHAR_SMONJA_ARANA_TRANS, wake_owner +
-// enemy_ai.c) and keeps it for the fight.
+// Scene of Sor Leonor (M5, preliminary version decided 2026-12-01). Acto 1: the first time (ARPG_TIP_LEONOR) the false group is held asleep while the nuns
+// pray aloud with the dialog box (LS_NUNS), then it wakes and the hero fights it (LS_FIGHT). When it falls (leo_group_fell, called by quest_pick: the Denuncia is
+// already in his hands) comes Acto 2: the screen goes black (~1/6 s), in the dark a husk kneels where the middle nun stood and Leonor appears behind it, the
+// light comes back slowly (~1/3 s) and Leonor speaks. Acto 3: she looks up, beats twice and arches into her spider form (CHAR_SMONJA_ARANA_TRANS, enemy_ai.c)
+// and the escape begins (huida_begin). Once seen, a retry goes straight from the fall of the group to the look and the bridge (no dialog, no blackout).
+// The hero never moves meanwhile (the game is frozen).
 static const char *const s_leo_nuns[3] = { "Señor, que esta noche no me llame a mí.", "Que llame a otra. A otra, Señor.", "Leonor le dijo que no. Mira cómo acabó." };
 static const char *const s_leo_speech[4] = { "Rezabais para que eligiera a otra.", "Me eligió a mí. Y le dije que no.", "Dijeron que tenía el demonio dentro.", "Ahora el demonio soy yo. No me arrodillo." };
-enum { LS_IDLE = 0, LS_NUNS, LS_OUT, LS_BLACK, LS_IN, LS_LEO, LS_DONE, LS_LOOK };   // LS_LOOK: after her last line, before the bridge (frozen)
+enum { LS_IDLE = 0, LS_NUNS, LS_OUT, LS_BLACK, LS_IN, LS_LEO, LS_DONE, LS_LOOK, LS_FIGHT };   // LS_LOOK: after her last line, before the bridge (frozen); LS_FIGHT: the false group fights
 #define LEO_OUT_FRAMES 10
 #define LEO_BLACK_FRAMES 60
 #define LEO_SWAP_FRAME 20         // in the black: the husk and Leonor appear, the bell tolls
@@ -2388,51 +2480,106 @@ static void leo_reset(void) {
     s_leo_slot = -1;
     memset((void *)g_leo_dbg, 0, sizeof(g_leo_dbg));
     if (dialog_active()) dialog_cancel();
+    s_huida_placed = 0;                                   // a new room: the witnesses of the escape are placed again and Leonor comes in by the door after her delay
+    s_huida_leo_t = s_huida ? ARPG_HUIDA_LEO_DELAY : -1;
+    g_huida_dbg.placed = 0;
 }
 
-// Wake gate of the gallery group: 1 = go ahead, 0 = hold it (scene in progress or about to begin).
+// Wake gate of the gallery group: 1 = go ahead, 0 = hold it (the rezo is about to begin or is on).
 static int leo_wake_gate(void) {
-    if (!leo_room() || s_leo_st == LS_DONE) return 1;
+    if (!leo_room()) return 1;
     if (s_leo_st == LS_IDLE) {
         if (leo_seen()) return 1;
         dialog_start("Monja de cera", s_leo_nuns, 3);
         s_leo_st = LS_NUNS;
+        return 0;
     }
-    return 0;
+    return s_leo_st != LS_NUNS;
 }
 
-// In the dark: the middle nun turns into the husk and Leonor stands behind her, facing the hero.
-static void leo_swap(void) {
-    const int k = room_def()->special_block;
-    int8_t kinds[12];
-    group_kinds(group_of_block(k), kinds);
-    const int nun_i = leo_nun_member(kinds, LEO_MID_NUN), leo_i = leo_member(kinds);
-    if (!s_pool || nun_i < 0 || leo_i < 0) return;
-    Enemy *nun = 0;
-    for (int s = 0; s < s_pool_n && s < (int)sizeof(s_slot_member); s++)
-        if (s_pool[s].active && s_pool[s].pack == k && s_slot_member[s] == nun_i && s_pool[s].hp > 0) { nun = &s_pool[s]; break; }
-    if (!nun) return;
-    int slot = -1;
-    for (int s = 0; s < s_pool_n; s++) if (!s_pool[s].active) { slot = s; break; }
-    if (slot < 0) return;
-    const int nx = TO_INT(nun->x), ny = TO_INT(nun->y);
-    int lx = nx, ly = ny - LEO_BEHIND_PX;
+static int pool_free_slot(void) {
+    for (int s = 0; s < s_pool_n; s++) if (!s_pool[s].active) return s;
+    return -1;
+}
+// The middle nun's post and the spot behind it where Leonor stands (window px).
+static void leo_posts(int *nx, int *ny, int *lx, int *ly) {
+    const int top = window_top(block_of_encounter(room_def()->special_block));
+    *nx = ENC_FLOOR_X + s_leo_nun_post[LEO_MID_NUN][0];
+    *ny = top + s_leo_nun_post[LEO_MID_NUN][1];
+    *lx = *nx;
+    *ly = *ny - LEO_BEHIND_PX;
+}
+// Leonor's statue (inert, on her feet, facing the hero). Returns her slot or -1.
+static int leo_spawn_statue(int lx, int ly) {
+    if (!s_pool) return -1;
+    const int slot = pool_free_slot();
+    if (slot < 0) return -1;
+    int fx = lx, fy = ly;
     for (int t = 0; t < 4; t++) {
-        const int tx = nx + (t == 1 ? 10 : t == 2 ? -10 : 0), ty = ny - LEO_BEHIND_PX + (t == 3 ? 8 : 0);
-        if (position_is_free(TO_FIXED(tx), TO_FIXED(ty))) { lx = tx; ly = ty; break; }
+        const int tx = lx + (t == 1 ? 10 : t == 2 ? -10 : 0), ty = ly + (t == 3 ? 8 : 0);
+        if (position_is_free(TO_FIXED(tx), TO_FIXED(ty))) { fx = tx; fy = ty; break; }
     }
     RoomKind kind = s_room_kinds[RK_MONJA];
     kind.guard = 0;
-    place_room_enemy(&s_pool[slot], &kind, lx, ly, leo_i, k, 100, 0);
-    rest_assign(slot, 0, &s_pool[slot]);
-    leo_stand(&s_pool[slot]);
-    s_pool[slot].dir = enemy_dir_from_vector(TO_FIXED(s_hero_px - lx), TO_FIXED(s_hero_py - ly));
-    member_note(k, leo_i, slot);
-    leo_make_shell(nun);
+    place_room_enemy(&s_pool[slot], &kind, fx, fy, 0, ENEMY_PACK_LEONOR, 100, 0);
+    leo_make_statue(&s_pool[slot]);
+    s_pool[slot].dir = enemy_dir_from_vector(TO_FIXED(s_hero_px - fx), TO_FIXED(s_hero_py - fy));
     s_leo_slot = slot;
+    return slot;
+}
+
+// In the dark: a husk kneels at the middle nun's post and Leonor stands behind it, facing the hero.
+static void leo_swap(void) {
+    if (!s_pool) return;
+    const int k = room_def()->special_block;
+    int nx, ny, lx, ly;
+    leo_posts(&nx, &ny, &lx, &ly);
+    const int a = pool_free_slot();
+    if (a >= 0) {
+        RoomKind nun = s_room_kinds[RK_EXVOTO_PRAY];
+        place_room_enemy(&s_pool[a], &nun, nx, ny, LEO_MID_NUN, k, 100, 0);
+        leo_make_shell(&s_pool[a]);
+        g_leo_dbg[1] = (uint8_t)(a + 1);                 // pool slots (+1) of the husk and of Leonor, for the scenarios
+    }
+    const int slot = leo_spawn_statue(lx, ly);
+    if (slot >= 0) g_leo_dbg[2] = (uint8_t)(slot + 1);
     arpg_tip_take(ARPG_TIP_LEONOR);                      // seen: from now on the husk and Leonor are simply there
-    g_leo_dbg[1] = (uint8_t)(nun - s_pool + 1);          // pool slots (+1) of the husk and of Leonor, for the scenarios
-    g_leo_dbg[2] = (uint8_t)(slot + 1);
+}
+
+// The false group fell and the Denuncia is in the hero's hands (quest_pick -> mission_encounter_fell): Acto 2, or only her bridge when she was seen already.
+static void leo_group_fell(void) {
+    if (!leo_room()) return;
+    s_leo_t = 0;
+    if (!leo_seen()) { s_leo_st = LS_OUT; return; }
+    if (s_leo_slot < 0 || !s_pool || !s_pool[s_leo_slot].active) {      // never placed (the hero was not near yet): she stands behind the husk now
+        int nx, ny, lx, ly;
+        leo_posts(&nx, &ny, &lx, &ly);
+        leo_spawn_statue(lx, ly);
+    }
+    s_leo_st = LS_LOOK;
+}
+
+// The bridge begins and the escape with it: Leonor wakes into her spider; the hero has the control back and the clock starts now (wherever he and she are).
+static void huida_begin(void) {
+    s_huida = 1;
+    s_huida_started = 1;
+    s_huida_placed = 0;                                   // the witnesses of the gallery go in with the next enc_update
+    s_huida_leo_t = -1;                                   // Leonor is in the room already
+    g_huida_dbg.clock = ARPG_HUIDA_FRAMES;
+    if (s_leo_slot >= 0 && s_pool && s_pool[s_leo_slot].active) {
+        Enemy *e = &s_pool[s_leo_slot];
+        e->hp = e->max_hp;
+        e->home_flags = 0;
+        e->pack = ENEMY_PACK_LEONOR;
+        e->state = ENEMY_STATE_CHASE;
+        e->state_timer = 0;
+        e->kneel = 0;
+        e->suspend_timer = 0;
+        e->char_id = CHAR_SMONJA_ARANA_TRANS;            // enemy_ai.c plays the bridge once and she stays a spider
+        e->dir = DIR_SOUTH;
+        e->frame = 0;
+        e->anim_timer = 0;
+    }
 }
 
 void enc_scene_tick(void) {
@@ -2443,12 +2590,12 @@ void enc_scene_tick(void) {
     }
     if (s_leo_st == LS_IDLE || s_leo_st == LS_DONE) return;
     g_leo_dbg[0] = s_leo_st;
+    if (s_leo_st == LS_FIGHT) return;
     if (g_leo_dbg[3] < 255) g_leo_dbg[3]++;
     switch (s_leo_st) {
     case LS_NUNS:
         if (dialog_active()) break;
-        s_leo_st = LS_OUT;
-        s_leo_t = 0;
+        s_leo_st = LS_FIGHT;                              // the rezo is over: the group wakes (leo_wake_gate)
         break;
     case LS_OUT:
         s_leo_t++;
@@ -2486,8 +2633,9 @@ void enc_scene_tick(void) {
     case LS_LOOK:
         s_leo_t++;
         if (s_leo_t >= LEO_LOOK_FRAMES) {
-            s_leo_st = LS_DONE;                           // the group wakes on the next enc_update
+            s_leo_st = LS_DONE;
             g_leo_dbg[0] = LS_DONE;
+            huida_begin();                                // she arches into her spider and the escape is on
         }
         break;
     default: break;
@@ -2508,6 +2656,185 @@ int enc_scene_pulse(int slot) {
     return p < LEO_BEAT_FRAMES / 2 ? p : LEO_BEAT_FRAMES - 1 - p;   // triangle 0..6
 }
 int enc_scene_fade(void) { return s_leo_fade; }
+
+// ---------------------------------------------------------------------------
+// Huida de Terror (M5, preliminary version decided 2026-12-01). From the end of Leonor's bridge the hero has ARPG_HUIDA_FRAMES to cross the route
+// 14 -> 3 -> 12 -> 2 -> 13 -> 0 -> camp. In those rooms (huida_here) no group lives and no reja de cierre shuts: witnesses (Monjas de cera and Monaguillos standing
+// still) are spread along the way from the door of entry to the door of exit and turn into spiders when Sor Leonor passes close to them (at most ARPG_HUIDA_SPIDER_MAX alive).
+// Leonor (ENEMY_PACK_LEONOR: invulnerable, her touch kills) comes in through the door the hero used ARPG_HUIDA_LEO_DELAY frames after him. The clock only runs
+// in the rooms of the route and while the game is simulated (maps, menus, dialogs and fades pause it). At 0 she reaches him: the hero dies like in any death.
+// ---------------------------------------------------------------------------
+static const uint8_t s_huida_count[HUIDA_ROUTE_N] = { 6, 8, 8, 10, 8, 4 };   // witnesses of each room of the route
+
+// Door of this room that leads to `dest` (lateral doors only): where the hero lands coming from it / leaves towards it.
+static int huida_door_xy(const RoomDef *r, int dest, int *x, int *y) {
+    for (int i = 0; i < r->n_doors; i++) {
+        const RoomDoor *d = &r->doors[i];
+        if (d->dest != dest || d->side == DOOR_UP) continue;
+        *x = d->side == DOOR_LEFT ? ENC_FLOOR_X + 20 : ENC_FLOOR_X + ENC_FLOOR_W - 20;
+        *y = window_top(block_of_encounter(door_block(r, d))) + door_hole_y(d) + ARPG_ROOM_HOLE_ARRIVE_PX;
+        return 1;
+    }
+    return 0;
+}
+
+// The way of the hero through the room of the route idx: from where he lands to the door (or the foot, towards the camp) he leaves by.
+static void huida_path(const RoomDef *r, int idx, int *sx, int *sy, int *ex, int *ey) {
+    const int cx = ENC_FLOOR_X + ENC_FLOOR_W / 2;
+    const int foot = window_top(block_of_encounter(0)) + ENC_BLOCK_H;
+    const int prev = idx > 0 ? s_huida_route[idx - 1] : -1;
+    const int next = idx < HUIDA_ROUTE_N - 1 ? s_huida_route[idx + 1] : -1;
+    if (prev < 0) {                                   // the gallery: the escape begins in the middle of the fight block
+        *sx = cx;
+        *sy = window_top(block_of_encounter(r->special_block)) + 230;
+    } else if (!huida_door_xy(r, prev, sx, sy)) {     // one-way arrivals (Nave 3, Nave 1): the foot of the room
+        *sx = cx;
+        *sy = foot - ARPG_ROOM_FOOT_OFFSET_PX;
+    }
+    if (next < 0 || !huida_door_xy(r, next, ex, ey)) {   // towards the camp: the foot of Nave 1
+        *ex = cx;
+        *ey = foot - 20;
+    }
+}
+
+// Stands the witnesses of this room along the way (alternating sides, a little off the line so the way stays free).
+static void huida_place_witnesses(Enemy *enemies, int max_enemies) {
+    static const int8_t nudge[9][2] = { { 0, 0 }, { 14, 0 }, { -14, 0 }, { 0, 12 }, { 0, -12 }, { 28, 0 }, { -28, 0 }, { 0, 24 }, { 0, -24 } };
+    const int idx = huida_route_index(s_room);
+    if (idx < 0) return;
+    int sx, sy, ex, ey;
+    huida_path(room_def(), idx, &sx, &sy, &ex, &ey);
+    const int n = s_huida_count[idx];
+    const int horizontal = (ex > sx ? ex - sx : sx - ex) >= (ey > sy ? ey - sy : sy - ey);
+    int placed = 0;
+    for (int i = 0; i < n; i++) {
+        const uint32_t h = hash32(0x57495431u + (uint32_t)s_room * 977u + (uint32_t)i * 131u);
+        const int t = 40 + (i * 200) / n;               // 0..256 along the way, never right at the entrance
+        int x = sx + (ex - sx) * t / 256;
+        int y = sy + (ey - sy) * t / 256;
+        const int side = (i & 1) ? 1 : -1;
+        if (horizontal) y += side * (14 + (int)(h % 17u));
+        else x += side * (24 + (int)(h % 25u));
+        if (x < ENC_FLOOR_X + 16) x = ENC_FLOOR_X + 16;
+        if (x > ENC_FLOOR_X + ENC_FLOOR_W - 16) x = ENC_FLOOR_X + ENC_FLOOR_W - 16;
+        int slot = -1;
+        for (int sl = 0; sl < max_enemies; sl++) if (!enemies[sl].active) { slot = sl; break; }
+        if (slot < 0) break;
+        for (int t2 = 0; t2 < 9; t2++) {
+            const int tx = x + nudge[t2][0], ty = y + nudge[t2][1];
+            if (!position_is_free(TO_FIXED(tx), TO_FIXED(ty))) continue;
+            place_room_enemy(&enemies[slot], &s_room_kinds[(i & 1) ? RK_MONAGUILLO : RK_EXVOTO], tx, ty, (int)((h >> 8) & 3u), ENEMY_PACK_HUIDA, 100, 0);
+            enemies[slot].dir = (int)((h >> 12) % 8u);   // standing, looking at nothing in particular (place_room_enemy leaves it DORMANT)
+            placed++;
+            break;
+        }
+    }
+    g_huida_dbg.placed = (uint8_t)placed;
+}
+
+static Enemy *huida_find_leonor(Enemy *enemies, int max_enemies) {
+    for (int i = 0; i < max_enemies; i++)
+        if (enemies[i].active && enemies[i].hp > 0 && enemy_is_leonor(&enemies[i])) return &enemies[i];
+    return 0;
+}
+
+// Leonor comes in through the door the hero used (the spot where he landed), as a spider already.
+static Enemy *huida_spawn_leonor(Enemy *enemies, int max_enemies) {
+    int slot = -1;
+    for (int sl = 0; sl < max_enemies; sl++) if (!enemies[sl].active) { slot = sl; break; }
+    if (slot < 0) return 0;
+    RoomKind kind = s_room_kinds[RK_MONJA];
+    kind.guard = 0;
+    place_room_enemy(&enemies[slot], &kind, s_arr_x, s_arr_y, 0, ENEMY_PACK_LEONOR, 100, 0);
+    Enemy *e = &enemies[slot];
+    e->state = ENEMY_STATE_CHASE;
+    e->char_id = enemy_type_char_id(ENEMY_TYPE_MONJA);   // the spider walk
+    e->frame = 0;
+    e->anim_timer = 0;
+    e->dir = enemy_dir_from_vector(TO_FIXED(s_hero_px - s_arr_x), TO_FIXED(s_hero_py - s_arr_y));
+    return e;
+}
+
+// The clock: one tick per simulated frame (enc_update does not run in menus, maps or fades). At 0 she reaches him: a death like any other (the camp,
+// the Denuncia lost), forced every frame until it happens (a finisher in progress cannot hold it off).
+static void huida_clock(void) {
+    if (!s_huida_started) return;
+    if (g_huida_dbg.clock > 0) g_huida_dbg.clock--;
+    if (g_huida_dbg.clock == 0) player_force_death(&g_player_state);
+}
+
+static void huida_update(Enemy *enemies, int max_enemies, int px, int py) {
+    g_possess_always = 0;
+    g_huida_dbg.on = s_huida;
+    g_huida_dbg.started = s_huida_started;
+    if (!huida_here()) { g_huida_dbg.leo = 0; huida_clock(); return; }   // outside the route (it should not happen): the clock does not wait
+    g_possess_always = 1;                                  // every awake Exvoto / Monaguillo of the route is a spider and stays one
+    if (!s_huida_placed) {
+        s_huida_placed = 1;
+        huida_place_witnesses(enemies, max_enemies);
+    }
+    Enemy *leo = huida_find_leonor(enemies, max_enemies);
+    if (!leo && s_huida_leo_t > 0 && --s_huida_leo_t == 0) {
+        leo = huida_spawn_leonor(enemies, max_enemies);
+        if (!leo) s_huida_leo_t = 1;                       // no free slot this frame: again on the next
+    }
+    g_huida_dbg.leo = leo ? (uint8_t)(leo - enemies + 1) : 0;
+
+    // Witnesses -> spiders: Leonor close to one, or a hit on it. The ninth recycles the spider farthest from the hero (if it is far enough).
+    int spiders = 0, witnesses = 0;
+    for (int i = 0; i < max_enemies; i++) {
+        const Enemy *e = &enemies[i];
+        if (!e->active || e->pack != ENEMY_PACK_HUIDA || e->hp <= 0) continue;
+        if (e->state == ENEMY_STATE_DORMANT) witnesses++; else spiders++;
+    }
+    for (int i = 0; i < max_enemies; i++) {
+        Enemy *e = &enemies[i];
+        if (!e->active || e->pack != ENEMY_PACK_HUIDA || e->hp <= 0 || e->state != ENEMY_STATE_DORMANT) continue;
+        int turn = e->hp < e->max_hp;
+        if (!turn && leo && leo->state != ENEMY_STATE_SUSPENDED) {
+            const int dx = TO_INT(e->x - leo->x), dy = TO_INT(e->y - leo->y);
+            turn = dx * dx + GROUND_DY2(dy) <= ARPG_HUIDA_WITNESS_R * ARPG_HUIDA_WITNESS_R;
+        }
+        if (!turn) continue;
+        if (spiders >= ARPG_HUIDA_SPIDER_MAX) {
+            int far_i = -1, far_d = -1;
+            for (int j = 0; j < max_enemies; j++) {
+                const Enemy *o = &enemies[j];
+                if (!o->active || o->pack != ENEMY_PACK_HUIDA || o->hp <= 0 || o->state == ENEMY_STATE_DORMANT || o->state == ENEMY_STATE_REMATE) continue;   // never the one the hero is finishing
+                const int ox = px - TO_INT(o->x), oy = py - TO_INT(o->y);
+                const int d = ox * ox + GROUND_DY2(oy);
+                if (d > far_d) { far_d = d; far_i = j; }
+            }
+            if (far_i < 0 || far_d < ARPG_HUIDA_RECYCLE_MIN * ARPG_HUIDA_RECYCLE_MIN) continue;   // all of them on top of him: the new one waits its turn
+            enemies[far_i].active = 0;
+            spiders--;
+            if (g_huida_dbg.recycled < 255) g_huida_dbg.recycled++;
+        }
+        enemy_huida_spiderize(e);
+        spiders++;
+        witnesses--;
+        if (g_huida_dbg.turned < 255) g_huida_dbg.turned++;
+    }
+    g_huida_dbg.spiders = (uint8_t)spiders;
+    g_huida_dbg.witnesses = (uint8_t)witnesses;
+    if (spiders > g_huida_dbg.peak) g_huida_dbg.peak = (uint8_t)spiders;
+
+    huida_clock();
+}
+
+void enc_huida_cancel(void) {
+    s_huida = 0;
+    s_huida_started = 0;
+    s_huida_leo_t = -1;
+    g_possess_always = 0;
+    g_huida_dbg.on = 0;
+    g_huida_dbg.started = 0;
+}
+
+int enc_huida_clock_sec(void) {
+    if (!s_huida || !s_huida_started) return -1;
+    return (int)((g_huida_dbg.clock + 59u) / 60u);
+}
 
 static void boss_spawn_escort(EnemyType type, int floor_x) {
     if (!s_pool) return;
@@ -2666,6 +2993,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         g_relic_drop_debug = 0;
     }
     if (g_player_state.is_dead) {
+        if (s_huida) enc_huida_cancel();                // the Denuncia is lost with the death (arpg_campaign_on_death) and the escape is over
         if (!s_was_dead) {
             s_was_dead = 1;
             s_deaths++;
@@ -2715,6 +3043,8 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (e->hp <= 0) continue;
         if (TO_INT(e->y) <= py + ARPG_ROOM_DESPAWN_BEHIND_PX || ans_room()) continue;   // la Misa: Anselmo, his faroles and escorts stay
         if (i < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[i]) continue;   // a raised ally follows the hero and expires by its own timer (DESIGN.md 18)
+        if (enemy_is_leonor(e)) continue;                            // Sor Leonor is never recycled: she is the one chasing him
+        if (e->pack == ENEMY_PACK_HUIDA) continue;                   // witnesses and spiders of the escape stay (the huida places them once per room and nothing would put them back)
         int pk = e->pack;
         e->active = 0;
         if (pk >= 0 && pk < nblocks && !is_boss_stage(pk) && !s_rt[pk].cleared) {
@@ -2722,6 +3052,8 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         }
         if (i < (int)sizeof(s_slot_member)) s_slot_member[i] = 0xFF;
     }
+
+    huida_update(enemies, max_enemies, px, py);      // the Huida de Terror: witnesses, Leonor's entrance, spiders, clock
 
     // Place the groups ahead (asleep). spawn_room_group respects the pool cap: with no slots the room
     // stays unspawned and retries on a later frame.
@@ -2828,7 +3160,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
                     alive = 0;
                 }
             }
-            if (alive == 0 && (is_boss || (hurt == 0 && s_member_mask[k] == s_member_full[k]))) {
+            if (alive == 0 && (is_boss || (hurt == 0 && (uint16_t)(s_member_mask[k] | leo_virtual_members(k)) == s_member_full[k]))) {
                 if (!rt->cleared) {
                     rt->cleared = 1;
                     const int first_time = !((g_arpg.boss_ever >> s_room) & 1);   // read before block_mark_dead sets it
