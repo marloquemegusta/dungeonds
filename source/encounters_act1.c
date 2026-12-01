@@ -345,7 +345,10 @@ static void quest_pick(int q) {
     arpg_log_event(CLOG_PICK, g_quest_logname[q]);
     if (q != QUEST_ABANDERADO) {
         arpg_log_event(CLOG_MINIBOSS, g_quest_logname[q]);
-        if (s_mission_enc[q].xp && !(q == QUEST_DENUNCIA && leo_seen())) arpg_add_xp(s_mission_enc[q].xp);   // the reward of the mission, instead of the xp of a special encounter (the Huida repeated after a death pays nothing again)
+        if (s_mission_enc[q].xp && !(q == QUEST_DENUNCIA && leo_seen()) && !((g_arpg.quest_xp_paid >> q) & 1)) {   // xp only the first time the object is picked (a revived boss pays nothing again)
+            g_arpg.quest_xp_paid |= (uint8_t)(1u << q);
+            arpg_add_xp(s_mission_enc[q].xp);
+        }   // the reward of the mission, instead of the xp of a special encounter (the Huida repeated after a death pays nothing again)
         mission_encounter_fell(q);
     }
     quest_revive_others();
