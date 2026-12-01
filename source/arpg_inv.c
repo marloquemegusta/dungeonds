@@ -1407,14 +1407,15 @@ int arpg_loot_rarity(int table, uint32_t *rng) {
     return ARPG_RAR_EPIC;
 }
 
-// Nivel de lo que cae: campana sobre el nivel del héroe, con tope en el nivel del peldaño (peldaño 1..4 -> Nv.2, 3, 4, 6) + escalón del enemigo.
-// Centro = min(nivel del héroe, nivel del peldaño) + escalón. Desviación: 0 80 %, +1 15 %, +2 5 % (sin cola). Mínimo Nv.1, máximo Nv.99.
+// Nivel de lo que cae: campana sobre el nivel del héroe + escalón del enemigo.
+// Centro = nivel del héroe + escalón (sin techo de sala). Desviación: 0 80 %, +1 15 %, +2 5 % (sin cola). Mínimo Nv.1, máximo Nv.99.
 int arpg_loot_level(int peldano, int escalon, uint32_t *rng) {
     static const uint8_t peldano_nivel[5] = { 2, 2, 3, 4, 6 };
     if (peldano < 1) peldano = 1;
     if (peldano > 4) peldano = 4;
     const int hero = g_arpg.level ? (int)g_arpg.level : 1;
-    const int base = hero < (int)peldano_nivel[peldano] ? hero : (int)peldano_nivel[peldano];
+    const int base = hero;   // sin techo de sala (decidido por el usuario 2026-12-01)
+    (void)peldano_nivel;
     const int r = (int)(roll_u32(rng) % 100u);
     int d;
     if (r < 80) d = 0;
