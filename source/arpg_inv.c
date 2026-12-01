@@ -1408,7 +1408,7 @@ int arpg_loot_rarity(int table, uint32_t *rng) {
 }
 
 // Nivel de lo que cae: campana sobre el nivel del héroe, con tope en el nivel del peldaño (peldaño 1..4 -> Nv.2, 3, 4, 6) + escalón del enemigo.
-// Centro = min(nivel del héroe, nivel del peldaño) + escalón. Desviación: -1 25 %, 0 45 %, +1 20 %, +2 10 % (sin cola). Mínimo Nv.1, máximo Nv.99.
+// Centro = min(nivel del héroe, nivel del peldaño) + escalón. Desviación: 0 80 %, +1 15 %, +2 5 % (sin cola). Mínimo Nv.1, máximo Nv.99.
 int arpg_loot_level(int peldano, int escalon, uint32_t *rng) {
     static const uint8_t peldano_nivel[5] = { 2, 2, 3, 4, 6 };
     if (peldano < 1) peldano = 1;
@@ -1417,9 +1417,8 @@ int arpg_loot_level(int peldano, int escalon, uint32_t *rng) {
     const int base = hero < (int)peldano_nivel[peldano] ? hero : (int)peldano_nivel[peldano];
     const int r = (int)(roll_u32(rng) % 100u);
     int d;
-    if (r < 25) d = -1;
-    else if (r < 70) d = 0;
-    else if (r < 90) d = 1;
+    if (r < 80) d = 0;
+    else if (r < 95) d = 1;
     else d = 2;
     int lvl = base + escalon + d;
     if (lvl < 1) lvl = 1;
