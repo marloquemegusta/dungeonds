@@ -1,0 +1,23 @@
+# Contrato AUTOGENERADO por build-partial-rom.ps1 -Record (variante mini-m1-tribunal): archivos que abrieron los escenarios. No es de conceptos; regenerar en vez de editar.
+archivo: arpg_luz/galerias.bin
+archivo: arpg_luz/galerias_fix.bin
+archivo: arpg_luz/galerias_verja.bin
+archivo: bgm.raw
+archivo: chars/exvoto.bin
+archivo: chars/exvoto_bebe.bin
+archivo: chars/exvoto_pray_kneel.bin
+archivo: chars/exvoto_pray_stand.bin
+archivo: chars/exvoto_stand_up.bin
+archivo: chars/ojo.bin
+archivo: chars/ojo_look.bin
+archivo: chars/ojo_sentence.bin
+archivo: punch/gancho_d6.bin
+archivo: punch/punch_a_d5.bin
+archivo: punch/punch_a_d6.bin
+archivo: punch/punch_b_d5.bin
+archivo: rooms/sala_00.rmk
+archivo: rooms/sala_05.rmk
+archivo: punch/gancho_*
+archivo: punch/punch_*
+archivo: punch/pray_*
+archivo: chars/monaguillo.bin

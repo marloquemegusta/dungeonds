@@ -18,7 +18,6 @@ archivo: chars/exvoto_super_monja_pray_stand.bin
 archivo: chars/exvoto_super_monja_stand_up.bin
 archivo: chars/hero_cargado_andar.bin
 archivo: punch/gancho_d4.bin
-archivo: punch/punch_a_d3.bin
 archivo: punch/punch_a_d4.bin
 archivo: punch/punch_b_d3.bin
 archivo: punch/punch_b_d4.bin

@@ -1,4 +1,5 @@
 #define MR_SALA_CAMPAMENTO 0
+#define MR_MISION 0
 // GENERADO por tools/minirom.py desde minirom/claustro-monjas.json. No editar.
 #define MR_SALA_PRUEBAS 0
 #define MR_SALA "Claustro bajo"
@@ -9,7 +10,7 @@
 #define MR_REAPARECEN 1
 #define MR_VIDA_JEFE 0
 #define MR_NIVEL_HEROE 0
-#define MR_MISION 0
+#define MR_HEROE_MISION 0
 #define MR_TOMO_GLIFO 0
 #define MR_PELDANO 0
 #define MR_PROB_BOTIN 0
