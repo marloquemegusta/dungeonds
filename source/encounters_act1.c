@@ -120,7 +120,7 @@ enum { G_REBANO = 0, G_PROCESION, G_CORRILLO,                 // Nave 1 (peldañ
        G_GUARDIA, G_CORTEJO, G_ASALTO,                        // Nave 4 (peldaño 4)
        G_CABILDO, G_CLAUSURA, G_VIGILIA,                      // peldaño 5: escalon 3 (Parroco, Super Monja) in normal groups
        G_NORMAL_COUNT,   // the ones above are drawn by hash from the list of their peldaño
-       G_PARROQUIA = G_NORMAL_COUNT, G_MISA, G_MONJARANA, G_TRIBUNAL, G_COUNT };   // fixed groups, never drawn
+       G_PARROQUIA = G_NORMAL_COUNT, G_MISA, G_MONJARANA, G_TRIBUNAL, G_GUARDIA_SECRETO, G_BARTOLOME, G_COUNT };   // fixed groups, never drawn
 
 #define DL(p, d) { DOOR_LEFT, (p), (d) }
 #define DR(p, d) { DOOR_RIGHT, (p), (d) }
@@ -280,10 +280,17 @@ static int mission_at(int k) {
         if (s_mission_enc[q].room == s_room && s_mission_enc[q].block == k) return q;
     return -1;
 }
-// Group of the encounter of mission q (G_*), or -1 to keep what the room has: no second-wave encounter exists yet.
-static int mission_encounter_group(int q) { return (q == QUEST_SELLO && !arpg_quest_delivered(QUEST_SELLO)) ? G_TRIBUNAL : -1; }   // the Tribunal only until M1 is delivered; then the room draws normal groups (Ojos unlocked)
+// Group of the encounter of mission q (G_*), or -1 to keep what the room has.
+// M1: the Tribunal only until M1 is delivered; then the room draws normal groups (Ojos unlocked).
+// M3: Bartolome's group while the Clavo is in force (until delivered).
+static int mission_encounter_group(int q) {
+    if (q == QUEST_SELLO && !arpg_quest_delivered(QUEST_SELLO)) return G_TRIBUNAL;
+    if (q == QUEST_CLAVO && arpg_quest_delivered(QUEST_LISTA) && !arpg_quest_delivered(QUEST_CLAVO)) return G_BARTOLOME;
+    return -1;
+}
 // The encounter of mission q fell (first time its object is handed over): hook for scenes or rewards of the second wave.
-static void mission_encounter_fell(int q) { (void)q; }
+static void voto_fulfilled(void);
+static void mission_encounter_fell(int q) { if (q == QUEST_CLAVO) voto_fulfilled(); }
 
 // Mission objects: handed once, when the block of the encounter falls. Taking one repopulates every other room
 // (the world rest of arpg_world_rest, the groups part), one peldaño harder when the hero walks back; the room of the boss stays as it is.
@@ -384,6 +391,17 @@ static uint8_t s_lat_t;                 // frame counter of the flames of the la
 static uint16_t s_cl_lift[CL_SLOTS];    // 0 = down; ENC_VERJA_H (vertical) / ARPG_ROOM_HOLE_H_PX (lateral) = risen
 static int cl_rect(int slot, int *blk, int *x, int *y, int *w, int *h);
 static void cl_init(void);
+// Voto de Abstencion (M3) and the arena of Bartolome: see the block after enc_update's hero position (voto_*, bart_*).
+#define BART_MEMBER 7                   // slot of the group grid of G_BARTOLOME that is Bartolome (the first Cireneo)
+static uint8_t s_bart_st;               // entrance scene of Bartolome: 0 none, 1 talking, 2 done
+static uint8_t s_voto_enter;             // 1 = "Bajo el Voto" is due (first frame of the room)
+static uint8_t s_seal_cd;               // frames before the "Bartolome no te recibe" toast can repeat
+static int voto_vigente(void);
+static int voto_ignora(int k);
+static int voto_seals(int k);
+static void voto_update(int py);
+static int bart_wake_gate(int k);
+static int bart_post(int g, int i, int *lx, int *ly);
 static int group_of_block(int k);
 
 // The inner gates (Enfermeria, Misa, Capilla con llave) cross the room beside the lateral entrance, where no opening of a door reaches; the others close the back door.
@@ -615,6 +633,7 @@ void enc_init(uint32_t seed) {
     if (room->chest && ((g_arpg.chests_open >> s_room) & 1)) s_rt[room->blocks - 1].chest_open = 1;
     if (room->altar && ((g_arpg.altars_lo >> s_room) & 1)) s_rt[room->altar == 2 ? room->blocks - 1 : 0].altar_touched = 1;
     cl_init();
+    s_voto_enter = 1;
     g_enc_debug.start_dones = 0;       // a new room never inherits a "apply Dones now" debug request
     s_victory = 0;
     s_boss_locked = 0;
@@ -786,6 +805,15 @@ int enc_block_rects(int32_t block, EncRect *out, int max) {
             n++;
         }
     }
+    // Broken Voto: the arena of Bartolome is sealed with a body barrier across the south end of its block (invisible; the toast says why).
+    if (b.kind == ENC_BLOCK_ENCOUNTER && n < max && voto_seals(b.idx)) {
+        out[n].kind = ENC_R_BARRERA;
+        out[n].x = ENC_FLOOR_X;
+        out[n].y = ENC_BLOCK_H - ENC_BARRIER_H;
+        out[n].w = ENC_FLOOR_W;
+        out[n].h = ENC_BARRIER_H;
+        n++;
+    }
     // Reja de cierre: a body barrier in every exit whose reja is down.
     if (b.kind == ENC_BLOCK_ENCOUNTER) {
         for (int s = 0; s < CL_SLOTS && n < max; s++) {
@@ -909,6 +937,8 @@ void enc_room_select(int room, int from_room) {
     if (s_save_delay > 0) { s_save_delay = 0; arpg_progress_save_quiet(); }     // loading screen: the stall is hidden
     s_world_bonus = arpg_quest_world_tier();      // the peldaño of this room's groups, fixed for the visit
     tomas_reset();
+    s_bart_st = 0;
+    s_seal_cd = 0;
     room_light_load(s_room);       // loading screen: the room's light pack (kit, hero, enemy tables); the clips and remates read from it
     if (!((g_arpg.rooms_seen >> s_room) & 1)) {      // first visit: the overlay map reveals it (kept in the save)
         g_arpg.rooms_seen |= (uint16_t)(1u << s_room);
@@ -1365,6 +1395,11 @@ static const GroupDef s_groups[G_COUNT] = {
     // M1 El Tribunal del Claustro (Galeria del secreto, DESIGN.md 7): the Ojos' debut. 1 Ojo + 2 Monaguillos + 1 Monja de cera in front, 2 Ojos + 1 Monja
     // behind the tall columns (posts of tribunal_post()). Exempt from the unlock of enemies (it is not a normal group).
     [G_TRIBUNAL]  = { "El Tribunal del Claustro", 99, 3, { { RK_OJO, 3 }, { RK_MONAGUILLO, 2 }, { RK_EXVOTO_PRAY, 2 } } },
+    // Guardian of the Galeria del secreto: a peldaño 2 group fixed in place, the first Ojo of the way.
+    [G_GUARDIA_SECRETO]  = { "Guardia del secreto", 99, 4, { { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 3 }, { RK_BEBE, 3 } } },
+    // Miniboss Bartolome (M3, Nave 3 north): 3 praying nuns, 4 Monaguillos and 3 Cireneos, the first of them Bartolome (BART_MEMBER, double life);
+    // slots fill in this order, their posts are fixed by bart_post().
+    [G_BARTOLOME]  = { "Bartolomé", 99, 3, { { RK_EXVOTO_PRAY, 3 }, { RK_MONAGUILLO, 4 }, { RK_CIRENEO, 3 } } },
 };
 
 // Peldaño of the groups of the current room (DESIGN.md, campaign): the nave of the room plus the objects delivered plus one
@@ -1441,7 +1476,7 @@ static int cl_tramo_live(int slot) {
     int lo = cl_entry_block, hi = cl_slot_block(slot);
     if (lo > hi) { const int t = lo; lo = hi; hi = t; }
     for (int k = lo; k <= hi && k < r->blocks; k++)
-        if (group_of_block(k) >= 0 && !block_is_pocket(k) && !s_rt[k].cleared) return 1;
+        if (!voto_ignora(k) && group_of_block(k) >= 0 && !block_is_pocket(k) && !s_rt[k].cleared) return 1;
     return 0;
 }
 
@@ -1882,7 +1917,7 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
         room_group_slot(k, i, &x, &y);
         {
             int lx, ly;
-            if (leo_post(kinds, i, &lx, &ly) || (g == G_TRIBUNAL && tribunal_post(kinds, i, &lx, &ly))) { x = ENC_FLOOR_X + lx; y = window_top(block_of_encounter(k)) + ly; }
+            if (leo_post(kinds, i, &lx, &ly) || (g == G_TRIBUNAL && tribunal_post(kinds, i, &lx, &ly)) || bart_post(g, i, &lx, &ly)) { x = ENC_FLOOR_X + lx; y = window_top(block_of_encounter(k)) + ly; }
         }
         if (!member_near(y, py)) continue;
         RoomKind leo_kind;
@@ -1895,7 +1930,8 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
             int ty = y + (t == 3 ? 12 : 0);
             if (position_is_free(TO_FIXED(tx), TO_FIXED(ty))) {
                 place_room_enemy(&enemies[slot], kind, tx, ty, i, k, 100, tier2);
-                rest_assign(slot, block_is_pocket(k) ? 0 : rest_mode_for(kind->enc_type, kind->guard), &enemies[slot]);   // a pocket sleeps still
+                rest_assign(slot, block_is_pocket(k) || g == G_BARTOLOME ? 0 : rest_mode_for(kind->enc_type, kind->guard), &enemies[slot]);   // a pocket sleeps still; so does Bartolome's ring
+                if (g == G_BARTOLOME && i == BART_MEMBER) { enemies[slot].max_hp = enemies[slot].max_hp * 2; enemies[slot].hp = enemies[slot].max_hp; }   // Bartolome: twice the life of a Cireneo
                 if (leo_room() && kinds[i] == RK_MONJA) { leo_stand(&enemies[slot]); s_leo_slot = slot; }          // on her feet, facing the way the hero comes from
                 if (leo_room() && kinds[i] == RK_EXVOTO_PRAY && i == leo_nun_member(kinds, LEO_MID_NUN) && leo_seen()) leo_make_shell(&enemies[slot]);
                 placed = 1;
@@ -2034,6 +2070,95 @@ static void tomas_update(Enemy *enemies, int max_enemies, int k) {
 // position the last enc_update saw.
 static Enemy *s_pool;
 static int s_pool_n, s_hero_px, s_hero_py;
+
+// ---- Voto de Abstencion (M3, DESIGN.md 7) and the arena of Bartolome (Nave 3 north) ---------------------------------------------------
+// g_voto (arpg_campaign.h) is RAM only. While sworn: the rejas de cierre of Naves 1..3 ignore every group but the arena's (voto_ignora),
+// any death of a non-ally outside the arena group breaks the Voto (enc_voto_enemy_died: the rejas of the room fall again at once and the
+// arena is sealed by an invisible body barrier across the south end of its block, voto_seals) and the passive damage leaves enemies at 1
+// life (enc_voto_spares). Bartolome's group falling fulfils it.
+static const char *const s_bart_intro[4] = { "¿Vienes a por el clavo de Tadeo?", "Le pedí que no le temblara el pulso.", "La cruz la pedí yo. Para no volver a huir.", "Esta vez no me voy a mover de aquí." };
+// Posts (floor px local to the block) of the 10 slots: 3 praying nuns in the middle, ringed by 4 Monaguillos and 3 Cireneos in front and on the flanks (the middle one is Bartolome).
+static const int16_t s_bart_posts[10][2] = {
+    { 94, 112 }, { 114, 112 }, { 104, 94 },                      // nuns, ~20 px apart
+    { 62, 106 }, { 146, 106 }, { 104, 66 }, { 104, 148 },        // Monaguillos: W, E, N, S of the nuns at ~40 px
+    { 104, 186 }, { 44, 162 }, { 164, 162 },                     // Bartolome in front, a Cireneo on each flank (>= 60 px apart)
+};
+static int bart_post(int g, int i, int *lx, int *ly) {
+    if (g != G_BARTOLOME || i < 0 || i >= 10) return 0;
+    *lx = s_bart_posts[i][0];
+    *ly = s_bart_posts[i][1];
+    return 1;
+}
+static int voto_arena(int k) { return s_room == s_mission_enc[QUEST_CLAVO].room && k == s_mission_enc[QUEST_CLAVO].block; }
+static int voto_vigente(void) { return g_voto == VOTO_JURADO && !arpg_quest_delivered(QUEST_CLAVO); }
+static int voto_ignora(int k) { return voto_vigente() && s_room <= 2 && !voto_arena(k); }
+static int voto_seals(int k) { return g_voto == VOTO_ROTO && voto_arena(k) && !s_rt[k].cleared && !arpg_quest_delivered(QUEST_CLAVO); }
+static int voto_arena_enemy(const Enemy *e) { return voto_arena(e->pack) && group_of_block(e->pack) == G_BARTOLOME; }
+int enc_voto_spares(const Enemy *e) { return voto_vigente() && !voto_arena_enemy(e); }
+
+static void voto_reimpose(void) {
+    cl_init();                                       // the rule of every other day: the rejas of the tramos with a live group
+    for (int sl = 0; sl < CL_SLOTS; sl++) {
+        int blk, x, y, w, h;
+        if (!((s_cl_mask >> sl) & 1) || !cl_rect(sl, &blk, &x, &y, &w, &h)) continue;
+        strip_collision_fill_win(x, window_top(block_of_encounter(blk)) + y, w, h, enc_collision_value(ENC_R_BARRERA));
+    }
+    const int ak = s_mission_enc[QUEST_CLAVO].block;
+    if (voto_seals(ak)) {                            // the arena: only if the hero is still south of its barrier
+        const int line = window_top(block_of_encounter(ak)) + ENC_BLOCK_H - ENC_BARRIER_H;
+        if (s_hero_py > line + ENC_BARRIER_H) strip_collision_fill_win(ENC_FLOOR_X, line, ENC_FLOOR_W, ENC_BARRIER_H, enc_collision_value(ENC_R_BARRERA));
+    }
+    nav_refresh_begin(s_hero_px, s_hero_py);
+}
+
+// An enemy that is not an ally has died (on_enemy_death, main.c): any death caused by the hero breaks the Voto, except the arena group's.
+void enc_voto_enemy_died(const Enemy *e) {
+    if (!voto_vigente() || voto_arena_enemy(e)) return;
+    g_voto = VOTO_ROTO;
+    pickups_toast("Has roto el Voto", 150);
+    pickups_toast_next("Vuelve a la hoguera a jurarlo", 150);
+    if (s_room <= 2) voto_reimpose();
+}
+
+static uint8_t s_voto_done_t, s_voto_gap;            // "Voto cumplido" waits behind the toasts of the Clavo
+static void voto_fulfilled(void) {
+    if (g_voto == VOTO_JURADO) { g_voto = VOTO_CUMPLIDO; s_voto_done_t = 30; s_voto_gap = 0; }
+    if (room_def()->altar) {                         // the Altar of Nave 3 is lit by the fall
+        g_arpg.altars_lo |= (uint8_t)(1u << s_room);
+        s_rt[room_altar_block()].altar_touched = 1;
+    }
+}
+
+static void voto_update(int py) {
+    if (s_voto_enter) {
+        s_voto_enter = 0;
+        if (voto_vigente() && s_room <= 2) pickups_toast("Bajo el Voto: no mates a nadie", 150);
+    }
+    if (s_seal_cd) s_seal_cd--;
+    const int ak = s_mission_enc[QUEST_CLAVO].block;
+    if (voto_seals(ak) && !s_seal_cd) {
+        const int line = window_top(block_of_encounter(ak)) + ENC_BLOCK_H - ENC_BARRIER_H;
+        if (py >= line && py <= line + ENC_BARRIER_H + 28) { pickups_toast("Bartolomé no te recibe", 150); s_seal_cd = 200; }
+    }
+    if (s_voto_done_t > 1) s_voto_done_t--;
+    else if (s_voto_done_t == 1) {
+        if (pickups_loot_toast()) s_voto_gap = 0;
+        else if (++s_voto_gap >= 3) { pickups_toast("Voto cumplido", 150); s_voto_done_t = 0; s_voto_gap = 0; }
+    }
+}
+
+// Entrance scene of Bartolome (as don Tomas's): the first time the group is about to wake, his four lines; it wakes when the dialog closes.
+static int bart_wake_gate(int k) {
+    if (!voto_arena(k) || group_of_block(k) != G_BARTOLOME || s_bart_st == 2) return 1;
+    if (s_bart_st == 0) {
+        dialog_start("Bartolomé", s_bart_intro, 4);
+        s_bart_st = 1;
+        return 0;
+    }
+    if (dialog_active()) return 0;
+    s_bart_st = 2;
+    return 1;
+}
 
 // Entrance scene of Sor Leonor. The first time (ARPG_TIP_LEONOR) the group of the gallery is held asleep: the nuns pray aloud with the
 // dialog box, the screen goes black (~1/6 s), in the dark the middle nun becomes a husk and Leonor appears behind her, the light comes
@@ -2472,6 +2597,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         }
         if (k == room->special_block && !leo_wake_gate()) continue;   // the entrance scene of Sor Leonor holds the group asleep
         if (!tomas_wake_gate()) continue;                          // the entrance scene of don Tomas holds the group asleep
+        if (!bart_wake_gate(k)) continue;                          // the entrance scene of Bartolome holds his group asleep
         // Behind the bars of the Enfermeria: asleep until they rise, but only while the bars stand between the group (north of them) and the hero
         // (coming back from the Osario he lands north of the bars, beside the group, and it must wake).
         if (room->gate == GATE_HOSPITAL && !s_gate_open && k == gate_block() &&
@@ -2562,6 +2688,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
     }
 
     cl_update(px, py);
+    voto_update(py);
 
     // The reja: rises when the hero carries what it asks for and comes close; without it, a toast on touching it.
     if (room->gate && !s_gate_open) {
