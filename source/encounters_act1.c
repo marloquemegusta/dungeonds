@@ -2428,7 +2428,10 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         }
         if (k == room->special_block && !leo_wake_gate()) continue;   // the entrance scene of Sor Leonor holds the group asleep
         if (!tomas_wake_gate()) continue;                          // the entrance scene of don Tomas holds the group asleep
-        if (room->gate == GATE_HOSPITAL && !s_gate_open && k == gate_block()) continue;   // behind the bars of the Enfermeria: asleep until they rise
+        // Behind the bars of the Enfermeria: asleep until they rise, but only while the bars stand between the group (north of them) and the hero
+        // (coming back from the Osario he lands north of the bars, beside the group, and it must wake).
+        if (room->gate == GATE_HOSPITAL && !s_gate_open && k == gate_block() &&
+            py > window_top(block_of_encounter(gate_block())) + gate_local_y()) continue;
         rt->awake = 1;
         if (s_room + 1 > g_arpg.deepest) g_arpg.deepest = (uint16_t)(s_room + 1);   // progress: the highest room reached
         wake_owner(enemies, max_enemies, k);
@@ -2995,6 +2998,9 @@ int enc_dynamic_fixture_item(int index, int cam_x, int cam_y, int *out_depth) {
 void enc_dynamic_fixture_draw(int index, uint16_t *buffer, int cam_x, int cam_y, int depth) {
     if (index < 0 || index >= s_fixture_n) return;
     const EncFixture *f = &s_fixtures[index];
+#if HW_SHADOWS
+    if (g_verja_hidden && (f->kind == ENC_FIX_VERJA || f->kind == ENC_FIX_REJA_LAT)) return;   // the map covers this screen: no gate over it
+#endif
     if (f->kind == ENC_FIX_VERJA) { verja_draw(f->k, buffer, cam_x, cam_y); return; }
     if (f->kind == ENC_FIX_REJA_LAT) { reja_lat_draw(f, buffer, cam_x, cam_y); return; }
     const EncRoomSprite *s = &s_enc_room_sprites[f->sprite];

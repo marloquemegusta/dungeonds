@@ -4,6 +4,7 @@
 #include "arpg_progress.h"
 #include "arpg_campaign.h"
 #include "bestiary_font.h"
+#include <string.h>
 
 #if ENCOUNTERS_PROTO
 
@@ -93,14 +94,33 @@ static void fit_view(void) {
 static int s_pass;
 static int16_t s_rx0[SCREEN_H], s_rx1[SCREEN_H];
 
+// The rooms, doors, altars and chests only change when a room is revealed, a chest opens, the last altar or the room of the hero change.
+// Their plot points are recorded once (the plot calls of that frame) and replayed each frame for both passes; the goals and the hero blink,
+// so they are drawn live after the static points of each pass, in the same order as before: the picture is identical. If the list
+// overflows it falls back to live drawing.
+#define MAP_PLOT_MAX 1600
+typedef struct { int16_t x, y; uint16_t c; } MapPlot;
+static MapPlot s_pl[MAP_PLOT_MAX];
+static int s_pln, s_rec, s_ovf, s_have;
+static int16_t s_cx0[SCREEN_H], s_cx1[SCREEN_H];
+typedef struct { uint16_t seen, chests; uint8_t altar; int8_t now; int8_t n; int8_t room[4]; } MapSig;
+static MapSig s_sig;
+
 static inline void put(int x, int y, uint16_t c) {
     if ((unsigned)x >= SCREEN_W || (unsigned)y >= SCREEN_H) return;
+    if (s_rec) {
+        if (x < s_cx0[y]) s_cx0[y] = (int16_t)x;
+        if (x + 1 > s_cx1[y]) s_cx1[y] = (int16_t)(x + 1);
+    }
     s_page[y * SCREEN_W + x] = c;
     if (x < s_rx0[y]) s_rx0[y] = (int16_t)x;
     if (x + 1 > s_rx1[y]) s_rx1[y] = (int16_t)(x + 1);
 }
 
 static inline void plot(int x, int y, uint16_t c) {
+    if (s_rec && s_pass == 0) {
+        if (s_pln < MAP_PLOT_MAX) { s_pl[s_pln].x = (int16_t)x; s_pl[s_pln].y = (int16_t)y; s_pl[s_pln].c = c; s_pln++; } else s_ovf = 1;
+    }
     if (s_pass == 0) {
         put(x - 1, y, C_HALO); put(x + 1, y, C_HALO); put(x, y - 1, C_HALO); put(x, y + 2, C_HALO);
     } else {
@@ -196,6 +216,26 @@ static void draw_goal_text(int n) {
     }
 }
 
+// The recorded plot points again, with the extents already known (s_cx): only the page writes.
+static void replay(uint16_t *page, int pass) {
+    for (int i = 0; i < s_pln; i++) {
+        const int x = s_pl[i].x, y = s_pl[i].y;
+        if (pass == 0) {
+            if ((unsigned)y < SCREEN_H) {
+                if ((unsigned)(x - 1) < SCREEN_W) page[y * SCREEN_W + x - 1] = C_HALO;
+                if ((unsigned)(x + 1) < SCREEN_W) page[y * SCREEN_W + x + 1] = C_HALO;
+            }
+            if ((unsigned)x < SCREEN_W) {
+                if ((unsigned)(y - 1) < SCREEN_H) page[(y - 1) * SCREEN_W + x] = C_HALO;
+                if ((unsigned)(y + 2) < SCREEN_H) page[(y + 2) * SCREEN_W + x] = C_HALO;
+            }
+        } else if ((unsigned)x < SCREEN_W) {
+            if ((unsigned)y < SCREEN_H) page[y * SCREEN_W + x] = s_pl[i].c;
+            if ((unsigned)(y + 1) < SCREEN_H) page[(y + 1) * SCREEN_W + x] = s_pl[i].c;
+        }
+    }
+}
+
 void arpg_map_draw(uint16_t *page, int px, int py, int frame, int in_camp) {
     s_page = page;
     int hx = 0, hy = 0, now = -1;
@@ -204,15 +244,40 @@ void arpg_map_draw(uint16_t *page, int px, int py, int frame, int in_camp) {
         g_arpg.rooms_seen |= (uint16_t)(1u << now);
     }
     s_obj_n = arpg_campaign_objectives(s_obj);
-    fit_view();
-    for (int y = 0; y < SCREEN_H; y++) { s_rx0[y] = SCREEN_W; s_rx1[y] = 0; }
+    MapSig sig;
+    memset(&sig, 0, sizeof(sig));
+    sig.seen = (uint16_t)(g_arpg.rooms_seen | 1u);
+    sig.chests = g_arpg.chests_open;
+    sig.altar = g_arpg.last_altar;
+    sig.now = (int8_t)now;
+    sig.n = (int8_t)s_obj_n;
+    for (int i = 0; i < s_obj_n; i++) sig.room[i] = (int8_t)s_obj[i].room;
+    const int rebuild = !s_have || memcmp(&sig, &s_sig, sizeof(sig)) != 0;
+    if (rebuild) {
+        s_sig = sig;
+        s_have = 0;
+        s_ovf = 0;
+        s_pln = 0;
+        fit_view();
+        for (int y = 0; y < SCREEN_H; y++) { s_rx0[y] = SCREEN_W; s_rx1[y] = 0; s_cx0[y] = SCREEN_W; s_cx1[y] = 0; }
+    } else {
+        memcpy(s_rx0, s_cx0, sizeof(s_rx0));
+        memcpy(s_rx1, s_cx1, sizeof(s_rx1));
+    }
     for (s_pass = 0; s_pass < 2; s_pass++) {
-        for (int r = 0; r < ENC_ROOM_COUNT; r++)
-            if (r != now && KNOWN(r)) draw_room(r, 0);
-        if (now >= 0) draw_room(now, 1);
+        if (rebuild || s_ovf) {
+            s_rec = !s_ovf;
+            for (int r = 0; r < ENC_ROOM_COUNT; r++)
+                if (r != now && KNOWN(r)) draw_room(r, 0);
+            if (now >= 0) draw_room(now, 1);
+            s_rec = 0;
+        } else {
+            replay(page, s_pass);
+        }
         for (int i = 0; i < s_obj_n; i++) draw_goal(&s_obj[i], frame);
         if (now >= 0) dot3(hx, hy, (frame & 16) ? C_HERO_DIM : C_HERO, 1);
     }
+    if (rebuild && !s_ovf) s_have = 1;
     for (int y = 0; y < SCREEN_H; y++) dirty_row(y, s_rx0[y], s_rx1[y]);
     draw_goal_text(s_obj_n);
 }
