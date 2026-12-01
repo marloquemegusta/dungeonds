@@ -528,11 +528,12 @@ static const uint16_t *sprite_tint(const uint16_t *src, const uint16_t *runs, in
     return s_tint_buf;
 }
 
-// Llaga Abierta B (DESIGN-ROGUELIKE.md 6.12.12): the hero looks ascended, not hurt: a faint pale-gold brightening of the opaque pixels.
+// Llaga Abierta B (DESIGN-ROGUELIKE.md 6.12.12): the hero looks ascended, not hurt: a pull of the opaque pixels toward a pale bone grey (1/10 .. 2/5).
 // Level 1..4 = hearts missing: faint to clearly ascended. Same buffer and cost as the tint; only the hero with the relic pays it.
 static const uint16_t *sprite_glow(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh, int level) {
     if (pitch * bh > 64 * 64) return src;
-    const int sh = level >= 3 ? 3 : level == 2 ? 4 : 5;
+    static const uint8_t pull[5] = { 0, 26, 51, 77, 102 };       // 1/10, 1/5, 3/10, 2/5 in 8.8 fixed point
+    const int k = pull[level > 4 ? 4 : level];
     for (int y = 0; y < bh; y++) {
         const uint16_t *rr = runs + runs[y], *rend = runs + runs[y + 1];
         for (; rr < rend; rr++) {
@@ -540,9 +541,7 @@ static const uint16_t *sprite_glow(const uint16_t *src, const uint16_t *runs, in
             for (int x = a; x < a + n; x++) {
                 uint32_t c = src[y * pitch + x];
                 int r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
-                r += ((31 - r) >> sh) + level; g += ((31 - g) >> sh) + level; b += (31 - b) >> (sh + 1);
-                if (r > 31) r = 31;
-                if (g > 31) g = 31;
+                r += ((26 - r) * k) >> 8; g += ((25 - g) * k) >> 8; b += ((22 - b) * k) >> 8;   // same pull to a pale warm grey on all channels
                 s_tint_buf[y * pitch + x] = (uint16_t)(r | (g << 5) | (b << 10) | BIT(15));
             }
         }
@@ -1145,7 +1144,7 @@ static void draw_player(uint16_t *buffer, int cam_x, int cam_y) {
         // Post-remate invulnerability: soft warm ivory pulse (distinct from red hit flash).
         frame = sprite_wax_glow(frame, runs, pitch, bw, bh, 2);
     } else {
-        const int lt = weapons_llaga_tint();                // Llaga Abierta B: blood red as the hearts drop
+        const int lt = weapons_llaga_tint();                // Llaga Abierta B: the hero pales toward bone as the fifths drop
         if (lt > 0) frame = sprite_glow(frame, runs, pitch, bw, bh, lt);
     }
     blit_stride(buffer, frame, runs, pitch, bw, bh,

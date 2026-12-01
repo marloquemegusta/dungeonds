@@ -1,0 +1,22 @@
+{
+  "nombre": "llaga",
+  "sala": "pruebas",
+  "enemigos": [
+    { "tipo": "monaguillo", "dx": 60, "dy": -50, "estado": "guard" },
+    { "tipo": "monaguillo", "dx": -60, "dy": -50, "estado": "guard" },
+    { "tipo": "monaguillo", "dx": 0, "dy": -80, "estado": "guard" },
+    { "tipo": "monaguillo", "dx": 75, "dy": -85, "estado": "guard" }
+  ],
+  "heroe": {
+    "equipo": "inicial",
+    "nivel": 10,
+    "tomos": ["glifo"],
+    "mecanicas": ["llaga"],
+    "bolsa": []
+  },
+  "botin": { "peldano": 0, "prob": 0 },
+  "pruebas": { "invulnerable": true, "enemigos_inmortales": false, "reaparecen": false, "vida_jefe": 0 },
+  "depuracion": [],
+  "animaciones": "auto",
+  "extra_archivos": []
+}

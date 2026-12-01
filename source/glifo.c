@@ -7,6 +7,7 @@
 #include "allies.h"
 #include "punch.h"
 #include "sfx.h"
+#include "upgrades.h"
 #include <nds/arm9/math.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -238,7 +239,7 @@ static void redil_pull(Enemy *en, const GlifoZone *z) {
 }
 
 static void zone_detonate(GlifoZone *z, Enemy *enemies, int max_enemies) {
-    const int dmg = ARPG_GLIFO_DAMAGE * (100 + arpg_inv_glifo_line(ARPG_LINE_DAMAGE)) / 100;
+    const int dmg = upgrades_glifo_damage(ARPG_GLIFO_DAMAGE * (100 + arpg_inv_glifo_line(ARPG_LINE_DAMAGE)) / 100);   // Llaga Abierta: "a todo"
     const int juicio = arpg_inv_has_mechanic(ARPG_MECH_JUICIO) ? arpg_inv_mechanic_value(ARPG_MECH_JUICIO) : 0;   // reel threshold of the sentence, %
     for (int e = 0; e < max_enemies; e++) {
         Enemy *en = &enemies[e];

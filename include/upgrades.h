@@ -71,6 +71,7 @@ const char *upgrades_offer_art_id(const UpgradeOffer *o);   // file name of the 
 int upgrades_beam_damage(int base);
 int upgrades_fire_damage(int base);
 int upgrades_punch_damage(int base);
+int upgrades_glifo_damage(int base);   // Llaga Abierta only: the Glifo's own lines are applied by glifo.c
 
 int upgrades_has_relic(int relic_id);       // for the weapon / fire / hit code of parts B and C
 int upgrades_don_rank(int don_id);
