@@ -259,7 +259,7 @@ void arpg_inv_make_fixed_prize(ArpgInvItem *it, int mech) {
     item_clear(it);
     if (mech == ARPG_MECH_CILICIO) {
         item_make(it, ARPG_ITEM_RELIC, ARPG_SCHOOL_PECHO, ARPG_RAR_EPIC, ARPG_MECH_CILICIO);
-        it->mech_val = 26;
+        it->mech_val = 10;
         item_line(it, ARPG_LINE_LIFE, 25);
         item_line(it, ARPG_LINE_SPEED, 6);
     } else if (mech == ARPG_MECH_ZARZA) {
@@ -1364,7 +1364,7 @@ static PassiveFig passive_fig(int mech, int lvl) {
     case ARPG_MECH_JUICIO:     f.mean_x100 = 3000 + ((lvl > 4 ? lvl - 4 : 0) * 2000) / 26; f.lo = 15; f.hi = 50; break;      // 30 % a Nv.4 -> 50 % a Nv.30
     case ARPG_MECH_REDIL:      f.mean_x100 = 100 * (120 + (lvl > 1 ? lvl - 1 : 0) * 10) * 100 / 120; f.lo = 20; f.hi = 250; break;   // fuerza del tiron; tope 250 %: nunca pasa del centro
     case ARPG_MECH_LLAMA_VOTIVA: f.mean_x100 = 25 * up; f.lo = 12; f.hi = 150; break;                                          // daño/s, base 18..32
-    case ARPG_MECH_CILICIO:      f.mean_x100 = 22 * up; f.lo = 12; f.hi = 140; break;                                          // daño/s, base 16..28
+    case ARPG_MECH_CILICIO:      f.mean_x100 = 8 * up; f.lo = 4; f.hi = 50; break;                                              // daño/s, media ~10 a Nv.1
     case ARPG_MECH_PIRA:         f.mean_x100 = 70 * up; f.lo = 40; f.hi = 220; break;                                          // base 55..85
     case ARPG_MECH_LLAGA:        f.mean_x100 = 37 * up / 2; f.lo = 12; f.hi = 45; break;                                       // base 15..22
     default: f.mean_x100 = 10 * up; break;
@@ -1407,24 +1407,26 @@ int arpg_loot_rarity(int table, uint32_t *rng) {
     return ARPG_RAR_EPIC;
 }
 
-// Nivel de lo que cae: campana alrededor del nivel del peldaño (peldaño 1..4 -> Nv.2, 3, 4, 6) + escalón del enemigo.
-// Desviación: -2 10 %, -1 20 %, 0 30 %, +1 20 %, +2 15 % y 5 % de cola (+3 a +10, cada paso la mitad de probable). Mínimo Nv.1.
+// Nivel de lo que cae: campana sobre el nivel del héroe, con tope en el nivel del peldaño (peldaño 1..4 -> Nv.2, 3, 4, 6) + escalón del enemigo.
+// Centro = min(nivel del héroe, nivel del peldaño) + escalón. Desviación: -1 25 %, 0 45 %, +1 20 %, +2 7 % y 3 % de cola
+// (+3 a +10, cada paso la mitad de probable). Mínimo Nv.1, máximo Nv.99.
 int arpg_loot_level(int peldano, int escalon, uint32_t *rng) {
     static const uint8_t peldano_nivel[5] = { 2, 2, 3, 4, 6 };
     if (peldano < 1) peldano = 1;
     if (peldano > 4) peldano = 4;
+    const int hero = g_arpg.level ? (int)g_arpg.level : 1;
+    const int base = hero < (int)peldano_nivel[peldano] ? hero : (int)peldano_nivel[peldano];
     const int r = (int)(roll_u32(rng) % 100u);
     int d;
-    if (r < 10) d = -2;
-    else if (r < 30) d = -1;
-    else if (r < 60) d = 0;
-    else if (r < 80) d = 1;
-    else if (r < 95) d = 2;
+    if (r < 25) d = -1;
+    else if (r < 70) d = 0;
+    else if (r < 90) d = 1;
+    else if (r < 97) d = 2;
     else {
         d = 3;
         while (d < 10 && (roll_u32(rng) & 1u)) d++;
     }
-    int lvl = peldano_nivel[peldano] + escalon + d;
+    int lvl = base + escalon + d;
     if (lvl < 1) lvl = 1;
     if (lvl > 99) lvl = 99;
     return lvl;
@@ -1456,8 +1458,11 @@ void arpg_relic_roll_rarity(ArpgInvItem *out, int school, int level, int rarity,
     if (rarity >= ARPG_RAR_LEGENDARY) { roll_legendary(out, lvl, rng); return; }
     if (school != ARPG_SCHOOL_RAYO && school != ARPG_SCHOOL_EJECUCION && school != ARPG_SCHOOL_PECHO &&
         school != ARPG_SCHOOL_GLIFO && school != ARPG_SCHOOL_LEVANTAR) {
-        static const uint8_t loot_schools[4] = { ARPG_SCHOOL_RAYO, ARPG_SCHOOL_EJECUCION, ARPG_SCHOOL_PECHO, ARPG_SCHOOL_GLIFO };   // Levantar fuera del botín
-        school = loot_schools[roll_u32(rng) % 4u];
+        // Escuela del botín: Rayo 35, Ejecución 25, Pecho 20, Glifo 20 (Glifo solo con su tomo); Levantar nunca.
+        const int glifo = arpg_inv_has_tome(ARPG_SCHOOL_GLIFO);
+        const unsigned total = glifo ? 100u : 80u;
+        const unsigned r = roll_u32(rng) % total;
+        school = r < 35u ? ARPG_SCHOOL_RAYO : (r < 60u ? ARPG_SCHOOL_EJECUCION : (r < 80u ? ARPG_SCHOOL_PECHO : ARPG_SCHOOL_GLIFO));
     }
     int mech = ARPG_MECH_NONE;
     if (rarity >= ARPG_RAR_RARE && roll_u32(rng) % (rarity == ARPG_RAR_RARE ? 3u : 2u) == 0) mech = pick_passive(school, lvl, rng);
