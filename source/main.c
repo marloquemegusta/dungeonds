@@ -40,6 +40,8 @@
 #include "intro.h"
 #include "hud_icons_gfx.h"
 #include "arpg_hud_gfx.h"
+#include "arpg_quest_icons.h"
+#include "arpg_quest.h"
 #include "dmg_numbers.h"
 #include "menu.h"
 #include "title_screen.h"
@@ -2149,6 +2151,20 @@ static void hud_square(uint16_t *buffer, int x, int y, int size, uint16_t fill, 
 }
 
 // Level / xp HUD (DESIGN-ROGUELIKE.md 6.12.8), three looks selected by g_design_variant.
+static void draw_hud_sprite(uint16_t *buffer, int x0, int y0, int w, int h, const uint16_t *sprite);
+// Mission-object icon (16 px, bit order of QUEST_*), optionally ringed in amber (1 px, corners cut).
+static void draw_quest_icon(uint16_t *buffer, int x, int y, int q, int ring) {
+    draw_hud_sprite(buffer, x, y, QUEST_ICON_PX, QUEST_ICON_PX, g_quest_icons[q]);
+    if (!ring) return;
+    const uint16_t amber = RGB15(26, 18, 7) | BIT(15);
+    const int x0 = x - 2, y0 = y - 2, x1 = x + QUEST_ICON_PX + 1, y1 = y + QUEST_ICON_PX + 1;
+    for (int i = x0 + 1; i < x1; i++) { hud_px(buffer, i, y0, amber); hud_px(buffer, i, y1, amber); }
+    for (int j = y0 + 1; j < y1; j++) { hud_px(buffer, x0, j, amber); hud_px(buffer, x1, j, amber); }
+    dirty_row(y0, x0, x1 + 1);
+    dirty_row(y1, x0, x1 + 1);
+    for (int j = y0 + 1; j < y1; j++) dirty_row(j, x0, x1 + 1);
+}
+
 #if !ENCOUNTERS_PROTO
 static void hud_rect(uint16_t *buffer, int x, int y, int w, int h, uint16_t c) {
     for (int row = 0; row < h; row++) {
@@ -2480,6 +2496,16 @@ static void draw_run_hud(uint16_t *buffer) {
             hud_text(buffer, rx, amp_y - 12, line, mana_blink_off ? (uint16_t)(RGB15(27, 8, 6) | BIT(15)) : num_ink);
         }
 #if ENCOUNTERS_PROTO
+        {   // The mission object in hand, right of the Chalice (gone on delivery).
+            const int held = g_quest.carrying & 0x1F;
+            if (held) {
+                int q = 0;
+                while (!((held >> q) & 1)) q++;
+                draw_quest_icon(buffer, 55, 166, q, 1);
+            }
+        }
+#endif
+#if ENCOUNTERS_PROTO
         {   // Active spell Viril Solar to the left of the Reliquary.
             const uint16_t *viril = (g_arpg.spell == 1) ? g_hud_viril_glifo : g_hud_viril_rayo;
             draw_hud_sprite(buffer, 203 - (HUD_VIRIL_RAYO_W / 2), SCREEN_H - HUD_VIRIL_RAYO_H,
@@ -2507,7 +2533,20 @@ static void draw_run_hud(uint16_t *buffer) {
 #if ENCOUNTERS_PROTO
         {   // Short notices (first-time tips, key, relic picked up, full bag), centred near the top of the touch screen: clear of the hero, the orbs and their numbers.
             const char *toast = pickups_loot_toast();
-            if (toast && !dialog_active()) hud_text(buffer, (SCREEN_W - hud_text_width(toast)) / 2, 30, toast, RGB15(27, 24, 18) | BIT(15));
+            if (toast && !dialog_active()) {
+                const int icons = pickups_loot_toast_icons() & 0x1F;
+                int n = 0;
+                for (int q = 0; q < 5; q++) n += (icons >> q) & 1;
+                const int iw = n ? n * (QUEST_ICON_PX + 2) + 2 : 0;      // icons + a gap before the text
+                int x = (SCREEN_W - (iw + hud_text_width(toast))) / 2;
+                for (int q = 0; q < 5; q++) {
+                    if (!((icons >> q) & 1)) continue;
+                    draw_quest_icon(buffer, x, 26, q, 0);
+                    x += QUEST_ICON_PX + 2;
+                }
+                if (n) x += 2;
+                hud_text(buffer, x, 30, toast, RGB15(27, 24, 18) | BIT(15));
+            }
         }
         if (dialog_active()) draw_dialog_box(buffer);
         else if (enc_scene_arrow()) draw_look_arrow(buffer);

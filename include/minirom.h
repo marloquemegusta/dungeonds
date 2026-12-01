@@ -70,6 +70,7 @@ int minirom_hero_cargado(void);        // 1 when the bag holds Via Crucis (its w
 int enc_room_find(const char *name);   // index in s_rooms[] by name, -1 if none (encounters_act1.c)
 // Places one listed enemy in a free slot; returns the slot or -1 (encounters_act1.c).
 int enc_minirom_place(Enemy *enemies, int max_enemies, const EncEnemyDef *d, int x, int y, int ordinal);
+void enc_minirom_progress(int quest_mask, int clean_rooms);   // "progreso": clean_rooms = every group of every room dead; quest_mask = QUEST_* bits picked as in the game (toast, icon)
 uint32_t enc_minirom_art(const EncEnemyDef *d);   // 1 << character group of the enemy
 void arpg_inv_minirom_equip(int mech);            // adds a relic of ARPG_MECH_* to its school and equips it (arpg_inv.c)
 int arpg_inv_minirom_bag(const MiniromRelic *r);  // (returns the bag slot) adds a relic of the JSON "heroe.bolsa" to the bag, not equipped (arpg_inv.c)

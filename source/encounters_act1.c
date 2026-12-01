@@ -420,6 +420,28 @@ static const char *gate_hint(void) {
     default:            return "Necesitas la Denuncia de Sor Leonor";
     }
 }
+// What opens the reja of this room, as a mask of QUEST_* bits (the icons of the "abre la reja" notice) and its text.
+static int gate_icons(void) {
+    switch (room_def()->gate) {
+    case GATE_HOSPITAL: return 1 << QUEST_SELLO;
+    case GATE_NAVE2:    return (1 << QUEST_SELLO) | (1 << QUEST_LISTA);
+    case GATE_MISA:     return 1 << QUEST_CLAVO;
+    case GATE_CAPILLA:
+    case GATE_NAVE4:    return 1 << QUEST_LLAVE;
+    default:            return 1 << QUEST_DENUNCIA;
+    }
+}
+static const char *gate_opens_msg(void) {
+    switch (room_def()->gate) {
+    case GATE_HOSPITAL: return "El Sello del Claustro abre la reja";
+    case GATE_NAVE2:    return "El Sello y la Lista abren la reja";
+    case GATE_MISA:     return "El Clavo de Tadeo abre la reja";
+    case GATE_CAPILLA:
+    case GATE_NAVE4:    return "La Llave de la Capilla abre la reja";
+    default:            return "La Denuncia de Sor Leonor abre la reja";
+    }
+}
+static uint16_t s_gate_told;                  // bit per GATE_* type: the "abre la reja" notice was already shown since power-on (RAM only)
 static int s_boss_locked;                     // the bottom barrier of the boss room is closed (boss mode)
 static int s_deaths;
 static int s_was_dead;
@@ -2523,10 +2545,15 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (s_gate_toast_cd) s_gate_toast_cd--;
         const int shut_by_cl = !gate_inner(room->gate) && ((s_cl_mask >> CL_BACK) & 1);   // the red reja is down in the same threshold
         if (!s_gate_opening && !shut_by_cl && py >= gy - 24 && py <= gy + ENC_GATE_NEAR_PX) {
-            if (ok && py <= gy + ENC_GATE_NEAR_PX) {
+            if (ok) {
                 s_gate_opening = 1;
                 sfx_play(SND_DOOR_OPEN, -1);
-            } else if (!ok && py <= gy + 10 && !s_gate_toast_cd) {
+                if (!((s_gate_told >> room->gate) & 1)) {
+                    s_gate_told |= (uint16_t)(1u << room->gate);
+                    pickups_toast(gate_opens_msg(), 150);
+                    pickups_toast_icons(gate_icons());
+                }
+            } else if (!s_gate_toast_cd) {
                 pickups_toast(gate_hint(), 150);
                 s_gate_toast_cd = 240;
             }
@@ -3368,6 +3395,12 @@ int enc_minirom_place(Enemy *enemies, int max_enemies, const EncEnemyDef *d, int
     place_enemy(&enemies[slot], d, x, y, ordinal, awake ? -1 : 0, awake);
     rest_assign(slot, awake ? 0 : d->state, &enemies[slot]);
     return slot;
+}
+
+void enc_minirom_progress(int quest_mask, int clean_rooms) {
+    if (clean_rooms) for (int r = 0; r < ENC_ROOM_COUNT; r++) g_arpg.dead_groups[r] = 0xFF;
+    for (int q = 0; q < QUEST_ABANDERADO; q++) if ((quest_mask >> q) & 1) quest_pick(q);
+    if (clean_rooms) for (int r = 0; r < ENC_ROOM_COUNT; r++) g_arpg.dead_groups[r] = 0xFF;   // quest_pick revives the other rooms
 }
 
 uint32_t enc_minirom_art(const EncEnemyDef *d) { return 1u << g_char_group[enemy_type_char_id(enemy_type_of(d->type))]; }
