@@ -21,6 +21,7 @@ Regla del lote 01: nunca el mismo personaje en pantalla dos días seguidos.
 | 5 | 05 La Columna de Lázaro | Abanderado, el Ojo, procesión de exvotos | ¿Cruzados… o verdugos? | — |
 | 6 | 06 Tadeo, el herrero | Cireneo | ¿Es culpable el que clava por orden? | — |
 | 7 | 07 Íñigo y Tomás | Abanderado, Párroco y monaguillos | ¿Se puede perdonar al que calló? | — |
+| 9 | 09 Sor Leonor, la Súper Monja | Súper Monja; monjas de cera y monaguillos poseídos a su alrededor | ¿Poseída… o libre? | — |
 
 **Material nuevo:** `exvoto_bebe` y `exvoto_parroco` (andar, rezar de pie, rezar de rodillas, levantarse; el Párroco también corre) en `assets/models/characters/`. Ninguno tiene la zancada medida: con ellos, planos quietos o andando en el sitio; los trayectos, solo con el exvoto.
 
@@ -34,6 +35,7 @@ Regla del lote 01: nunca el mismo personaje en pantalla dos días seguidos.
 - Monaguillos: PJca6lR0NZwKiJY56HrR
 - Martín: b3pxCaASmiYnfI28HI7s
 - Tomás: archivo:assets/videos/voces/tomas_cita.mp3
+- Leonor: pCiVQwaEUl8YwVxKhOCd
 
 
 ---
@@ -174,6 +176,29 @@ Estilo: A
 - Sin animaciones nuevas: `abanderado_solo`, `exvoto_parroco_guardia` y `monaguillo_walk`. Plano nuevo: los dos juntos (`abanderado_solo + exvoto_parroco_guardia`, `cerca · A SE · B SW`), mirándose.
 - Lore nuevo en `LORE.md`: Tomás marcha en la Columna porque sigue a sus muchachos, y Íñigo nunca le da órdenes.
 
+## 09 · CÓDICE · II — SOR LEONOR
+### Parte 1 · super_monja_walk · cortes
+- [cerca · entero · S] La condenaron por tener el demonio dentro. (pausa 0.4) La Catedral se lo cumplió.
+### Parte 2 · super_monja_rezar · cortes · lento 1.5
+- [SE] El padre Anselmo fue a por Sor Leonor. Ella le dijo que no, y al día siguiente le denunció ante el Tribunal.
+- [cerca · entero · S] Gaspar Valcárcel la condenó por calumnia. Y dictó algo más: una novicia que acusa a su confesor solo puede estar poseída.
+- [SW] La exorcizaron durante días sobre la mesa de la Sacristía, atada bocarriba.
+### Parte 3 · super_monja_trans · cortes · una vez
+- [cerca · entero · S] La Catedral da a cada condenado la forma de su sentencia. (pausa 0.4) A ella le dio la de aquella mesa.
+### Parte 4 · super_monja_walk · cortes
+- [SE] Ahora sí está poseída. Y lo que lleva dentro alcanza a quien tiene cerca.
+### Parte 5 · leonor_aura · cortes
+- [cerca · entero · S] Los monaguillos a los que defendió corren con ella. Las monjas de cera, a su lado, dejan de rezar: en aquella sacristía, rezar no salvó a nadie.
+### Parte 6 · super_monja_walk · cortes · inverso
+- [cerca · entero · S] Retrocede, pero nunca da la espalda. (pausa 0.4) No ha vuelto a dársela a un cura.
+### Parte 7 · super_monja_walk · cortes
+> [cerca · entero · S] Leonor: «Ahora el demonio soy yo. (pausa 0.5) No me arrodillo.»
+> Pregunta: «¿Poseída… o libre?»
+
+**Notas del 09:**
+- Retoma el 05 del lote 01 (el juicio) en una sola frase y cuenta lo que vino después (`LORE.md` §8, Exvotos > Sor Leonor). La cita es la última línea de Leonor en su escena del juego. No es un jefe.
+- Leonor es el modelo negro de la Súper Monja (Tripo 9713149f) desde el primer plano. Animaciones (ninguna nueva de Mixamo), renderizadas para vídeo desde los modelos del juego: `super_monja_rezar` (rezar de pie), `super_monja_trans` (de pie a cuatro patas) y `super_monja_walk` (andar a cuatro patas; `inverso` para retroceder de frente) con `tools/characters/build_super_monja_video.py`; `leonor_aura` (Leonor anda y a su alrededor dos monjas de cera y dos monaguillos se convierten uno tras otro y andan con ella; transformación «puente A» del juego) con `build_arana_poseidos_video.py --puente A` y `build_leonor_aura_video.py`. El usuario pidió el aura en pantalla aunque las monjas de cera salgan el 10 y los monaguillos el 07 (salen en forma araña, poseídos).
+
 ---
 
 ## Publicado
@@ -187,6 +212,7 @@ Estilo: A
 | 05 La Columna de Lázaro (Remotion) | ¿Cruzados… o verdugos? | | | |
 | 06 Tadeo, el herrero (Remotion) | ¿Es culpable el que clava por orden? | | | |
 | 07 Íñigo y Tomás (Remotion) | ¿Se puede perdonar al que calló? | | | |
+| 09 Sor Leonor (Remotion) | ¿Poseída… o libre? | | | |
 
 - **01 Los Bebés** (lista 2026-11-26): `assets/videos/lore02_01_los_bebes_remotion.mp4` (Remotion, composición `Lore0201`, 69,1 s, con voz) y `lore02_01_los_bebes.mp4` (clásico).
   - **Título (YouTube y portada):** «Los Bebés · Códice». Alternativa: «Yo les di cera · Códice».
@@ -290,3 +316,18 @@ Estilo: A
   - **Encuesta (Instagram):** «¿Se puede perdonar al que calló?» · Sí / No.
   - **Comentario fijado (en las tres redes):** «¿Se puede perdonar al que calló?»
   - **Sin subir:** aprobado por el usuario el 2026-12-01; se publica el día que le toque en el calendario.
+- **09 Sor Leonor** (lista 2026-12-01): `assets/videos/lore02_09_sor_leonor_remotion.mp4` (Remotion, `LoreVideo` como `Lore0209`, 88,4 s, con voz) y `lore02_09_sor_leonor.mp4` (clásico). Animaciones de vídeo nuevas desde los modelos del juego (Súper Monja: rezar, transformarse, andar; plano del aura con monjas de cera y monaguillos poseídos): ver notas del 09. Título en pantalla «SOR LEONOR» en una línea (en dos tapaba la cabeza en los planos cercanos).
+  - **Título (YouTube y portada):** «Le dijo que no a un cura · Códice». Alternativa: «No me arrodillo · Códice».
+  - **TikTok e Instagram:**
+    > ¿Poseída… o libre?
+    >
+    > Sor Leonor le dijo que no al padre Anselmo y le denunció ante el Tribunal. Gaspar Valcárcel la condenó por calumnia y dictó que una novicia que acusa a su confesor solo puede estar poseída. La exorcizaron durante días, atada bocarriba a la mesa de la Sacristía.
+    > La Catedral le dio la forma de aquella mesa. Ahora sí está poseída, y lo que lleva dentro alcanza a quien tiene cerca.
+    >
+    > Deja tu veredicto en los comentarios.
+    > Próximamente en tu Nintendo DS.
+    >
+    > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
+  - **Encuesta (Instagram):** «¿Poseída o libre?» · Poseída / Libre.
+  - **Comentario fijado (en las tres redes):** «¿Poseída… o libre?»
+  - **Sin subir:** aprobado por el usuario el 2026-12-01; se publica el día que le toque en el calendario (día 9).
