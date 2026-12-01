@@ -1,0 +1,471 @@
+{
+ "name": "monaguillo_escolta_gif",
+ "description": "GIF: Monaguillos escoltan mirando al heroe mientras este va de lado a lado (captura cada 4 fotogramas).",
+ "suite": false,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-claustro-monjas.elf",
+  "symbols": {
+   "dbg": "g_minirom_dbg",
+   "pl": "s_player",
+   "en": "g_enemies"
+  },
+  "default_symbol": "dbg",
+  "fields": {
+   "frames": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u32"
+   },
+   "frozen": {
+    "symbol": "dbg",
+    "offset": 24,
+    "type": "u8"
+   },
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "m5_x": {
+    "symbol": "en",
+    "offset": 620,
+    "type": "s32"
+   },
+   "m5_y": {
+    "symbol": "en",
+    "offset": 624,
+    "type": "s32"
+   },
+   "m5_dir": {
+    "symbol": "en",
+    "offset": 628,
+    "type": "s32"
+   },
+   "m5_st": {
+    "symbol": "en",
+    "offset": 661,
+    "type": "u8"
+   },
+   "m6_x": {
+    "symbol": "en",
+    "offset": 744,
+    "type": "s32"
+   },
+   "m6_y": {
+    "symbol": "en",
+    "offset": 748,
+    "type": "s32"
+   },
+   "m6_dir": {
+    "symbol": "en",
+    "offset": 752,
+    "type": "s32"
+   },
+   "m6_st": {
+    "symbol": "en",
+    "offset": 785,
+    "type": "u8"
+   },
+   "m7_x": {
+    "symbol": "en",
+    "offset": 868,
+    "type": "s32"
+   },
+   "m7_y": {
+    "symbol": "en",
+    "offset": 872,
+    "type": "s32"
+   },
+   "m7_dir": {
+    "symbol": "en",
+    "offset": 876,
+    "type": "s32"
+   },
+   "m7_st": {
+    "symbol": "en",
+    "offset": 909,
+    "type": "u8"
+   },
+   "n0_st": {
+    "symbol": "en",
+    "offset": 41,
+    "type": "u8"
+   },
+   "n3_st": {
+    "symbol": "en",
+    "offset": 413,
+    "type": "u8"
+   },
+   "m5_p": {
+    "symbol": "en",
+    "offset": 728,
+    "type": "s32"
+   },
+   "m6_p": {
+    "symbol": "en",
+    "offset": 852,
+    "type": "s32"
+   },
+   "m7_p": {
+    "symbol": "en",
+    "offset": 976,
+    "type": "s32"
+   },
+   "n0_x": {
+    "symbol": "en",
+    "offset": 0,
+    "type": "s32"
+   },
+   "n0_y": {
+    "symbol": "en",
+    "offset": 4,
+    "type": "s32"
+   },
+   "n3_x": {
+    "symbol": "en",
+    "offset": 372,
+    "type": "s32"
+   },
+   "n3_y": {
+    "symbol": "en",
+    "offset": 376,
+    "type": "s32"
+   },
+   "m5_u": {
+    "symbol": "en",
+    "offset": 732,
+    "type": "s32"
+   },
+   "m6_u": {
+    "symbol": "en",
+    "offset": 856,
+    "type": "s32"
+   },
+   "m7_u": {
+    "symbol": "en",
+    "offset": 980,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "wait_until": {
+    "field": "frames",
+    "min_value": 150,
+    "timeout_frames": 900
+   },
+   "capture": "a_arranque"
+  },
+  {
+   "frames": 4,
+   "capture": "g000"
+  },
+  {
+   "frames": 4,
+   "capture": "g001"
+  },
+  {
+   "frames": 4,
+   "capture": "g002"
+  },
+  {
+   "frames": 4,
+   "capture": "g003"
+  },
+  {
+   "frames": 4,
+   "capture": "g004"
+  },
+  {
+   "frames": 4,
+   "capture": "g005"
+  },
+  {
+   "frames": 4,
+   "capture": "g006"
+  },
+  {
+   "frames": 4,
+   "capture": "g007"
+  },
+  {
+   "frames": 4,
+   "capture": "g008"
+  },
+  {
+   "frames": 4,
+   "capture": "g009"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 1
+  },
+  {
+   "frames": 4,
+   "capture": "g010"
+  },
+  {
+   "frames": 4,
+   "capture": "g011"
+  },
+  {
+   "frames": 4,
+   "capture": "g012"
+  },
+  {
+   "frames": 4,
+   "capture": "g013"
+  },
+  {
+   "frames": 4,
+   "capture": "g014"
+  },
+  {
+   "frames": 4,
+   "capture": "g015"
+  },
+  {
+   "frames": 4,
+   "capture": "g016"
+  },
+  {
+   "frames": 4,
+   "capture": "g017"
+  },
+  {
+   "frames": 4,
+   "capture": "g018"
+  },
+  {
+   "frames": 4,
+   "capture": "g019"
+  },
+  {
+   "frames": 4,
+   "capture": "g020"
+  },
+  {
+   "frames": 4,
+   "capture": "g021"
+  },
+  {
+   "frames": 4,
+   "capture": "g022"
+  },
+  {
+   "frames": 4,
+   "capture": "g023"
+  },
+  {
+   "frames": 4,
+   "capture": "g024"
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 1
+  },
+  {
+   "frames": 4,
+   "capture": "g025"
+  },
+  {
+   "frames": 4,
+   "capture": "g026"
+  },
+  {
+   "frames": 4,
+   "capture": "g027"
+  },
+  {
+   "frames": 4,
+   "capture": "g028"
+  },
+  {
+   "frames": 4,
+   "capture": "g029"
+  },
+  {
+   "frames": 4,
+   "capture": "g030"
+  },
+  {
+   "frames": 4,
+   "capture": "g031"
+  },
+  {
+   "frames": 4,
+   "capture": "g032"
+  },
+  {
+   "frames": 4,
+   "capture": "g033"
+  },
+  {
+   "frames": 4,
+   "capture": "g034"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 1
+  },
+  {
+   "frames": 4,
+   "capture": "g035"
+  },
+  {
+   "frames": 4,
+   "capture": "g036"
+  },
+  {
+   "frames": 4,
+   "capture": "g037"
+  },
+  {
+   "frames": 4,
+   "capture": "g038"
+  },
+  {
+   "frames": 4,
+   "capture": "g039"
+  },
+  {
+   "frames": 4,
+   "capture": "g040"
+  },
+  {
+   "frames": 4,
+   "capture": "g041"
+  },
+  {
+   "frames": 4,
+   "capture": "g042"
+  },
+  {
+   "frames": 4,
+   "capture": "g043"
+  },
+  {
+   "frames": 4,
+   "capture": "g044"
+  },
+  {
+   "frames": 4,
+   "capture": "g045"
+  },
+  {
+   "frames": 4,
+   "capture": "g046"
+  },
+  {
+   "frames": 4,
+   "capture": "g047"
+  },
+  {
+   "frames": 4,
+   "capture": "g048"
+  },
+  {
+   "frames": 4,
+   "capture": "g049"
+  },
+  {
+   "frames": 4,
+   "capture": "g050"
+  },
+  {
+   "frames": 4,
+   "capture": "g051"
+  },
+  {
+   "frames": 4,
+   "capture": "g052"
+  },
+  {
+   "frames": 4,
+   "capture": "g053"
+  },
+  {
+   "frames": 4,
+   "capture": "g054"
+  },
+  {
+   "frames": 4,
+   "capture": "g055"
+  },
+  {
+   "frames": 4,
+   "capture": "g056"
+  },
+  {
+   "frames": 4,
+   "capture": "g057"
+  },
+  {
+   "frames": 4,
+   "capture": "g058"
+  },
+  {
+   "frames": 4,
+   "capture": "g059"
+  },
+  {
+   "frames": 4,
+   "capture": "g060"
+  },
+  {
+   "frames": 4,
+   "capture": "g061"
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 1
+  },
+  {
+   "frames": 4,
+   "capture": "g062"
+  },
+  {
+   "frames": 4,
+   "capture": "g063"
+  },
+  {
+   "frames": 4,
+   "capture": "g064"
+  },
+  {
+   "frames": 4,
+   "capture": "g065"
+  },
+  {
+   "frames": 4,
+   "capture": "g066"
+  },
+  {
+   "frames": 4,
+   "capture": "g067"
+  },
+  {
+   "frames": 4,
+   "capture": "g068"
+  },
+  {
+   "frames": 4,
+   "capture": "g069"
+  },
+  {
+   "frames": 4,
+   "capture": "g070"
+  },
+  {
+   "frames": 4,
+   "capture": "g071"
+  }
+ ],
+ "assertions": {}
+}

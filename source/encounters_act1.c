@@ -1649,7 +1649,7 @@ static void place_room_enemy(Enemy *e, const RoomKind *kind, int x, int y, int o
     e->strafe_dir = (ordinal & 1) ? 1 : -1;
     e->state = ENEMY_STATE_DORMANT;
     if (kind->guard == 2) {              // praying nun: the post is her pose, no home fields (the Exvoto dodge uses them)
-        e->home_flags = ENEMY_HOME_GUARD;
+        e->home_flags = ENEMY_HOME_GUARD | ENEMY_HOME_NUN;
         enemy_exvoto_start_praying(e, leo_room() ? 0 : (ordinal & 1), (ordinal * 2) % 8);   // the nuns of Sor Leonor's gallery all pray standing: the husk is the one that kneels
     } else if (type == ENEMY_TYPE_SHOOTER || kind->guard) {
         // The Ojo is never garrison (it would hold its post until the hero is within GUARD_RELEASE_DIST): it keeps only its post leash.
@@ -3365,7 +3365,16 @@ int enc_minirom_place(Enemy *enemies, int max_enemies, const EncEnemyDef *d, int
     }
     if (slot < 0) return -1;
     const int awake = d->state == ENC_S_AWAKE;
-    place_enemy(&enemies[slot], d, x, y, ordinal, awake ? -1 : 0, awake);
+    const int nun = d->type == ENC_E_EXVOTO && d->state == ENC_S_PRAY;      // a real praying nun, as the groups of a room place her
+    place_enemy(&enemies[slot], d, x, y, ordinal, awake || nun ? -1 : 0, awake);   // owner -1 = the awake pack; the rest sleep as pack 0
+    if (nun) {
+        Enemy *e = &enemies[slot];
+        e->max_hp = ARPG_MONJA_HP * BAL_AT(hp_pct, ENEMY_TYPE_EXVOTO, 100) / 100;
+        e->hp = e->max_hp;
+        e->home_flags = ENEMY_HOME_GUARD | ENEMY_HOME_NUN;
+        enemy_exvoto_start_praying(e, ordinal & 1, (ordinal * 2) % 8);
+        return slot;
+    }
     rest_assign(slot, awake ? 0 : d->state, &enemies[slot]);
     return slot;
 }
