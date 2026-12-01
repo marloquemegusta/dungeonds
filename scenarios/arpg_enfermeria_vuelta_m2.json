@@ -1,0 +1,588 @@
+{
+ "name": "arpg_enfermeria_vuelta_m2",
+ "description": "Vuelta de M2: el heroe (con el Sello y la Lista del Coro en la mano) vuelve del Osario y entra por la puerta lateral de la Enfermeria, al norte de la reja, junto al grupo que duerme en el tramo de la reja. Se queda quieto 3 s a su lado: el grupo debe despertar y atacar aunque la reja siga bajada (antes del arreglo quedaba congelado).",
+ "suite": true,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds.elf",
+  "symbols": {
+   "pl": "s_player",
+   "dbg": "g_enc_debug",
+   "stats": "g_enc_stats",
+   "en": "g_enemies",
+   "ps": "g_player_state",
+   "dlg": "g_dialog_dbg",
+   "arpg": "g_arpg",
+   "quest": "g_quest",
+   "q": "g_quest",
+   "ga": "g_arpg"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dbg_restart": {
+    "symbol": "dbg",
+    "offset": 12,
+    "type": "u8"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   },
+   "room": {
+    "symbol": "stats",
+    "offset": 60,
+    "type": "u8"
+   },
+   "block": {
+    "symbol": "stats",
+    "offset": 1,
+    "type": "u8"
+   },
+   "hero_hp": {
+    "symbol": "ps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "carrying": {
+    "symbol": "q",
+    "offset": 1,
+    "type": "u8"
+   },
+   "delivered": {
+    "symbol": "q",
+    "offset": 0,
+    "type": "u8"
+   },
+   "dead0": {
+    "symbol": "ga",
+    "offset": 514,
+    "type": "u8"
+   },
+   "dead1": {
+    "symbol": "ga",
+    "offset": 515,
+    "type": "u8"
+   },
+   "dead2": {
+    "symbol": "ga",
+    "offset": 516,
+    "type": "u8"
+   },
+   "dead3": {
+    "symbol": "ga",
+    "offset": 517,
+    "type": "u8"
+   },
+   "dead4": {
+    "symbol": "ga",
+    "offset": 518,
+    "type": "u8"
+   },
+   "dead5": {
+    "symbol": "ga",
+    "offset": 519,
+    "type": "u8"
+   },
+   "dead6": {
+    "symbol": "ga",
+    "offset": 520,
+    "type": "u8"
+   },
+   "dead7": {
+    "symbol": "ga",
+    "offset": 521,
+    "type": "u8"
+   },
+   "dead8": {
+    "symbol": "ga",
+    "offset": 522,
+    "type": "u8"
+   },
+   "dead9": {
+    "symbol": "ga",
+    "offset": 523,
+    "type": "u8"
+   },
+   "dead10": {
+    "symbol": "ga",
+    "offset": 524,
+    "type": "u8"
+   },
+   "dead11": {
+    "symbol": "ga",
+    "offset": 525,
+    "type": "u8"
+   },
+   "dead12": {
+    "symbol": "ga",
+    "offset": 526,
+    "type": "u8"
+   },
+   "dead13": {
+    "symbol": "ga",
+    "offset": 527,
+    "type": "u8"
+   },
+   "dead14": {
+    "symbol": "ga",
+    "offset": 528,
+    "type": "u8"
+   },
+   "dead15": {
+    "symbol": "ga",
+    "offset": 529,
+    "type": "u8"
+   },
+   "e0_x": {
+    "symbol": "en",
+    "offset": 0,
+    "type": "s32"
+   },
+   "e0_y": {
+    "symbol": "en",
+    "offset": 4,
+    "type": "s32"
+   },
+   "e0_act": {
+    "symbol": "en",
+    "offset": 24,
+    "type": "s32"
+   },
+   "e0_hp": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "e1_x": {
+    "symbol": "en",
+    "offset": 124,
+    "type": "s32"
+   },
+   "e1_y": {
+    "symbol": "en",
+    "offset": 128,
+    "type": "s32"
+   },
+   "e1_act": {
+    "symbol": "en",
+    "offset": 148,
+    "type": "s32"
+   },
+   "e1_hp": {
+    "symbol": "en",
+    "offset": 152,
+    "type": "s32"
+   },
+   "e2_x": {
+    "symbol": "en",
+    "offset": 248,
+    "type": "s32"
+   },
+   "e2_y": {
+    "symbol": "en",
+    "offset": 252,
+    "type": "s32"
+   },
+   "e2_act": {
+    "symbol": "en",
+    "offset": 272,
+    "type": "s32"
+   },
+   "e2_hp": {
+    "symbol": "en",
+    "offset": 276,
+    "type": "s32"
+   },
+   "e3_x": {
+    "symbol": "en",
+    "offset": 372,
+    "type": "s32"
+   },
+   "e3_y": {
+    "symbol": "en",
+    "offset": 376,
+    "type": "s32"
+   },
+   "e3_act": {
+    "symbol": "en",
+    "offset": 396,
+    "type": "s32"
+   },
+   "e3_hp": {
+    "symbol": "en",
+    "offset": 400,
+    "type": "s32"
+   },
+   "e4_x": {
+    "symbol": "en",
+    "offset": 496,
+    "type": "s32"
+   },
+   "e4_y": {
+    "symbol": "en",
+    "offset": 500,
+    "type": "s32"
+   },
+   "e4_act": {
+    "symbol": "en",
+    "offset": 520,
+    "type": "s32"
+   },
+   "e4_hp": {
+    "symbol": "en",
+    "offset": 524,
+    "type": "s32"
+   },
+   "e5_x": {
+    "symbol": "en",
+    "offset": 620,
+    "type": "s32"
+   },
+   "e5_y": {
+    "symbol": "en",
+    "offset": 624,
+    "type": "s32"
+   },
+   "e5_act": {
+    "symbol": "en",
+    "offset": 644,
+    "type": "s32"
+   },
+   "e5_hp": {
+    "symbol": "en",
+    "offset": 648,
+    "type": "s32"
+   },
+   "e6_x": {
+    "symbol": "en",
+    "offset": 744,
+    "type": "s32"
+   },
+   "e6_y": {
+    "symbol": "en",
+    "offset": 748,
+    "type": "s32"
+   },
+   "e6_act": {
+    "symbol": "en",
+    "offset": 768,
+    "type": "s32"
+   },
+   "e6_hp": {
+    "symbol": "en",
+    "offset": 772,
+    "type": "s32"
+   },
+   "e7_x": {
+    "symbol": "en",
+    "offset": 868,
+    "type": "s32"
+   },
+   "e7_y": {
+    "symbol": "en",
+    "offset": 872,
+    "type": "s32"
+   },
+   "e7_act": {
+    "symbol": "en",
+    "offset": 892,
+    "type": "s32"
+   },
+   "e7_hp": {
+    "symbol": "en",
+    "offset": 896,
+    "type": "s32"
+   },
+   "e8_x": {
+    "symbol": "en",
+    "offset": 992,
+    "type": "s32"
+   },
+   "e8_y": {
+    "symbol": "en",
+    "offset": 996,
+    "type": "s32"
+   },
+   "e8_act": {
+    "symbol": "en",
+    "offset": 1016,
+    "type": "s32"
+   },
+   "e8_hp": {
+    "symbol": "en",
+    "offset": 1020,
+    "type": "s32"
+   },
+   "e9_x": {
+    "symbol": "en",
+    "offset": 1116,
+    "type": "s32"
+   },
+   "e9_y": {
+    "symbol": "en",
+    "offset": 1120,
+    "type": "s32"
+   },
+   "e9_act": {
+    "symbol": "en",
+    "offset": 1140,
+    "type": "s32"
+   },
+   "e9_hp": {
+    "symbol": "en",
+    "offset": 1144,
+    "type": "s32"
+   },
+   "e10_x": {
+    "symbol": "en",
+    "offset": 1240,
+    "type": "s32"
+   },
+   "e10_y": {
+    "symbol": "en",
+    "offset": 1244,
+    "type": "s32"
+   },
+   "e10_act": {
+    "symbol": "en",
+    "offset": 1264,
+    "type": "s32"
+   },
+   "e10_hp": {
+    "symbol": "en",
+    "offset": 1268,
+    "type": "s32"
+   },
+   "e11_x": {
+    "symbol": "en",
+    "offset": 1364,
+    "type": "s32"
+   },
+   "e11_y": {
+    "symbol": "en",
+    "offset": 1368,
+    "type": "s32"
+   },
+   "e11_act": {
+    "symbol": "en",
+    "offset": 1388,
+    "type": "s32"
+   },
+   "e11_hp": {
+    "symbol": "en",
+    "offset": 1392,
+    "type": "s32"
+   },
+   "e0_state": {
+    "symbol": "en",
+    "offset": 41,
+    "type": "u8"
+   },
+   "e1_state": {
+    "symbol": "en",
+    "offset": 165,
+    "type": "u8"
+   },
+   "e2_state": {
+    "symbol": "en",
+    "offset": 289,
+    "type": "u8"
+   },
+   "e3_state": {
+    "symbol": "en",
+    "offset": 413,
+    "type": "u8"
+   },
+   "e4_state": {
+    "symbol": "en",
+    "offset": 537,
+    "type": "u8"
+   },
+   "e5_state": {
+    "symbol": "en",
+    "offset": 661,
+    "type": "u8"
+   },
+   "e6_state": {
+    "symbol": "en",
+    "offset": 785,
+    "type": "u8"
+   },
+   "e7_state": {
+    "symbol": "en",
+    "offset": 909,
+    "type": "u8"
+   },
+   "e8_state": {
+    "symbol": "en",
+    "offset": 1033,
+    "type": "u8"
+   },
+   "e9_state": {
+    "symbol": "en",
+    "offset": 1157,
+    "type": "u8"
+   },
+   "e10_state": {
+    "symbol": "en",
+    "offset": 1281,
+    "type": "u8"
+   },
+   "e11_state": {
+    "symbol": "en",
+    "offset": 1405,
+    "type": "u8"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 60
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 40
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 90
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 90
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 29696
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 6
+  },
+  {
+   "frames": 8
+  },
+  {
+   "frames": 20
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_start_room",
+     "value": 9
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "delivered",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 2
+    },
+    {
+     "field": "dead8",
+     "value": 0
+    }
+   ],
+   "frames": 120,
+   "state_capture": "entra",
+   "capture": "entra"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 51200
+    },
+    {
+     "field": "py",
+     "value": 215040
+    }
+   ],
+   "frames": 10,
+   "state_capture": "llega",
+   "capture": "llega"
+  },
+  {
+   "frames": 90,
+   "state_capture": "t1",
+   "capture": "t1"
+  },
+  {
+   "frames": 90,
+   "state_capture": "t3",
+   "capture": "t3"
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "entra",
+    "field": "room",
+    "equals": 8
+   },
+   {
+    "at": "llega",
+    "field": "hero_hp",
+    "equals": 100
+   },
+   {
+    "at": "t3",
+    "field": "room",
+    "equals": 8
+   },
+   {
+    "at": "t3",
+    "field": "hero_hp",
+    "max_value": 99
+   }
+  ]
+ }
+}

@@ -221,6 +221,9 @@ _Static_assert(sizeof(Enemy) == 124 && offsetof(Enemy, hp) == 28 && offsetof(Ene
 _Static_assert(sizeof(PlayerState) == 32 && offsetof(PlayerState, hp) == 0 && offsetof(PlayerState, invuln_timer) == 16 &&
                offsetof(PlayerState, mana) == 24,
                "PlayerState layout used by the scenarios changed");
+#if PERF_PROFILE
+volatile uint32_t g_pp_map_ticks;   // ticks of the last arpg_map_draw (scenarios read it)
+#endif
 volatile int32_t g_strip_debug[4]; // height px, accumulated shift, alive enemies, player hp
 static int s_best_height_m;
 static int s_death_screen_frames;
@@ -4875,17 +4878,33 @@ int main(void) {
                 inventory_render_top(s_top_page);
                 g_dirty_cur = saved;
             }
+#if HW_SHADOWS
+            hwshadow_begin(1);      // the world is not rendered: drop last frame's OBJ (gates, shadows) so they do not stay over the panel
+#endif
         } else {
             if (s_inv_top_on) {
                 // Al cerrar el inventario la pantalla superior está tapada por el panel:
                 // forzar el repintado completo del mundo.
                 for (int y = 0; y < SCREEN_H; y++) { s_dirty_top[y].x0 = 0; s_dirty_top[y].x1 = SCREEN_W; }
             }
+#if ENCOUNTERS_PROTO && HW_SHADOWS
+            // The map covers the whole upper screen: no gate (nor its shadow) as OBJ on top of it.
+            g_verja_hidden = (uint8_t)(arpg_map_is_open() && s_strip_mode && (s_run_started || camp_active()));
+#endif
             if (!BOT_FAST()) render_screen(s_top_page, s_dirty_top, view_x, view_y - SCREEN_H, 1, &top_floor, &top_sh, &top_bl);
+#if ENCOUNTERS_PROTO && HW_SHADOWS
+            g_verja_hidden = 0;
+#endif
 #if ENCOUNTERS_PROTO
             if (arpg_map_is_open() && s_strip_mode && (s_run_started || camp_active())) {
                 g_dirty_cur = s_dirty_top;      // the next render_screen of this page clears the lines
+#if PERF_PROFILE
+                uint32_t pp_map0 = cpuGetTiming();
+#endif
                 arpg_map_draw(s_top_page, TO_INT(s_player.x), TO_INT(s_player.y), (int)s_frame_index, camp_active());
+#if PERF_PROFILE
+                g_pp_map_ticks = cpuGetTiming() - pp_map0;
+#endif
             }
 #endif
         }
