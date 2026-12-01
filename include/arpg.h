@@ -67,11 +67,11 @@
 #define ARPG_SMONJA_POSSESS_HYST 16     // [TUNABLE-PLACEHOLDER] ground px: they are released only beyond RADIUS + this (no flicker at the edge)
 // Huida de Terror (M5, DESIGN.md 7: Sor Leonor): tuning of the escape. All of it is read by encounters_act1.c (witnesses, clock) and enemy_ai.c (Leonor).
 #define ARPG_HUIDA_FRAMES 9000          // [TUNABLE-PLACEHOLDER] the clock: 2:30 at 60 FPS, paused while the game is (maps, menus, scenes)
-#define ARPG_HUIDA_LEO_DELAY 120        // [TUNABLE-PLACEHOLDER] frames after the hero lands in a room until Leonor comes through the same door (2 s)
+#define ARPG_HUIDA_LEO_DELAY 60         // [TUNABLE-PLACEHOLDER] frames after the hero lands in a room until Leonor comes through the same door (1 s)
 #define ARPG_HUIDA_WITNESS_R 48         // [TUNABLE-PLACEHOLDER] ground px (dy counts double): a witness turns into a spider when Leonor passes this close
 #define ARPG_HUIDA_SPIDER_MAX 8         // [TUNABLE-PLACEHOLDER] spiders alive at once; a ninth recycles the one farthest from the hero
 #define ARPG_HUIDA_RECYCLE_MIN 96       // [TUNABLE-PLACEHOLDER] ground px: only a spider this far from the hero is recycled (otherwise the new one waits)
-#define ARPG_LEONOR_HUIDA_SPEED 288     // [TUNABLE-PLACEHOLDER] 8.8 ground px/frame of Leonor chasing (1.125 px/frame; the hero walks 326 = 1.27)
+#define ARPG_LEONOR_HUIDA_SPEED 576     // [TUNABLE-PLACEHOLDER] 8.8 ground px/frame of Leonor chasing (2.25 px/frame; the hero walks 652 = 2.55)
 #define ARPG_LEONOR_CONTACT_R 48        // [TUNABLE-PLACEHOLDER] ground px (dy counts double; the hero body keeps her 30-42 away): her touch kills the hero
 #define ARPG_BITE_WARN_FRAMES 14        // [TUNABLE-PLACEHOLDER] frames a melee enemy trembles before biting; a hit cancels the bite
 #define ARPG_MONJA_KEEP_FLEE 60         // [TUNABLE-PLACEHOLDER] ground px: hero closer than this makes her walk away

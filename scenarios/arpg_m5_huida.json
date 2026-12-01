@@ -577,16 +577,20 @@
    "frames": 0
   },
   {
-   "frames": 40,
+   "button_up": "LEFT",
+   "button_down": "DOWN",
+   "frames": 5,
    "capture": "11_nave4_llego",
    "state_capture": "11_nave4_llego"
   },
   {
-   "frames": 100,
+   "frames": 75,
    "capture": "12_nave4_leonor_entra",
    "state_capture": "12_nave4_leonor_entra"
   },
   {
+   "button_up": "DOWN",
+   "button_down": "LEFT",
    "wait_until": {
     "field": "room",
     "equals": 12,
@@ -761,6 +765,11 @@
     "at": "11_nave4_llego",
     "field": "hu_on",
     "equals": 1
+   },
+   {
+    "at": "12_nave4_leonor_entra",
+    "field": "hu_leo",
+    "min_value": 1
    },
    {
     "at": "14c_nave3_arriba",
