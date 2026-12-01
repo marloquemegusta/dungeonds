@@ -1,0 +1,662 @@
+{
+ "name": "arpg_crawl_grupos_extra_captura",
+ "description": "Evidencia (no suite): grupos extra de las salas de paso en la ROM por defecto. Nave 2, Enfermeria y Osario: el heroe, invulnerable, se coloca en el hueco de un grupo extra y se captura la sala con sus Bebes, Monaguillos y Ojos sueltos.",
+ "suite": false,
+ "evidence_only": true,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds.elf",
+  "symbols": {
+   "pl": "s_player",
+   "dbg": "g_enc_debug",
+   "stats": "g_enc_stats",
+   "arpg": "g_arpg",
+   "en": "g_enemies",
+   "xg": "g_xg_dbg",
+   "q": "g_quest",
+   "cl": "s_cl_mask"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dbg_restart": {
+    "symbol": "dbg",
+    "offset": 12,
+    "type": "u8"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   },
+   "room": {
+    "symbol": "stats",
+    "offset": 60,
+    "type": "u8"
+   },
+   "block": {
+    "symbol": "stats",
+    "offset": 1,
+    "type": "u8"
+   },
+   "alive": {
+    "symbol": "stats",
+    "offset": 61,
+    "type": "u8"
+   },
+   "xg_placed": {
+    "symbol": "xg",
+    "offset": 0,
+    "type": "u8"
+   },
+   "xg_alive": {
+    "symbol": "xg",
+    "offset": 1,
+    "type": "u8"
+   },
+   "xg_fail": {
+    "symbol": "xg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "xg_resp": {
+    "symbol": "xg",
+    "offset": 3,
+    "type": "u8"
+   },
+   "xg_skip": {
+    "symbol": "xg",
+    "offset": 4,
+    "type": "u8"
+   },
+   "xg_awake": {
+    "symbol": "xg",
+    "offset": 5,
+    "type": "u8"
+   },
+   "xg_n": {
+    "symbol": "xg",
+    "offset": 6,
+    "type": "u8"
+   },
+   "placed": {
+    "symbol": "stats",
+    "offset": 191,
+    "type": "u8"
+   },
+   "delivered": {
+    "symbol": "q",
+    "offset": 0,
+    "type": "u8"
+   },
+   "cl_mask": {
+    "symbol": "cl",
+    "offset": 0,
+    "type": "u8"
+   },
+   "dead0": {
+    "symbol": "arpg",
+    "offset": 514,
+    "type": "u8"
+   },
+   "dead1": {
+    "symbol": "arpg",
+    "offset": 515,
+    "type": "u8"
+   },
+   "dead2": {
+    "symbol": "arpg",
+    "offset": 516,
+    "type": "u8"
+   },
+   "dead3": {
+    "symbol": "arpg",
+    "offset": 517,
+    "type": "u8"
+   },
+   "dead4": {
+    "symbol": "arpg",
+    "offset": 518,
+    "type": "u8"
+   },
+   "dead5": {
+    "symbol": "arpg",
+    "offset": 519,
+    "type": "u8"
+   },
+   "dead6": {
+    "symbol": "arpg",
+    "offset": 520,
+    "type": "u8"
+   },
+   "dead7": {
+    "symbol": "arpg",
+    "offset": 521,
+    "type": "u8"
+   },
+   "dead8": {
+    "symbol": "arpg",
+    "offset": 522,
+    "type": "u8"
+   },
+   "dead9": {
+    "symbol": "arpg",
+    "offset": 523,
+    "type": "u8"
+   },
+   "dead10": {
+    "symbol": "arpg",
+    "offset": 524,
+    "type": "u8"
+   },
+   "dead11": {
+    "symbol": "arpg",
+    "offset": 525,
+    "type": "u8"
+   },
+   "dead12": {
+    "symbol": "arpg",
+    "offset": 526,
+    "type": "u8"
+   },
+   "dead13": {
+    "symbol": "arpg",
+    "offset": 527,
+    "type": "u8"
+   },
+   "dead14": {
+    "symbol": "arpg",
+    "offset": 528,
+    "type": "u8"
+   },
+   "dead15": {
+    "symbol": "arpg",
+    "offset": 529,
+    "type": "u8"
+   },
+   "hp0": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "act0": {
+    "symbol": "en",
+    "offset": 24,
+    "type": "s32"
+   },
+   "hp1": {
+    "symbol": "en",
+    "offset": 152,
+    "type": "s32"
+   },
+   "act1": {
+    "symbol": "en",
+    "offset": 148,
+    "type": "s32"
+   },
+   "hp2": {
+    "symbol": "en",
+    "offset": 276,
+    "type": "s32"
+   },
+   "act2": {
+    "symbol": "en",
+    "offset": 272,
+    "type": "s32"
+   },
+   "hp3": {
+    "symbol": "en",
+    "offset": 400,
+    "type": "s32"
+   },
+   "act3": {
+    "symbol": "en",
+    "offset": 396,
+    "type": "s32"
+   },
+   "hp4": {
+    "symbol": "en",
+    "offset": 524,
+    "type": "s32"
+   },
+   "act4": {
+    "symbol": "en",
+    "offset": 520,
+    "type": "s32"
+   },
+   "hp5": {
+    "symbol": "en",
+    "offset": 648,
+    "type": "s32"
+   },
+   "act5": {
+    "symbol": "en",
+    "offset": 644,
+    "type": "s32"
+   },
+   "hp6": {
+    "symbol": "en",
+    "offset": 772,
+    "type": "s32"
+   },
+   "act6": {
+    "symbol": "en",
+    "offset": 768,
+    "type": "s32"
+   },
+   "hp7": {
+    "symbol": "en",
+    "offset": 896,
+    "type": "s32"
+   },
+   "act7": {
+    "symbol": "en",
+    "offset": 892,
+    "type": "s32"
+   },
+   "hp8": {
+    "symbol": "en",
+    "offset": 1020,
+    "type": "s32"
+   },
+   "act8": {
+    "symbol": "en",
+    "offset": 1016,
+    "type": "s32"
+   },
+   "hp9": {
+    "symbol": "en",
+    "offset": 1144,
+    "type": "s32"
+   },
+   "act9": {
+    "symbol": "en",
+    "offset": 1140,
+    "type": "s32"
+   },
+   "hp10": {
+    "symbol": "en",
+    "offset": 1268,
+    "type": "s32"
+   },
+   "act10": {
+    "symbol": "en",
+    "offset": 1264,
+    "type": "s32"
+   },
+   "hp11": {
+    "symbol": "en",
+    "offset": 1392,
+    "type": "s32"
+   },
+   "act11": {
+    "symbol": "en",
+    "offset": 1388,
+    "type": "s32"
+   },
+   "hp12": {
+    "symbol": "en",
+    "offset": 1516,
+    "type": "s32"
+   },
+   "act12": {
+    "symbol": "en",
+    "offset": 1512,
+    "type": "s32"
+   },
+   "hp13": {
+    "symbol": "en",
+    "offset": 1640,
+    "type": "s32"
+   },
+   "act13": {
+    "symbol": "en",
+    "offset": 1636,
+    "type": "s32"
+   },
+   "hp14": {
+    "symbol": "en",
+    "offset": 1764,
+    "type": "s32"
+   },
+   "act14": {
+    "symbol": "en",
+    "offset": 1760,
+    "type": "s32"
+   },
+   "hp15": {
+    "symbol": "en",
+    "offset": 1888,
+    "type": "s32"
+   },
+   "act15": {
+    "symbol": "en",
+    "offset": 1884,
+    "type": "s32"
+   },
+   "hp16": {
+    "symbol": "en",
+    "offset": 2012,
+    "type": "s32"
+   },
+   "act16": {
+    "symbol": "en",
+    "offset": 2008,
+    "type": "s32"
+   },
+   "hp17": {
+    "symbol": "en",
+    "offset": 2136,
+    "type": "s32"
+   },
+   "act17": {
+    "symbol": "en",
+    "offset": 2132,
+    "type": "s32"
+   },
+   "hp18": {
+    "symbol": "en",
+    "offset": 2260,
+    "type": "s32"
+   },
+   "act18": {
+    "symbol": "en",
+    "offset": 2256,
+    "type": "s32"
+   },
+   "hp19": {
+    "symbol": "en",
+    "offset": 2384,
+    "type": "s32"
+   },
+   "act19": {
+    "symbol": "en",
+    "offset": 2380,
+    "type": "s32"
+   },
+   "hp20": {
+    "symbol": "en",
+    "offset": 2508,
+    "type": "s32"
+   },
+   "act20": {
+    "symbol": "en",
+    "offset": 2504,
+    "type": "s32"
+   },
+   "hp21": {
+    "symbol": "en",
+    "offset": 2632,
+    "type": "s32"
+   },
+   "act21": {
+    "symbol": "en",
+    "offset": 2628,
+    "type": "s32"
+   },
+   "hp22": {
+    "symbol": "en",
+    "offset": 2756,
+    "type": "s32"
+   },
+   "act22": {
+    "symbol": "en",
+    "offset": 2752,
+    "type": "s32"
+   },
+   "hp23": {
+    "symbol": "en",
+    "offset": 2880,
+    "type": "s32"
+   },
+   "act23": {
+    "symbol": "en",
+    "offset": 2876,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 60
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 40
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 90
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 90
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 29696
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 6
+  },
+  {
+   "frames": 8
+  },
+  {
+   "frames": 20
+  },
+  {
+   "frames": 120,
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 2
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "state_capture": "nave2_0",
+   "capture": "nave2_0"
+  },
+  {
+   "frames": 40,
+   "poke": [
+    {
+     "field": "px",
+     "value": 60416
+    },
+    {
+     "field": "py",
+     "value": 304640
+    }
+   ],
+   "state_capture": "nave2_1",
+   "capture": "nave2_1"
+  },
+  {
+   "frames": 40,
+   "poke": [
+    {
+     "field": "px",
+     "value": 60416
+    },
+    {
+     "field": "py",
+     "value": 256000
+    }
+   ],
+   "state_capture": "nave2_2",
+   "capture": "nave2_2"
+  },
+  {
+   "frames": 120,
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 9
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "state_capture": "enfermeria_0",
+   "capture": "enfermeria_0"
+  },
+  {
+   "frames": 40,
+   "poke": [
+    {
+     "field": "px",
+     "value": 60416
+    },
+    {
+     "field": "py",
+     "value": 384000
+    }
+   ],
+   "state_capture": "enfermeria_1",
+   "capture": "enfermeria_1"
+  },
+  {
+   "frames": 40,
+   "poke": [
+    {
+     "field": "px",
+     "value": 60416
+    },
+    {
+     "field": "py",
+     "value": 353280
+    }
+   ],
+   "state_capture": "enfermeria_2",
+   "capture": "enfermeria_2"
+  },
+  {
+   "frames": 120,
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 10
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "state_capture": "osario_0",
+   "capture": "osario_0"
+  },
+  {
+   "frames": 40,
+   "poke": [
+    {
+     "field": "px",
+     "value": 60416
+    },
+    {
+     "field": "py",
+     "value": 384000
+    }
+   ],
+   "state_capture": "osario_1",
+   "capture": "osario_1"
+  },
+  {
+   "frames": 40,
+   "poke": [
+    {
+     "field": "px",
+     "value": 60416
+    },
+    {
+     "field": "py",
+     "value": 353280
+    }
+   ],
+   "state_capture": "osario_2",
+   "capture": "osario_2"
+  },
+  {
+   "frames": 40,
+   "poke": [
+    {
+     "field": "px",
+     "value": 60416
+    },
+    {
+     "field": "py",
+     "value": 304640
+    }
+   ],
+   "state_capture": "osario_3",
+   "capture": "osario_3"
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "osario_3",
+    "field": "xg_placed",
+    "min_value": 1
+   }
+  ]
+ }
+}
