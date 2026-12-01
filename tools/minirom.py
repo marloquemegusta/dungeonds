@@ -20,6 +20,7 @@ DEV_SKILL = r"C:\codexlocal\skills\agentic-ds-dev-minirom"
 
 DEFAULTS = {
     "enemigos": "como_en_el_juego",
+    "desde": "",
     "heroe": {"equipo": "todo", "mecanicas": [], "nivel": 0, "bolsa": [], "tomos": []},
     "botin": {"peldano": 0, "prob": 0},
     "pruebas": {"invulnerable": False, "enemigos_inmortales": False, "reaparecen": False, "vida_jefe": 0},
@@ -82,6 +83,7 @@ def validate(spec):
             fail("%s: campos desconocidos %s" % (k, sorted(extra)))
         for kk, vv in DEFAULTS[k].items():
             spec[k].setdefault(kk, vv)
+    check_type(spec, "desde", str, "spec")
     h, p = spec["heroe"], spec["pruebas"]
     if h["equipo"] not in ("inicial", "todo"):
         fail("heroe.equipo: 'inicial' o 'todo'")
@@ -191,6 +193,7 @@ def gen_header(spec):
         "// GENERADO por tools/minirom.py desde minirom/%s.json. No editar." % spec["nombre"],
         "#define MR_SALA_PRUEBAS %s" % c_bool(pruebas),
         '#define MR_SALA "%s"' % ("" if pruebas or is_camp(spec) else spec["sala"].replace("\\", "\\\\").replace('"', '\\"')),
+        '#define MR_DESDE "%s"' % spec["desde"].replace("\\", "\\\\").replace('"', '\\"'),
         "#define MR_EQUIPO_TODO %s" % c_bool(h["equipo"] == "todo"),
         "#define MR_INVULNERABLE %s" % c_bool(p["invulnerable"]),
         "#define MR_INMORTALES %s" % c_bool(p["enemigos_inmortales"]),

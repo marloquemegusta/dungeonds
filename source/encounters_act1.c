@@ -120,7 +120,7 @@ enum { G_REBANO = 0, G_PROCESION, G_CORRILLO,                 // Nave 1 (peldañ
        G_GUARDIA, G_CORTEJO, G_ASALTO,                        // Nave 4 (peldaño 4)
        G_CABILDO, G_CLAUSURA, G_VIGILIA,                      // peldaño 5: escalon 3 (Parroco, Super Monja) in normal groups
        G_NORMAL_COUNT,   // the ones above are drawn by hash from the list of their peldaño
-       G_PARROQUIA = G_NORMAL_COUNT, G_MISA, G_MONJARANA, G_GUARDIA_SECRETO, G_COUNT };   // fixed groups, never drawn
+       G_PARROQUIA = G_NORMAL_COUNT, G_MISA, G_MONJARANA, G_TRIBUNAL, G_COUNT };   // fixed groups, never drawn
 
 #define DL(p, d) { DOOR_LEFT, (p), (d) }
 #define DR(p, d) { DOOR_RIGHT, (p), (d) }
@@ -150,7 +150,7 @@ static const RoomDef s_rooms[ENC_ROOM_COUNT] = {
     { .name = "Galería del cofre", .blocks = 1, .level = 1, .nave = 1, .type = RT_NORMAL, .chest = 1, .prize_mech = 1 + ARPG_MECH_CILICIO,
       .n_doors = 1, .doors = { DL(1, 6) } },
     { .name = "Galería del secreto", .blocks = 1, .level = 1, .nave = 1, .type = RT_NORMAL, .chest = 1,
-      .prize_min_rar = ARPG_RAR_RARE, .fixed_group = 1 + G_GUARDIA_SECRETO, .fixed_block = 0,
+      .prize_min_rar = ARPG_RAR_RARE,
       .n_doors = 1, .doors = { DL(1, 7) } },
     { .name = "Claustro bajo", .blocks = 3, .level = 1, .nave = 1, .type = RT_NORMAL,
       .chest = 1, .prize_min_rar = ARPG_RAR_RARE, .pocket = 1 + 2,
@@ -258,7 +258,7 @@ static void prize_fixed(const RoomDef *room, int px, int py) {
 // ---------------------------------------------------------------------------
 // Mission encounters (DESIGN.md 7, "Seis penitencias" v5; arpg_quest.h). One row per mission: the room and block whose group falls to hand
 // over the object, and what the fall pays in xp (instead of ARPG_XP_SPECIAL; not twice). The group that stands in that block today is the
-// encounter of the mission (the miniboss rooms keep theirs: Parroquia, la Misa, la monjarana, the guardian of the secreto; the Nave 3 block
+// encounter of the mission (the miniboss rooms keep theirs: Parroquia, la Misa, la monjarana; the Galeria del secreto holds the Tribunal of M1 until M1 is delivered; the Nave 3 block
 // is a normal group for now). The second wave of sessions replaces each one HERE: mission_encounter_group() is the hook that picks the
 // group of the encounter (-1 = keep the room's own), and mission_encounter_fell() runs when it falls. M6 pays nothing here: the xp of the boss.
 // ---------------------------------------------------------------------------
@@ -281,7 +281,7 @@ static int mission_at(int k) {
     return -1;
 }
 // Group of the encounter of mission q (G_*), or -1 to keep what the room has: no second-wave encounter exists yet.
-static int mission_encounter_group(int q) { (void)q; return -1; }
+static int mission_encounter_group(int q) { return (q == QUEST_SELLO && !arpg_quest_delivered(QUEST_SELLO)) ? G_TRIBUNAL : -1; }   // the Tribunal only until M1 is delivered; then the room draws normal groups (Ojos unlocked)
 // The encounter of mission q fell (first time its object is handed over): hook for scenes or rewards of the second wave.
 static void mission_encounter_fell(int q) { (void)q; }
 
@@ -983,6 +983,8 @@ int enc_map_hero(int px, int py, int *mx, int *my) {
 
 uint32_t enc_room_seed(int room) { return hash32(0x53414c41u + (uint32_t)room * 0x9e3779b9u) | 1u; }
 
+int g_enc_entry_from = -1;   // mini ROM ("desde"): the room the hero walks in from, so he lands at that door (-1: the usual arrival)
+
 int enc_room_entry(void) {
 #if ENC_START_TOMAS
     // partial ROM: the hero who really reaches the Capilla (DESIGN.md 7): level 2 (xp of the Nave 1 groups), only the Rayo
@@ -1360,8 +1362,9 @@ static const GroupDef s_groups[G_COUNT] = {
     [G_PARROQUIA]  = { "Parroquia",  99, 3, { { RK_EXVOTO_PRAY, 4 }, { RK_MONAGUILLO, 4 }, { RK_PARROCO, 1 } } },   // miniboss don Tomas (DESIGN.md)
     [G_MISA]       = { "La Misa",    99, 4, { { RK_EXVOTO, 4 }, { RK_MONAGUILLO, 3 }, { RK_PARROCO, 2 }, { RK_MONJA, 2 } } },
     [G_MONJARANA]  = { "La monjaraña", 99, 5, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 4 }, { RK_PARROCO, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 4 } } },
-    // Guardian of the Galeria del secreto: a peldaño 2 group fixed in place, the first Ojo of the way.
-    [G_GUARDIA_SECRETO]  = { "Guardia del secreto", 99, 4, { { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 3 }, { RK_BEBE, 3 } } },
+    // M1 El Tribunal del Claustro (Galeria del secreto, DESIGN.md 7): the Ojos' debut. 1 Ojo + 2 Monaguillos + 1 Monja de cera in front, 2 Ojos + 1 Monja
+    // behind the tall columns (posts of tribunal_post()). Exempt from the unlock of enemies (it is not a normal group).
+    [G_TRIBUNAL]  = { "El Tribunal del Claustro", 99, 3, { { RK_OJO, 3 }, { RK_MONAGUILLO, 2 }, { RK_EXVOTO_PRAY, 2 } } },
 };
 
 // Peldaño of the groups of the current room (DESIGN.md, campaign): the nave of the room plus the objects delivered plus one
@@ -1373,10 +1376,10 @@ static int tier_step(void) { const int t = room_def()->nave + s_world_bonus; ret
 static int group_of_block(int k) {
     const RoomDef *r = room_def();
     if (r->type == RT_CRIPTA) return -1;
+    if (g_enc_debug.force_group && g_enc_debug.force_group <= G_NORMAL_COUNT && r->type == RT_NORMAL) return g_enc_debug.force_group - 1;
     {   const int mq = mission_at(k);                  // the encounter of a mission, when the second wave brings it
         if (mq >= 0 && mission_encounter_group(mq) >= 0) return mission_encounter_group(mq);
     }
-    if (g_enc_debug.force_group && g_enc_debug.force_group <= G_NORMAL_COUNT && r->type == RT_NORMAL) return g_enc_debug.force_group - 1;
     if (r->fixed_group && k == r->fixed_block) return r->fixed_group - 1;
     if (r->type == RT_MISA) return k == r->special_block ? G_MISA : -1;
     if (r->type == RT_MONJARANA) return k == r->special_block ? G_MONJARANA : -1;
@@ -1598,7 +1601,7 @@ static void room_art_prepare_current(void) {
     room_kit_load(s_room);                      // the props only this room uses (nitrofiles/rooms/sala_NN.rmk) after its enemy art
     // Via Crucis (DESIGN.md 5): the hero's walk-while-charging clip (~140 KB) goes into the pool LAST, after the enemies, the Campanero and the room's
     // props, and only if the relic is socketed as the room loads (one socketed inside a room shows it from the next one). Whatever the room has already taken
-    // wins: if the clip does not fit (the Campanero's room, the Galeria de la monjara�a) the load fails whole and the hero walks with the plain walk.
+    // wins: if the clip does not fit (the Campanero's room, the Galeria de la monjarana) the load fails whole and the hero walks with the plain walk.
     {
         int want = !campanero && arpg_inv_has_mechanic(ARPG_MECH_VIA_CRUCIS);
 #if MINIROM
@@ -1770,6 +1773,25 @@ static int leo_post(const int8_t *kinds, int i, int *lx, int *ly) {
     }
     return 0;
 }
+// Fixed posts of the Tribunal (floor px local to the block, Galeria del secreto): the hero walks in by the left door (about 20, 178). The vanguard
+// stands between the door and the two tall columns (feet x 75..107, y 208..224 and x 131..163, y 260..276); the rear stands behind them, so from
+// the door the columns cut the line of sight and the sentence of the 2 rear Ojos.
+// Per kind, in order: Ojo (front, rear, rear), Monaguillo (front, front), Monja de cera (front, rear). 0 = use the grid.
+static int tribunal_post(const int8_t *kinds, int i, int *lx, int *ly) {
+    static const int16_t s_ojo[3][2] = { { 76, 128 }, { 180, 262 }, { 184, 294 } };
+    static const int16_t s_mon[2][2] = { { 68, 158 }, { 70, 196 } };
+    static const int16_t s_nun[2][2] = { { 52, 110 }, { 196, 258 } };
+    int n = 0;
+    for (int j = 0; j < i; j++) if (kinds[j] == kinds[i]) n++;
+    const int16_t (*t)[2] = 0;
+    if (kinds[i] == RK_OJO && n < 3) t = s_ojo;
+    else if (kinds[i] == RK_MONAGUILLO && n < 2) t = s_mon;
+    else if (kinds[i] == RK_EXVOTO_PRAY && n < 2) t = s_nun;
+    if (!t) return 0;
+    *lx = t[n][0];
+    *ly = t[n][1];
+    return 1;
+}
 // Leonor before the fight: on her feet (her own standing pose); wake_owner puts her into her spider form when the room wakes.
 static void leo_stand(Enemy *e) {
     e->char_id = exvoto_pose_char(e->type, EXVOTO_POSE_PRAY_STAND);
@@ -1860,7 +1882,7 @@ static int spawn_room_group(Enemy *enemies, int max_enemies, int k, int py) {
         room_group_slot(k, i, &x, &y);
         {
             int lx, ly;
-            if (leo_post(kinds, i, &lx, &ly)) { x = ENC_FLOOR_X + lx; y = window_top(block_of_encounter(k)) + ly; }
+            if (leo_post(kinds, i, &lx, &ly) || (g == G_TRIBUNAL && tribunal_post(kinds, i, &lx, &ly))) { x = ENC_FLOOR_X + lx; y = window_top(block_of_encounter(k)) + ly; }
         }
         if (!member_near(y, py)) continue;
         RoomKind leo_kind;
