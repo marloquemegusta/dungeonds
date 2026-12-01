@@ -21,6 +21,7 @@ Regla del lote 01: nunca el mismo personaje en pantalla dos días seguidos.
 | 5 | 05 La Columna de Lázaro | Abanderado, el Ojo, procesión de exvotos | ¿Cruzados… o verdugos? | — |
 | 6 | 06 Tadeo, el herrero | Cireneo | ¿Es culpable el que clava por orden? | — |
 | 7 | 07 Íñigo y Tomás | Abanderado, Párroco y monaguillos | ¿Se puede perdonar al que calló? | — |
+| 8 | 08 Elías y las bodas de la capilla | Corazón Abierto; Jimena y Aldonza | ¿Mal sacerdote… o el único bueno? | — |
 | 9 | 09 Sor Leonor, la Súper Monja | Súper Monja; monjas de cera y monaguillos poseídos a su alrededor | ¿Poseída… o libre? | — |
 
 **Material nuevo:** `exvoto_bebe` y `exvoto_parroco` (andar, rezar de pie, rezar de rodillas, levantarse; el Párroco también corre) en `assets/models/characters/`. Ninguno tiene la zancada medida: con ellos, planos quietos o andando en el sitio; los trayectos, solo con el exvoto.
@@ -176,6 +177,24 @@ Estilo: A
 - Sin animaciones nuevas: `abanderado_solo`, `exvoto_parroco_guardia` y `monaguillo_walk`. Plano nuevo: los dos juntos (`abanderado_solo + exvoto_parroco_guardia`, `cerca · A SE · B SW`), mirándose.
 - Lore nuevo en `LORE.md`: Tomás marcha en la Columna porque sigue a sus muchachos, y Íñigo nunca le da órdenes.
 
+## 08 · CÓDICE · I — ELÍAS Y LAS BODAS DE LA CAPILLA
+Estilo: A
+### Parte 1 · corazon_rezar · cortes
+- [cerca · S · vela delante] Una noche, en una capilla lateral, el capellán Elías casó a dos hombres.
+- [SE · vela izq · vela der] Sin campanas ni testigos. Nadie apuntó sus nombres. Esa era la idea.
+- [S · vela delante] El Tribunal de la Luz lo llamaba sodomía. Elías lo llamó sacramento.
+### Parte 2 · corazon_levantarse · cortes · una vez
+- [S · vela izq · vela der] De día era el capellán de Valdenoche. De noche abría la capilla a quien el Tribunal perseguía.
+### Parte 3 · exvoto_walk + exvoto_walk_b · cortes
+- [A E izq · B W der] Bendijo a Jimena y a Aldonza, que compartían casa y lecho.
+- [S arriba>centro] Dio la comunión a desertores, a los que nadie más se la daba.
+### Parte 4 · corazon_walk · cortes
+- [SW] Bendijo a Martín y a Bartolomé, dos soldados de su propia Columna.
+- [N] Y cuando la Iglesia proclamó la cruzada, marchó con ella de capellán. Contra los mismos a los que había bendecido.
+- [cerca · entero · S] Su bendición no los salvó. Fue la única que tuvieron.
+> [cerca · S] Elías: «No los uní yo. (pausa 0.5) Yo solo dije amén.»
+> Pregunta: «¿Mal sacerdote… o el único bueno?»
+
 ## 09 · CÓDICE · II — SOR LEONOR
 ### Parte 1 · super_monja_walk · cortes
 - [cerca · entero · S] La condenaron por tener el demonio dentro. (pausa 0.4) La Catedral se lo cumplió.
@@ -212,6 +231,7 @@ Estilo: A
 | 05 La Columna de Lázaro (Remotion) | ¿Cruzados… o verdugos? | | | |
 | 06 Tadeo, el herrero (Remotion) | ¿Es culpable el que clava por orden? | | | |
 | 07 Íñigo y Tomás (Remotion) | ¿Se puede perdonar al que calló? | | | |
+| 08 Elías y las bodas de la capilla (Remotion) | ¿Mal sacerdote… o el único bueno? | | | |
 | 09 Sor Leonor (Remotion) | ¿Poseída… o libre? | | | |
 
 - **01 Los Bebés** (lista 2026-11-26): `assets/videos/lore02_01_los_bebes_remotion.mp4` (Remotion, composición `Lore0201`, 69,1 s, con voz) y `lore02_01_los_bebes.mp4` (clásico).
@@ -316,6 +336,21 @@ Estilo: A
   - **Encuesta (Instagram):** «¿Se puede perdonar al que calló?» · Sí / No.
   - **Comentario fijado (en las tres redes):** «¿Se puede perdonar al que calló?»
   - **Sin subir:** aprobado por el usuario el 2026-12-01; se publica el día que le toque en el calendario.
+- **08 Elías y las bodas de la capilla** (lista 2026-12-01): `assets/videos/lore02_08_elias_y_las_bodas_de_la_capilla_remotion.mp4` (Remotion, `LoreVideo` como `Lore0208`, 77,8 s, con voz) y `lore02_08_elias_y_las_bodas_de_la_capilla.mp4` (clásico). Sin animaciones nuevas (`corazon_rezar`, `corazon_levantarse`, `corazon_walk`, `exvoto_walk` + `_b`). Los dos hombres casados quedan sin nombre a propósito («Nadie apuntó sus nombres. Esa era la idea»).
+  - **Título (YouTube y portada):** «Casó a dos hombres en secreto · Códice». Alternativa: «Yo solo dije amén · Códice».
+  - **TikTok e Instagram:**
+    > ¿Mal sacerdote… o el único bueno?
+    >
+    > Elías Montoro era el capellán de Valdenoche. Una noche, en una capilla lateral, casó a dos hombres, sin campanas ni testigos. El Tribunal de la Luz lo llamaba sodomía; él lo llamó sacramento.
+    > Bendijo a Jimena y a Aldonza, a Martín y a Bartolomé, y dio la comunión a desertores. Después marchó de capellán con la cruzada, contra los mismos a los que había bendecido.
+    >
+    > Deja tu veredicto en los comentarios.
+    > Próximamente en tu Nintendo DS.
+    >
+    > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
+  - **Encuesta (Instagram):** «¿Mal sacerdote o el único bueno?» · Mal sacerdote / El único bueno.
+  - **Comentario fijado (en las tres redes):** «¿Mal sacerdote… o el único bueno?»
+  - **Sin subir:** aprobado por el usuario el 2026-12-01; se programa para el día que le toca en el calendario (día 8).
 - **09 Sor Leonor** (lista 2026-12-01): `assets/videos/lore02_09_sor_leonor_remotion.mp4` (Remotion, `LoreVideo` como `Lore0209`, 88,4 s, con voz) y `lore02_09_sor_leonor.mp4` (clásico). Animaciones de vídeo nuevas desde los modelos del juego (Súper Monja: rezar, transformarse, andar; plano del aura con monjas de cera y monaguillos poseídos): ver notas del 09. Título en pantalla «SOR LEONOR» en una línea (en dos tapaba la cabeza en los planos cercanos).
   - **Título (YouTube y portada):** «Le dijo que no a un cura · Códice». Alternativa: «No me arrodillo · Códice».
   - **TikTok e Instagram:**
