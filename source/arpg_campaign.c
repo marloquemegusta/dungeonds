@@ -3,6 +3,7 @@
 #include "arpg_progress.h"
 #include "arpg_inv.h"
 #include "arpg_log.h"
+#include "encounters_act1.h"
 #include <string.h>
 
 // One row per penance (QUEST_*, in strict order M1..M6): the object's name, the fixed relic its delivery pays (ARPG_MECH_*,
@@ -115,6 +116,9 @@ void arpg_campaign_descent_begin(void) {
     for (int i = 0; i < ARPG_INV_SPELLS; i++)
         if (inv->spell[i].kind != ARPG_ITEM_EMPTY) s_snap[s_snap_n++] = item_hash(&inv->spell[i]);
     s_snap_valid = 1;
+#if ENCOUNTERS_PROTO
+    enc_huida_cancel();     // a new descent never starts in the middle of the Huida de Terror
+#endif
     notice_clear();         // the notices of the last visit were shown already
     arpg_world_rest();      // entering from the camp: everything is alive again (sleeping no longer does it)
 }
@@ -173,6 +177,9 @@ void arpg_campaign_on_death(int floor_extra) {
         strcat(buf, lost == 1 ? " objeto" : " objetos");
         notice_push(buf);
     }
+#if ENCOUNTERS_PROTO
+    enc_huida_cancel();     // Leonor reached him: the Denuncia is lost (below) and the escape is over
+#endif
     lose_carried();
     s_snap_valid = 0;
     arpg_world_rest();      // the cathedral fills up again (it also does when entering from the camp)
@@ -180,6 +187,9 @@ void arpg_campaign_on_death(int floor_extra) {
 
 void arpg_campaign_on_retreat(void) {
     notice_clear();
+#if ENCOUNTERS_PROTO
+    enc_huida_cancel();
+#endif
     lose_carried();
     s_snap_valid = 0;
 }
@@ -187,6 +197,9 @@ void arpg_campaign_on_retreat(void) {
 // ---- Arrival on foot ----
 void arpg_campaign_arrive_on_foot(void) {
     notice_clear();
+#if ENCOUNTERS_PROTO
+    enc_huida_cancel();     // walking into the camp with the escape on is the success: the Denuncia is delivered below like any object
+#endif
     int now = arpg_quest_deliver_all();
     for (int q = 0; q < QUEST_COUNT; q++) {
         if (!((now >> q) & 1)) continue;

@@ -220,6 +220,11 @@ struct Enemy {
 #define ENEMY_HOME_HIDDEN 8    // ambush at rest (ENC_S_HIDDEN): not drawn until the group wakes
 #define ENEMY_HOME_SHELL 16    // cascaron (Sor Leonor scene): kneeling husk of a nun, hp 0, inert, never recycled or finished (enemy_suspend_update skips it)
 #define ENEMY_HOME_GUARD 2     // spawned as garrison: when the room wakes it goes to ENEMY_STATE_GUARD instead of CHASE
+// Huida de Terror (M5, encounters_act1.c): Sor Leonor and the witnesses of the escape rooms carry these pack ids (no room block has one).
+// Leonor (a Super Monja) takes no damage at all, is never staggered and never finished; her contact kills the hero (enemy_ai.c leonor_huida_step).
+#define ENEMY_PACK_LEONOR 250
+#define ENEMY_PACK_HUIDA 251   // witnesses (Monjas de cera and Monaguillos standing still) and the spiders they turn into
+static inline int enemy_is_leonor(const struct Enemy *e) { return e->pack == ENEMY_PACK_LEONOR && e->type == ENEMY_TYPE_MONJA; }
 static inline int *enemy_home_x(struct Enemy *e) { return e->type == ENEMY_TYPE_SHOOTER ? &e->charge_hit : &e->aim_px; }
 static inline int *enemy_home_y(struct Enemy *e) { return e->type == ENEMY_TYPE_SHOOTER ? &e->strafe_dir : &e->aim_py; }
 #define GUARD_RELEASE_DIST 220   // [TUNABLE-PLACEHOLDER] ground px (dy counts double) from its post: the hero this close releases a guard
@@ -352,6 +357,7 @@ extern int g_hitstop_frames;
  * or when already dead).
  */
 int player_take_damage(PlayerState *player, int damage);
+int player_force_death(PlayerState *player);    // unconditional death (Huida de Terror: Leonor's touch, the clock at 0)
 
 /**
  * A hit with the default damage (ARPG_DMG_DEFAULT). Wrapper of player_take_damage.

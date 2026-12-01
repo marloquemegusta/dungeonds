@@ -2444,6 +2444,14 @@ static void draw_run_hud(uint16_t *buffer) {
                 hud_text(buffer, 6, 6, line, RGB15(27, 20, 11) | BIT(15));
             }
         }
+        {   // Huida de Terror (Sor Leonor, DESIGN.md 7): the clock of the escape, m:ss, small and at the top right, opposite the room name (red in the last 30 s)
+            const int secs = enc_huida_clock_sec();
+            if (secs >= 0) {
+                char clock[16];
+                snprintf(clock, sizeof(clock), "%d:%02d", secs / 60, secs % 60);
+                hud_text(buffer, SCREEN_W - hud_text_width(clock) - 6, 6, clock, secs < 30 ? red : (RGB15(26, 23, 17) | BIT(15)));
+            }
+        }
 #else
         // Intro capture ROMs (cathedral-sandbox, remate-sandbox): no "Nv. N" or xp bar in the clips.
 #if SANDBOX && (CATHEDRAL_AI == 1 || REMATE_SANDBOX)
@@ -4056,6 +4064,9 @@ static void on_vblank_irq(void) {
 // The camp is its own playable room (camp.c): one screen wide and two tall, shown whole across both
 // screens. Entering it swaps g_arena to the camp, places the hero by the bonfire and stops the run.
 static void enter_camp_scene(void) {
+#if ENCOUNTERS_PROTO
+    enc_huida_cancel();             // whatever brings the hero to the camp (death, retreat, end of the demo, new game, continue) ends the Huida de Terror
+#endif
     camp_set_active(1);
     g_arena = camp_arena();
     apply_arena_palette();

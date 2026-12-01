@@ -50,11 +50,14 @@ typedef struct {
     uint8_t altar_bits;       // 81 u8  g_arpg.altars_lo & 0xFF (bit = room: 0 Nave 1, 2 Nave 3, 3 Nave 4 alto)
     uint8_t camp_selector;    // 82 u8  1 while the M1..M6 selector is open (camp ROM)
     uint8_t in_camp;          // 83 u8  1 while the hero is in the camp
+    uint8_t mision;           // 84 u8  "mision" of the JSON (1..6; 0 = none): a campaign ROM that starts in a room
+    uint8_t level;            // 85 u8  hero level now
 } MiniromDbg;
 extern volatile MiniromDbg g_minirom_dbg;
 
 void minirom_tick(void);                // every pass of the main loop: the campaign mailbox (quest bits, altars, camp)
 int minirom_camp_start(void);          // 1 = the JSON asks for the camp ("sala": "campamento"): main.c enters the camp and opens the selector
+int  minirom_room_forced(void);        // mini ROM with "mision": every descent lands in the room of the JSON (no altar list at the camp door)
 void minirom_apply_mission(int m);     // camp ROM: mission m (0..5) is the penance in force; the previous ones are delivered, their altars touched
 int minirom_boot(void);                // sets room, tests and hero kit; 0 = room not found. Call before the first arena_restart()
 void minirom_boot_done(void);          // after that first arena_restart()

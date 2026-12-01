@@ -155,6 +155,10 @@ int enc_scene_fade(void);
 int enc_scene_arrow(void);
 int enc_scene_focus(int *x, int *y);
 int enc_scene_pulse(int slot);
+// Huida de Terror (M5: Sor Leonor chases the hero from her gallery to the camp, DESIGN.md 7). enc_huida_clock_sec() = seconds left of the 2:30 clock (rounded up),
+// -1 when there is no escape or Leonor's bridge is not over; enc_huida_cancel() ends it (death, retreat, arrival at the camp, a new descent).
+int enc_huida_clock_sec(void);
+void enc_huida_cancel(void);
 int enc_tomas_guarding(const Enemy *e);   // 1 = don Tomás with his guard up (anything but the open window and the kneeling): the punches bounce
 int enc_tomas_scene_done(void);            // 1 = the entrance scene of don Tomás is over (the fight proper has begun)
 int enc_is_tomas(const Enemy *e);          // 1 = the Parroco of the Capilla del parroco (miniboss don Tomas, DESIGN.md)

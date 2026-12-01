@@ -208,7 +208,7 @@ static void zone_start(GlifoZone *z) {
 }
 
 static int enemy_in_zone(const Enemy *en, int e, const GlifoZone *z) {
-    if (g_enemy_ally[e] || !en->active || en->hp <= 0) return 0;
+    if (g_enemy_ally[e] || !en->active || en->hp <= 0 || enemy_is_leonor(en)) return 0;   // Sor Leonor (Huida) is out of every zone: no Redil pull, no Zarza fire, no Juicio
     return ground_inside(TO_INT(en->x) - z->cx, TO_INT(en->y) - z->cy, z->radius);
 }
 
