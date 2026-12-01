@@ -16,5 +16,7 @@
 #define MR_BOLSA_DATOS { { 0 } }
 #define MR_N_MECANICAS 0
 static const uint8_t MR_MECANICAS[] = { 0 };
+#define MR_LLEVANDO 0
+#define MR_SALAS_LIMPIAS 0
 #define MR_N_ENEMIGOS 1
 static const MiniromEnemy MR_ENEMIGOS[] = { { ENC_E_OJO, ENC_S_AWAKE, 60, -40 } };

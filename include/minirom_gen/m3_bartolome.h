@@ -2,6 +2,7 @@
 // GENERADO por tools/minirom.py desde minirom/m3-bartolome.json. No editar.
 #define MR_SALA_PRUEBAS 0
 #define MR_SALA ""
+#define MR_DESDE ""
 #define MR_EQUIPO_TODO 0
 #define MR_INVULNERABLE 0
 #define MR_INMORTALES 0
@@ -15,5 +16,7 @@
 #define MR_BOLSA_DATOS { { 0 } }
 #define MR_N_MECANICAS 0
 static const uint8_t MR_MECANICAS[] = { 0 };
+#define MR_LLEVANDO 0
+#define MR_SALAS_LIMPIAS 0
 #define MR_N_ENEMIGOS 0
 static const MiniromEnemy MR_ENEMIGOS[] = { { 0, 0, 0, 0 } };
