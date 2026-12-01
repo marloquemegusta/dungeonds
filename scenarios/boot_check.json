@@ -75,7 +75,7 @@
     },
     {
       "button_down": "RIGHT",
-      "frames": 20,
+      "frames": 10,
       "comment": "camp: un poco a la derecha para rodear la hoguera (bloquea su base), luego arriba hasta la puerta"
     },
     {
