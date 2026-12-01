@@ -92,7 +92,7 @@ Penitentes de Valdenoche que rezaron hasta volverse cera. Siguen en procesión c
 
 ### El Cireneo — Bartolomé Ruiz, «el Liebre» (`CÓDICE · III`)
 Soldado de la Columna. En la Quiebra le ordenaron abrir fuego sobre una procesión de exvotos: sus vecinos de Valdenoche. Bajó el fusil y huyó. El acta del Tribunal dice que volvió de rodillas y pidió que le clavaran la cruz a la espalda para no volver a huir. El acta la escribió el Tribunal: en realidad le sacaron de casa de Inés. Lo que sí es verdad es que la cruz la pidió él, para no poder volver a huir y no tener que pensar.
-- **Tadeo, el herrero de la Columna.** Clavó la cruz por orden del Tribunal. No ha vuelto a tocar un clavo.
+- **Tadeo, el herrero de la Columna.** Herraba los caballos de la Columna y conocía a Bartolomé desde crío. Clavó la cruz por orden del Tribunal, y Bartolomé le pidió que no le temblara el pulso. Por obedecer no le condenaron: es el único de esta historia que no entró en la Catedral. Sigue en Valdenoche, con la fragua apagada desde aquella noche, y no ha vuelto a tocar un clavo.
 *Ficha oficial:* «Ayudó a cargar una cruz. Ahora la cruz le carga a él.»
 
 ### El Ojo del Tribunal — Gaspar Valcárcel y sus inquisidores (`CÓDICE · IV`)
