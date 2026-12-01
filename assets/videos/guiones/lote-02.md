@@ -4,7 +4,7 @@ Escritos contra `LORE.md`. Entrada directa del generador (`codice-lore-video`, `
 
 > **Guiones preliminares.** Salvo los marcados como cerrados, son una primera idea. Cada uno se reescribe en detalle el día que le toca y, al publicarlo, queda aquí tal cual se renderizó.
 >
-> **Cerrados:** 01 (Los Bebés), 02 (Gaspar), 03 (Don Tomás), 04 (Martín Arce) y 05 (La Columna de Lázaro), publicados abajo tal cual se renderizaron.
+> **Cerrados:** 01 (Los Bebés), 02 (Gaspar), 03 (Don Tomás), 04 (Martín Arce), 05 (La Columna de Lázaro) y 06 (Tadeo, el herrero), publicados abajo tal cual se renderizaron.
 
 **Lo que trae este lote:** personas que el lore ya nombraba sin vídeo propio (Martín, Gaspar, Tadeo, la Columna) y las dos figuras nuevas de `LORE.md` (los Bebés y don Tomás, el Párroco). Anselmo queda fuera hasta decidir qué fue de él (`LORE.md` §9).
 
@@ -19,7 +19,7 @@ Regla del lote 01: nunca el mismo personaje en pantalla dos días seguidos.
 | 3 | 03 Don Tomás | Párroco y monaguillos | ¿Habrías abierto la puerta? | — |
 | 4 | 04 Martín Arce | Corazón Abierto | ¿Fue el más afortunado de la Columna… o el más castigado? | — |
 | 5 | 05 La Columna de Lázaro | Abanderado, el Ojo, procesión de exvotos | ¿Cruzados… o verdugos? | — |
-| 6 | 06 Tadeo, el herrero | Cireneo | ¿Es culpable el que clava por orden? | Voz de Tadeo; decidir qué fue de Tadeo |
+| 6 | 06 Tadeo, el herrero | Cireneo | ¿Es culpable el que clava por orden? | — |
 | 7 | 07 El que calló y el que se plantó | Párroco frente al Abanderado | ¿Quién de los dos pecó? | Escribir en `LORE.md` que Tomás marcha bajo el estandarte de Íñigo |
 
 **Material nuevo:** `exvoto_bebe` y `exvoto_parroco` (andar, rezar de pie, rezar de rodillas, levantarse; el Párroco también corre) en `assets/models/characters/`. Ninguno tiene la zancada medida: con ellos, planos quietos o andando en el sitio; los trayectos, solo con el exvoto.
@@ -28,14 +28,13 @@ Regla del lote 01: nunca el mismo personaje en pantalla dos días seguidos.
 - Narrador: 5egO01tkUjEzu7xSSE8M
 - Elías: AZSMzFaZsuZZS1Qsqytv
 - Remedios: BFUc9BU4Tlk58ZBkwuS3
-- Bartolomé: archivo:assets/videos/voces/bartolome_cita.mp3
+- Bartolomé: archivo:assets/videos/voces/bartolome_tadeo_cita.mp3
 - Íñigo: iHCoxvyy4J2mUw5uRJED
 - Gaspar: rC1yBQViNSR6g3kqT94H
 - Monaguillos: PJca6lR0NZwKiJY56HrR
 - Martín: b3pxCaASmiYnfI28HI7s
 - Tomás: archivo:assets/videos/voces/tomas_cita.mp3
 
-Por elegir: Tadeo.
 
 ---
 
@@ -136,11 +135,17 @@ Estilo: A
 
 ## 06 · CÓDICE · III — TADEO, EL HERRERO
 ### Parte 1 · cireneo_walk · cortes
-- [cerca · entero · S] Tadeo, el herrero de la Columna, clavó una cruz a la espalda de un vecino.
-- [SE] Herraba los caballos y arreglaba los fusiles. Conocía a Bartolomé desde niño.
-- [negro · sfx assets/videos/sfx/martillo_clavo.wav fin] El Tribunal se lo ordenó. Y obedeció.
-- [cerca · entero · S] No ha vuelto a tocar un clavo.
-> [cerca · entero · S] Bartolomé: «No le guardo rencor. (pausa 0.6) Él sí.»
+- [cerca · entero · S] La cruz que Bartolomé lleva a la espalda se la clavó un amigo.
+- [cerca · entero · SE] Tadeo, el herrero de la Columna de Lázaro. Le conocía desde que era un crío.
+### Parte 2 · cireneo_sincruz_triste · cortes
+- [cerca · entero · SW] Cuando sacaron al Liebre de casa de Inés, Gaspar Valcárcel firmó la orden. Y mandó llamar al herrero.
+- [cerca · entero · S] Bartolomé no le suplicó. Solo le pidió que no le temblara el pulso.
+### Parte 3 · cireneo_walk · cortes
+- [negro · sfx assets/videos/sfx/martillo_clavo.wav fin] No le tembló.
+- [cerca · entero · N] A Bartolomé le condenaron a la Catedral. A Tadeo, no. Había obedecido.
+- [cerca · entero · S] Es el único de esta historia que sigue fuera. En Valdenoche, su fragua está fría desde aquella noche.
+- [cerca · entero · SW] No ha vuelto a tocar un clavo.
+> [cerca · entero · S] Bartolomé: «Yo le perdoné. Él no se perdona.»
 > Pregunta: «¿Es culpable el que clava por orden?»
 
 ## 07 · CÓDICE · V — EL QUE CALLÓ Y EL QUE SE PLANTÓ
@@ -164,6 +169,7 @@ Estilo: A
 | 03 Don Tomás (Remotion) | ¿Habrías abierto la puerta? | | | |
 | 04 Martín Arce (Remotion) | ¿Fue el más afortunado de la Columna… o el más castigado? | | | |
 | 05 La Columna de Lázaro (Remotion) | ¿Cruzados… o verdugos? | | | |
+| 06 Tadeo, el herrero (Remotion) | ¿Es culpable el que clava por orden? | | | |
 
 - **01 Los Bebés** (lista 2026-11-26): `assets/videos/lore02_01_los_bebes_remotion.mp4` (Remotion, composición `Lore0201`, 69,1 s, con voz) y `lore02_01_los_bebes.mp4` (clásico).
   - **Título (YouTube y portada):** «Los Bebés · Códice». Alternativa: «Yo les di cera · Códice».
@@ -237,3 +243,18 @@ Estilo: A
   - **Encuesta (Instagram):** «¿Cruzados o verdugos?» · Cruzados / Verdugos.
   - **Comentario fijado (en las tres redes):** «¿Cruzados… o verdugos?»
   - **Subido 2026-11-30 desde Chrome:** Instagram elcodicends (https://www.instagram.com/elcodicends/reel/DgXP5boIrHw/), TikTok elcodicends (TikTok Studio, sin revisiones automáticas) y YouTube elcodicends (https://youtube.com/shorts/tU2vybuo66w). Falta fijar el comentario y la encuesta de Instagram desde la app.
+- **06 Tadeo, el herrero** (lista 2026-12-01): `assets/videos/lore02_06_tadeo_el_herrero_remotion.mp4` (Remotion, `LoreVideo` como `Lore0206`, 63,8 s, con voz) y `lore02_06_tadeo_el_herrero.mp4` (clásico). Sin animaciones nuevas. Decisión de lore: Tadeo obedeció, no le condenaron y sigue en Valdenoche (`LORE.md`). La cita era «No le guardo rencor. Él sí.» y se cambió por ambigua; voz de Bartolomé: toma plana elegida por el usuario (`voces/bartolome_tadeo_cita.mp3`).
+  - **Título (YouTube y portada):** «Clavó la cruz de su amigo · Códice». Alternativa: «Él no se perdona · Códice».
+  - **TikTok e Instagram:**
+    > ¿Es culpable el que clava por orden?
+    >
+    > Tadeo era el herrero de la Columna de Lázaro y conocía a Bartolomé desde crío. Cuando el Tribunal atrapó al Liebre, Gaspar Valcárcel firmó la orden y Tadeo le clavó la cruz a la espalda.
+    > Por obedecer, no le condenaron. Sigue en Valdenoche, con la fragua fría desde aquella noche. No ha vuelto a tocar un clavo.
+    >
+    > Deja tu veredicto en los comentarios.
+    > Próximamente en tu Nintendo DS.
+    >
+    > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
+  - **Encuesta (Instagram):** «¿Es culpable el que clava por orden?» · Culpable / Inocente.
+  - **Comentario fijado (en las tres redes):** «¿Es culpable el que clava por orden?»
+  - **Subido 2026-12-01 desde Chrome:** Instagram elcodicends (https://www.instagram.com/elcodicends/reel/DgZ8gJeIzTB/), TikTok elcodicends (TikTok Studio, en revisión) y YouTube elcodicends (https://youtube.com/shorts/lSkv7-bf4R8). Falta fijar el comentario y la encuesta de Instagram desde la app.
