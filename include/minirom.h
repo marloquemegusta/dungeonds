@@ -56,6 +56,7 @@ extern volatile MiniromDbg g_minirom_dbg;
 void minirom_tick(void);                // every pass of the main loop: the campaign mailbox (quest bits, altars, camp)
 int minirom_camp_start(void);          // 1 = the JSON asks for the camp ("sala": "campamento"): main.c enters the camp and opens the selector
 void minirom_apply_mission(int m);     // camp ROM: mission m (0..5) is the penance in force; the previous ones are delivered, their altars touched
+int minirom_from_room(void);           // room named by "desde" (the hero lands by its door), -1 = none
 int minirom_boot(void);                // sets room, tests and hero kit; 0 = room not found. Call before the first arena_restart()
 void minirom_boot_done(void);          // after that first arena_restart()
 void minirom_on_restart(void);         // called by arena_restart(): the list of enemies is placed again

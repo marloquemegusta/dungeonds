@@ -20,7 +20,8 @@ DEV_SKILL = r"C:\codexlocal\skills\agentic-ds-dev-minirom"
 
 DEFAULTS = {
     "enemigos": "como_en_el_juego",
-    "heroe": {"equipo": "todo", "mecanicas": [], "nivel": 0, "bolsa": [], "tomos": []},
+    "heroe": {"equipo": "todo", "mecanicas": [], "nivel": 0, "mision": 0, "bolsa": [], "tomos": []},
+    "desde": "",
     "botin": {"peldano": 0, "prob": 0},
     "pruebas": {"invulnerable": False, "enemigos_inmortales": False, "reaparecen": False, "vida_jefe": 0},
     "depuracion": [],
@@ -88,6 +89,11 @@ def validate(spec):
     for m in h["mecanicas"]:
         if not isinstance(m, str) or m.upper() not in mechs:
             fail("mecanica desconocida %r (validas: %s)" % (m, ", ".join(sorted(mechs))))
+    check_type(h, "mision", int, "heroe")
+    if not 0 <= h["mision"] <= 6:
+        fail("heroe.mision: 0 (ninguna) o 1..6: arranca con el estado de inicio de esa mision (previas entregadas, nivel, equipo y XP de la ROM de campana)")
+    if not isinstance(spec["desde"], str):
+        fail("desde: nombre de la sala por cuya puerta llega el heroe (vacio = como al arrancar)")
     check_type(h, "nivel", int, "heroe")
     if not 0 <= h["nivel"] <= 40:
         fail("heroe.nivel: 0 (el del equipo) o 1..40; con nivel, SELECT+L/R lo cambian en la mini ROM")
@@ -186,6 +192,8 @@ def gen_header(spec):
     ]
     mech = ["ARPG_MECH_" + m.upper() for m in h["mecanicas"]]
     lines.append("#define MR_NIVEL_HEROE %d" % h["nivel"])
+    lines.append("#define MR_MISION %d" % h["mision"])
+    lines.append('#define MR_DESDE "%s"' % spec["desde"].replace("\\", "\\\\").replace('"', '\\"'))
     lines.append("#define MR_TOMO_GLIFO %s" % c_bool("glifo" in h["tomos"]))
     lines.append("#define MR_PELDANO %d" % spec["botin"]["peldano"])
     lines.append("#define MR_PROB_BOTIN %d" % spec["botin"]["prob"])

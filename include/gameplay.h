@@ -220,6 +220,8 @@ struct Enemy {
 #define ENEMY_HOME_HIDDEN 8    // ambush at rest (ENC_S_HIDDEN): not drawn until the group wakes
 #define ENEMY_HOME_SHELL 16    // cascaron (Sor Leonor scene): kneeling husk of a nun, hp 0, inert, never recycled or finished (enemy_suspend_update skips it)
 #define ENEMY_HOME_GUARD 2     // spawned as garrison: when the room wakes it goes to ENEMY_STATE_GUARD instead of CHASE
+#define ENEMY_HOME_FAROL 32    // Farol de Absolucion (Padre Anselmo, M4): a still prop with life, drawn from farol_sprite.h; no AI, no shadow, no loot
+#define ENEMY_HOME_ANSELMO 64  // Padre Anselmo: the body of an Ojo that never shoots; encounters_act1.c moves him and decides when he can be hit
 static inline int *enemy_home_x(struct Enemy *e) { return e->type == ENEMY_TYPE_SHOOTER ? &e->charge_hit : &e->aim_px; }
 static inline int *enemy_home_y(struct Enemy *e) { return e->type == ENEMY_TYPE_SHOOTER ? &e->strafe_dir : &e->aim_py; }
 #define GUARD_RELEASE_DIST 220   // [TUNABLE-PLACEHOLDER] ground px (dy counts double) from its post: the hero this close releases a guard

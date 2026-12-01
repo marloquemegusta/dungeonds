@@ -327,6 +327,10 @@ static int tomas_takes_blow(Enemy *e, int damage) {
 static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int quiet) {
     if (!e || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || e->state == ENEMY_STATE_REMATE) return;
 #if ENCOUNTERS_PROTO
+    if (enc_anselmo_bounces(e)) {                // Padre Anselmo while a farol burns: the blow rebounds (spark and hit sound, no damage, no number)
+        if (!quiet) { e->hit_timer = 8; if (!g_enemy_hit_silent) sfx_play(SND_ENEMY_HIT, TO_INT(e->x)); }
+        return;
+    }
     if (boss_blocks_damage(e)) return;           // the invulnerable second of a phase change (DESIGN.md 17.4.7)
     if (tomas_takes_blow(e, damage)) return;     // don Tomas never dies in combat: he kneels at the reel threshold (DESIGN.md)
 #endif
@@ -462,6 +466,9 @@ void burn_ignite_src(Enemy *e, int dps) {
 
 void burn_ignite(Enemy *e) {
     if (!e || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE) return;
+#if ENCOUNTERS_PROTO
+    if (enc_anselmo_bounces(e)) return;           // the fire does not take on an untouchable Anselmo
+#endif
     if (!e->burning) {
         e->burn_tick = 0;
         const int sl = (int)(e - g_enemies);
