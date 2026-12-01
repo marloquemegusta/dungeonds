@@ -1,0 +1,280 @@
+{
+  "name": "m1_xp_una_sola_vez",
+  "description": "Mini ROM m1-tribunal: el Tribunal cae y el Sello paga su XP (xp sube, bit 0 de quest_xp_paid). El heroe muere: el escenario hace por poke lo que el juego hace al dormir en el camp (suelta el Sello y revive el grupo de la sala; la mini ROM solo reinicia la sala). Al matar otra vez al Tribunal y recoger el Sello la XP no vuelve a subir.",
+  "suite": true,
+  "tags": [
+    "m1-tribunal",
+    "xp-mision"
+  ],
+  "state": {
+    "elf": "../.ds-game-dev/build/out/dungeonds-mini-m1-tribunal.elf",
+    "symbols": {
+      "dbg": "g_minirom_dbg",
+      "gps": "g_player_state",
+      "en": "g_enemies",
+      "stats": "g_enc_stats",
+      "quest": "g_quest",
+      "arpg": "g_arpg"
+    },
+    "default_symbol": "dbg",
+    "fields": {
+      "frames": {
+        "offset": 20,
+        "type": "u32"
+      },
+      "hero_hp": {
+        "symbol": "gps",
+        "offset": 0,
+        "type": "s32"
+      },
+      "carrying": {
+        "symbol": "quest",
+        "offset": 1,
+        "type": "u8"
+      },
+      "delivered": {
+        "symbol": "quest",
+        "offset": 0,
+        "type": "u8"
+      },
+      "xp": {
+        "symbol": "arpg",
+        "offset": 8,
+        "type": "u32"
+      },
+      "ojos": {
+        "symbol": "stats",
+        "offset": 192,
+        "type": "u8"
+      },
+      "enemies": {
+        "offset": 2,
+        "type": "s16"
+      },
+      "restarts": {
+        "offset": 12,
+        "type": "u16"
+      },
+      "room_ok": {
+        "offset": 15,
+        "type": "u8"
+      },
+      "dead5": {
+        "symbol": "arpg",
+        "offset": 519,
+        "type": "u8"
+      },
+      "xp_paid": {
+        "symbol": "arpg",
+        "offset": 513,
+        "type": "u8"
+      }
+    }
+  },
+  "steps": [
+    {
+      "wait_until": {
+        "field": "frames",
+        "min_value": 12,
+        "timeout_frames": 900
+      },
+      "state_capture": "antes",
+      "capture": "01_antes"
+    },
+    {
+      "poke": [
+        {
+          "symbol": "en",
+          "offset": 28,
+          "type": "s32",
+          "value": 0
+        },
+        {
+          "symbol": "en",
+          "offset": 152,
+          "type": "s32",
+          "value": 0
+        },
+        {
+          "symbol": "en",
+          "offset": 276,
+          "type": "s32",
+          "value": 0
+        },
+        {
+          "symbol": "en",
+          "offset": 400,
+          "type": "s32",
+          "value": 0
+        },
+        {
+          "symbol": "en",
+          "offset": 524,
+          "type": "s32",
+          "value": 0
+        },
+        {
+          "symbol": "en",
+          "offset": 648,
+          "type": "s32",
+          "value": 0
+        },
+        {
+          "symbol": "en",
+          "offset": 772,
+          "type": "s32",
+          "value": 0
+        }
+      ],
+      "frames": 90,
+      "state_capture": "cae1",
+      "capture": "02_cae_el_tribunal"
+    },
+    {
+      "frames": 60,
+      "state_capture": "sello1",
+      "capture": "03_sello_del_claustro"
+    },
+    {
+      "poke": [
+        {
+          "field": "hero_hp",
+          "value": 0
+        },
+        {
+          "field": "carrying",
+          "value": 0
+        },
+        {
+          "field": "dead5",
+          "value": 0
+        }
+      ],
+      "frames": 10
+    },
+    {
+      "wait_until": {
+        "field": "restarts",
+        "min_value": 1,
+        "timeout_frames": 1500
+      },
+      "frames": 30
+    },
+    {
+      "wait_until": {
+        "field": "ojos",
+        "equals": 3,
+        "timeout_frames": 1500
+      },
+      "frames": 60,
+      "state_capture": "muerto",
+      "capture": "04_tras_morir"
+    },
+    {
+      "poke": [
+        {
+          "symbol": "en",
+          "offset": 28,
+          "type": "s32",
+          "value": 0
+        },
+        {
+          "symbol": "en",
+          "offset": 152,
+          "type": "s32",
+          "value": 0
+        },
+        {
+          "symbol": "en",
+          "offset": 276,
+          "type": "s32",
+          "value": 0
+        },
+        {
+          "symbol": "en",
+          "offset": 400,
+          "type": "s32",
+          "value": 0
+        },
+        {
+          "symbol": "en",
+          "offset": 524,
+          "type": "s32",
+          "value": 0
+        },
+        {
+          "symbol": "en",
+          "offset": 648,
+          "type": "s32",
+          "value": 0
+        },
+        {
+          "symbol": "en",
+          "offset": 772,
+          "type": "s32",
+          "value": 0
+        }
+      ],
+      "frames": 90,
+      "state_capture": "cae2",
+      "capture": "05_cae_otra_vez"
+    },
+    {
+      "frames": 60,
+      "state_capture": "sello2",
+      "capture": "06_sello_otra_vez"
+    }
+  ],
+  "assertions": {
+    "state_changes": [
+      {
+        "at": "antes",
+        "field": "carrying",
+        "equals": 0
+      },
+      {
+        "at": "sello1",
+        "field": "carrying",
+        "equals": 1
+      },
+      {
+        "at": "sello1",
+        "field": "xp",
+        "min_value": 1
+      },
+      {
+        "at": "muerto",
+        "field": "carrying",
+        "equals": 0
+      },
+      {
+        "at": "muerto",
+        "field": "ojos",
+        "equals": 3
+      },
+      {
+        "at": "sello2",
+        "field": "carrying",
+        "equals": 1
+      },
+      {
+        "from": "sello1",
+        "to": "sello2",
+        "field": "xp",
+        "max_delta": 0,
+        "min_delta": 0
+      },
+      {
+        "from": "antes",
+        "to": "sello1",
+        "field": "xp",
+        "min_delta": 1
+      },
+      {
+        "at": "sello1",
+        "field": "xp_paid",
+        "equals": 1
+      }
+    ]
+  }
+}
