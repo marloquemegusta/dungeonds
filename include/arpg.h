@@ -8,7 +8,7 @@
 
 // Hero life is in points (not hearts): base plus per level.
 #define ARPG_HP_BASE 100            // [TUNABLE-PLACEHOLDER] life at level 1
-#define ARPG_HP_PER_LEVEL 80        // [TUNABLE-PLACEHOLDER] life gained per level
+#define ARPG_HP_PER_LEVEL 40        // [TUNABLE-PLACEHOLDER] life gained per level
 // Mana: spent by spells, regenerated slowly.
 #define ARPG_MANA_BASE 60           // [TUNABLE-PLACEHOLDER] mana at level 1
 #define ARPG_MANA_PER_LEVEL 10       // [TUNABLE-PLACEHOLDER] mana gained per level
@@ -30,7 +30,7 @@
 #define ARPG_SMONJA_GLIFO_MARGIN 14 // [TUNABLE-PLACEHOLDER] ground px past the glifo's edge she keeps running to
 #define ARPG_DMG_MONJA 10           // [TUNABLE-PLACEHOLDER] support tier: her blow is weak when cornered
 #define ARPG_DMG_CIRENEO 36         // [TUNABLE-PLACEHOLDER] ENEMY_TYPE_CHARGER
-#define ARPG_DMG_OJO 15             // [TUNABLE-PLACEHOLDER] ENEMY_TYPE_SHOOTER (was 30: killed a level 1 hero in 4 hits in the Nave 2)
+#define ARPG_DMG_OJO 30             // [TUNABLE-PLACEHOLDER] ENEMY_TYPE_SHOOTER (difficulty pass 2026-12-01: back to 30; i-frames are now 30)
 #define ARPG_DMG_ABANDERADO 25      // [TUNABLE-PLACEHOLDER]
 #define ARPG_DMG_CAMPANERO 25       // [TUNABLE-PLACEHOLDER] contact damage of the Campanero (DESIGN.md 9)
 #define ARPG_DMG_CAMPANERO_TOQUE 30 // [TUNABLE-PLACEHOLDER] the major toll's ring on the hero
@@ -87,8 +87,8 @@
 #define ARPG_SMONJA_WARN_FRAMES 30      // [TUNABLE-PLACEHOLDER] still and trembling before the charge (0.5 s)
 #define ARPG_SMONJA_CHARGE_SPEED 768    // [TUNABLE-PLACEHOLDER] 8.8 ground px/frame of the charge (3 px/frame)
 #define ARPG_SMONJA_CHARGE_FRAMES 48    // [TUNABLE-PLACEHOLDER] max frames of the charge (~144 ground px) if it touches nothing
-#define ARPG_SMONJA_HIT_RADIUS 24       // [TUNABLE-PLACEHOLDER] ground px: the headbutt lands (and the charge stops) inside this
-#define ARPG_SMONJA_CHARGE_LOCK_DIST 40 // [TUNABLE-PLACEHOLDER] ground px: the charge steers after the hero until this close, then locks its heading
+#define ARPG_SMONJA_HIT_RADIUS 16       // [TUNABLE-PLACEHOLDER] ground px: the headbutt lands (and the charge stops) inside this
+#define ARPG_SMONJA_CHARGE_LOCK_DIST 90 // [TUNABLE-PLACEHOLDER] ground px: the charge steers after the hero until this close, then locks its heading
 #define ARPG_SMONJA_CHARGE_STEER 2      // [TUNABLE-PLACEHOLDER] steering sharpness: heading = (heading * (2^N - 1) + toward hero) / 2^N each frame
 #define ARPG_SMONJA_CHARGE_DAMAGE 30    // [TUNABLE-PLACEHOLDER] damage of the charge
 #define ARPG_SMONJA_RECOVER_FRAMES 9    // [TUNABLE-PLACEHOLDER] still after the headbutt / end of the charge: her weak moment

@@ -327,7 +327,7 @@ void enemy_puddles_render(uint16_t *buffer, int cam_x, int cam_y);
 // ---------------------------------------------------------------------------
 
 #define PLAYER_MAX_HP 5              // hits the player can take
-#define PLAYER_IFRAMES 60            // invulnerability frames after a hit
+#define PLAYER_IFRAMES 30            // invulnerability frames after a hit
 
 struct PlayerState {
     int hp;             // life in points (ARPG: arpg.h)

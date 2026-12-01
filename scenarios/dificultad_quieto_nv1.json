@@ -1,0 +1,305 @@
+{
+ "name": "dificultad_quieto_nv1",
+ "description": "Heroe quieto junto al grupo a nivel 1 (SELECT+L x4): vida cada 0,5 s.",
+ "suite": false,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-dificultad.elf",
+  "symbols": {
+   "dbg": "g_minirom_dbg",
+   "gps": "g_player_state",
+   "en": "g_enemies"
+  },
+  "default_symbol": "dbg",
+  "fields": {
+   "room": {
+    "offset": 0,
+    "type": "s16"
+   },
+   "enemies": {
+    "offset": 2,
+    "type": "s16"
+   },
+   "enemy_hp": {
+    "offset": 4,
+    "type": "s32"
+   },
+   "restarts": {
+    "offset": 12,
+    "type": "u16"
+   },
+   "error": {
+    "offset": 14,
+    "type": "u8"
+   },
+   "room_ok": {
+    "offset": 15,
+    "type": "u8"
+   },
+   "frames": {
+    "offset": 20,
+    "type": "u32"
+   },
+   "boss_hp": {
+    "offset": 16,
+    "type": "s32"
+   },
+   "frozen": {
+    "offset": 24,
+    "type": "u8"
+   },
+   "hero_hp": {
+    "symbol": "gps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "tp_boss": {
+    "offset": 25,
+    "type": "u8"
+   },
+   "mech_mask": {
+    "offset": 72,
+    "type": "u32"
+   },
+   "hits": {
+    "offset": 76,
+    "type": "u16"
+   },
+   "hero_x": {
+    "offset": 68,
+    "type": "s16"
+   },
+   "hero_y": {
+    "offset": 70,
+    "type": "s16"
+   },
+   "e0_x": {
+    "offset": 28,
+    "type": "s16"
+   },
+   "e0_y": {
+    "offset": 30,
+    "type": "s16"
+   },
+   "e0_alive": {
+    "offset": 33,
+    "type": "u8"
+   },
+   "e0_drift": {
+    "offset": 34,
+    "type": "s16"
+   },
+   "e0_shift": {
+    "offset": 36,
+    "type": "s16"
+   },
+   "e1_x": {
+    "offset": 38,
+    "type": "s16"
+   },
+   "e1_y": {
+    "offset": 40,
+    "type": "s16"
+   },
+   "e1_alive": {
+    "offset": 43,
+    "type": "u8"
+   },
+   "e1_drift": {
+    "offset": 44,
+    "type": "s16"
+   },
+   "e1_shift": {
+    "offset": 46,
+    "type": "s16"
+   },
+   "e2_x": {
+    "offset": 48,
+    "type": "s16"
+   },
+   "e2_y": {
+    "offset": 50,
+    "type": "s16"
+   },
+   "e2_alive": {
+    "offset": 53,
+    "type": "u8"
+   },
+   "e2_drift": {
+    "offset": 54,
+    "type": "s16"
+   },
+   "e2_shift": {
+    "offset": 56,
+    "type": "s16"
+   },
+   "e3_x": {
+    "offset": 58,
+    "type": "s16"
+   },
+   "e3_y": {
+    "offset": 60,
+    "type": "s16"
+   },
+   "e3_alive": {
+    "offset": 63,
+    "type": "u8"
+   },
+   "e3_drift": {
+    "offset": 64,
+    "type": "s16"
+   },
+   "e3_shift": {
+    "offset": 66,
+    "type": "s16"
+   }
+  }
+ },
+ "steps": [
+  {
+   "wait_until": {
+    "field": "frames",
+    "min_value": 150,
+    "timeout_frames": 900
+   }
+  },
+  {
+   "wait_until": {
+    "field": "frozen",
+    "equals": 0,
+    "timeout_frames": 1500
+   },
+   "frames": 2
+  },
+  {
+   "button_down": "SELECT",
+   "frames": 3
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 3
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 3
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 3
+  },
+  {
+   "button_down": "L",
+   "frames": 2
+  },
+  {
+   "button_up": "L",
+   "frames": 3
+  },
+  {
+   "button_up": "SELECT",
+   "frames": 10,
+   "state_capture": "nivel"
+  },
+  {
+   "frames": 1,
+   "capture": "t00",
+   "state_capture": "t00"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t01"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t02",
+   "capture": "t02"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t03"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t04",
+   "capture": "t04"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t05"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t06",
+   "capture": "t06"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t07"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t08",
+   "capture": "t08"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t09"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t10",
+   "capture": "t10"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t11"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t12",
+   "capture": "t12"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t13"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t14",
+   "capture": "t14"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t15"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t16",
+   "capture": "t16"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t17"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t18",
+   "capture": "t18"
+  },
+  {
+   "frames": 30,
+   "state_capture": "t19"
+  }
+ ]
+}
