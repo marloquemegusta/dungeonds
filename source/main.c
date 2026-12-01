@@ -4758,6 +4758,7 @@ int main(void) {
                        !menu_is_open() && !ENC_STOPPED() && !LAB_PAUSED() &&
                        (!s_strip_mode || !g_player_state.is_dead) && !entered_camp;
             if (!menu_is_open() && !simulate) g_hitstop_frames--;
+            if (menu_is_open()) glifo_release_io();   // pause / level-up / inventory: no file left open by the clip read-ahead
             if (simulate) {
                 death_chunks_frame_begin();
                 sandbox_update(g_enemies, MAX_ENEMIES, &s_player.x, &s_player.y);

@@ -2992,6 +2992,7 @@ int enc_dynamic_fixture_item(int index, int cam_x, int cam_y, int *out_depth) {
     return 1;
 }
 
+
 void enc_dynamic_fixture_draw(int index, uint16_t *buffer, int cam_x, int cam_y, int depth) {
     if (index < 0 || index >= s_fixture_n) return;
     const EncFixture *f = &s_fixtures[index];
@@ -3096,10 +3097,15 @@ static uint8_t s_vj_run[VERJA_H][VERJA_RUNS_MAX][2];   // {start, length}
 static uint8_t s_vj_ready;
 static uint16_t s_vj_ember[16];                          // the ember palette of the closing gates (BIT(15) set)
 static uint8_t s_lf_h[4][LAT_W];                         // cortina de brasas: height of each column of a tongue row, 4 animation frames
+static uint16_t s_lf_col[LF_H][LF_H + 1];                // cortina de brasas, gate at rest: painted colour of the pixel j rows above the foot of a tongue hs rows tall (0 = none); lat_bake
+// One row of tongues as a column list: the columns with a flame, tallest first (xs, hs), and how many reach above row j (cnt[j]); one entry per
+// (animation frame, stagger) at full height (the gate at rest); lat_bake.
+typedef struct { uint8_t xs[LAT_W], hs[LAT_W], cnt[LF_H + 1], hmax; } LfRow;
+static LfRow s_lf_rows[12];
 static uint8_t s_lat_ready;
 
 // The gate art (g_verja_pixels / g_verja_palette) was overwritten with the room's light: bake the runs again.
-void enc_verja_gfx_changed(void) { s_vj_ready = 0; s_lat_ready = 0; }
+void enc_verja_gfx_changed(void) { s_vj_ready = 0; }   // the lateral gate (lat_bake) only uses constants
 
 static void verja_bake_runs(void) {
     hwshadow_ember_palette(g_verja_palette, s_vj_ember);
@@ -3175,32 +3181,47 @@ static void lat_bake(void) {
             if (h > LF_H) h = LF_H;
             s_lf_h[f][x] = (uint8_t)h;
         }
+    // The gate at rest (lift 0: scale 256, ramp shift 0), the only case reja_lat_draw paints on its own: colours of each pixel of a tongue
+    // (amber base, ember, crimson, deep tip) and, per frame and stagger, the columns with a flame sorted tallest first.
+    for (int j = 0; j < LF_H; j++)
+        for (int hs = 0; hs <= LF_H; hs++) {
+            const int ci = j >= hs ? 0 : j * 4 < hs ? 1 : j * 3 < 2 * hs ? 2 : (j >= hs - 2 ? 4 : 3);
+            s_lf_col[j][hs] = ci ? k_lf_ramp[ci] : 0;
+        }
+    for (int fr = 0; fr < 4; fr++)
+        for (int pi = 0; pi < 3; pi++) {
+            LfRow *r = &s_lf_rows[fr * 3 + pi];
+            uint8_t hsx[LAT_W];
+            int hm = 0, n = 0;
+            for (int x = 0; x < LAT_W; x++) {
+                int idx = x + pi * 2; if (idx >= LAT_W) idx -= LAT_W;
+                hsx[x] = s_lf_h[fr][idx];
+                if (hsx[x] > hm) hm = hsx[x];
+            }
+            for (int h = hm; h > 0; h--)
+                for (int x = 0; x < LAT_W; x++)
+                    if (hsx[x] == h) { r->xs[n] = (uint8_t)x; r->hs[n] = (uint8_t)h; n++; }
+            for (int j = 0; j <= LF_H; j++) {
+                int c = 0;
+                for (int x = 0; x < LAT_W; x++) if (hsx[x] > j) c++;
+                r->cnt[j] = (uint8_t)c;
+            }
+            r->hmax = (uint8_t)hm;
+        }
     s_lat_ready = 1;
 }
 
-ITCM_CODE static void reja_lat_draw(const EncFixture *f, uint16_t *buffer, int cam_x, int cam_y) {
-    const int slot = f->k, lift = s_cl_lift[slot];
-    if (lat_ext(slot) <= 0) return;
-    if (!s_lat_ready) lat_bake();
-    const int sx0 = f->x - cam_x;
-    if (sx0 + LAT_W <= 0 || sx0 >= SCREEN_W) return;
-    const int y0 = lat_y0(slot), yend = y0 + ARPG_ROOM_HOLE_H_PX;
-    const int depth = yend - 1;
-    const int wa = y0 > cam_y ? y0 : cam_y, wb = yend < cam_y + SCREEN_H ? yend : cam_y + SCREEN_H;
-    if (wb <= wa) return;
-    static uint8_t hid[SCREEN_H];                              // per screen row: behind the south module
-    for (int wy = wa; wy < wb; wy++)
-        hid[wy - cam_y] = (uint8_t)(wy - y0 >= LAT_OCC_FROM && world_span_hidden(wy, f->x, f->x + LAT_W, depth));
+// The gate while it opens or closes (smoke, embers, shrinking tongues): the general painter, outside ITCM.
+__attribute__((noinline)) static void reja_lat_slow(uint16_t *buffer, int cam_y, int sx0, int y0, int yend, int wa, int wb, int xa, int xb,
+                                                    int lift, int t, const uint8_t *hid) {
     const int scale = lift >= LF_DIE ? 0 : 256 * (LF_DIE - lift) / LF_DIE;   // 256 = full height
     const int shift = lift / 48;                                // the ramp darkens as it dies
-    const int xa = sx0 < 0 ? -sx0 : 0, xb = sx0 + LAT_W > SCREEN_W ? SCREEN_W - sx0 : LAT_W;
-    const int t = s_lat_t;
     for (int k = 0, base = y0 + 8; base - LF_H < wb && base < yend + LF_STEP; k++, base += LF_STEP) {
         if (base < wa) continue;                               // its whole body is north of the visible band
         const int fr = ((t >> 2) + k * 3) & 3;
         const int ph = (k * 4) % 6;                            // stagger the tongues of neighbouring rows
         for (int x = xa; x < xb; x++) {
-            uint16_t *col = buffer + sx0 + x;
+            uint16_t *col = buffer + (sx0 + x);
             if (scale) {
                 const int hs = (s_lf_h[fr][(x + ph) % LAT_W] * scale + 255) >> 8;
                 for (int j = 0; j < hs; j++) {
@@ -3225,6 +3246,52 @@ ITCM_CODE static void reja_lat_draw(const EncFixture *f, uint16_t *buffer, int c
     }
     const int x0 = sx0 < 0 ? 0 : sx0, x1 = sx0 + LAT_W > SCREEN_W ? SCREEN_W : sx0 + LAT_W;
     for (int wy = wa; wy < wb; wy++) dirty_row(wy - cam_y, x0, x1);
+}
+
+ITCM_CODE static void reja_lat_draw(const EncFixture *f, uint16_t *buffer, int cam_x, int cam_y) {
+    const int slot = f->k, lift = s_cl_lift[slot];
+    if (lat_ext(slot) <= 0) return;
+    if (!s_lat_ready) lat_bake();
+    const int sx0 = f->x - cam_x;
+    if (sx0 + LAT_W <= 0 || sx0 >= SCREEN_W) return;
+    const int y0 = lat_y0(slot), yend = y0 + ARPG_ROOM_HOLE_H_PX;
+    const int depth = yend - 1;
+    const int wa = y0 > cam_y ? y0 : cam_y, wb = yend < cam_y + SCREEN_H ? yend : cam_y + SCREEN_H;
+    if (wb <= wa) return;
+    static uint8_t hid[SCREEN_H];                              // per screen row: behind the south module
+    for (int wy = wa; wy < wb; wy++)
+        hid[wy - cam_y] = (uint8_t)(wy - y0 >= LAT_OCC_FROM && world_span_hidden(wy, f->x, f->x + LAT_W, depth));
+    const int xa = sx0 < 0 ? -sx0 : 0, xb = sx0 + LAT_W > SCREEN_W ? SCREEN_W - sx0 : LAT_W;
+    const int t = s_lat_t;
+    if (lift == 0) {   // gate at rest: the same tongues as reja_lat_slow, written row by row from the tables of lat_bake (the ramp shift is 0 and the scale 256 then; camera shake only moves sx0)
+        const int whole = xa == 0 && xb == LAT_W;
+        for (int k = 0, base = y0 + 8; base - LF_H < wb && base < yend + LF_STEP; k++, base += LF_STEP) {
+            if (base < wa) continue;
+            const int ph = (k * 4) % 6;                          // 0, 4 or 2: the stagger of this row
+            const LfRow *r = &s_lf_rows[(((t >> 2) + k * 3) & 3) * 3 + (ph >> 1)];
+            for (int j = 0; j < r->hmax; j++) {
+                const int wy = base - j;
+                if (wy < wa) break;
+                if (wy >= wb || hid[wy - cam_y]) continue;
+                uint16_t *row = buffer + (wy - cam_y) * SCREEN_W;
+                const uint16_t *ct = s_lf_col[j];
+                const int cnt = r->cnt[j];
+                if (whole) {
+                    row += sx0;
+                    for (int i = 0; i < cnt; i++) row[r->xs[i]] = ct[r->hs[i]];
+                } else {                                         // cut by the edge of the screen: no pointer before the row
+                    for (int i = 0; i < cnt; i++) {
+                        const int x = r->xs[i];
+                        if (x >= xa && x < xb) row[sx0 + x] = ct[r->hs[i]];
+                    }
+                }
+            }
+        }
+        const int fx0 = sx0 < 0 ? 0 : sx0, fx1 = sx0 + LAT_W > SCREEN_W ? SCREEN_W : sx0 + LAT_W;
+        for (int wy = wa; wy < wb; wy++) dirty_row(wy - cam_y, fx0, fx1);
+        return;
+    }
+    reja_lat_slow(buffer, cam_y, sx0, y0, yend, wa, wb, xa, xb, lift, t, hid);
 }
 
 // Per-screen routing. The gate is a hardware sprite (free). Its priority decides the occlusion: above the page
