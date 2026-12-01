@@ -522,7 +522,7 @@ static int monaguillo_escort_step(Enemy *e, const Enemy *enemies, int num_enemie
     // with him or is walking behind him, stops a body farther from the hero.
     for (int j = 0; j < idx; j++) {
         const Enemy *o = &enemies[j];
-        if (o->type != ENEMY_TYPE_MONAGUILLO || !o->active || o->hp <= 0 || g_enemy_ally[j]) continue;
+        if (o->type != ENEMY_TYPE_MONAGUILLO || !o->active || o->hp <= 0 || g_enemy_ally[j] || (o->home_flags & ENEMY_HOME_FAROL)) continue;   // a farol is a prop, not a Monaguillo in file
         const int orx = TO_INT(o->x) - mx, ory = 2 * (TO_INT(o->y) - my);
         const int os = (orx * gx + ory * gy) >> 8, ol = (orx * gy - ory * gx) >> 8;
         if (ol < -ARPG_GUARD_LINE_TOL || ol > ARPG_GUARD_LINE_TOL) continue;
@@ -623,6 +623,7 @@ static void exvoto_pray_heal(Enemy *e, Enemy *enemies, int num_enemies, int idx)
         Enemy *o = &enemies[j];
         if (j == idx || !o->active || o->hp <= 0 || o->hp >= o->max_hp || g_enemy_ally[j]) continue;
         if (o->state == ENEMY_STATE_KNEEL) continue;                  // don Tomas on his knees is not healed back up
+        if (o->home_flags & ENEMY_HOME_FAROL) continue;               // the faroles of Padre Anselmo are props: no heal
         if (o->type != ENEMY_TYPE_BEBE && o->type != ENEMY_TYPE_EXVOTO && o->type != ENEMY_TYPE_PARROCO &&
             o->type != ENEMY_TYPE_MONAGUILLO) continue;
         int dx = TO_INT(o->x - e->x);
@@ -2493,6 +2494,7 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
 
         if (e->hit_timer > 0) e->hit_timer--;
         if (e->state == ENEMY_STATE_REMATE) continue;       // the finisher animation owns it (remate.c)
+        if (e->home_flags & (ENEMY_HOME_FAROL | ENEMY_HOME_ANSELMO)) e->stun_timer = 0, e->knock_vx = e->knock_vy = 0;   // Padre Anselmo and his farol are never shoved (encounters_act1.c moves him)
 
         // Staggered by a ray hit: shoved along the blast, no AI until it recovers.
         if (e->stun_timer > 0) {

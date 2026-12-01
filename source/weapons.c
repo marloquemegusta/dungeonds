@@ -1578,6 +1578,9 @@ static void siphon_new(int x, int y) {
 // Returns 1 when it procs: the caller then suspends the victim's death (DESIGN-ROGUELIKE.md 6.12.12).
 static int viatico_roll(const Enemy *e) {
     if (!upgrades_has_relic(RELIC_VIATICO) || g_player_state.is_dead || g_player_state.hp >= g_player_state.max_hp) return 0;
+#if ENCOUNTERS_PROTO
+    if (enc_anselmo_bounces(e) || (e->home_flags & ENEMY_HOME_FAROL)) return 0;   // the beam rebounds off the untouchable Padre Anselmo; a farol is a prop: no heart, no suspended death
+#endif
     int dx = TO_INT(e->x) - s_hero_x, dy = TO_INT(e->y) - s_hero_y;
     int near = dx * dx + GROUND_DY2(dy) <= VIATICO_RADIUS * VIATICO_RADIUS;
     if (!s_viatico_force && aura_rand8() >= (near ? VIATICO_PCT_NEAR : VIATICO_PCT)) return 0;

@@ -350,6 +350,7 @@ static EncRuntime s_rt[ENC_STAGES];
 static uint16_t s_member_mask[ENC_STAGES], s_member_full[ENC_STAGES], s_member_seen[ENC_STAGES];
 static uint8_t s_slot_member[64];
 static void leo_reset(void);
+static void ans_reset(void);
 static int leo_room(void);
 static int s_leo_slot = -1;       // pool slot of Leonor once placed (for the scenarios' mailbox)
 static int s_exit_room = -1;                  // crossing requested by enc_update(), consumed by main.c
@@ -611,6 +612,7 @@ void enc_init(uint32_t seed) {
     memset(s_member_seen, 0, sizeof(s_member_seen));
     memset(s_slot_member, 0xFF, sizeof(s_slot_member));
     leo_reset();
+    ans_reset();
     g_enc_stats.members_placed = 0;
     g_enc_stats.placed_ojos = g_enc_stats.placed_cireneos = g_enc_stats.placed_monjas = g_enc_stats.placed_monaguillos = 0;
     g_enc_stats.placed_orantes = g_enc_stats.orante_hp_max = g_enc_stats.orantes_guard = 0;
@@ -933,6 +935,9 @@ static void tomas_reset(void);
 void enc_room_select(int room, int from_room) {
     pickups_bank_relics();           // a relic left on the floor must not be lost with the room
     s_room = (room >= 0 && room < ENC_ROOM_COUNT) ? room : 0;
+#if MINIROM
+    if (from_room < 0 && minirom_from_room() >= 0) from_room = minirom_from_room();   // mini ROM "desde": he lands by the door of that room
+#endif
     s_from_room = from_room;
     if (s_save_delay > 0) { s_save_delay = 0; arpg_progress_save_quiet(); }     // loading screen: the stall is hidden
     s_world_bonus = arpg_quest_world_tier();      // the peldaño of this room's groups, fixed for the visit
@@ -1390,7 +1395,7 @@ static const GroupDef s_groups[G_COUNT] = {
     [G_VIGILIA]       = { "Vigilia",          5, 4, { { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 1 }, { RK_CIRENEO, 2 }, { RK_MONAGUILLO, 2 } } },
     // Special encounters (the nuns come first: they take the back slots; the Parroco and the Monaguillos stand in front).
     [G_PARROQUIA]  = { "Parroquia",  99, 3, { { RK_EXVOTO_PRAY, 4 }, { RK_MONAGUILLO, 4 }, { RK_PARROCO, 1 } } },   // miniboss don Tomas (DESIGN.md)
-    [G_MISA]       = { "La Misa",    99, 4, { { RK_EXVOTO, 4 }, { RK_MONAGUILLO, 3 }, { RK_PARROCO, 2 }, { RK_MONJA, 2 } } },
+    [G_MISA]       = { "La Misa",    99, 4, { { RK_EXVOTO_PRAY, 2 }, { RK_OJO, 2 }, { RK_CIRENEO, 1 }, { RK_MONAGUILLO, 2 } } },   // the escort of each farol of Padre Anselmo (ans_populate places it; this list loads the art)
     [G_MONJARANA]  = { "La monjaraña", 99, 5, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 4 }, { RK_PARROCO, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 4 } } },
     // M1 El Tribunal del Claustro (Galeria del secreto, DESIGN.md 7): the Ojos' debut. 1 Ojo + 2 Monaguillos + 1 Monja de cera in front, 2 Ojos + 1 Monja
     // behind the tall columns (posts of tribunal_post()). Exempt from the unlock of enemies (it is not a normal group).
@@ -2066,6 +2071,200 @@ static void tomas_update(Enemy *enemies, int max_enemies, int k) {
     }
 }
 
+// ---- Padre Anselmo, miniboss of the Galeria de la Misa (M4, DESIGN.md) ----------------------------------------------------------------
+// Three Faroles de Absolucion (the candelabro de pie as a prop with life, ENEMY_HOME_FAROL) stand along the gallery, each with its own escort on
+// guard. While any farol burns, Anselmo (the body of an Ojo that never shoots, ENEMY_HOME_ANSELMO) is untouchable: blows rebound
+// (enc_anselmo_bounces). He waits beside the lowest farol still burning; when it breaks he runs to the next one and its escort charges the hero.
+// With the third broken he is cornered at the back, speaks (dialog), and then falls in a couple of blows. The encounter is the block of the Misa
+// (pack = special block: Anselmo and the faroles): it ends, with the key and its xp, when he dies. The escorts are packs ANS_PACK0 + farol: they
+// come out as the hero nears (the pool holds 24) and do not hold the encounter open.
+#define ANS_FAROLES 3
+#define ANS_ESCORT 7
+#define ANS_PACK0 8                    // pack of the escort of farol f (blocks use packs 0..2)
+#define ANS_FAROL_HP 40                // [TUNABLE-PLACEHOLDER] about four or five punches of the hero (6..10 each at level 4)
+#define ANS_HP 24                      // [TUNABLE-PLACEHOLDER] once he has spoken: two or three punches
+#define ANS_RUN_SPEED 480              // 8.8 fixed: faster than the hero (326): he runs, in plain sight (a farol to the next in ~7 s)
+#define ANS_SPAWN_PX 250               // an escort is placed when the hero is this close (world y) to its farol
+#define ANS_WAKE_PX 80                 // ground px from the farol: the hero this close wakes its escort (as does a hit, or the farol breaking)
+#define ANS_BESIDE_DX 30                // where he stands, from the farol he waits at (in front of it)
+#define ANS_BESIDE_DY 6
+#define ANS_TALK_PX 190                // ground px: cornered Anselmo speaks when the hero is this close
+static const int16_t s_ans_farol[ANS_FAROLES][3] = { { 88, 0, 60 }, { 104, 1, 332 }, { 104, 1, 115 } };   // floor x, block, y local to the block: the first is 150+ px in from the door; the second keeps its escort clear of the reja (bars and shadow end at world y 1048); the lane between the benches is world x 190..314
+static const int16_t s_ans_corner[3] = { 104, 1, 52 };
+static const struct { uint8_t kind; int8_t dx, dy; } s_ans_escort[ANS_ESCORT] = {
+    { RK_OJO, -38, -22 }, { RK_OJO, 36, -28 }, { RK_CIRENEO, -6, 48 }, { RK_EXVOTO_PRAY, -38, 12 }, { RK_EXVOTO_PRAY, 36, 36 },
+    { RK_MONAGUILLO, -16, -34 }, { RK_MONAGUILLO, 14, -36 },
+};
+static const char *const s_ans_speech[5] = {
+    "¡Esperad! Yo solo confesaba...", "La Iglesia lo sabía y calló.", "Los muchachos mentían.", "El farol me examinó y no halló culpa.", "Tomad la llave. Tomadla y dejadme.",
+};
+enum { ANS_TALK_NONE = 0, ANS_TALK_ON, ANS_TALK_DONE };
+static uint8_t s_ans_init, s_ans_seen, s_ans_talk, s_ans_woken, s_ans_open;
+static uint8_t s_ans_mask[ANS_FAROLES];      // escort members already placed (a dead one is not placed again)
+
+static int ans_room(void) { return room_def()->type == RT_MISA; }
+static void ans_reset(void) {
+    s_ans_init = s_ans_seen = s_ans_talk = s_ans_woken = s_ans_open = 0;
+    memset(s_ans_mask, 0, sizeof(s_ans_mask));
+}
+int enc_anselmo_bounces(const Enemy *e) { return (e->home_flags & ENEMY_HOME_ANSELMO) && !s_ans_open; }
+
+static void ans_pos(int f, int *x, int *y) {
+    *x = ENC_FLOOR_X + s_ans_farol[f][0];
+    *y = window_top(block_of_encounter(s_ans_farol[f][1])) + s_ans_farol[f][2];
+}
+
+static int ans_free_slot(Enemy *enemies, int max_enemies) {
+    if (active_enemies(enemies, max_enemies) >= MAX_GAMEPLAY_ENEMIES) return -1;
+    for (int s = 0; s < max_enemies; s++) if (!enemies[s].active) return s;
+    return -1;
+}
+
+static int ans_place(Enemy *enemies, int max_enemies, int kind, int x, int y, int ordinal, int pack) {
+    const int slot = ans_free_slot(enemies, max_enemies);
+    if (slot < 0) return -1;
+    int px = x, py = y, ok = 0;
+    for (int t = 0; t < 4 && !ok; t++) {               // nudge around a prop before giving up on the spot
+        px = x + (t == 1 ? 12 : t == 2 ? -12 : 0);
+        py = y + (t == 3 ? 12 : 0);
+        ok = position_is_free(TO_FIXED(px), TO_FIXED(py));
+    }
+    if (!ok) return -1;
+    place_room_enemy(&enemies[slot], &s_room_kinds[kind], px, py, ordinal, pack, 100, 0);
+    rest_assign(slot, 0, &enemies[slot]);
+    return slot;
+}
+
+static void ans_populate(Enemy *enemies, int max_enemies, int k, int py) {
+    int x, y;
+    if (!s_ans_init) {                                 // Anselmo and the three faroles, together, as the room loads
+        if (!gate_satisfied()) return;                 // without the Clavo the reja stays shut: faroles in front of it and one behind would leave him running at the bars
+        if (active_enemies(enemies, max_enemies) > MAX_GAMEPLAY_ENEMIES - 4) return;
+        for (int f = 0; f < ANS_FAROLES; f++) {
+            ans_pos(f, &x, &y);
+            const int s = ans_place(enemies, max_enemies, RK_MONAGUILLO, x, y, f, k);
+            if (s < 0) continue;
+            Enemy *e = &enemies[s];
+            e->home_flags = ENEMY_HOME_FAROL;
+            e->max_hp = e->hp = ANS_FAROL_HP;
+            e->dir = f;                                // the farol's own number
+        }
+        ans_pos(0, &x, &y);
+        const int s = ans_place(enemies, max_enemies, RK_OJO, x + ANS_BESIDE_DX, y + ANS_BESIDE_DY, 3, k);
+        if (s >= 0) {
+            Enemy *e = &enemies[s];
+            e->home_flags |= ENEMY_HOME_ANSELMO;
+            e->max_hp = e->hp = ANS_HP;
+            e->dir = DIR_WEST;
+        }
+        s_ans_init = 1;
+        s_rt[k].spawned = s_rt[k].awake = 1;
+        s_member_full[k] = s_member_mask[k] = 1;       // one virtual member: the encounter is clear when the pack of Anselmo is gone
+        return;
+    }
+    for (int f = 0; f < ANS_FAROLES; f++) {            // the escorts come out as the hero nears (all that fit; the rest on a later frame)
+        if (s_ans_mask[f] == (1u << ANS_ESCORT) - 1u) continue;
+        ans_pos(f, &x, &y);
+        if (y < py - ANS_SPAWN_PX || y > py + ANS_SPAWN_PX) continue;
+        for (int i = 0; i < ANS_ESCORT; i++) {
+            if ((s_ans_mask[f] >> i) & 1u) continue;
+            const int s = ans_place(enemies, max_enemies, s_ans_escort[i].kind, x + s_ans_escort[i].dx, y + s_ans_escort[i].dy, i, ANS_PACK0 + f);
+            if (s < 0) break;
+            s_ans_mask[f] |= (uint8_t)(1u << i);
+            if (s_ans_woken & (1u << f)) {                 // late arrivals of a farol already broken charge at once (the praying Monjas too: wake_owner leaves them outside Leonor's room)
+                wake_owner(enemies, max_enemies, ANS_PACK0 + f);
+                if (enemies[s].type == ENEMY_TYPE_EXVOTO && enemies[s].state == ENEMY_STATE_PRAY) enemy_exvoto_wake(&enemies[s]);
+            }
+        }
+    }
+}
+
+// One step of Anselmo towards (tx, ty) along the 8 directions, sliding along what blocks him. 0 = he is there.
+static int ans_move(Enemy *e, int tx, int ty, int speed) {
+    const int dx = tx - TO_INT(e->x), dy = ty - TO_INT(e->y);
+    if (dx * dx + GROUND_DY2(dy) <= 36) return 0;
+    const int dir = enemy_dir_from_vector(TO_FIXED(dx), TO_FIXED(dy));
+    const fixed vx = (s_rest_vx[dir] * speed) >> 8, vy = (s_rest_vy[dir] * speed) >> 8;
+    e->dir = dir;
+    const fixed ox = e->x, oy = e->y;
+    if (!sweep_position(&e->x, &e->y, vx, vy) && !(vx && sweep_position(&e->x, &e->y, vx, 0))) { if (vy) sweep_position(&e->x, &e->y, 0, vy); }
+    return e->x != ox || e->y != oy;                  // stuck against a wall: he is not running
+}
+
+static void ans_update(Enemy *enemies, int max_enemies, int k, int px, int py) {
+    if (s_rt[k].cleared || cl_population_off()) return;
+    ans_populate(enemies, max_enemies, k, py);
+    if (!s_ans_init) return;
+    Enemy *a = 0;
+    int burning = 0, hit_mask = 0;
+    for (int i = 0; i < max_enemies; i++) {
+        Enemy *e = &enemies[i];
+        if (!e->active || e->hp <= 0 || e->pack != k) continue;
+        if (e->home_flags & ENEMY_HOME_ANSELMO) a = e;
+        else if (e->home_flags & ENEMY_HOME_FAROL) {
+            burning |= 1 << (e->dir & 3);
+            if (e->hp < e->max_hp) hit_mask |= 1 << (e->dir & 3);   // a blow on the farol wakes its escort
+        }
+    }
+    if (!a) {
+        if (!s_ans_seen) return;
+        s_ans_seen = 0;                                          // he fell: his escorts fall with him
+        g_death_phase = DEATH_VISUALS;                           // they break up with the usual debris, but pay no xp and drop nothing: the encounter pays
+        for (int i = 0; i < max_enemies; i++)
+            if (enemies[i].active && enemies[i].hp > 0 && enemies[i].pack >= ANS_PACK0) enemy_expire(&enemies[i]);
+        g_death_phase = DEATH_ALL;
+        return;
+    }
+    s_ans_seen = 1;
+    for (int f = 0; f < ANS_FAROLES; f++) {                      // the escort of a farol that broke (or was hit) charges; so does one the hero walks up to
+        if ((s_ans_woken >> f) & 1u) continue;
+        int fx, fy;
+        ans_pos(f, &fx, &fy);
+        const int dx = px - fx, dy = py - fy;
+        const int near = dx * dx + GROUND_DY2(dy) <= ANS_WAKE_PX * ANS_WAKE_PX;
+        if (!((burning >> f) & 1) || ((hit_mask >> f) & 1) || near || ((s_rest_wake_mask >> (ANS_PACK0 + f)) & 1u)) {
+            s_ans_woken |= (uint8_t)(1u << f);
+            wake_owner(enemies, max_enemies, ANS_PACK0 + f);
+            for (int i = 0; i < max_enemies; i++)
+                if (enemies[i].active && enemies[i].pack == ANS_PACK0 + f && enemies[i].type == ENEMY_TYPE_EXVOTO && enemies[i].state == ENEMY_STATE_PRAY) enemy_exvoto_wake(&enemies[i]);
+        }
+    }
+    // Where Anselmo stands: beside the lowest farol that still burns; with none left, in the corner at the back.
+    int tx, ty, cur = -1;
+    for (int f = 0; f < ANS_FAROLES && cur < 0; f++) if ((burning >> f) & 1) cur = f;
+    if (cur >= 0) {
+        ans_pos(cur, &tx, &ty);
+        tx += ANS_BESIDE_DX; ty += ANS_BESIDE_DY;
+        if (cur == 2 && !s_gate_open && !s_gate_opening && room_def()->gate && gate_satisfied()) {   // the reja of the gallery rises for the run to the back
+            s_gate_opening = 1;
+            sfx_play(SND_DOOR_OPEN, -1);
+        }
+    } else {
+        tx = ENC_FLOOR_X + s_ans_corner[0];
+        ty = window_top(block_of_encounter(s_ans_corner[1])) + s_ans_corner[2];
+    }
+    a->state = ENEMY_STATE_DORMANT;                              // he never fights: no AI of the Ojo touches him
+    int moving = 0;
+    if (!dialog_active()) moving = ans_move(a, tx, ty, ANS_RUN_SPEED);
+    if (!moving) {
+        a->dir = enemy_dir_from_vector(TO_FIXED(px - TO_INT(a->x)), TO_FIXED(py - TO_INT(a->y)));   // he watches the hero
+        a->frame = 0;
+        a->anim_timer = 0;
+    } else {
+        int period = g_characters[a->char_id].anim_period;
+        if (period <= 0) period = 4;
+        if (++a->anim_timer >= period / 2 + 1) { a->anim_timer = 0; a->frame = (a->frame + 1) % PLAYER_NUM_FRAMES; }   // running: the walk twice as fast
+    }
+    if (cur < 0 && !moving && s_ans_talk == ANS_TALK_NONE) {     // cornered: three last excuses, then he can be hit
+        const int dx = px - TO_INT(a->x), dy = py - TO_INT(a->y);
+        if (dx * dx + GROUND_DY2(dy) <= ANS_TALK_PX * ANS_TALK_PX) {
+            dialog_start("Padre Anselmo", s_ans_speech, 5);
+            s_ans_talk = ANS_TALK_ON;
+        }
+    }
+    if (s_ans_talk == ANS_TALK_ON && !dialog_active()) { s_ans_talk = ANS_TALK_DONE; s_ans_open = 1; }
+}
+
 // Escort and phases live in boss.c (BossDef above); these are the hooks it calls. They need the enemy pool and the hero
 // position the last enc_update saw.
 static Enemy *s_pool;
@@ -2514,7 +2713,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         Enemy *e = &enemies[i];
         if (!e->active) { if (i < (int)sizeof(s_slot_member)) s_slot_member[i] = 0xFF; continue; }
         if (e->hp <= 0) continue;
-        if (TO_INT(e->y) <= py + ARPG_ROOM_DESPAWN_BEHIND_PX) continue;
+        if (TO_INT(e->y) <= py + ARPG_ROOM_DESPAWN_BEHIND_PX || ans_room()) continue;   // la Misa: Anselmo, his faroles and escorts stay
         if (i < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[i]) continue;   // a raised ally follows the hero and expires by its own timer (DESIGN.md 18)
         int pk = e->pack;
         e->active = 0;
@@ -2538,6 +2737,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
         if (sound_test_rooms_empty()) continue;     // prueba-sonidos: a scene (1..7) owns the enemies; scene 0 is the normal map
 #endif
         if (is_boss_stage(k) ? rt->spawned : rt->cleared) continue;
+        if (ans_room() && k == room->special_block) continue;      // Padre Anselmo places his own (ans_update)
         const int top = window_top(block_of_encounter(k));
         const int bottom = top + ENC_BLOCK_H;
         if (is_boss_stage(k)) {
@@ -2574,6 +2774,7 @@ void enc_update(Enemy *enemies, int max_enemies, int px, int py) {
     }
 
     rest_update(enemies, max_enemies, px, py);
+    if (ans_room()) ans_update(enemies, max_enemies, room->special_block, px, py);
     // Wake the room the hero steps into, with at most ARPG_ROOM_MAX_AWAKE groups around him.
     for (int k = lo; k < hi; k++) {
         EncRuntime *rt = &s_rt[k];

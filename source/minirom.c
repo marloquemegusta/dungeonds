@@ -29,6 +29,10 @@
 #define MR_PELDANO 0
 #define MR_PROB_BOTIN 0
 #endif
+#ifndef MR_MISION               // headers generated before "heroe.mision" / "desde"
+#define MR_MISION 0
+#define MR_DESDE ""
+#endif
 
 #ifndef MR_LLEVANDO               // headers generated before "progreso" existed
 #define MR_LLEVANDO 0
@@ -178,7 +182,10 @@ int minirom_boot(void) {
     }
     g_enc_debug.god = MR_INVULNERABLE;
     g_enc_debug.boss_hp = MR_VIDA_JEFE;
-#if MR_EQUIPO_TODO
+#if MR_MISION > 0
+    arpg_inv_new_game();                       // the start of that mission of the campaign: previous ones delivered, its level, gear and xp
+    minirom_apply_mission(MR_MISION - 1);
+#elif MR_EQUIPO_TODO
     g_arpg.level = 10;
     g_arpg.points = 0;
     arpg_inv_unlock_all();
@@ -215,6 +222,9 @@ void minirom_on_restart(void) {
     memset(s_prev_hp, 0, sizeof(s_prev_hp));
     if (s_booted) g_minirom_dbg.restarts++;
 }
+
+// Room the hero is said to come from (JSON "desde"): he lands by that door, as in the game. -1 = as at boot (the foot of the room).
+int minirom_from_room(void) { return MR_DESDE[0] ? enc_room_find(MR_DESDE) : -1; }
 
 int minirom_loot_floor(void) { return MR_PELDANO; }
 int minirom_loot_chance(void) { return MR_PROB_BOTIN; }

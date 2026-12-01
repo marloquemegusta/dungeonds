@@ -25,6 +25,7 @@
 #include "remate.h"
 #include "campanero_sprite.h"
 #include "chars_pool.h"
+#include "farol_sprite.h"
 #include "remate_sprites.h"
 #include "punch.h"
 #include "levgesto.h"
@@ -1173,6 +1174,23 @@ static void draw_hit_spark(uint16_t *buffer, int x, int y, int cam_x, int cam_y,
     }
 }
 
+// A blow that rebounds (Padre Anselmo untouchable, a farol): a bigger spark than a hit, an X with a cross, ivory and amber, fading over
+// the hit timer. No damage number: the body is not hurt.
+__attribute__((noinline)) static void draw_bounce_spark(uint16_t *buffer, int x, int y, int cam_x, int cam_y, int phase) {
+    const uint16_t ivory = RGB15(31, 29, 21) | BIT(15), amber = RGB15(28, 20, 8) | BIT(15);
+    const int r = 2 + phase;                                     // opens as the timer runs out (hit_timer counts down 8..1)
+    const int span = r > 8 ? 8 : r;
+    for (int d = -span; d <= span; d++) {
+        for (int k = 0; k < 4; k++) {
+            const int wx = x + (k == 0 ? d : k == 1 ? 0 : k == 2 ? d : -d), wy = y + (k == 0 ? 0 : k == 1 ? d : d);
+            const int sx = wx - cam_x, sy = wy - cam_y;
+            if ((unsigned)sy >= SCREEN_H || (unsigned)sx >= SCREEN_W || occlusion_blocks_pixel(wx, wy, s_draw_item_depth)) continue;
+            buffer[sy * SCREEN_W + sx] = ((d + k) & 1) ? ivory : amber;
+            dirty_row(sy, sx, sx + 1);
+        }
+    }
+}
+
 // Wall jam of the Cireneo (DESIGN.md, "Atasco en tres tiempos", impact): a few wood splinters (3x2) and dust puffs (3x3)
 // leave the contact point (the cross tip, ahead of the body along the locked charge direction), fly back from the wall
 // and drop to the ground in about 10 frames. Pure function of the age, no state. Muted umber / ash colours (FX_SH_* family).
@@ -1285,7 +1303,53 @@ __attribute__((noinline)) static void lk_draw_sheared(uint16_t *buffer, const ui
         blit_stride(buffer, frame, runs, pitch, bw, bh, left, top, cam_x, cam_y, s_draw_item_depth);
 }
 
+// Padre Anselmo (M4, DESIGN.md): the body of the Ojo in another tone, a pale desaturated ivory (never a primary). Same buffer and limits as sprite_tint.
+__attribute__((noinline)) static const uint16_t *sprite_hue(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh) {
+    if (pitch * bh > 64 * 64) return src;
+    for (int y = 0; y < bh; y++) {
+        const uint16_t *rr = runs + runs[y], *rend = runs + runs[y + 1];
+        for (; rr < rend; rr++) {
+            int a = *rr & 0xFF, n = *rr >> 8;
+            for (int x = a; x < a + n; x++) {
+                uint32_t c = src[y * pitch + x];
+                int r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
+                const int gray = (r + g + b) / 3;
+                r = gray + (gray >> 1) + 5;               // pale bone-ivory alb (the Ojo is dark brown-red): reads at a glance against the floor, never neon
+                g = gray + (gray >> 2) + 4;
+                b = gray - (gray >> 3) + 3;
+                if (r > 31) r = 31;
+                if (g > 31) g = 31;
+                if (b > 31) b = 31;
+                s_tint_buf[y * pitch + x] = (uint16_t)(r | (g << 5) | (b << 10) | BIT(15));
+            }
+        }
+    }
+    return s_tint_buf;
+}
+
+// Farol de Absolucion (Padre Anselmo, M4): the candelabro de pie of the decorations as a still prop with life (farol_sprite.h). Its feet are
+// the ground point; three small muted flames flicker above the candles while it stands. A blow that lands leaves the hit spark.
+__attribute__((noinline)) static void draw_farol(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
+    const int px = player_screen_x(e->x, e->y), py = player_screen_y(e->x, e->y);
+    const int left = px - FAROL_W / 2, top = py - FAROL_H + 3;
+    blit_stride(buffer, g_farol_frame.pix, g_farol_frame.runs, g_farol_frame.pitch, g_farol_frame.w, g_farol_frame.h, left, top, cam_x, cam_y, s_draw_item_depth);   // values from another unit: constants would make the compiler clone blit_stride in ITCM (+3.7 KB)
+    static const uint16_t c_flame = RGB15(24, 17, 6) | BIT(15), c_tip = RGB15(29, 24, 12) | BIT(15);
+    for (int i = 0; i < FAROL_N_FLAMES; i++) {
+        const int ph = (int)(s_frame_index >> 2) + i * 5 + (int)(e - g_enemies);
+        const int hgt = 3 + ((ph & 3) == 0 ? 1 : 0) - ((ph % 7) == 0 ? 1 : 0);
+        for (int j = 0; j < hgt; j++) {
+            const int wy = top + g_farol_flames[i][1] - 1 - j, wx = left + g_farol_flames[i][0];
+            const int sy = wy - cam_y, sx = wx - cam_x;
+            if ((unsigned)sy >= SCREEN_H || (unsigned)sx >= SCREEN_W || occlusion_blocks_pixel(wx, wy, s_draw_item_depth)) continue;
+            buffer[sy * SCREEN_W + sx] = j == hgt - 1 ? c_tip : c_flame;
+            dirty_row(sy, sx, sx + 1);
+        }
+    }
+    if (e->hit_timer > 0) { draw_hit_spark(buffer, px, py - 14, cam_x, cam_y, e->hit_timer); draw_bounce_spark(buffer, px, py - 14, cam_x, cam_y, 9 - e->hit_timer); }
+}
+
 static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
+    if (e->home_flags & ENEMY_HOME_FAROL) { draw_farol(buffer, e, cam_x, cam_y); return; }
     if (e->state == ENEMY_STATE_REMATE && remate_active()) return;   // the remate cell draws it (with the hero); during the dash it stands here
     if (!chars_ready(e->char_id)) return;                            // art not in the room pool and it did not fit: skip it
     int px = player_screen_x(e->x, e->y);
@@ -1362,6 +1426,8 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
     lk_enemy_view(e, bh, &lv);
     if (e->type == ENEMY_TYPE_PARROCO && e->gesture > 0 && sprite_pitch(bw) * bh <= 64 * 64) {   // the Ray broke on it: wax-white flash
         frame = sprite_wax_flash(frame, runs, sprite_pitch(bw), bw, bh);
+    } else if (e->home_flags & ENEMY_HOME_ANSELMO) {      // Padre Anselmo: the Ojo's body in his own tone
+        frame = sprite_hue(frame, runs, sprite_pitch(bw), bw, bh);
     } else if (e->state == ENEMY_STATE_SUSPENDED && !(e->home_flags & ENEMY_HOME_SHELL)) {   // Viatico: drained, it loses colour
         frame = sprite_fade(frame, runs, sprite_pitch(bw), bw, bh, e->suspend_timer <= SUSPEND_FRAMES / 2);
     } else if (e->state == ENEMY_STATE_WOBBLE || (leo_pulse = enc_scene_pulse((int)(e - g_enemies)))) {   // reeling (or Sor Leonor's heartbeat before her bridge): warm pulse, never white
@@ -1427,8 +1493,10 @@ static void draw_enemy(uint16_t *buffer, const Enemy *e, int cam_x, int cam_y) {
         }
     }
 #endif
-    if (e->hit_timer > 0)
+    if (e->hit_timer > 0) {
         draw_hit_spark(buffer, px, py - ((e->type == ENEMY_TYPE_CAMPANERO ? 60 : sh) * 3) / 5, cam_x, cam_y, e->hit_timer);
+        if (enc_anselmo_bounces(e)) draw_bounce_spark(buffer, px, py - (sh * 3) / 5, cam_x, cam_y, 9 - e->hit_timer);   // the rebound of the untouchable Padre Anselmo
+    }
 }
 
 // A dying Exvoto (DESIGN.md 17.2): the sprite it died with sinks into the floor, feet first. The lowest
@@ -1583,6 +1651,7 @@ static int shadow_select(const DrawItem *it, ShadowSel *sel) {
     if (it->ref <= -2 && it->ref > -2 - MAX_ENEMIES) {
         const Enemy *e = &g_enemies[-2 - it->ref];
         if (e->state == ENEMY_STATE_REMATE && remate_active()) return 0;   // its shadow is baked in the remate cell
+        if (e->home_flags & ENEMY_HOME_FAROL) return 0;                    // the farol is a prop: no actor shadow
         if (!chars_ready(e->char_id)) return 0;
         int shw = g_characters[e->char_id].shadow_w;
         int shh = g_characters[e->char_id].shadow_h;
@@ -2792,14 +2861,17 @@ typedef struct {
 static void death_chunks_spawn(const DeathSpawn *e) {
     const fixed hit_vx = e->hit_vx, hit_vy = e->hit_vy;
     CampSprite cs;
-    const int is_camp = (e->char_id == CHAR_CAMPANERO) && campanero_sprite_get(e->clip, e->dir, e->frame & 7, &cs);
-    if (!is_camp && !chars_ready(e->char_id)) return;
-    const uint8_t *bounds = is_camp ? cs.bounds : g_character_frame_bounds[e->char_id][e->dir][e->frame];
+    const int is_farol = e->char_id < 0;                    // the Farol de Absolucion breaks into chunks of its own sprite
+    const int is_camp = !is_farol && (e->char_id == CHAR_CAMPANERO) && campanero_sprite_get(e->clip, e->dir, e->frame & 7, &cs);
+    if (!is_camp && !is_farol && !chars_ready(e->char_id)) return;
+    static const uint8_t farol_bounds[4] = { 0, 0, FAROL_W, FAROL_H };
+    const uint8_t *bounds = is_farol ? farol_bounds : is_camp ? cs.bounds : g_character_frame_bounds[e->char_id][e->dir][e->frame];
     int min_x = bounds[0], min_y = bounds[1];
     int width = bounds[2], height = bounds[3];
     if (width == 0 || height == 0) return;
-    int sw = g_characters[e->char_id].sprite_w;
-    const uint16_t *frame = is_camp ? cs.pix : character_frame_ptr(e->char_id, e->dir, e->frame);
+    int sw = is_farol ? FAROL_W : g_characters[e->char_id].sprite_w;
+    const int anchor = is_farol ? FAROL_H - 3 : s_char_ground_anchor[e->char_id][e->dir];
+    const uint16_t *frame = is_farol ? g_farol_pix : is_camp ? cs.pix : character_frame_ptr(e->char_id, e->dir, e->frame);
 
     for (int piece = 0; piece < 6; piece++) {
         int column = piece & 1;
@@ -2836,7 +2908,7 @@ static void death_chunks_spawn(const DeathSpawn *e) {
         uint32_t hash = seed * 0x45d9f3bu + (uint32_t)piece * 0x27d4eb2du;
         hash ^= hash >> 16;
         int offset_x = sx + DEATH_CHUNK_SIZE / 2 - sw / 2;
-        int offset_y = sy + DEATH_CHUNK_SIZE / 2 - s_char_ground_anchor[e->char_id][e->dir];
+        int offset_y = sy + DEATH_CHUNK_SIZE / 2 - anchor;
         fixed screen_x = offset_x * (1 << FIXED_SHIFT);
         fixed screen_y = offset_y * (1 << FIXED_SHIFT);
         chunk->x = e->x + screen_x;
@@ -2878,6 +2950,16 @@ static void death_chunks_frame_begin(void) {
 static void on_enemy_death(const Enemy *e, fixed hit_vx, fixed hit_vy) {
     CRASH_MARK(CL_DEATH_CHUNKS, e->char_id, e->dir);
     DeathSpawn spawn = { e->x, e->y, hit_vx, hit_vy, e->char_id, e->dir, e->frame, e->kneel };
+    if (e->home_flags & ENEMY_HOME_FAROL) {                  // a farol breaks: chunks of its sprite, no loot, no xp (the encounter pays)
+        spawn.char_id = -1;
+        if (g_death_phase == DEATH_BOOKKEEPING) return;
+        if (s_death_spawn_budget > 0) { s_death_spawn_budget--; death_chunks_spawn(&spawn); }
+        else if (s_pending_count < MAX_PENDING_DEATHS) {
+            s_pending_deaths[(s_pending_head + s_pending_count) & (MAX_PENDING_DEATHS - 1)] = spawn;
+            s_pending_count++;
+        }
+        return;
+    }
     const int dead_slot = (e >= g_enemies && e < g_enemies + MAX_ENEMIES) ? (int)(e - g_enemies) : -1;
     const int dead_was_ally = dead_slot >= 0 && dead_slot < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[dead_slot];
     if (g_death_phase == DEATH_BOOKKEEPING) {
@@ -2903,9 +2985,9 @@ static void on_enemy_death(const Enemy *e, fixed hit_vx, fixed hit_vy) {
     if (!dead_was_ally) enc_voto_enemy_died(e);         // M3: a kill of the hero breaks the Voto de Abstencion
     {   // ARPG: experiencia directa al matar (sin runas en el suelo) y caída de reliquias.
         int floor = enc_current_encounter();        // fixed level of the room the hero is in
-        int xp = dead_was_ally ? 0 : arpg_enemy_xp(e->type, floor);
+        int xp = (dead_was_ally || (e->home_flags & ENEMY_HOME_ANSELMO)) ? 0 : arpg_enemy_xp(e->type, floor);   // Anselmo pays through the encounter (280 xp + the key), not as an Ojo
         if (xp > 0) arpg_add_xp(xp);
-        if (!dead_was_ally) pickups_drop_enemy_loot(e->type, floor, e->x, e->y);
+        if (!dead_was_ally && !(e->home_flags & ENEMY_HOME_ANSELMO)) pickups_drop_enemy_loot(e->type, floor, e->x, e->y);
     }
 #endif
     weapons_enemy_died(e);                    // Martirio Contagioso (needs the burn layers, still intact here)

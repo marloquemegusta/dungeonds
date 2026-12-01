@@ -162,6 +162,7 @@ int enc_is_tomas(const Enemy *e);          // 1 = the Parroco of the Capilla del
 void enc_voto_enemy_died(const Enemy *e);  // a non-ally enemy died (main.c on_enemy_death): breaks the Voto de Abstencion (M3) unless it was of Bartolome's group
 int enc_voto_spares(const Enemy *e);       // 1 = under the Voto passive damage (quiet) must leave this enemy at 1 life
 int enc_untouchable(const Enemy *e);       // 1 = the enemy belongs to an encounter that has not woken: no damage
+int enc_anselmo_bounces(const Enemy *e);   // 1 = Padre Anselmo while any Farol de Absolucion burns: every blow rebounds (gameplay.c)
 void enc_note_beam_hit(const Enemy *e);   // stats: the ray hurt this enemy (after the damage was applied)
 void enc_player_hit(void);                 // stats: the hero took a hit
 void enc_stats_frame(void);                // stats: once per frame from the main loop (clock, result, capture triggers)
