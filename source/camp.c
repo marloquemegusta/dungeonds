@@ -377,7 +377,7 @@ int camp_update(Player *p, uint32_t keys_held, uint32_t keys_down, int touch_pre
 
     // Walk (d-pad only; the stylus is for touching props). Same speed and 8-direction diagonal
     // normalisation as the dungeon so the hero feels identical.
-    fixed speed = g_characters[CHAR_HERO].speed;
+    fixed speed = g_characters[CHAR_HERO].speed * HERO_WALK_SPEED_MULT;
     int sdx = ((keys_held & KEY_RIGHT) ? 1 : 0) - ((keys_held & KEY_LEFT) ? 1 : 0);
     int sdy = ((keys_held & KEY_DOWN) ? 1 : 0) - ((keys_held & KEY_UP) ? 1 : 0);
     if (sdx != 0 || sdy != 0) {
@@ -410,7 +410,7 @@ int camp_update(Player *p, uint32_t keys_held, uint32_t keys_down, int touch_pre
         if (moved) { p->x = nx; p->y = ny; }
         p->is_moving = moved;
         if (moved) {
-            if (++p->anim_timer >= g_characters[CHAR_HERO].anim_period) {
+            if (++p->anim_timer >= HERO_WALK_PERIOD(g_characters[CHAR_HERO].anim_period)) {
                 p->anim_timer = 0;
                 p->frame = (p->frame + 1) % PLAYER_NUM_FRAMES;
             }

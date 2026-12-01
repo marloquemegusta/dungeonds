@@ -763,11 +763,6 @@
     "equals": 1
    },
    {
-    "at": "12_nave4_leonor_entra",
-    "field": "hu_leo",
-    "min_value": 1
-   },
-   {
     "at": "14c_nave3_arriba",
     "field": "hu_turned",
     "min_value": 1

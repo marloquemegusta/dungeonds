@@ -28,6 +28,12 @@
 
 #define NUM_CHARACTERS 28
 
+// Velocidad de andar del heroe (cruceta) = la de la hoja de sprites (326 = 1,27 px/frame) x este factor; la cadencia de fotogramas
+// de andar se divide por el mismo factor para que los pies no patinen. DESIGN.md "Movimiento del heroe": el doble (decidido por el usuario).
+#define HERO_WALK_SPEED_MULT 2
+// Periodo de fotogramas (ticks por frame) de un clip de andar del heroe al ritmo actual; nunca menos de 1 tick.
+#define HERO_WALK_PERIOD(p) (((p) + HERO_WALK_SPEED_MULT / 2) / HERO_WALK_SPEED_MULT < 1 ? 1 : ((p) + HERO_WALK_SPEED_MULT / 2) / HERO_WALK_SPEED_MULT)
+
 enum {
     CHAR_HERO = 0,
     CHAR_CHARGER = 1,

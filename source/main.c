@@ -3699,7 +3699,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     }
     g_hero_crouched = s_crouched;
     const int cur_char = CHAR_HERO;
-    fixed current_speed = g_characters[cur_char].speed * g_mods.speed_pct / 100;
+    fixed current_speed = g_characters[cur_char].speed * HERO_WALK_SPEED_MULT * g_mods.speed_pct / 100;
     if (s_crouched) current_speed = current_speed * CROUCH_SPEED_PCT / 100;
     // Paso de Procesion (DESIGN-ROGUELIKE.md 6.12.10): while charging the hero walks at 35 % of that speed. Via Crucis (ARPG, DESIGN.md 5)
     // is the same walk with the figure of its relic (30 % at Nv.4, +3 per level, can pass 100 %); with both, the higher one.
@@ -3710,7 +3710,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
     // Pegando andando el heroe avanza al PUNCH_WALK_SPEED_PCT %; la cadencia del andar se alarga en la misma
     // proporcion para que la zancada siga cuadrando con el avance y los pies no deslicen.
     if (punch_active()) current_speed = current_speed * PUNCH_WALK_PCT_V / 100;      // 0 = pies plantados
-    int current_period = g_characters[s_crouched ? CHAR_HERO_CROUCH_WALK : cur_char].anim_period;
+    int current_period = HERO_WALK_PERIOD(g_characters[s_crouched ? CHAR_HERO_CROUCH_WALK : cur_char].anim_period);
     if (punch_active() && PUNCH_WALK_PCT_V > 0)
         current_period = (current_period * 100 + PUNCH_WALK_PCT_V / 2) / PUNCH_WALK_PCT_V;
 
@@ -3811,7 +3811,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
                 // Charging on the move: the walk cycle plays at the pace of the advance so the planted foot stays put. The timer counts
                 // in 1/256 ticks and gains 256 * pct / WALK_STRIDE_PCT per frame: the sheet's stance foot travels WALK_STRIDE_PCT % of
                 // what the hero advances per frame step (measured on the sprite), so the cadence is that fraction of the speed.
-                s_player.anim_timer += (256 * procession_pct + WALK_STRIDE_PCT / 2) / WALK_STRIDE_PCT;
+                s_player.anim_timer += (256 * procession_pct * HERO_WALK_SPEED_MULT + WALK_STRIDE_PCT / 2) / WALK_STRIDE_PCT;
                 while (s_player.anim_timer >= current_period * 256) {
                     s_player.anim_timer -= current_period * 256;
                     // Moving away from where the stylus points: the cycle runs backwards. Sideways (dot 0) runs forwards.
