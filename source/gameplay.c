@@ -333,7 +333,7 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
     e->hp -= damage;
     dmg_numbers_spawn(e->x, e->y - TO_FIXED(16), damage, quiet ? DMG_NUM_DOT : DMG_NUM_NORMAL);
     if (!quiet) {
-        e->hit_timer = 8;
+        e->hit_timer = e->type == ENEMY_TYPE_MONAGUILLO ? ARPG_MONAGUILLO_STUN_FRAMES : 8;
         int hitstop = e->hp <= 0 ? 4 : 3;
         if (g_hitstop_frames < hitstop) g_hitstop_frames = hitstop;
     }
@@ -369,7 +369,9 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
 #endif
     } else {
         // The praying nun (Monja de cera) is frail: any hit cuts the prayer and the heal and makes her reel (DESIGN.md).
-        const int nun_praying = !quiet && e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY && e->beam_len == 2;
+        // Whatever her pack does (praying awake, asleep, or fighting alone as the last one) the first hit reels her; a plain Exvoto does not.
+        const int nun = e->type == ENEMY_TYPE_EXVOTO && ((e->home_flags & ENEMY_HOME_NUN) || (e->state == ENEMY_STATE_PRAY && e->beam_len == 2));
+        const int nun_praying = !quiet && nun && (e->state == ENEMY_STATE_PRAY || e->state == ENEMY_STATE_RISE || e->state == ENEMY_STATE_CHASE || e->state == ENEMY_STATE_ATTACK);
         // Burn ticks, blasts and bites (quiet) also leave it reeling; an ally never reels (it is not a finisher target).
         const int slot = (int)(e - g_enemies);
         const int ally = slot >= 0 && slot < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[slot];
@@ -386,8 +388,8 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
              e->state == ENEMY_STATE_TRACK || e->state == ENEMY_STATE_LOCK || e->state == ENEMY_STATE_SENTENCE ||
              e->state == ENEMY_STATE_COOLDOWN || e->state == ENEMY_STATE_POSITION ||
              e->state == ENEMY_STATE_WOBBLE ||
-             (e->type == ENEMY_TYPE_EXVOTO && e->state == ENEMY_STATE_PRAY && e->beam_len == 2))) {   // the praying nun reels too, once her pack is awake
-            if (e->state == ENEMY_STATE_PRAY) {                  // the praying nun gets up reeling: no prayer, no heal, walk sheet
+             (nun && (e->state == ENEMY_STATE_PRAY || e->state == ENEMY_STATE_RISE)))) {   // the nun reels too, praying (any state of her pack) or rising
+            if (e->state == ENEMY_STATE_PRAY || e->state == ENEMY_STATE_RISE) {   // the praying (or rising) nun gets up reeling: no prayer, no heal, walk sheet
                 e->char_id = enemy_type_char_id(e->type);
                 e->gesture = 0;
                 e->strafe_dir = 0;
@@ -400,6 +402,7 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
                 wobble_cue_schedule(e);
             }
             e->state = ENEMY_STATE_WOBBLE;
+            e->home_flags &= (uint8_t)~ENEMY_HOME_NUN;           // only her first hit reels her at any life; afterwards the usual threshold
             e->aim_px = e->aim_py = 0;                          // a dodge or charge in progress is cancelled
         }
         if (!quiet) {

@@ -1,0 +1,67 @@
+{
+  "nombre": "claustro-monjas",
+  "sala": "Claustro bajo",
+  "enemigos": [
+    {
+      "tipo": "exvoto",
+      "dx": -70,
+      "dy": -130,
+      "estado": "pray"
+    },
+    {
+      "tipo": "bebe",
+      "dx": -90,
+      "dy": -80,
+      "estado": "awake"
+    },
+    {
+      "tipo": "bebe",
+      "dx": -50,
+      "dy": -80,
+      "estado": "awake"
+    },
+    {
+      "tipo": "exvoto",
+      "dx": 80,
+      "dy": -130,
+      "estado": "pray"
+    },
+    {
+      "tipo": "bebe",
+      "dx": 100,
+      "dy": -100,
+      "estado": "dormant"
+    },
+    {
+      "tipo": "monaguillo",
+      "dx": -60,
+      "dy": -100,
+      "estado": "awake"
+    },
+    {
+      "tipo": "monaguillo",
+      "dx": 0,
+      "dy": -90,
+      "estado": "awake"
+    },
+    {
+      "tipo": "monaguillo",
+      "dx": 60,
+      "dy": -110,
+      "estado": "awake"
+    }
+  ],
+  "heroe": {
+    "equipo": "inicial",
+    "mecanicas": []
+  },
+  "pruebas": {
+    "invulnerable": false,
+    "enemigos_inmortales": false,
+    "reaparecen": true,
+    "vida_jefe": 0
+  },
+  "depuracion": [],
+  "animaciones": "auto",
+  "extra_archivos": []
+}
