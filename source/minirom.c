@@ -24,6 +24,12 @@
 #ifndef MR_MISION                 // headers generated before "mision" existed
 #define MR_MISION 0
 #endif
+// Measurement build (minirom/perf-glifo-ds.json): the user plays it by hand on the DS with the perf log. The hero stands between the lateral gates
+// once the room has settled, mana is always full and the Glifo spell is selected. Inert in every other variant.
+#ifndef PERF_GLIFO_DS
+#define PERF_GLIFO_DS 0
+#endif
+
 #ifndef MR_NIVEL_HEROE            // headers generated before "heroe.nivel" / "bolsa" / "botin" existed
 #define MR_NIVEL_HEROE 0
 #define MR_N_BOLSA 0
@@ -213,6 +219,9 @@ int minirom_boot(void) {
         for (int i = 0; i < MR_N_MECANICAS; i++) arpg_inv_minirom_equip(MR_MECANICAS[i]);
     }
     if (MR_SALAS_LIMPIAS) enc_minirom_progress(0, 1);       // every group of the cathedral already dead: nothing shuts a reja, nobody stands in the way
+#if PERF_GLIFO_DS
+    g_arpg.spell = 1;      // the Glifo tome is the active spell from the start
+#endif
     return 1;
 }
 
@@ -293,7 +302,14 @@ static void place_at(Enemy *enemies, int max_enemies, int i, int x, int y) {
 
 static int s_boss_x, s_boss_y, s_boss_seen;   // target of tp_boss: the boss, else the first listed enemy, else any enemy
 
+#if PERF_GLIFO_DS
+static int s_pgd_frames, s_pgd_tp;
+#endif
+
 int minirom_teleport(int *x, int *y) {
+#if PERF_GLIFO_DS
+    if (s_pgd_tp) { s_pgd_tp = 0; *x = 256; *y = 1070; return 1; }   // between the two lateral gates (holes about y 872..1128): the encierro closes
+#endif
     if (!g_minirom_dbg.tp_boss) return 0;
     g_minirom_dbg.tp_boss = 0;
     if (!s_boss_seen) return 0;
@@ -305,6 +321,10 @@ int minirom_teleport(int *x, int *y) {
 int minirom_frame(int hero_x, int hero_y, Enemy *enemies, int max_enemies) {
     // "progreso.llevando": the objects arrive as when a mission group falls (name, "Llévalo a la hoguera", icon), a moment after the room shows.
     if (MR_LLEVANDO && s_prog_t <= 45 && ++s_prog_t == 45) enc_minirom_progress(MR_LLEVANDO, MR_SALAS_LIMPIAS);
+#if PERF_GLIFO_DS
+    if (s_pgd_frames < 1000 && ++s_pgd_frames == 60) s_pgd_tp = 1;      // once the room has settled
+    if (g_player_state.max_mana > 0) g_player_state.mana = g_player_state.max_mana;
+#endif
     // Listed enemies: placed once per run of the room (dx/dy from the hero, falling back towards him in steps when the
     // spot is a wall, as exvoto_test.c does) and, with "reaparecen", again 120 frames after each death at the same spot.
     if (list_n() > 0) {

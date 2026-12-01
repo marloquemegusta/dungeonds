@@ -59,7 +59,7 @@ typedef struct {
     uint8_t redil_pct;      // Redil: strength of the pull, % of ARPG_GLIFO_REDIL_SPEED (read once at cast)
     uint8_t reopen;         // Doble Sello: reopens once, free, when this cycle ends
     uint8_t seed;
-    uint8_t det_sound;          // the detonation sound already played (Doble Sello: once per glifo)
+    uint8_t det_sound;          // 0 = the detonation sound has not played, 2 = it plays on the next frame, 1 = it played (Doble Sello: once per glifo)
     int xh;                     // half-width (px) of the rows the rune can touch
     int npx;                    // pixels of this zone's scaled mask (s_px[zone])
     int sil_t;                  // silencing: frames since it began (-1 = not silenced)
@@ -68,11 +68,17 @@ typedef struct {
 } GlifoZone;   // scenarios read active/aura at fixed offsets (tools/glifo_rune/gen_scenarios.py): new fields go last
 
 static GlifoZone s_zones[ARPG_GLIFO_MAX];
+static uint8_t s_baked[ARPG_GLIFO_MAX];     // the zone's pixels carry their baked floor test (zone_bake_step); 0 after glifo_shift_y
+static int s_bake_n[ARPG_GLIFO_MAX];        // how many of them, from the first (opening order)
+static int16_t s_box[ARPG_GLIFO_MAX][4];    // box (dx0, dx1, dy0, dy1, inclusive) of every crack pixel that can be painted, relative to the centre
 // Prayer in progress.
 static int s_pray_active = 0, s_pray_frame = 0, s_pray_t = 0, s_pray_dir = 0;
 static int s_pray_tx = 0, s_pray_ty = 0;                 // where the seal will appear (world px)
-static uint8_t s_pray_buf[GLIFO_PRAY_BIN_BYTES] __attribute__((aligned(4)));
+static uint8_t s_pray_mem[2][GLIFO_PRAY_BIN_BYTES] __attribute__((aligned(4)));
+static uint8_t *s_pray_buf = s_pray_mem[0];      // the clip being shown
+static uint8_t *s_pre_buf = s_pray_mem[1];       // the clip read ahead (see pray_prefetch)
 static int s_pray_loaded_dir = -1;
+static int s_pre_dir = -1;                       // direction held complete in s_pre_buf (-1 = none)
 static int s_aiming = 0;
 static int s_aim_x = 0, s_aim_y = 0;     // clamped target while the stylus aims (world px)
 static uint8_t s_next_aura = 0;
@@ -96,18 +102,85 @@ static int throw_cost(void) {
     return c < ARPG_GLIFO_COST_MIN ? ARPG_GLIFO_COST_MIN : c;
 }
 
-static int pray_load_bin(int dir) {
+static int pray_check(const uint8_t *buf, size_t n) {
+    if (n < sizeof(PunchBinHeader)) return 0;
+    const PunchBinHeader *h = (const PunchBinHeader *)buf;
+    return h->magic == PUNCH_BIN_MAGIC && sizeof(PunchBinHeader) + h->pix_bytes + h->runs_bytes <= n;
+}
+
+// Read-ahead of the clip of the hero's facing. Reading a 8 KB clip from the card takes several ms on the DS, so releasing the stylus
+// (or turning while praying) used to stall that frame. The clip is read into the spare buffer, a chunk per frame, and a later
+// pray_load_bin of that direction only swaps the two buffers; any other direction is still read at once, as before. With the stylus down
+// the hero faces the touched point, so the read starts at once and takes 2 KB a frame (opening + 4 frames); otherwise it waits until the
+// facing has held PF_STEADY frames and takes 1 KB a frame.
+#define PF_CHUNK 1024
+#define PF_CHUNK_AIM 2048
+#define PF_STEADY 3
+static int s_input_seen;                         // glifo_input ran since the last glifo_update
+static FILE *s_pf_file;
+static int s_pf_dir = -1, s_pf_n, s_pf_seen = -1, s_pf_steady, s_pf_fail = -1;
+
+static void pray_pf_abort(void) {
+    if (s_pf_file) { fclose(s_pf_file); s_pf_file = NULL; }
+    s_pf_dir = -1;
+}
+
+static void pray_prefetch(int want, int aiming) {
+    if (want != s_pf_seen) { s_pf_seen = want; s_pf_steady = 0; }
+    else if (s_pf_steady < 255) s_pf_steady++;
+    if (want == s_pray_loaded_dir || want == s_pre_dir || want == s_pf_fail) { pray_pf_abort(); return; }
+    if (s_pf_file && s_pf_dir != want) pray_pf_abort();
+    if (!s_pf_file) {
+        if (!aiming && s_pf_steady < PF_STEADY) return;
+        char path[40];
+        snprintf(path, sizeof(path), "nitro:/punch/pray_d%d.bin", want);
+        s_pf_file = fopen(path, "rb");
+        if (!s_pf_file) { s_pf_fail = want; return; }
+        s_pf_dir = want;
+        s_pf_n = 0;
+        s_pre_dir = -1;                          // the spare buffer is being overwritten
+        return;                                  // opening the file is this frame's share
+    }
+    size_t ask = aiming ? PF_CHUNK_AIM : PF_CHUNK;
+    if (s_pf_n + (int)ask > GLIFO_PRAY_BIN_BYTES) ask = (size_t)(GLIFO_PRAY_BIN_BYTES - s_pf_n);
+    const size_t n = fread(s_pre_buf + s_pf_n, 1, ask, s_pf_file);
+    s_pf_n += (int)n;
+    if (n < ask || s_pf_n >= GLIFO_PRAY_BIN_BYTES) {          // end of the file: the clip is complete
+        const int ok = pray_check(s_pre_buf, (size_t)s_pf_n);
+        pray_pf_abort();
+        if (ok) s_pre_dir = want; else s_pf_fail = want;
+    }
+}
+
+static int pray_load_bin(int dir) {   // recursive once (tail read -> swap)
     if (s_pray_loaded_dir == dir) return 1;
+    if (s_pre_dir == dir) {                      // read ahead: swap, the clip on show stays valid in the spare buffer
+        uint8_t *t = s_pray_buf;
+        s_pray_buf = s_pre_buf;
+        s_pre_buf = t;
+        s_pre_dir = s_pray_loaded_dir;
+        s_pray_loaded_dir = dir;
+        return 1;
+    }
+    if (s_pf_file && s_pf_dir == dir) {          // the read-ahead of this very clip is under way: read only what is missing, then swap
+        const size_t n = fread(s_pre_buf + s_pf_n, 1, (size_t)(GLIFO_PRAY_BIN_BYTES - s_pf_n), s_pf_file);
+        const int total = s_pf_n + (int)n;
+        pray_pf_abort();
+        if (pray_check(s_pre_buf, (size_t)total)) {
+            s_pre_dir = dir;
+            return pray_load_bin(dir);           // now complete in the spare buffer: swap
+        }
+        s_pf_fail = dir;
+    }
+    pray_pf_abort();
     char path[40];
     snprintf(path, sizeof(path), "nitro:/punch/pray_d%d.bin", dir);
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
-    size_t n = fread(s_pray_buf, 1, sizeof(s_pray_buf), f);
+    size_t n = fread(s_pray_buf, 1, GLIFO_PRAY_BIN_BYTES, f);
     fclose(f);
     s_pray_loaded_dir = -1;
-    if (n < sizeof(PunchBinHeader)) return 0;
-    const PunchBinHeader *h = (const PunchBinHeader *)s_pray_buf;
-    if (h->magic != PUNCH_BIN_MAGIC || sizeof(PunchBinHeader) + h->pix_bytes + h->runs_bytes > n) return 0;
+    if (!pray_check(s_pray_buf, n)) return 0;
     s_pray_loaded_dir = dir;
     return 1;
 }
@@ -116,14 +189,20 @@ void glifo_reset(void) {
     for (int i = 0; i < ARPG_GLIFO_MAX; i++) { s_zones[i].active = 0; s_zones[i].sil_t = -1; }
     s_aiming = 0;
     s_pray_active = 0;
+    pray_pf_abort();
+    s_pf_fail = -1;
     enemy_sentence_clear();
 }
 
-void glifo_cancel_aim(void) { s_aiming = 0; }
+void glifo_cancel_aim(void) { s_aiming = 0; pray_pf_abort(); }
+
+// The read-ahead holds a file open between frames: whoever stops the simulation (pause, menus) or stops calling glifo_input (remate,
+// death, spell change) must not leave it open. Menus call this every frame they are open; glifo_update calls it when no glifo_input came.
+void glifo_release_io(void) { pray_pf_abort(); }
 
 void glifo_shift_y(int dy_px) {
     for (int i = 0; i < ARPG_GLIFO_MAX; i++)
-        if (s_zones[i].active) s_zones[i].cy += dy_px;
+        if (s_zones[i].active) { s_zones[i].cy += dy_px; s_baked[i] = 0; }
     if (s_aiming) s_aim_y += dy_px;
     if (s_pray_active) s_pray_ty += dy_px;
 }
@@ -133,6 +212,10 @@ int glifo_busy(void) { return s_pray_active; }
 int glifo_input(PlayerState *player, int touch_down, int touch_pressed, int touch_x, int touch_y, fixed hero_x, fixed hero_y, int hero_dir) {
     (void)hero_x; (void)hero_y;
     (void)touch_pressed;
+    s_input_seen = 1;
+    // No read-ahead while praying (a facing change is answered by pray_load_bin at once) nor on the release frame (pray_load_bin finishes
+    // the read under way instead of the two reading the same clip).
+    if (!s_pray_active && (touch_down || !s_aiming)) pray_prefetch(hero_dir & 7, touch_down);
     if (s_pray_active) {                                  // praying: the hero walks freely and the clip follows his facing
         s_aiming = 0;
         const int d = hero_dir & 7;
@@ -259,7 +342,18 @@ static void zone_detonate(GlifoZone *z, Enemy *enemies, int max_enemies) {
 #define GL_EX 96                // dedupe bitmap: dx in [-96, 96), dy in [-64, 64)
 #define GL_EY 64
 #define PV_ZONE ARPG_GLIFO_MAX       // scratch slot of s_px / s_floor for the aim preview
+#define ROWS 128                // rows kept in the occlusion cache (dy + 64): the rune reaches 42 px at radius 80 plus flames
+#define ROW_OFF 64
+// The floor test of a crack pixel (and of its stone chip pixels) never changes after the seal appears, so it is decided once, in
+// the pixel's flags: GL_OK_C = the pixel itself is on walkable floor, GL_OK_S1 / GL_OK_S2 = the chip pixels (dx + 1, dy) / (dx, dy - 1).
+// glifo_shift_y moves the centre without moving the floor mask: from then on the zone is drawn the long way (s_baked = 0).
+#define GL_OK_C  32
+#define GL_OK_S1 64
+#define GL_OK_S2 128
 static GlifoPx s_px[ARPG_GLIFO_MAX + 1][GL_PX_MAX];
+// Aim preview state (preview_draw): s_px[PV_ZONE] holds the scaled mask of (s_pv_sc, s_pv_aura); zone_spawn reuses it when it matches.
+static int s_pv_valid = 0, s_pv_cellx, s_pv_celly, s_pv_sc = -1, s_pv_aura = -1, s_pv_ex, s_pv_ey;
+static GlifoZone s_pv;
 // Floor mask of each zone (the rune is only drawn on walkable floor): one byte per 4 px collision cell, filled
 // once when the seal appears. Cells cover dx in [-96, 96] and dy in [-64, 64) around the centre.
 #define FL_W 50
@@ -268,12 +362,64 @@ static uint8_t s_floor[ARPG_GLIFO_MAX + 1][FL_W * FL_H];
 static int s_fl_bx[ARPG_GLIFO_MAX + 1], s_fl_by[ARPG_GLIFO_MAX + 1];
 static const uint8_t *r_floor;
 static int r_flx, r_fly;
+// Everything the zone can paint lies in this box (px from the centre), tabulated for every radius the game can give (40..80; the rune,
+// the whirl, the motes, the tongues, the ring and the silenced jumps were measured on the baked tables at each radius): |dx| <= xh,
+// -(5 r / 8 + 10) <= dy <= r / 2 + 6. The 4 px floor cells outside it are never read (put_rel, px_floor_ok), so they are not queried.
+// A radius outside 40..80 keeps the whole window. glifo_shift_y moves the centre by 768 px = 192 cells, far beyond the 34 rows of the
+// window, so after a shift every lookup is outside it either way.
 static void zone_build_floor(int zi, const GlifoZone *z) {
     const int bx = (z->cx - 96) >> 2, by = (z->cy - 64) >> 2;
     s_fl_bx[zi] = bx; s_fl_by[zi] = by;
-    for (int j = 0; j < FL_H; j++)
-        for (int i = 0; i < FL_W; i++)
+    int i0 = 0, i1 = FL_W - 1, j0 = 0, j1 = FL_H - 1;
+    const int r = z->radius;
+    if (r >= 40 && r <= 80 && z->xh <= 96) {
+        i0 = ((z->cx - z->xh) >> 2) - bx;
+        i1 = ((z->cx + z->xh) >> 2) - bx;
+        j0 = ((z->cy - (r * 5 / 8 + 10)) >> 2) - by;
+        j1 = ((z->cy + r / 2 + 6) >> 2) - by;
+        if (i0 < 0) i0 = 0;
+        if (i1 > FL_W - 1) i1 = FL_W - 1;
+        if (j0 < 0) j0 = 0;
+        if (j1 > FL_H - 1) j1 = FL_H - 1;
+    }
+    memset(s_floor[zi], 0, sizeof(s_floor[zi]));
+    for (int j = j0; j <= j1; j++)
+        for (int i = i0; i <= i1; i++)
             s_floor[zi][j * FL_W + i] = (uint8_t)ground_point_is_free((bx + i) * 4 + 2, (by + j) * 4 + 2);
+}
+static int px_floor_ok(int zi, int cx, int cy, int dx, int dy) {   // same test as put_rel (row range, then the floor cell)
+    if ((unsigned)(dy + ROW_OFF) >= ROWS) return 0;
+    const unsigned fi = (unsigned)(((cx + dx) >> 2) - s_fl_bx[zi]), fj = (unsigned)(((cy + dy) >> 2) - s_fl_by[zi]);
+    return fi < FL_W && fj < FL_H && s_floor[zi][fj * FL_W + fi];
+}
+// The bake is spread over the first frames of the zone (BAKE_CHUNK pixels a frame, in opening order): s_bake_n pixels carry their flags and
+// s_box covers them. draw_zone takes the baked road only while its loop stops before the first unbaked pixel (the opening reveals the mask in
+// order, so the bake stays ahead of it); otherwise it draws the long way, which gives the same pixels.
+#define BAKE_CHUNK 160
+static void zone_bake_start(int zi) {
+    s_box[zi][0] = 1000; s_box[zi][1] = -1000; s_box[zi][2] = 1000; s_box[zi][3] = -1000;
+    s_bake_n[zi] = 0;
+    s_baked[zi] = 1;
+}
+static void zone_bake_step(int zi, const GlifoZone *z) {
+    if (!s_baked[zi] || s_bake_n[zi] >= z->npx) return;
+    GlifoPx *m = s_px[zi];
+    int x0 = s_box[zi][0], x1 = s_box[zi][1], y0 = s_box[zi][2], y1 = s_box[zi][3];
+#define BOX(px, py) do { if ((px) < x0) x0 = (px); if ((px) > x1) x1 = (px); if ((py) < y0) y0 = (py); if ((py) > y1) y1 = (py); } while (0)
+    const int end = s_bake_n[zi] + BAKE_CHUNK < z->npx ? s_bake_n[zi] + BAKE_CHUNK : z->npx;
+    for (int i = s_bake_n[zi]; i < end; i++) {
+        uint8_t fl = (uint8_t)(m[i].flags & 31);
+        const int dx = m[i].dx, dy = m[i].dy;
+        if (px_floor_ok(zi, z->cx, z->cy, dx, dy)) { fl |= GL_OK_C; BOX(dx, dy); }
+        if (fl & GLIFO_FL_SHARD) {
+            if (px_floor_ok(zi, z->cx, z->cy, dx + 1, dy)) { fl |= GL_OK_S1; BOX(dx + 1, dy); }
+            if (px_floor_ok(zi, z->cx, z->cy, dx, dy - 1)) { fl |= GL_OK_S2; BOX(dx, dy - 1); }
+        }
+        m[i].flags = fl;
+    }
+#undef BOX
+    s_bake_n[zi] = end;
+    s_box[zi][0] = (int16_t)x0; s_box[zi][1] = (int16_t)x1; s_box[zi][2] = (int16_t)y0; s_box[zi][3] = (int16_t)y1;
 }
 static uint8_t s_seen[(2 * GL_EX) * (2 * GL_EY) / 8];
 
@@ -298,6 +444,12 @@ static void zone_build_mask(int zi, GlifoZone *z) {
     const int sc = z->sc;
     GlifoPx *out = s_px[zi];
     int m = 0;
+    if (sc == 256) {                               // identity scale: every footprint is its own pixel, no extra ones
+        m = n < GL_PX_MAX ? n : GL_PX_MAX;
+        memcpy(out, src, (size_t)m * sizeof(GlifoPx));
+        z->npx = m;
+        return;
+    }
     memset(s_seen, 0, sizeof(s_seen));
     for (int i = 0; i < n; i++) (void)seen_test_set(scl(src[i].dx, sc), scl(src[i].dy, sc));   // the centres are never displaced
     for (int i = 0; i < n && m < GL_PX_MAX; i++) {
@@ -335,8 +487,14 @@ static void zone_spawn(int tx, int ty) {
         z->det_sound = 0;
         z->sil_t = -1;
         z->seed = (uint8_t)(s_next_aura++ * 37u + 11u);
-        zone_build_mask(zi, z);
+        if (s_pv_sc == z->sc && s_pv_aura == (int)(z->aura & GLIFO_AURA_REDIL)) {   // the aim preview already scaled this very mask
+            memcpy(s_px[zi], s_px[PV_ZONE], (size_t)s_pv.npx * sizeof(GlifoPx));
+            z->npx = s_pv.npx;
+        } else {
+            zone_build_mask(zi, z);
+        }
         zone_build_floor(zi, z);
+        zone_bake_start(zi);
         zone_start(z);
         sfx_play(SND_GLIFO_CRACK, z->cx);
         break;
@@ -344,6 +502,8 @@ static void zone_spawn(int tx, int ty) {
 }
 
 void glifo_update(Enemy *enemies, int max_enemies) {
+    if (!s_input_seen) pray_pf_abort();          // a simulated frame without glifo_input (dead, remate, other spell): no file stays open
+    s_input_seen = 0;
     enemy_sentence_update(enemies, max_enemies);       // Juicio: the 10 s of every sentence run here
     // Prayer: the hands close on frame GLIFO_PRAY_CLOSE and the seal appears at the touched point.
     if (s_pray_active) {
@@ -357,10 +517,15 @@ void glifo_update(Enemy *enemies, int max_enemies) {
     for (int i = 0; i < ARPG_GLIFO_MAX; i++) {
         GlifoZone *z = &s_zones[i];
         if (!z->active) continue;
+        if (z->det_sound == 2) {                   // the detonation sound, one frame after the hits: two sounds started in one frame make the second wait for the first
+            z->det_sound = 1;
+            sfx_play(SND_GLIFO_DETONATE, z->cx);
+        }
         if (z->sil_t >= 0) {                       // silenced: only the animation runs (no auras, no detonation)
             if (++z->sil_t >= GLIFO_SIL_FRAMES) z->active = 0;
             continue;
         }
+        if (z->t > 0) zone_bake_step(i, z);        // the spawn frame itself does not bake; a silenced zone never finishes its bake (draw_zone then takes the long path, same pixels)
         const int t = z->t;
         if (t >= z->t_open && t < z->t_det) {
             if ((z->aura & GLIFO_AURA_REDIL) || (z->aura & GLIFO_AURA_ZARZA)) {
@@ -376,7 +541,7 @@ void glifo_update(Enemy *enemies, int max_enemies) {
             }
         } else if (t == z->t_det) {
             zone_detonate(z, enemies, max_enemies);
-            if (!z->det_sound) { z->det_sound = 1; sfx_play(SND_GLIFO_DETONATE, z->cx); }   // once per glifo, even with Doble Sello
+            if (!z->det_sound) z->det_sound = 2;   // once per glifo, even with Doble Sello; it sounds on the next frame (top of this loop)
         }
         if (++z->t >= z->t_end) {
             if (z->reopen) {            // Doble Sello: once, free, same spot and same auras
@@ -448,19 +613,18 @@ void glifo_silence(int zone, int from_x, int from_y) {
 #ifndef GLEXP
 #define GLEXP 0
 #endif
-#define ROWS 128                // rows kept in the occlusion cache (dy + 64): the rune reaches 42 px at radius 80 plus flames
-#define ROW_OFF 64
 
 static uint16_t *r_buf;
-static int r_camx, r_camy, r_cx, r_cy, r_xh;     // r_xh: half-width queried for the occlusion of a row
+static int r_cx, r_cy, r_xh;     // r_xh: half-width queried for the occlusion of a row
+static int r_bsx, r_bsy;                         // screen position of the rune centre (centre - camera)
 static int8_t r_hid[ROWS];      // per row: -1 unknown, 0 clear, 1 a wall may hide something
 
 static void put_rel(int dx, int dy, uint16_t col) {
-    const int wy = r_cy + dy, sy = wy - r_camy;
-    const int wx = r_cx + dx, sx = wx - r_camx;
+    const int sy = r_bsy + dy, sx = r_bsx + dx;
     if ((unsigned)sy >= SCREEN_H || (unsigned)sx >= SCREEN_W) return;
     const int ri = dy + ROW_OFF;
     if ((unsigned)ri >= ROWS) return;
+    const int wy = r_cy + dy, wx = r_cx + dx;
     {   // only on walkable floor (cell mask of the zone)
         const unsigned fi = (unsigned)((wx >> 2) - r_flx), fj = (unsigned)((wy >> 2) - r_fly);
         if (fi >= FL_W || fj >= FL_H || !r_floor[fj * FL_W + fi]) return;
@@ -504,9 +668,54 @@ static void put_cell(int dx, int dy, int sc, uint16_t col) {
         for (int x = x0; x < x1; x++) put_rel(x, y, col);
 }
 
+// Box of the baked well (every cell of the base and of the eight arm frames). At scale 1.0 a cell is one pixel at (dx, dy), so a screen
+// the box does not reach has nothing to paint; scaled wells are not tested.
+static int vortex_on_screen(int sc) {
+    static int bx0, bx1, by0, by1, ready;
+    if (sc != 256) return 1;
+    if (!ready) {
+        bx0 = by0 = 1000; bx1 = by1 = -1000;
+#define VBOX(p) do { if ((p)->dx < bx0) bx0 = (p)->dx; if ((p)->dx > bx1) bx1 = (p)->dx; if ((p)->dy < by0) by0 = (p)->dy; if ((p)->dy > by1) by1 = (p)->dy; } while (0)
+        for (int i = 0; i < GLIFO_VX_BASE_N; i++) VBOX(&g_glifo_vx_base[i]);
+        for (int f = 0; f < GLIFO_VX_FRAMES; f++)
+            for (int i = 0; i < GLIFO_VX_ARM_N; i++) VBOX(&g_glifo_vx_arm[f][i]);
+#undef VBOX
+        ready = 1;
+    }
+    return r_bsx + bx1 >= 0 && r_bsx + bx0 < SCREEN_W && r_bsy + by1 >= 0 && r_bsy + by0 < SCREEN_H;
+}
+
+// put_rel with the working values in registers, for a loop that makes many calls: the same tests in the same order; a row whose wall test is
+// not known to be clear goes through put_rel itself (it computes and stores the wall test of the row).
+#define PREL(ddx, ddy, ccol) do {         const int sy_ = bsy + (ddy), sx_ = bsx + (ddx), ri_ = (ddy) + ROW_OFF;         if ((unsigned)sy_ < SCREEN_H && (unsigned)sx_ < SCREEN_W && (unsigned)ri_ < ROWS) {             const unsigned fi_ = (unsigned)(((cx + (ddx)) >> 2) - flx), fj_ = (unsigned)(((cy + (ddy)) >> 2) - fly);             if (fi_ < FL_W && fj_ < FL_H && flmap[fj_ * FL_W + fi_]) {                 if (hid[ri_] == 0) buf[sy_ * SCREEN_W + sx_] = (uint16_t)((ccol) | BIT(15));                 else put_rel((ddx), (ddy), (ccol));             }         }     } while (0)
+
+// The well at scale 1.0 (each baked cell is one pixel): draw_vortex below for the rest.
+static __attribute__((noinline, target("arm"))) void draw_vortex_1(int T, int lim) {
+    uint16_t *const buf = r_buf;
+    const int bsx = r_bsx, bsy = r_bsy, cx = r_cx, cy = r_cy, flx = r_flx, fly = r_fly;
+    const uint8_t *const flmap = r_floor;
+    const int8_t *const hid = r_hid;
+    const int fr = (T >> 1) & 7;
+    for (int i = 0; i < GLIFO_VX_BASE_N; i++) {
+        const GlifoVx *p = &g_glifo_vx_base[i];
+        if (p->rr > lim) break;
+        const int dx = p->dx, dy = p->dy;
+        const uint16_t col = p->col == 0 ? GL_DEEP : p->col == 1 ? GL_ASH_C : GL_ASH_B;
+        PREL(dx, dy, col);
+    }
+    for (int i = 0; i < GLIFO_VX_ARM_N; i++) {
+        const GlifoVx *p = &g_glifo_vx_arm[fr][i];
+        if (p->rr > lim || p->rr == 255) continue;
+        const int dx = p->dx, dy = p->dy;
+        const uint16_t col = p->col == 3 ? GL_IVORY : p->col == 4 ? GL_GOLD : GL_AMBER;
+        PREL(dx, dy, col);
+    }
+}
+
 static void draw_vortex(int T, const GlifoZone *z, int lim) {
     const int fr = (T >> 1) & 7;
     const int sc = z->sc;
+    if (sc == 256) { draw_vortex_1(T, lim); return; }
     for (int i = 0; i < GLIFO_VX_BASE_N; i++) {
         const GlifoVx *p = &g_glifo_vx_base[i];
         if (p->rr > lim) break;
@@ -517,6 +726,51 @@ static void draw_vortex(int T, const GlifoZone *z, int lim) {
         if (p->rr > lim || p->rr == 255) continue;
         put_cell(p->dx, p->dy, sc, p->col == 3 ? GL_IVORY : p->col == 4 ? GL_GOLD : GL_AMBER);
     }
+}
+
+// The crack of a zone whose pixels carry their baked floor test (zone_bake_step): only the screen, the wall and the store remain per pixel.
+// r_hid already holds the wall test of every on-screen row the crack can touch (draw_zone fills it first): clear = 1 when no row is hidden,
+// so the loop has no wall check at all. A loop of its own keeps the working values in registers (the hot loop of the whole effect).
+static inline __attribute__((always_inline)) void crack_loop(const GlifoPx *mask, int n, int p, int cprog, int edge,
+                                                             const uint16_t *ctab, const uint16_t *etab, const int clear) {
+    uint16_t *const buf = r_buf;
+    const int bsx = r_bsx, bsy = r_bsy, cx = r_cx, cy = r_cy;
+    const int8_t *const hid = r_hid;
+#define CPUT(ddx, ddy, ccol) do {         const int sy_ = bsy + (ddy), sx_ = bsx + (ddx);         if ((unsigned)sy_ < SCREEN_H && (unsigned)sx_ < SCREEN_W && (clear || !hid[(ddy) + ROW_OFF] || !world_pixel_hidden(cx + (ddx), cy + (ddy), cy + (ddy))))             buf[sy_ * SCREEN_W + sx_] = (uint16_t)((ccol) | BIT(15));     } while (0)
+    for (int i = 0; i < n; i++) {
+        const GlifoPx *q = &mask[i];
+        if (q->order > p) break;
+        if (cprog >= 0 && q->close <= cprog) continue;           // closes outside-in
+        const int fl = q->flags, dx = q->dx, dy = q->dy;
+        if (fl & GLIFO_FL_SHARD) {                               // a raised stone chip beside the crack
+            if (fl & GL_OK_S1) CPUT(dx + 1, dy, GL_ASH_C);
+            if (fl & GL_OK_S2) CPUT(dx, dy - 1, GL_SMOKE_M);
+        }
+        if (fl & GL_OK_C) CPUT(dx, dy, (edge && q->order + 14 > p) ? etab[fl & 7] : ctab[fl & 7]);
+    }
+#undef CPUT
+}
+// The crack of a zone that lies wholly on screen over clear floor: no per-pixel test at all, the pixels go to base + offset.
+static __attribute__((noinline, target("arm"))) void crack_fast(const GlifoPx *mask, int n, int p, int cprog, int edge,
+                                                                const uint16_t *ctab, const uint16_t *etab, const int boff) {
+    uint16_t *const buf = r_buf;                                 // boff = screen offset of the rune centre (an integer: the centre itself may lie off screen)
+    for (int i = 0; i < n; i++) {
+        const GlifoPx *q = &mask[i];
+        if (q->order > p) break;
+        if (cprog >= 0 && q->close <= cprog) continue;           // closes outside-in
+        const int fl = q->flags, o = q->dy * SCREEN_W + q->dx;
+        if (fl & GLIFO_FL_SHARD) {                               // a raised stone chip beside the crack
+            if (fl & GL_OK_S1) buf[boff + o + 1] = (uint16_t)(GL_ASH_C | BIT(15));
+            if (fl & GL_OK_S2) buf[boff + o - SCREEN_W] = (uint16_t)(GL_SMOKE_M | BIT(15));
+        }
+        if (fl & GL_OK_C) buf[boff + o] = (uint16_t)(((edge && q->order + 14 > p) ? etab[fl & 7] : ctab[fl & 7]) | BIT(15));
+    }
+}
+static __attribute__((noinline, target("arm"))) void crack_clear(const GlifoPx *mask, int n, int p, int cprog, int edge, const uint16_t *ctab, const uint16_t *etab) {
+    crack_loop(mask, n, p, cprog, edge, ctab, etab, 1);
+}
+static __attribute__((noinline, target("arm"))) void crack_walls(const GlifoPx *mask, int n, int p, int cprog, int edge, const uint16_t *ctab, const uint16_t *etab) {
+    crack_loop(mask, n, p, cprog, edge, ctab, etab, 0);
 }
 
 static void draw_zone(const GlifoZone *z, int zi) {
@@ -546,10 +800,42 @@ static void draw_zone(const GlifoZone *z, int zi) {
         int lim = 255;
         if (T < z->t_open + 10) lim = (T - z->t_open + 1) * 26;
         if (phase_close) lim = 255 - cprog;
-        if (lim > 0) draw_vortex(T, z, lim);
+        if (lim > 0 && vortex_on_screen(sc)) draw_vortex(T, z, lim);
     }
 
     // Layer 0: the crack (sorted by opening order: stop at the first pixel not yet opened).
+    if (s_baked[zi] && (s_bake_n[zi] >= n || mask[s_bake_n[zi]].order > p)) {
+        // Same pixels and colours as the loop below, with the colour of each brightness / branch class worked out once per frame.
+        // A screen the crack's box does not reach has nothing to paint.
+        const int on_screen = r_bsx + s_box[zi][1] >= 0 && r_bsx + s_box[zi][0] < SCREEN_W && r_bsy + s_box[zi][3] >= 0 && r_bsy + s_box[zi][2] < SCREEN_H;
+        uint16_t ctab[8], etab[8];
+        const int edge = T < z->t_open;                          // the leading edge of the opening is bright
+        for (int c = 0; on_screen && c < 8; c++) {
+            int v = (k_bright[(c & 3) == 3 ? 2 : (c & 3)] * f) >> 8;
+            int ve = 256;
+            if (flash) v = ve = 300;
+            if (c & GLIFO_FL_BRANCH) { v = (v * 3) >> 2; ve = (ve * 3) >> 2; }
+            ctab[c] = core_color(v);
+            etab[c] = core_color(ve);
+        }
+        if (on_screen) {
+            // The wall test of each on-screen row of the crack's box, the one put_rel would make (same span, same depth).
+            int clear = 1;
+            for (int dy = s_box[zi][2] < -ROW_OFF ? -ROW_OFF : s_box[zi][2]; dy <= s_box[zi][3] && dy < ROWS - ROW_OFF; dy++) {
+                if ((unsigned)(r_bsy + dy) >= SCREEN_H) continue;
+                int h = r_hid[dy + ROW_OFF];
+                if (h < 0) {
+                    h = world_span_hidden(r_cy + dy, r_cx - r_xh, r_cx + r_xh + 1, r_cy + dy) ? 1 : 0;
+                    r_hid[dy + ROW_OFF] = (int8_t)h;
+                }
+                if (h) clear = 0;
+            }
+            const int inside = r_bsx + s_box[zi][0] >= 0 && r_bsx + s_box[zi][1] < SCREEN_W && r_bsy + s_box[zi][2] >= 0 && r_bsy + s_box[zi][3] < SCREEN_H;
+            if (clear && inside) crack_fast(mask, n, p, cprog, edge, ctab, etab, r_bsy * SCREEN_W + r_bsx);
+            else if (clear) crack_clear(mask, n, p, cprog, edge, ctab, etab);
+            else crack_walls(mask, n, p, cprog, edge, ctab, etab);
+        }
+    } else
     for (int i = 0; i < n; i++) {
         const GlifoPx *q = &mask[i];
         if (q->order > p) break;
@@ -676,8 +962,20 @@ static void draw_zone_silenced(const GlifoZone *z, int zi) {
 // Aim preview (DESIGN.md 7 Glifo): the whole rune, static and faint, at the touched point. The scaled mask is rebuilt only
 // when the radius or the auras change (not while the stylus moves); the floor cells it touches are re-queried only when the
 // aim point enters another 4 px cell (about 250 lookups, not the full window).
-static int s_pv_valid = 0, s_pv_cellx, s_pv_celly, s_pv_sc = -1, s_pv_aura = -1, s_pv_ex, s_pv_ey;
-static GlifoZone s_pv;
+
+// The preview's pixels: put_rel of each one (PREL: the same tests with the working values in registers).
+static __attribute__((noinline, target("arm"))) void preview_pixels(const GlifoPx *mask, int n) {
+    uint16_t *const buf = r_buf;
+    const int bsx = r_bsx, bsy = r_bsy, cx = r_cx, cy = r_cy, flx = r_flx, fly = r_fly;
+    const uint8_t *const flmap = r_floor;
+    const int8_t *const hid = r_hid;
+    for (int i = 0; i < n; i++) {
+        const GlifoPx *q = &mask[i];
+        const int dx = q->dx, dy = q->dy;
+        const uint16_t col = (q->flags & GLIFO_FL_BRANCH) ? GL_PV_DIM : GL_PV_LINE;
+        PREL(dx, dy, col);
+    }
+}
 
 static void preview_draw(int cam_x, int cam_y) {
     if (!ground_point_is_free(s_aim_x, s_aim_y)) return;
@@ -712,7 +1010,7 @@ static void preview_draw(int cam_x, int cam_y) {
                 if (i >= 0 && j >= 0) s_floor[PV_ZONE][j * FL_W + i] = (uint8_t)ground_point_is_free((bx + i) * 4 + 2, (by + j) * 4 + 2);
         s_pv_cellx = cellx; s_pv_celly = celly; s_pv_valid = 1;
     }
-    r_cx = s_pv.cx; r_cy = s_pv.cy; r_xh = s_pv.xh;
+    r_cx = s_pv.cx; r_cy = s_pv.cy; r_xh = s_pv.xh; r_bsx = r_cx - cam_x; r_bsy = r_cy - cam_y;
     r_floor = s_floor[PV_ZONE]; r_flx = s_fl_bx[PV_ZONE]; r_fly = s_fl_by[PV_ZONE];
     for (int k = 0; k < ROWS; k++) r_hid[k] = -1;
     const int sx = r_cx - cam_x;
@@ -720,16 +1018,12 @@ static void preview_draw(int cam_x, int cam_y) {
         const int row = r_cy + dy - cam_y;
         if ((unsigned)row < SCREEN_H) dirty_row(row, sx - s_pv.xh, sx + s_pv.xh + 1);
     }
-    const GlifoPx *mask = s_px[PV_ZONE];
-    for (int i = 0; i < s_pv.npx; i++) {
-        const GlifoPx *q = &mask[i];
-        put_rel(q->dx, q->dy, (q->flags & GLIFO_FL_BRANCH) ? GL_PV_DIM : GL_PV_LINE);
-    }
+    preview_pixels(s_px[PV_ZONE], s_pv.npx);
 }
 
 void glifo_render_floor(uint16_t *buffer, int cam_x, int cam_y) {
     if (!buffer) return;
-    r_buf = buffer; r_camx = cam_x; r_camy = cam_y;
+    r_buf = buffer;
     if (s_aiming) preview_draw(cam_x, cam_y);
     else s_pv_valid = 0;
     for (int i = 0; i < ARPG_GLIFO_MAX; i++) {
@@ -738,7 +1032,7 @@ void glifo_render_floor(uint16_t *buffer, int cam_x, int cam_y) {
         // Skip a rune that lies wholly off screen (its widest reach is the radius plus the flames and the well).
         const int sx = z->cx - cam_x, sy = z->cy - cam_y;
         if (sx + z->xh < 0 || sx - z->xh >= SCREEN_W || sy + ROW_OFF < 0 || sy - ROW_OFF >= SCREEN_H) continue;
-        r_cx = z->cx; r_cy = z->cy; r_xh = z->xh;
+        r_cx = z->cx; r_cy = z->cy; r_xh = z->xh; r_bsx = sx; r_bsy = sy;
         r_floor = s_floor[i]; r_flx = s_fl_bx[i]; r_fly = s_fl_by[i];
         for (int r = 0; r < ROWS; r++) r_hid[r] = -1;
         for (int dy = -ROW_OFF; dy < ROWS - ROW_OFF; dy++) {
