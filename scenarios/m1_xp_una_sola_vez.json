@@ -163,7 +163,7 @@
     {
       "wait_until": {
         "field": "ojos",
-        "equals": 3,
+        "equals": 2,
         "timeout_frames": 1500
       },
       "frames": 60,
@@ -250,7 +250,7 @@
       {
         "at": "muerto",
         "field": "ojos",
-        "equals": 3
+        "equals": 2
       },
       {
         "at": "sello2",
