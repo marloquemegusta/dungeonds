@@ -1450,9 +1450,9 @@ static const GroupDef s_groups[G_COUNT] = {
     // The false group of the Huida de Terror (M5, decided 2026-12-01): five Monjas de cera that pray standing and heal in chain with five
     // Monaguillos. Sor Leonor is not in it: she is placed by the scene (leo_swap) or, once seen, as a statue behind the middle nun.
     [G_MONJARANA]  = { "La monjaraña", 99, 2, { { RK_EXVOTO_PRAY, 5 }, { RK_MONAGUILLO, 5 } } },
-    // M1 El Tribunal del Claustro (Galeria del secreto, DESIGN.md 7): the Ojos' debut. 1 Ojo + 2 Monaguillos + 1 Monja de cera in front, 2 Ojos + 1 Monja
+    // M1 El Tribunal del Claustro (Galeria del secreto, DESIGN.md 7): the Ojos' debut. 1 Ojo + 1 Monaguillo + 1 Monja de cera in front, 1 Ojo
     // behind the tall columns (posts of tribunal_post()). Exempt from the unlock of enemies (it is not a normal group).
-    [G_TRIBUNAL]  = { "El Tribunal del Claustro", 99, 3, { { RK_OJO, 3 }, { RK_MONAGUILLO, 2 }, { RK_EXVOTO_PRAY, 2 } } },
+    [G_TRIBUNAL]  = { "El Tribunal del Claustro", 99, 3, { { RK_OJO, 2 }, { RK_MONAGUILLO, 1 }, { RK_EXVOTO_PRAY, 1 } } },
     // Guardian of the Galeria del secreto: a peldaño 2 group fixed in place, the first Ojo of the way.
     [G_GUARDIA_SECRETO]  = { "Guardia del secreto", 99, 4, { { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 3 }, { RK_BEBE, 3 } } },
     // Miniboss Bartolome (M3, Nave 3 north): 3 praying nuns, 4 Monaguillos and 3 Cireneos, the first of them Bartolome (BART_MEMBER, double life);
@@ -1905,18 +1905,18 @@ static int leo_post(const int8_t *kinds, int i, int *lx, int *ly) {
 }
 // Fixed posts of the Tribunal (floor px local to the block, Galeria del secreto): the hero walks in by the left door (about 20, 178). The vanguard
 // stands between the door and the two tall columns (feet x 75..107, y 208..224 and x 131..163, y 260..276); the rear stands behind them, so from
-// the door the columns cut the line of sight and the sentence of the 2 rear Ojos.
-// Per kind, in order: Ojo (front, rear, rear), Monaguillo (front, front), Monja de cera (front, rear). 0 = use the grid.
+// the door the columns cut the line of sight and the sentence of the rear Ojo.
+// Per kind, in order: Ojo (front, rear), Monaguillo (front), Monja de cera (front). 0 = use the grid.
 static int tribunal_post(const int8_t *kinds, int i, int *lx, int *ly) {
-    static const int16_t s_ojo[3][2] = { { 76, 128 }, { 180, 262 }, { 184, 294 } };
-    static const int16_t s_mon[2][2] = { { 68, 158 }, { 70, 196 } };
-    static const int16_t s_nun[2][2] = { { 52, 110 }, { 196, 258 } };
+    static const int16_t s_ojo[2][2] = { { 76, 128 }, { 180, 262 } };
+    static const int16_t s_mon[1][2] = { { 68, 158 } };
+    static const int16_t s_nun[1][2] = { { 52, 110 } };
     int n = 0;
     for (int j = 0; j < i; j++) if (kinds[j] == kinds[i]) n++;
     const int16_t (*t)[2] = 0;
-    if (kinds[i] == RK_OJO && n < 3) t = s_ojo;
-    else if (kinds[i] == RK_MONAGUILLO && n < 2) t = s_mon;
-    else if (kinds[i] == RK_EXVOTO_PRAY && n < 2) t = s_nun;
+    if (kinds[i] == RK_OJO && n < 2) t = s_ojo;
+    else if (kinds[i] == RK_MONAGUILLO && n < 1) t = s_mon;
+    else if (kinds[i] == RK_EXVOTO_PRAY && n < 1) t = s_nun;
     if (!t) return 0;
     *lx = t[n][0];
     *ly = t[n][1];
