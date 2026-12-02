@@ -34,10 +34,10 @@
 // Periodo de fotogramas (ticks por frame) de un clip de andar del heroe al ritmo actual; nunca menos de 1 tick.
 #define HERO_WALK_PERIOD(p) (((p) + HERO_WALK_SPEED_MULT / 2) / HERO_WALK_SPEED_MULT < 1 ? 1 : ((p) + HERO_WALK_SPEED_MULT / 2) / HERO_WALK_SPEED_MULT)
 // CHAR_HERO es la carrera (DESIGN.md 2): el fotograma 0 es la pose de reposo (la del andar antiguo; parado se muestra siempre) y el ciclo de carrera son los
-// fotogramas 1..7 (7 poses). Su cadencia no sale de anim_period sino del avance. El pie de apoyo recorre ~6,06 px de la hoja por pose (medido sobre la hoja y sobre
-// los huesos del modelo: ~42,4 px por zancada) y el heroe avanza speed * HERO_WALK_SPEED_MULT / 256 = 2,55 px por tick: una pose dura HERO_RUN_STEP_256 / 256 ticks a
+// fotogramas 1..7 (7 poses). Su cadencia no sale de anim_period sino del avance. El pie de apoyo recorre ~7,4 px de la hoja por pose (medido sobre la hoja y sobre
+// los huesos del modelo: ~51,8 px por zancada) y el heroe avanza speed * HERO_WALK_SPEED_MULT / 256 = 2,55 px por tick: una pose dura HERO_RUN_STEP_256 / 256 ticks a
 // velocidad plena. El temporizador anim_timer (1/256 de tick) sube 256 * velocidad / velocidad plena por tick.
-#define HERO_RUN_STEP_256 606
+#define HERO_RUN_STEP_256 741
 static inline int hero_run_next(int frame) { return frame >= 7 ? 1 : frame + 1; }      // siguiente pose del ciclo (el 0, reposo, no entra)
 static inline int hero_run_prev(int frame) { return frame <= 1 ? 7 : frame - 1; }
 

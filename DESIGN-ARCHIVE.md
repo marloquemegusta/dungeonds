@@ -1236,3 +1236,4 @@ Sustituido por la v5 de «Seis penitencias» y por «Escalado y botín» (§5, �
 ### Trote del héroe (retirado 2026-12-02, sustituido por la carrera, DESIGN.md §2)
 
 - **Trote (Mixamo «Jogging»):** probado contra la carrera en una mini ROM A/B en la DS; el usuario lo descartó («queda ridículo») y eligió la carrera.
+- **Primera carrera (Mixamo «Running», 22 fotogramas):** sustituida el 2026-12-02 por «Running (1)» tras una comparación A/B en la DS (la nueva, más erguida y de zancada más abierta). `HERO_RUN_STEP_256` pasó de 606 a 741.

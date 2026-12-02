@@ -174,12 +174,12 @@ extern uint8_t g_abanderado_point_shadow_offsets[];
 extern uint8_t g_abanderado_point_shadow_bounds[];
 
 const RoomLightSlot g_room_light_slots[] = {
-    { g_player_frames, 65344 },
+    { g_player_frames, 66996 },
     { g_player_frame_offsets, 256 },
     { g_player_frame_bounds, 256 },
-    { g_player_runs, 8472 },
+    { g_player_runs, 8480 },
     { g_player_run_offsets, 256 },
-    { g_player_shadow_masks, 8625 },
+    { g_player_shadow_masks, 8565 },
     { g_player_shadow_offsets, 256 },
     { g_player_shadow_bounds, 256 },
     { g_charger_frame_offsets, 256 },

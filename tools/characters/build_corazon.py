@@ -93,11 +93,11 @@ LOWER_BONES = ('Hips', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'LeftT
                'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase', 'RightToe_End')
 RETARGET = ('cargado_andar', 'agachado_andar', 'punch_a', 'punch_b', 'gancho', 'pray', 'levantar', 'run')   # clips Mixamo con otra orientacion de ejes de hueso: se retargetean por orientacion en mundo
 
-# Carrera (DESIGN.md 2): Mixamo "Running" (22 fotogramas, una zancada que cierra sola: fotograma 22 = 1) remuestreado a RS_FRAMES - 1 poses
+# Carrera (DESIGN.md 2): Mixamo "Running" (20 fotogramas, una zancada que cierra sola: fotograma 20 = 1) remuestreado a RS_FRAMES - 1 poses
 # (fotogramas 1..7) y el fotograma 0 es la pose de reposo del andar antiguo (parado, el heroe la muestra; +1 que cierra el bucle: el lab muestrea i/N). clip -> (fotograma donde empieza el ciclo, periodo en fotogramas de la
 # fuente, mezclar con la zancada anterior: False porque el ciclo es periodico).
 RS_FRAMES = 8
-RESAMPLE = {'run': (1.0, 21.0, False)}
+RESAMPLE = {'run': (1.0, 19.0, False)}
 
 
 def _rot3(m):
