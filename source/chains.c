@@ -344,11 +344,11 @@ enum { PR_SEG, PR_PUFF, PR_COLLAR_B, PR_COLLAR_F };
 typedef struct { int kind, depth, x0, y0, x1, y1, life, done; } Prim;
 static Prim s_prim[MAX_PRIMS];
 static int s_nprim = 0;
-static int s_cam_x, s_cam_y;
+static int s_chain_cam_x, s_chain_cam_y;
 
 static inline void put(uint16_t *buffer, int sx, int sy, uint16_t col, int depth) {
     if ((unsigned)sx >= SCREEN_W || (unsigned)sy >= SCREEN_H) return;
-    if (world_pixel_hidden(sx + s_cam_x, sy + s_cam_y, depth)) return;
+    if (world_pixel_hidden(sx + s_chain_cam_x, sy + s_chain_cam_y, depth)) return;
     buffer[(sy << 8) + sx] = col;
     dirty_row(sy, sx, sx + 1);
 }
@@ -409,7 +409,7 @@ static void add_prim(int kind, int depth, int x0, int y0, int x1, int y1, int li
 }
 
 void chains_begin(int cam_x, int cam_y) {
-    s_nprim = 0; s_cam_x = cam_x; s_cam_y = cam_y;
+    s_nprim = 0; s_chain_cam_x = cam_x; s_chain_cam_y = cam_y;
     for (int q = 0; q < LEV_MAX; q++) {
         const Chain *c = &s_ch[q];
         if (c->slot <= 0) continue;

@@ -1,6 +1,6 @@
 {
   "name": "enemy_ojo_muerto_antes_de_la_sentencia",
-  "description": "Ojo 70 px east of a still, mortal hero on the same row (open floor, clear line). Its hp is set to 100 so one sniper hit kills it. While the band follows the hero (TRACK, 60 frames to the shot) the sniper is charged (30 frames) and released along the row that crosses the Ojo, which dies before the sentence: no beam, 5 hp.",
+  "description": "Vida en puntos (DESIGN.md linea 21): 100 llenos, antes 5. Carga del Rayo 52 frames (antes 30): el disparo se arma a los 48 (aim_min_frames, source/weapons.c:27) y medido hacen falta 50 de toque (52 deja 2 de margen). Ojo 70 px east of a still, mortal hero on the same row (open floor, clear line). Its hp is set to 100 so one sniper hit kills it. While the band follows the hero (TRACK, 60 frames to the shot) the sniper is charged (52 frames) and released along the row that crosses the Ojo, which dies before the sentence: no beam, 5 hp.",
   "tags": [
     "ojo-tribunal"
   ],
@@ -449,7 +449,7 @@
         "x": 110,
         "y": 75
       },
-      "frames": 30,
+      "frames": 52,
       "capture": "02_francotirador_cargado"
     },
     {
@@ -496,7 +496,7 @@
       {
         "at": "despues",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       }
     ]
   }

@@ -1,6 +1,6 @@
 {
   "name": "enemy_ojo_esquiva_saliendo_de_la_linea",
-  "description": "Ojo 84 ground px west of the hero on open floor. Once the line freezes (LOCK) the hero walks north: 20 UP frames move about 12 screen px = 24 ground px, well beyond the 8 px half-width of the beam on the locked row. The sentence is visible and misses (5 hp); it never goes back to tracking.",
+  "description": "Vida del heroe en puntos del ARPG (DESIGN.md linea 21 «Vida en puntos», base 100 llenos; un golpe de este enemigo quita 30, cifra [TUNABLE-PLACEHOLDER] de gameplay): antes eran 5 corazones. Ojo 84 ground px west of the hero on open floor. Once the line freezes (LOCK) the hero walks north: 20 UP frames move about 12 screen px = 24 ground px, well beyond the 8 px half-width of the beam on the locked row. The sentence is visible and misses (5 hp); it never goes back to tracking.",
   "tags": [
     "ojo-tribunal"
   ],
@@ -493,12 +493,12 @@
       {
         "at": "haz",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "despues",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "despues",

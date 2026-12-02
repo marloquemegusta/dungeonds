@@ -3,7 +3,7 @@
 tools/gen_bestiary_exvoto.py - Extracts and encodes El Exvoto walk strip for Bestiary.
 
 Reads:
-  c:/codexlocal/dungeonds/.worktrees/exvoto-anim/walkthroughs/exvoto-anim/assets/lab_walk/spritesheet.png
+  walkthroughs/exvoto-anim/assets/lab_walk/spritesheet.png
   (Row 0: 8 frames of 40x40 front walk in-place)
 
 Generates:
@@ -20,7 +20,7 @@ from PIL import Image
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 WT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, '..'))
 
-DEFAULT_SRC = r'c:\codexlocal\dungeonds\.worktrees\exvoto-anim\walkthroughs\exvoto-anim\assets\lab_walk\spritesheet.png'
+DEFAULT_SRC = os.path.join(WT_ROOT, 'walkthroughs', 'exvoto-anim', 'assets', 'lab_walk', 'spritesheet.png')
 ALPHA_THRESH = 77  # Mode c2 threshold
 
 def extract_exvoto_strip(src_path):

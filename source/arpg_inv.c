@@ -7,6 +7,7 @@
 #include "modifiers.h"
 #include "upgrades.h"
 #include "remate.h"
+#include "punch.h"
 #include "arpg_quest.h"
 #include <stdio.h>
 #include <string.h>
@@ -1058,7 +1059,7 @@ static int line_real(int school, int kind, int val, int *unit) {
         }
     } else if (school == ARPG_SCHOOL_EJECUCION) {
         if (kind == ARPG_LINE_RANGE) { *unit = 1; return (REMATE_RANGE * val + 50) / 100; }
-        if (kind == ARPG_LINE_DAMAGE) { *unit = 2; return (ARPG_PUNCH_DAMAGE * val + 50) / 100; }
+        if (kind == ARPG_LINE_DAMAGE) { *unit = 2; return punch_combo_damage(100 + val) - punch_combo_damage(100); }
     } else if (school == ARPG_SCHOOL_GLIFO) {
         if (kind == ARPG_LINE_RADIUS) { *unit = 1; return (ARPG_GLIFO_RADIUS * val + 50) / 100; }
         if (kind == ARPG_LINE_DAMAGE) { *unit = 2; return (ARPG_GLIFO_DAMAGE * val + 50) / 100; }
@@ -1136,7 +1137,7 @@ static int rayo_damage_total(void) {
 }
 static int rayo_range_total(void) { return 110 + g_mods.sniper_range; }
 static int rayo_charge_frames(void) { return 48 + g_mods.sniper_aim; }
-static int ejec_damage_total(void) { return ARPG_PUNCH_DAMAGE * g_mods.punch_damage_pct / 100; }
+static int ejec_damage_total(void) { return punch_combo_damage(g_mods.punch_damage_pct); }
 static int ejec_range_total(void) { return REMATE_RANGE * (100 + g_mods.remate_range_bonus) / 100; }
 static int glifo_damage_total(void) { return ARPG_GLIFO_DAMAGE * (100 + arpg_inv_glifo_line(ARPG_LINE_DAMAGE)) / 100; }
 static int glifo_radius_total(void) { return ARPG_GLIFO_RADIUS * (100 + arpg_inv_glifo_line(ARPG_LINE_RADIUS)) / 100; }
@@ -1163,7 +1164,7 @@ int arpg_inv_sheet(int school, ArpgSheetRow *rows, int max) {
         if (g_mods.fire_dmg_pct != 100) put_arrow(rows, &n, max, "Quemadura", 100, g_mods.fire_dmg_pct, "%");
         break;
     case ARPG_SCHOOL_EJECUCION:
-        put_arrow(rows, &n, max, "Daño", ARPG_PUNCH_DAMAGE, ejec_damage_total(), "");
+        put_arrow(rows, &n, max, "Daño", punch_combo_damage(100), ejec_damage_total(), "");
         put_arrow(rows, &n, max, "Alcance", REMATE_RANGE, ejec_range_total(), "px");
         if (g_mods.remate_heal_bonus > 0 && (r = sheet_next(rows, &n, max, 0, "Cura remate")) != 0)
             snprintf(r->val, sizeof(r->val), "+%d pts", g_mods.remate_heal_bonus);

@@ -1,6 +1,6 @@
 {
   "name": "enemy_ojo_heroe_entra_en_la_llamarada",
-  "description": "Ojo 84 ground px west of the hero on open floor. The hero leaves the locked row (20 UP frames = about 24 ground px off it), the shot starts and misses him (5 hp). While the flare still burns he walks back DOWN into the row (20 frames, 8 ground px half-width crossed after about 12) and takes exactly one hit (4 hp): the beam is a temporary wall during impact and flare.",
+  "description": "Vida del heroe en puntos del ARPG (DESIGN.md linea 21 «Vida en puntos», base 100 llenos; un golpe de este enemigo quita 30, cifra [TUNABLE-PLACEHOLDER] de gameplay): antes eran 5 corazones. Ojo 84 ground px west of the hero on open floor. The hero leaves the locked row (20 UP frames = about 24 ground px off it), the shot starts and misses him (5 hp). While the flare still burns he walks back DOWN into the row (20 frames, 8 ground px half-width crossed after about 12) and takes exactly one hit (4 hp): the beam is a temporary wall during impact and flare.",
   "tags": [
     "ojo-tribunal"
   ],
@@ -489,12 +489,12 @@
       {
         "at": "haz",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "fuera_de_la_linea",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "fuera_de_la_linea",
@@ -509,12 +509,12 @@
       {
         "at": "dentro",
         "field": "player_hp",
-        "equals": 4
+        "equals": 70
       },
       {
         "at": "despues",
         "field": "player_hp",
-        "equals": 4
+        "equals": 70
       }
     ]
   }

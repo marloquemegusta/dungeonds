@@ -144,7 +144,7 @@ static const EncPieceDef s_r02_b1_p[] = {
     { STRIP_PIECE_BANCO_ENTERO, 8, 8 },
     { STRIP_PIECE_BANCO_ENTERO, 8, 40 },
     { STRIP_PIECE_BANCO_ENTERO, 16, 312 },
-    { STRIP_PIECE_BANCO_ENTERO, 8, 344 },
+    { STRIP_PIECE_BANCO_ENTERO, 16, 344 },
     { STRIP_PIECE_BANCO_ROTO, 16, 272 },
     { STRIP_PIECE_BANCO_ROTO | STRIP_PIECE_MIRROR, 112, 56 },
     { STRIP_PIECE_BANCO_ROTO | STRIP_PIECE_MIRROR, 112, 344 },
@@ -256,9 +256,9 @@ static const RoomMember s_r03_b2_m[] = {
 static const EncPieceDef s_r04_b0_p[] = {
     { STRIP_PIECE_CEPO, 0, 0 },
     { STRIP_PIECE_CEPO, 0, 48 },
-    { STRIP_PIECE_CEPO, 0, 96 },
-    { STRIP_PIECE_CEPO, 0, 288 },
-    { STRIP_PIECE_CEPO, 0, 336 },
+    { STRIP_PIECE_CEPO, 16, 96 },
+    { STRIP_PIECE_CEPO, 16, 288 },
+    { STRIP_PIECE_CEPO, 16, 336 },
     { STRIP_PIECE_SACOS, 136, 24 },
     { STRIP_PIECE_SACOS, 136, 64 },
     { STRIP_PIECE_SACOS, 128, 152 },
@@ -418,7 +418,7 @@ static const EncPieceDef s_r08_b0_p[] = {
     { STRIP_PIECE_CATRE | STRIP_PIECE_MIRROR, 160, 16 },
     { STRIP_PIECE_CATRE | STRIP_PIECE_MIRROR, 144, 248 },
     { STRIP_PIECE_CATRE | STRIP_PIECE_MIRROR, 144, 296 },
-    { STRIP_PIECE_CATRE | STRIP_PIECE_MIRROR, 160, 336 },
+    { STRIP_PIECE_CATRE | STRIP_PIECE_MIRROR, 144, 336 },
     { STRIP_PIECE_PALANGANA, 48, 248 },
 };
 static const RoomMember s_r08_b0_m[] = {
@@ -507,7 +507,7 @@ static const EncPieceDef s_r09_b1_p[] = {
     { STRIP_PIECE_OSARIO_LADO | STRIP_PIECE_MIRROR, 0, 0 },
     { STRIP_PIECE_OSARIO_LADO | STRIP_PIECE_MIRROR, 8, 240 },
     { STRIP_PIECE_OSARIO_LADO | STRIP_PIECE_MIRROR, 8, 288 },
-    { STRIP_PIECE_OSARIO_LADO | STRIP_PIECE_MIRROR, 0, 336 },
+    { STRIP_PIECE_OSARIO_LADO | STRIP_PIECE_MIRROR, 8, 336 },
 };
 static const RoomMember s_r09_b1_m[] = {
     { ENC_E_OJO, ENC_S_SWEEP, 30, 76 },
@@ -585,7 +585,7 @@ static const EncPieceDef s_r11_b0_p[] = {
     { STRIP_PIECE_RECLINATORIO, 8, 296 },
     { STRIP_PIECE_RECLINATORIO, 160, 296 },
     { STRIP_PIECE_RECLINATORIO, 8, 336 },
-    { STRIP_PIECE_RECLINATORIO, 168, 336 },
+    { STRIP_PIECE_RECLINATORIO, 160, 336 },
 };
 static const EncPieceDef s_r11_b1_p[] = {
     { STRIP_PIECE_ALTAR_PIE, 96, 8 },
@@ -610,20 +610,20 @@ static const RoomMember s_r11_b1_m[] = {
     { ENC_E_MONJA, ENC_S_HIDDEN, 171, 46 },
 };
 static const EncPieceDef s_r12_b0_p[] = {
-    { STRIP_PIECE_ALAMBRE, 0, 344 },
-    { STRIP_PIECE_ALAMBRE, 32, 344 },
-    { STRIP_PIECE_ALAMBRE, 144, 344 },
-    { STRIP_PIECE_ALAMBRE, 176, 344 },
+    { STRIP_PIECE_ALAMBRE, 0, 352 },
+    { STRIP_PIECE_ALAMBRE, 32, 352 },
+    { STRIP_PIECE_ALAMBRE, 144, 352 },
+    { STRIP_PIECE_ALAMBRE, 176, 352 },
     { STRIP_PIECE_CAPULLO, 24, 8 },
     { STRIP_PIECE_CAPULLO, 152, 8 },
     { STRIP_PIECE_CEPO, 16, 288 },
-    { STRIP_PIECE_CEPO, 168, 288 },
+    { STRIP_PIECE_CEPO, 160, 288 },
 };
 static const EncRectDef s_r12_b0_r[] = {
-    { ENC_R_ALAMBRE, 0, 352, 32, 16 },
-    { ENC_R_ALAMBRE, 32, 352, 32, 16 },
-    { ENC_R_ALAMBRE, 144, 352, 32, 16 },
-    { ENC_R_ALAMBRE, 176, 352, 32, 16 },
+    { ENC_R_ALAMBRE, 0, 360, 32, 16 },
+    { ENC_R_ALAMBRE, 32, 360, 32, 16 },
+    { ENC_R_ALAMBRE, 144, 360, 32, 16 },
+    { ENC_R_ALAMBRE, 176, 360, 32, 16 },
 };
 static const RoomMember s_r12_b0_m[] = {
     { ENC_E_EXVOTO, ENC_S_PRAY, 104, 40 },

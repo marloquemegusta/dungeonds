@@ -1,6 +1,6 @@
 {
  "name": "strip_rebase_sin_congelar",
- "description": "ROM cathedral-playground. Regresion del congelado del rebase (2026-11-11: el qsort de los runs de oclusion degeneraba y paraba el juego ~150 frames). Poke a (200, 800) y UP: el heroe cruza y=768, la tira se desplaza 768 px y el heroe sigue subiendo sin pararse. py es s_player.y en 8.8.",
+ "description": "Carril x=250 (antes 200): desde que el heroe anda al doble (DESIGN.md linea 22; bisect: commit 33be3212) en x=200 llega a un prop y se para por colision, no por el congelado. ROM cathedral-playground. Regresion del congelado del rebase (2026-11-11: el qsort de los runs de oclusion degeneraba y paraba el juego ~150 frames). Poke a (200, 800) y UP: el heroe cruza y=768, la tira se desplaza 768 px y el heroe sigue subiendo sin pararse. py es s_player.y en 8.8.",
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds-cathedral-playground.elf",
   "symbols": {
@@ -99,7 +99,7 @@
    "poke": [
     {
      "field": "player_x",
-     "value": 200
+     "value": 250
     },
     {
      "field": "player_y",

@@ -1,6 +1,6 @@
 {
   "name": "arpg_rejas_cierre_llave",
-  "description": "Reja de llave y reja de cierre en la misma salida: Nave 1 con vivos y con el objeto no cruza la roja ni sube la negra; limpia sin el objeto no cruza la negra; en la Capilla con llave, la puerta de atajo sigue cerrada por la roja aunque la reja de la llave haya subido.",
+  "description": "Llave en la mano: carrying 2 pasa a 8 (la Llave de la Capilla) porque desde la campana v5 las rejas de llave son estrictas y el fondo de la Nave 3 la exige (DESIGN.md l.213, commit 7d320c64); sigue FAIL por decidir que cierre debe haber en cada tramo (falta decision). Reja de llave y reja de cierre en la misma salida: Nave 1 con vivos y con el objeto no cruza la roja ni sube la negra; limpia sin el objeto no cruza la negra; en la Capilla con llave, la puerta de atajo sigue cerrada por la roja aunque la reja de la llave haya subido.",
   "state": {
     "elf": "../.ds-game-dev/build/out/dungeonds-arpg-todo.elf",
     "symbols": {
@@ -2372,7 +2372,7 @@
         },
         {
           "field": "q_carrying",
-          "value": 2
+          "value": 8
         },
         {
           "field": "dbg_god",

@@ -1,0 +1,119 @@
+{
+ "name": "integ_ficha_ejecucion_default",
+ "suite": false,
+ "description": "ROM por defecto desde el encendido: ficha de Ejecucion en el inventario sin reliquias (evidencia).",
+ "state": {
+  "symbols": {
+   "nav": "g_nav_state",
+   "ps": "g_player_state",
+   "arpg": "g_arpg",
+   "en": "g_enemies"
+  },
+  "default_symbol": "nav",
+  "fields": {
+   "x": {
+    "offset": 0,
+    "type": "s32"
+   },
+   "y": {
+    "offset": 4,
+    "type": "s32"
+   },
+   "enemies": {
+    "offset": 28,
+    "type": "u32"
+   },
+   "frame": {
+    "offset": 36,
+    "type": "u32"
+   },
+   "hp": {
+    "symbol": "ps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "arpg_magic": {
+    "symbol": "arpg",
+    "offset": 0,
+    "type": "u32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 90,
+   "capture": "00_titulo",
+   "state_capture": "titulo"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 30,
+   "capture": "01_tutorial"
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 171
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 120,
+   "capture": "02_tras_tutorial",
+   "state_capture": "antes"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 14
+  },
+  {
+   "button_down": "UP",
+   "frames": 22,
+   "capture": "p1"
+  },
+  {
+   "button_up": "UP",
+   "frames": 3
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 3,
+   "capture": "p2"
+  },
+  {
+   "button_down": "A",
+   "frames": 8
+  },
+  {
+   "button_up": "A",
+   "frames": 30,
+   "capture": "i0"
+  },
+  {
+   "button_down": "B",
+   "frames": 4
+  },
+  {
+   "button_up": "B",
+   "frames": 20,
+   "capture": "i1"
+  },
+  {
+   "button_down": "R",
+   "frames": 6
+  },
+  {
+   "button_up": "R",
+   "frames": 15,
+   "capture": "i2"
+  }
+ ]
+}

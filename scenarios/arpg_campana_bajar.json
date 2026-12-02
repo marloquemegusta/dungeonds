@@ -1,6 +1,6 @@
 {
  "name": "arpg_campana_bajar",
- "description": "Bajar andando entre naves (la sala cambia siempre andando; solo se teletransporta para colocarse al empezar y, en cada nave, para pasar a un carril libre del pie, porque los muebles del pie de la nave cierran el centro; los enemigos se ponen a 0 de vida para que no cierren el paso). Cripta, sin jefe activo: tras alejarse unos pasos del borde, el borde inferior lleva a la Nave 4; pegado al borde al aterrizar no dispara; con el combate del jefe en marcha (reja de abajo cerrada) no se puede bajar. Con la denuncia en la mano (carrying=16) y sin la llave de la Misa, desde la Galeria de la monjarana (sala 15): puerta izquierda a la Nave 4 y borde inferior de cada nave: Nave 4 -> 3 -> 2 -> 1 -> campamento, donde se entrega (delivered=20 (la denuncia y el clavo que el grupo de la Nave 3 entrega al caer)) y la Lanza cae en la bolsa. Dios activo.",
+ "description": "Desfasado, no roto, por 33be3212 (andar al doble, decision del usuario, DESIGN.md l.22): el paso hacia atras que arma la salida (UP) baja de 20 a 12 frames porque con 20 el heroe sube el doble, activa el combate del jefe (s_boss_locked=1, reja de abajo cerrada, intro en negro) y ya no puede bajar. Bajar andando entre naves (la sala cambia siempre andando; solo se teletransporta para colocarse al empezar y, en cada nave, para pasar a un carril libre del pie, porque los muebles del pie de la nave cierran el centro; los enemigos se ponen a 0 de vida para que no cierren el paso). Cripta, sin jefe activo: tras alejarse unos pasos del borde, el borde inferior lleva a la Nave 4; pegado al borde al aterrizar no dispara; con el combate del jefe en marcha (reja de abajo cerrada) no se puede bajar. Con la denuncia en la mano (carrying=16) y sin la llave de la Misa, desde la Galeria de la monjarana (sala 15): puerta izquierda a la Nave 4 y borde inferior de cada nave: Nave 4 -> 3 -> 2 -> 1 -> campamento, donde se entrega (delivered=20 (la denuncia y el clavo que el grupo de la Nave 3 entrega al caer)) y la Lanza cae en la bolsa. Dios activo.",
  "suite": true,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds.elf",
@@ -315,7 +315,7 @@
   },
   {
    "button_down": "UP",
-   "frames": 20
+   "frames": 12
   },
   {
    "button_up": "UP",

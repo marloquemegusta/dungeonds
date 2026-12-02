@@ -299,6 +299,10 @@ def main():
                 if DEBUG: print("  descartada", n, k, p, mir, motivo, "lienzo", cx, cy)
                 continue
             xt, yt, lx, ly = puesto
+            # franja de 12 px junto al hueco lateral: el rect de la regla solo cubre los 14 px de la base, asi que se avisa si la estampa entera la pisa
+            caja = (lx + lay["bx0"], ly, lx + lay["bx1"], ly + lay["by1"])
+            if (n, p, mir, k) not in sobre_pasos and any(r[0] == k and r[3] - r[1] <= 12 and hit(caja, r[1:]) for r in res):
+                print("  AVISO sala %d bloque %d: %s pisa la franja de 12 px del hueco lateral (lx %d, ly %d)" % (n, k, p, lx, ly))
             ocupado[k] |= {(xt + x, yt + y) for x, y in tiles}
             final[(n, k)].append((p, mir, lx, ly))
         informe[n]["colocadas"] = sum(len(v) for (nn, _), v in final.items() if nn == n)

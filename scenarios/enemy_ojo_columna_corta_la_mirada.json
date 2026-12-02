@@ -1,6 +1,6 @@
 {
   "name": "enemy_ojo_columna_corta_la_mirada",
-  "description": "Ojo at (300,528) and a hero at (420,528), 120 ground px away (inside the sight range) with the pillar x352-383,y520-535 exactly in the line (checked with the game's los test). For 25 frames the Ojo never starts tracking (state CHASE) and the hero is not hurt: a column cuts the gaze.",
+  "description": "Vida del heroe en puntos del ARPG (DESIGN.md linea 21 «Vida en puntos», base 100 llenos; un golpe de este enemigo quita 30, cifra [TUNABLE-PLACEHOLDER] de gameplay): antes eran 5 corazones. Ojo at (300,528) and a hero at (420,528), 120 ground px away (inside the sight range) with the pillar x352-383,y520-535 exactly in the line (checked with the game's los test). For 25 frames the Ojo never starts tracking (state CHASE) and the hero is not hurt: a column cuts the gaze.",
   "tags": [
     "ojo-tribunal"
   ],
@@ -449,7 +449,7 @@
       {
         "at": "a_los_25",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       }
     ]
   }
