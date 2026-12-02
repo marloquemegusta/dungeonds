@@ -33,6 +33,10 @@
 #define HERO_WALK_SPEED_MULT 2
 // Periodo de fotogramas (ticks por frame) de un clip de andar del heroe al ritmo actual; nunca menos de 1 tick.
 #define HERO_WALK_PERIOD(p) (((p) + HERO_WALK_SPEED_MULT / 2) / HERO_WALK_SPEED_MULT < 1 ? 1 : ((p) + HERO_WALK_SPEED_MULT / 2) / HERO_WALK_SPEED_MULT)
+// CHAR_HERO es la carrera (8 poses por ciclo, DESIGN.md 2): su cadencia no sale de anim_period sino del avance. El pie de apoyo recorre ~5,3 px de la hoja por fotograma
+// (medido sobre la hoja y sobre los huesos del modelo) y el heroe avanza speed * HERO_WALK_SPEED_MULT / 256 = 2,55 px por tick: un fotograma dura HERO_RUN_STEP_256 / 256
+// ticks a velocidad plena. El temporizador anim_timer (1/256 de tick) sube 256 * velocidad / velocidad plena por tick.
+#define HERO_RUN_STEP_256 530
 
 enum {
     CHAR_HERO = 0,

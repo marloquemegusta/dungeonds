@@ -349,7 +349,7 @@ static int hero_charge_frame(void) {
 
 // 1 while this frame is "charging on the move" (Procesion / Via Crucis socketed and the Rayo being charged): set by player_update().
 static int s_procession_walk = 0;
-static int s_walk_timer_mode = 0;     // anim_timer scale of the last walked frame: 1 = 1/256 ticks (procession), 0 = whole ticks
+static int s_walk_timer_mode = 0;     // anim_timer scale of the last walked frame: 1 = 1/256 ticks (the run and the procession walk), 0 = whole ticks (crouched)
 
 // Hero character slot that is safe to read the sprite tables of: CHAR_HERO_CARGADO_ANDAR streams from the room pool, so it only counts while its group is
 // loaded (a room change, death or camp drops the group while s_player.char_id may still hold the slot until player_update() runs again).
@@ -3595,8 +3595,10 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         s_shot_active = 0;
         s_hero_clip_frame = -1;
         s_latch_pressed = s_latch_released = 0;
-        if (++s_player.anim_timer >= g_characters[s_player.char_id].anim_period) {
-            s_player.anim_timer = 0;
+        // The dash is faster than the walk (REMATE_DASH_SPEED px per frame): the run cycle goes at the pace of that advance.
+        s_player.anim_timer += (256 * 256 * REMATE_DASH_SPEED) / (g_characters[CHAR_HERO].speed * HERO_WALK_SPEED_MULT);
+        while (s_player.anim_timer >= HERO_RUN_STEP_256) {
+            s_player.anim_timer -= HERO_RUN_STEP_256;
             s_player.frame = (s_player.frame + 1) % PLAYER_NUM_FRAMES;
         }
         l_tracking_abort(keys);
@@ -3893,10 +3895,22 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         if (!moved) s_blocked_moves++;
         if (moved) {
             s_shot_active = 0;      // walking during the recovery cuts the shot clip
-            // The timer is in 1/256 ticks on the procession walk and in whole ticks on the normal one: changing mode restarts the cycle.
-            if (procession != s_walk_timer_mode) s_player.anim_timer = 0;
-            s_walk_timer_mode = procession;
-            if (procession) {
+            // The timer is in 1/256 ticks on the run and the procession walk and in whole ticks on the crouched one: changing mode restarts the cycle.
+            // The procession formula is for the clips that were measured with it (the charge-walk clip, the crouched walk); with the plain hero (CHAR_HERO = the run)
+            // the cadence follows the advance whatever slowed it (charging, punching, a speed modifier).
+            const int proc_clip = procession && (s_crouched || ((g_chars_loaded >> CG_HERO_CARGADO) & 1u));
+            const int fine = procession || !s_crouched;
+            if (fine != s_walk_timer_mode) s_player.anim_timer = 0;
+            s_walk_timer_mode = fine;
+            if (procession && !proc_clip) {
+                const fixed full_speed = g_characters[cur_char].speed * HERO_WALK_SPEED_MULT;
+                s_player.anim_timer += (256 * current_speed + full_speed / 2) / full_speed;
+                while (s_player.anim_timer >= HERO_RUN_STEP_256) {
+                    s_player.anim_timer -= HERO_RUN_STEP_256;
+                    s_player.frame = back_walk ? (s_player.frame + PLAYER_NUM_FRAMES - 1) % PLAYER_NUM_FRAMES
+                                               : (s_player.frame + 1) % PLAYER_NUM_FRAMES;
+                }
+            } else if (proc_clip) {
                 // Charging on the move: the walk cycle plays at the pace of the advance so the planted foot stays put. The timer counts
                 // in 1/256 ticks and gains 256 * pct / WALK_STRIDE_PCT per frame: the sheet's stance foot travels WALK_STRIDE_PCT % of
                 // what the hero advances per frame step (measured on the sprite), so the cadence is that fraction of the speed.
@@ -3906,6 +3920,14 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
                     // Moving away from where the stylus points: the cycle runs backwards. Sideways (dot 0) runs forwards.
                     s_player.frame = back_walk ? (s_player.frame + PLAYER_NUM_FRAMES - 1) % PLAYER_NUM_FRAMES
                                                : (s_player.frame + 1) % PLAYER_NUM_FRAMES;
+                }
+            } else if (!s_crouched) {
+                // The run: the cycle plays at the pace of the advance so the stance foot stays put.
+                const fixed full_speed = g_characters[cur_char].speed * HERO_WALK_SPEED_MULT;
+                s_player.anim_timer += (256 * current_speed + full_speed / 2) / full_speed;
+                while (s_player.anim_timer >= HERO_RUN_STEP_256) {
+                    s_player.anim_timer -= HERO_RUN_STEP_256;
+                    s_player.frame = (s_player.frame + 1) % PLAYER_NUM_FRAMES;
                 }
             } else {
                 s_player.anim_timer++;

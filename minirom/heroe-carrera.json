@@ -1,0 +1,22 @@
+{
+  "nombre": "heroe-carrera",
+  "sala": "Nave 1",
+  "enemigos": "como_en_el_juego",
+  "heroe": {
+    "equipo": "inicial",
+    "mecanicas": [
+      "via_crucis"
+    ]
+  },
+  "pruebas": {
+    "invulnerable": false,
+    "enemigos_inmortales": false,
+    "reaparecen": false,
+    "vida_jefe": 0
+  },
+  "depuracion": [],
+  "animaciones": "auto",
+  "extra_archivos": [
+    "chars/hero_cargado_andar.bin"
+  ]
+}

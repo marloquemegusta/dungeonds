@@ -8,10 +8,12 @@
   },
   "characters": {
     "corazon": {
-      "model": "assets/models/characters/corazon/corazon_walk.fbx",
-      "anim": "corazon_walk (1.07s)",
+      "model": "assets/models/characters/corazon/corazon_run.fbx",
+      "anim": "corazon_run (0.27s)",
       "resolution": 40,
       "fitZoom": 0.86,
+      "fitExtent": 1.8115773537163693,
+      "normScale": 0.02025776765416465,
       "muzzleBone": "mixamorig:Spine2",
       "muzzleForward": 0.05,
       "template": "assets/sprites/characters/corazon/settings.json",

@@ -410,8 +410,9 @@ int camp_update(Player *p, uint32_t keys_held, uint32_t keys_down, int touch_pre
         if (moved) { p->x = nx; p->y = ny; }
         p->is_moving = moved;
         if (moved) {
-            if (++p->anim_timer >= HERO_WALK_PERIOD(g_characters[CHAR_HERO].anim_period)) {
-                p->anim_timer = 0;
+            p->anim_timer += 256;       // the run: one frame step lasts HERO_RUN_STEP_256 / 256 ticks at the camp's full speed (1/256 ticks)
+            while (p->anim_timer >= HERO_RUN_STEP_256) {
+                p->anim_timer -= HERO_RUN_STEP_256;
                 p->frame = (p->frame + 1) % PLAYER_NUM_FRAMES;
             }
         } else {
