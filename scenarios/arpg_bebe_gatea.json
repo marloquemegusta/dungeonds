@@ -1,6 +1,6 @@
 {
  "name": "arpg_bebe_gatea",
- "description": "El Bebe gatea en reposo (DESIGN.md 12): Procesion de la Nave 2 (grupo forzado), heroe a 90 px sin despertarla. El bebe (slot 3) cambia de sitio y de fotograma con el clip de gateo (CHAR_EXVOTO_BEBE) mientras los monaguillos siguen quietos.",
+ "description": "El Bebe gatea en reposo (DESIGN.md 12): Procesion de la Nave 2 (grupo forzado), heroe al fondo de la sala (y 1425), a mas de 200 px de ground (ENC_WAKE_PX, radio de despertar de los grupos) de todos los Bebes, asi que no la despierta; el bebe asoma por el borde superior de la pantalla. El bebe (slot 3) cambia de sitio y de fotograma con el clip de gateo (CHAR_EXVOTO_BEBE) mientras los monaguillos siguen quietos.",
  "suite": true,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds.elf",
@@ -177,7 +177,7 @@
     },
     {
      "field": "py",
-     "value": 341760
+     "value": 364800
     }
    ],
    "frames": 30,
