@@ -321,25 +321,45 @@ def _curva(F):
 
 
 def _reliquia(F):
+    """Modelo por lineas de source/arpg_inv.c: rareza = numero de lineas (Comun 1, Rara 2, Epica 3, Legendaria sin lineas), cifras en campana
+    sobre una media lineal en el nivel, tabla de rareza por tipo de enemigo y pasivas con nivel minimo y peso."""
     rel = "source/arpg_inv.c"
     A = "include/arpg_inv.h"
-    umbrales = []
-    for rar in ("LEGENDARY", "EPIC", "RARE", "UNCOMMON"):
-        m = F.buscar(rel, r"if\s*\(r_roll \+ bonus >= (\d+)\) rarity = ARPG_RAR_" + rar, f"umbral de rareza {rar}")
-        umbrales.append((int(m.group(1)), RAREZAS.index(rar)))
-    bonus = int(F.buscar(rel, r"int bonus = \(lvl - 1\) \* (\d+);", "bonus de rareza por nivel").group(1))
-    m = F.buscar(rel, r"int val = \(base \* \((\d+) \+ \(lvl - 1\) \* (\d+) \+ rarity \* (\d+)\) \+ 50\) / 100;",
-                 "escalado de las lineas de reliquia")
-    escala = [int(x) for x in m.groups()]
+    filas = re.findall(r"\{\s*(\d+),\s*(\d+),\s*(\d+)\s*\},\s*//\s*ARPG_LOOT_(\w+)",
+                       F.bloque(rel, "s_loot_rarity[5][3] = {", "s_loot_rarity[]"))
+    if len(filas) != 5 or any(int(a) + int(b) + int(c) != 100 for a, b, c, _ in filas):
+        raise ErrorDatos(f"s_loot_rarity[]: esperaba 5 filas que sumen 100 y he leido {filas}")
+    tablas = {n: [int(a), int(b), int(c)] for a, b, c, n in filas}      # [Comun, Rara, Epica] en %
+    F.buscar(rel, r"if \(r < w\[0\]\) return ARPG_RAR_COMMON;\s*if \(r < w\[0\] \+ w\[1\]\) return ARPG_RAR_RARE;", "el sorteo de rareza")
+    k = int(F.buscar(rel, r"\* lvl \* (\d+) / 100;", "la media de una linea por nivel").group(1))
+    F.buscar(rel, r"\(int64_t\)mean_x100 \* \(4000 \+ z\) \+ 200000\) / 400000", "la campana de las cifras (sigma = media/4)")
+    F.buscar(rel, r"for \(int i = 0; i < 12; i\+\+\) sum \+= \(int\)\(roll_u32\(rng\) % 1000u\);.*?z < -3000 \? -3000", "la campana de 12 uniformes")
+    F.buscar(rel, r"return rarity <= ARPG_RAR_COMMON \? 1 : \(rarity <= ARPG_RAR_RARE \? 2 : 3\);", "lineas por rareza")
+    mp = F.buscar(rel, r"% \(rarity == ARPG_RAR_RARE \? (\d+)u : (\d+)u\) == 0\) mech = pick_passive", "probabilidad de pasiva")
+    pasiva = {"RARA": int(mp.group(1)), "EPICA": int(mp.group(2))}     # 1 de cada N
+    F.buscar(rel, r"const int nlines = arpg_rarity_lines\(rarity\) - \(mech != ARPG_MECH_NONE \? 1 : 0\);", "que la pasiva ocupa una linea")
+    m = F.buscar(rel, r"const unsigned total = glifo \? 100u : 80u;.*?r < (\d+)u \? ARPG_SCHOOL_RAYO : \(r < (\d+)u \? ARPG_SCHOOL_EJECUCION"
+                      r" : \(r < (\d+)u \? ARPG_SCHOOL_PECHO : ARPG_SCHOOL_GLIFO\)\)", "el reparto del botin por escuela")
+    a, b, c = (int(x) for x in m.groups())
+    escuela_pesos = {"Rayo": a, "Ejecución": b - a, "Pecho": c - b, "Glifo": 100 - c}     # el Glifo solo cuenta con su tomo (total 80 sin el)
+    pasivas = {}
+    for mech, esc, nmin, peso in re.findall(r"\{ ARPG_MECH_(\w+),\s*ARPG_SCHOOL_(\w+),\s*(\d+),\s*(\d+) \}",
+                                          F.bloque(rel, "s_loot_passives[] = {", "s_loot_passives[]")):
+        pasivas.setdefault(ESCUELAS[esc], []).append((mech, int(nmin), int(peso)))
+    F.buscar(rel, r"if \(rarity >= ARPG_RAR_LEGENDARY\) \{ roll_legendary\(out, lvl, rng\); return; \}", "que la Legendaria no lleva lineas")
+    F.buscar(rel, r"ARPG_SCHOOL_RAYO, ARPG_RAR_LEGENDARY, ARPG_MECH_LANZA\);.*?ARPG_SCHOOL_GLIFO, ARPG_RAR_LEGENDARY, ARPG_MECH_DOBLE_SELLO\);",
+             "las legendarias del botin")
     line_names = [n for n in re.findall(r"\bARPG_LINE_(\w+)\b",
                   re.sub(r"//[^\n]*", "", F.bloque(A, "// Tipos de línea de estadística", "enum ARPG_LINE_*"))) if n != "COUNT"]
     rangos_body = re.sub(r"//[^\n]*", "", F.bloque(rel, "s_line_range[ARPG_LINE_COUNT][2] = {", "s_line_range[]"))
     rangos = re.findall(r"\{\s*(\d+)\s*,\s*(\d+)\s*\}", rangos_body)
     if not line_names or len(rangos) != len(line_names):
         raise ErrorDatos(f"s_line_range[]: esperaba {len(line_names)} pares y he leido {len(rangos)}")
-    base = {k: (int(a), int(b)) for k, (a, b) in zip(line_names, rangos)}
-    tope = {"CHARGE": int(F.buscar(rel, r"kind == ARPG_LINE_CHARGE && val > (\d+)", "tope de Carga").group(1))}
-    t = int(F.buscar(rel, r"kind == ARPG_LINE_COST\) && val > (\d+)", "tope de Espera/Coste").group(1))
+    base = {n: (int(a), int(b)) for n, (a, b) in zip(line_names, rangos)}
+    tope = {"CHARGE": int(F.buscar(rel, r"kind == ARPG_LINE_CHARGE && val > (\d+)", "tope de Carga").group(1)),
+            "SPEED": F.define(A, "ARPG_SPEED_CAP_PCT")}
+    F.buscar(rel, r"if \(kind == ARPG_LINE_SPEED && val > ARPG_SPEED_CAP_PCT\) val = ARPG_SPEED_CAP_PCT;", "tope de Velocidad")
+    t = int(F.buscar(rel, r"kind == ARPG_LINE_WAIT \|\| kind == ARPG_LINE_COST\) && val > (\d+)", "tope de Espera/Coste").group(1))
     tope.update({"WAIT": t, "COST": t})
     lineas = {}
     for esc, var in (("RAYO", "rayo"), ("EJECUCION", "ejec"), ("PECHO", "pecho"), ("GLIFO", "glifo")):
@@ -348,25 +368,18 @@ def _reliquia(F):
         faltan = [x for x in lineas[ESCUELAS[esc]] if x not in base]
         if faltan:
             raise ErrorDatos(f"Reliquias: sin rango base para las lineas {faltan}")
-    F.buscar(rel, r"active_schools\[[45]\] = \{ ARPG_SCHOOL_RAYO, ARPG_SCHOOL_EJECUCION, ARPG_SCHOOL_PECHO, ARPG_SCHOOL_GLIFO(?:, ARPG_SCHOOL_LEVANTAR)? \}",
-             "las 4 escuelas del botin")
-    F.buscar(rel, r"nlines = \(rarity == ARPG_RAR_COMMON \|\| rarity == ARPG_RAR_RARE\) \? 1 : 2;", "numero de lineas")
-    F.buscar(rel, r"if \(name_id == 3\) \{\s*item_line\(out, ARPG_LINE_LIFE.*?ARPG_LINE_MANA", "Pecho legendario")
-    # auras (asignacion de mecanica por escuela y rareza)
-    F.buscar(rel, r"ARPG_MECH_LANZA : ARPG_MECH_LLAMA_VOTIVA.*?ARPG_MECH_PIRA;.*?ARPG_MECH_REDIL : ARPG_MECH_ZARZA"
-                  r".*?ARPG_MECH_CILICIO : ARPG_MECH_LLAGA", "las auras de las reliquias raras")
-    F.buscar(rel, r"ARPG_MECH_AUTO_FE; name_id = 1.*?ARPG_MECH_PIRA; name_id = 2.*?ARPG_MECH_DOBLE_SELLO; name_id = 4"
-                  r".*?ARPG_MECH_LLAGA; name_id = 3", "las auras legendarias")
     F.buscar(rel, r"return \(school == ARPG_SCHOOL_PECHO\) \? 2 : 3;", "numero de engarces por escuela")
     F.buscar(rel, r"return hero >= req;", "requisito de nivel para equipar")
     F.buscar(rel, r"socket <= 0 \? 1 : socket == 1 \? ARPG_SOCKET2_LEVEL : ARPG_SOCKET3_LEVEL", "apertura de engarces")
-    return {"umbrales": umbrales, "bonus_por_nivel": bonus, "escala": escala, "base": base, "tope": tope,
-            "lineas": lineas, "engarces_nivel": [1, F.define(A, "ARPG_SOCKET2_LEVEL"), F.define(A, "ARPG_SOCKET3_LEVEL")],
+    return {"tablas_rareza": tablas, "media_x100_por_nivel": k, "prob_pasiva": pasiva, "escuela_pesos": escuela_pesos, "pasivas": pasivas,
+            "base": base, "tope": tope, "lineas": lineas,
+            "engarces_nivel": [1, F.define(A, "ARPG_SOCKET2_LEVEL"), F.define(A, "ARPG_SOCKET3_LEVEL")],
             "engarces_max": {"Rayo": 3, "Ejecución": 3, "Glifo": 3, "Pecho": 2},
             "carga_tope_equipo": int(F.buscar(rel, r"if \(cp > (\d+)\) cp = \d+;", "tope de carga equipada").group(1))}
 
 
 def _botin(F):
+    """Probabilidad de soltar, tabla de rareza y nivel extra de cada tipo, de pickups_drop_enemy_loot()."""
     rel = "source/pickups.c"
     body = F.buscar(rel, r"void pickups_drop_enemy_loot\(.*?\n\}", "pickups_drop_enemy_loot()").group(0)
 
@@ -376,9 +389,11 @@ def _botin(F):
             raise ErrorDatos(f"No he podido leer {que} en pickups_drop_enemy_loot() de {rel}")
         return m
     normal = int(b(r"int chance = (\d+);", "la probabilidad base de botin").group(1))
-    b(r"int min_rar = ARPG_RAR_COMMON;", "la rareza minima base")
+    medio = int(b(r"int lvl_bonus = (\d+);", "el nivel extra base").group(1))
+    b(r"int table = ARPG_LOOT_MEDIO;", "la tabla base")
     b(r"enemy_type == ENEMY_TYPE_ABANDERADO\) return;", "que el Abanderado no suelta botin")
-    m = b(r"\} else if \(enemy_type == ENEMY_TYPE_PARROCO(.*?)\{\s*chance = (\d+);\s*min_rar = ARPG_RAR_(\w+);\s*"
+    bebe = b(r"enemy_type == ENEMY_TYPE_BEBE\) \{\s*table = ARPG_LOOT_BEBE;\s*lvl_bonus = (\d+);", "el botin del Bebe")
+    m = b(r"\} else if \(enemy_type == ENEMY_TYPE_PARROCO(.*?)\{\s*chance = (\d+);\s*table = ARPG_LOOT_(\w+);\s*"
           r"lvl_bonus = (\d+);", "el botin de los enemigos grandes")
     grandes = ["PARROCO"] + re.findall(r"ENEMY_TYPE_(\w+)", m.group(1))
     out = {}
@@ -386,9 +401,11 @@ def _botin(F):
         if k == "abanderado":
             continue
         if ENEMY_TYPE[k] in grandes:
-            out[k] = {"prob": int(m.group(2)) / 100, "rareza_min": RAREZAS.index(m.group(3)), "nivel_extra": int(m.group(4))}
+            out[k] = {"prob": int(m.group(2)) / 100, "tabla": m.group(3), "rareza_min": 0, "nivel_extra": int(m.group(4))}
+        elif k == "bebe":
+            out[k] = {"prob": normal / 100, "tabla": "BEBE", "rareza_min": 0, "nivel_extra": int(bebe.group(1))}
         else:
-            out[k] = {"prob": normal / 100, "rareza_min": 0, "nivel_extra": 0}
+            out[k] = {"prob": normal / 100, "tabla": "MEDIO", "rareza_min": 0, "nivel_extra": medio}
     return out
 
 
@@ -398,15 +415,15 @@ def _premios(F):
                    "el premio de los encuentros especiales")
     jefe = F.buscar(rel, r"RT_CRIPTA && is_boss_stage\(k\)\) \{.*?prize_relic\(room, (\d+), ARPG_RAR_(\w+),",
                     "el premio del jefe de la Cripta")
-    F.buscar(rel, r"if \(room->type == RT_PARROQUIA \|\| is_special_stage\(k\)\) arpg_add_xp\(ARPG_XP_SPECIAL\);",
+    F.buscar(rel, r"if \(\(room->type == RT_PARROQUIA \|\| is_special_stage\(k\)\) && mission_at\(k\) < 0\) arpg_add_xp\(ARPG_XP_SPECIAL\);",
              "la XP de encuentro especial")
     F.buscar(rel, r"arpg_add_xp\(ARPG_ROOM_CHEST_XP \+ room->level\);", "la XP del cofre")
-    cof = F.buscar(rel, r"arpg_relic_roll\(&chest_relic, room->level, room->prize_min_rar \? room->prize_min_rar : "
-                        r"ARPG_RAR_(\w+),", "la reliquia del cofre")
+    cof = F.buscar(rel, r"arpg_relic_roll\(&chest_relic, arpg_loot_level\(room->level, 0, &chest_rng\), room->prize_min_rar, &chest_rng\);",
+                        "la reliquia del cofre (rareza minima de la sala; tabla de cofres)")
     F.buscar(rel, r"room->type == RT_PARROQUIA && !arpg_inv_has_tome\(ARPG_SCHOOL_GLIFO\)", "el tomo de Glifo del cofre")
     return {"especial": {"nivel_extra": int(esp.group(1)), "rareza_min": RAREZAS.index(esp.group(2))},
             "jefe_cripta": {"nivel_extra": int(jefe.group(1)), "rareza_min": RAREZAS.index(jefe.group(2))},
-            "cofre_rareza_min": RAREZAS.index(cof.group(1))}
+            "cofre_rareza_min": 0}
 
 
 def cifras(fuentes=None):

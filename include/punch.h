@@ -86,6 +86,9 @@ typedef struct {
     uint32_t run_off[PUNCH_NUM_FRAMES];
 } PunchBinHeader;
 
+// Dano del combo completo (directo + cruzado + gancho) con el multiplicador de dano de Ejecucion `pct` (100 = base).
+// Mismo calculo por golpe que punch_apply, sin las llagas; lo usa la ficha de Ejecucion.
+int punch_combo_damage(int pct);
 // Empieza un golpe (PUNCH_MOVE_*): apunta al enemigo mas cercano a <= PUNCH_RANGE en cualquier direccion, parado
 // o andando (o hacia delante si no hay ninguno). `soft_lock` ya no cambia la eleccion. Aplica ya el dano y el empuje.
 int punch_start(Enemy *enemies, int max_enemies, fixed hero_x, fixed hero_y, int hero_dir, int move, int soft_lock);
