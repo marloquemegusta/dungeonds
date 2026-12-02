@@ -1,0 +1,182 @@
+{
+  "name": "arpg_inv_ficha_ejecucion",
+  "description": "Variante arpg-todo: ficha de Ejecucion en el inventario. Con las reliquias de Daño de Ejecucion equipadas la flecha de Daño muestra la cifra escalada del combo directo 10 + cruzado 10 + gancho 18 (38 -> 50); despues un poke deja g_mods.punch_damage_pct en 100 (como sin reliquias de Daño de Ejecucion; Alcance y Cura siguen siendo los de las reliquias equipadas) y la ficha muestra 38 sin flecha.",
+  "suite": false,
+  "evidence_only": true,
+  "state": {
+    "elf": "../.ds-game-dev/build/out/dungeonds-arpg-todo.elf",
+    "symbols": {
+      "pl": "s_player",
+      "mods": "g_mods"
+    },
+    "default_symbol": "pl",
+    "fields": {
+      "px": {
+        "symbol": "pl",
+        "offset": 0,
+        "type": "s32"
+      },
+      "py": {
+        "symbol": "pl",
+        "offset": 4,
+        "type": "s32"
+      },
+      "punch_damage_pct": {
+        "symbol": "mods",
+        "offset": 40,
+        "type": "s32"
+      }
+    }
+  },
+  "steps": [
+    {
+      "frames": 60
+    },
+    {
+      "tap": {
+        "x": 128,
+        "y": 66
+      },
+      "frames": 6
+    },
+    {
+      "release": true,
+      "frames": 40
+    },
+    {
+      "button_down": "START",
+      "frames": 4
+    },
+    {
+      "button_up": "START",
+      "frames": 50
+    },
+    {
+      "poke": [
+        {
+          "field": "px",
+          "value": 15872
+        },
+        {
+          "field": "py",
+          "value": 75776
+        }
+      ],
+      "frames": 15
+    },
+    {
+      "button_down": "A",
+      "frames": 8
+    },
+    {
+      "button_down": "A",
+      "frames": 4
+    },
+    {
+      "button_up": "A",
+      "frames": 25
+    },
+    {
+      "button_down": "B",
+      "frames": 4
+    },
+    {
+      "button_up": "B",
+      "frames": 20
+    },
+    {
+      "button_down": "SELECT",
+      "frames": 6
+    },
+    {
+      "button_up": "SELECT",
+      "frames": 15
+    },
+    {
+      "button_down": "R",
+      "frames": 6
+    },
+    {
+      "button_up": "R",
+      "frames": 15
+    },
+    {
+      "button_down": "R",
+      "frames": 6
+    },
+    {
+      "button_up": "R",
+      "frames": 15
+    },
+    {
+      "button_down": "R",
+      "frames": 6
+    },
+    {
+      "button_up": "R",
+      "frames": 15
+    },
+    {
+      "button_down": "R",
+      "frames": 6
+    },
+    {
+      "button_up": "R",
+      "frames": 15,
+      "capture": "01_ficha_pecho"
+    },
+    {
+      "button_down": "R",
+      "frames": 6
+    },
+    {
+      "button_up": "R",
+      "frames": 15,
+      "capture": "02_ficha_rayo"
+    },
+    {
+      "button_down": "LEFT",
+      "frames": 6
+    },
+    {
+      "button_up": "LEFT",
+      "frames": 15,
+      "capture": "03_reliquia_longinos"
+    },
+    {
+      "button_down": "R",
+      "frames": 6
+    },
+    {
+      "button_up": "R",
+      "frames": 15,
+      "capture": "01_ejecucion_con_reliquias"
+    },
+    {
+      "poke": [
+        {
+          "field": "punch_damage_pct",
+          "value": 100
+        }
+      ],
+      "frames": 10
+    },
+    {
+      "button_down": "L",
+      "frames": 6
+    },
+    {
+      "button_up": "L",
+      "frames": 15
+    },
+    {
+      "button_down": "R",
+      "frames": 6
+    },
+    {
+      "button_up": "R",
+      "frames": 15,
+      "capture": "02_ejecucion_sin_reliquias"
+    }
+  ]
+}

@@ -121,7 +121,6 @@
 #define ARPG_RAY_DAMAGE 100         // [TUNABLE-PLACEHOLDER] damage per ray hit
 
 // Punch: short tap of L when there is no reeling enemy to finish.
-#define ARPG_PUNCH_DAMAGE 50        // [TUNABLE-PLACEHOLDER]
 #define ARPG_PUNCH_RANGE 28         // [TUNABLE-PLACEHOLDER] ground px
 #define ARPG_PUNCH_COOLDOWN 24      // [TUNABLE-PLACEHOLDER] frames between punches
 #define ARPG_L_HOLD_FRAMES 5        // [TUNABLE-PLACEHOLDER] an L press held this long is a hold, not a tap (opens the radial)

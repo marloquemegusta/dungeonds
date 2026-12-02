@@ -136,6 +136,20 @@ static void punch_push_vec(const Enemy *e, fixed hero_x, fixed hero_y, fixed str
     *py = dy < 0 ? -(strength >> 1) : (dy > 0 ? (strength >> 1) : 0);
 }
 
+static int punch_base_damage(int move) {
+    return (move == PUNCH_MOVE_HOOK) ? BAL(punch_hook, PUNCH_DAMAGE_HOOK)
+         : (move == PUNCH_MOVE_A)    ? BAL(punch_a, PUNCH_DAMAGE_A) : BAL(punch_b, PUNCH_DAMAGE_B);
+}
+
+int punch_combo_damage(int pct) {
+    int total = 0;
+    for (int m = PUNCH_MOVE_A; m <= PUNCH_MOVE_HOOK; m++) {
+        int d = punch_base_damage(m) * pct / 100;
+        total += d < 1 ? 1 : d;
+    }
+    return total;
+}
+
 // Aplica el golpe al enemigo `idx` ya elegido (el mismo que fijo la direccion): el efecto visible y el
 // dano no pueden apuntar a enemigos distintos.
 static void punch_apply(Enemy *enemies, int idx, fixed hero_x, fixed hero_y, int move) {
@@ -143,8 +157,7 @@ static void punch_apply(Enemy *enemies, int idx, fixed hero_x, fixed hero_y, int
     Enemy *e = &enemies[idx];
     const int ex = TO_INT(e->x);
     const fixed push = (move == PUNCH_MOVE_HOOK) ? PUNCH_HOOK_PUSH_V : PUNCH_LIGHT_PUSH_V;
-    const int base_dmg = (move == PUNCH_MOVE_HOOK) ? BAL(punch_hook, PUNCH_DAMAGE_HOOK)
-                       : (move == PUNCH_MOVE_A)    ? BAL(punch_a, PUNCH_DAMAGE_A) : BAL(punch_b, PUNCH_DAMAGE_B);
+    const int base_dmg = punch_base_damage(move);
     int dmg = upgrades_punch_damage(base_dmg);
     if (e->type == ENEMY_TYPE_PARROCO) dmg *= ARPG_PARROCO_PUNCH_MULT;
 #if ENCOUNTERS_PROTO

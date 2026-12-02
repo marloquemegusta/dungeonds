@@ -1,0 +1,11 @@
+{
+  "nombre": "combo-38",
+  "sala": "pruebas",
+  "enemigos": [
+    { "tipo": "monaguillo", "dx": 0, "dy": -26, "estado": "awake" }
+  ],
+  "heroe": { "equipo": "inicial", "nivel": 1, "tomos": [], "mecanicas": [], "bolsa": [] },
+  "pruebas": { "invulnerable": true, "enemigos_inmortales": false, "reaparecen": false, "vida_jefe": 0 },
+  "depuracion": [],
+  "extra_archivos": []
+}
