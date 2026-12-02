@@ -281,14 +281,23 @@ class Reliquias:
         x = c.next() % 100
         return 0 if x < w[0] else (2 if x < w[0] + w[1] else 3)
 
-    def tirar(self, rng, nivel, minima, origen, escuela=None, aura=None, fija=None, kind=None):
+    def nivel_botin(self, c, heroe, extra):
+        """arpg_loot_level(): nivel del heroe + escalon + 0/+1/+2 (80/15/5 %), sin techo de sala; 1..99."""
+        x = c.next() % 100
+        return max(1, min(99, heroe + extra + (0 if x < 80 else 1 if x < 95 else 2)))
+
+    def tirar(self, rng, nivel=None, minima=0, origen="cofre", escuela=None, aura=None, fija=None, kind=None, heroe=None, extra=0, tomo_glifo=False):
+        """Una pieza. Con `heroe` el nivel sale como en el C (nivel del heroe + `extra` + desplazamiento); con `fija` la rareza es la dada
+        (premio fijo, `nivel` explicito). `tomo_glifo` decide si el Glifo entra en el sorteo de escuela."""
         c = XorshiftC(rng.getrandbits(32))
+        if heroe is not None and fija is None:
+            nivel = self.nivel_botin(c, heroe, extra)
         if fija is not None:
             rar = fija
         else:
             tabla = (self.botin_tabla.get(kind, "MEDIO") if origen == "enemigo" else "COFRE")
             rar = max(self.rareza(c, tabla), 2 if minima == 1 else minima)
-        rel = self.pieza(c, nivel, rar, escuela, aura)
+        rel = self.pieza(c, nivel, rar, escuela, aura, tomo_glifo=tomo_glifo)
         rel["origen"] = origen
         return rel
 
@@ -640,13 +649,18 @@ class Simulador:
             paso["equipa"] += [x for x in ahora if x not in puesto]
             puesto = ahora
 
+        tomo = [False]
+
+        def abre_cofre(rd):
+            """El cofre de la Capilla del parroco da el tomo de Glifo (encounters_act1.c): desde ahi el Glifo entra en el botin."""
+            if rd["tipo"] == "PARROQUIA" and rd["cofre"] and not tomo[0]:
+                tomo[0] = True
+                eventos.append(("tomo_glifo",))
+
         def premio(paso, spec, es_entrega=False):
             """Reliquia garantizada: se apunta para el Monte Carlo y, con la semilla 1, en el paso."""
             eventos.append(("premio", spec))
-            sp = dict(spec)
-            if self.botin_v2 and sp.get("fija") is None and sp.get("origen") in ("cofre", "bolsillo"):
-                sp["nivel"] = max(1, sp["nivel"] + self._camp(rng1))
-            rel = self.rel.tirar(rng1, **sp)
+            rel = self.rel.tirar(rng1, heroe=nivel, tomo_glifo=tomo[0], **spec)
             if es_entrega:
                 rel["es_entrega"] = True
                 paso["entregas"].append(rel)
@@ -702,6 +716,7 @@ class Simulador:
                     if paso_modo == "pacifista" and not pelea:
                         if sala not in cofres:
                             cofres.add(sala)
+                            abre_cofre(rd)
                             fijo = p.get("premios_fijos", {}).get(str(sala))
                             if fijo and (sala, "fijo") not in premiadas:
                                 premiadas.add((sala, "fijo"))
@@ -710,8 +725,7 @@ class Simulador:
                                     paso["xp"] += c["xp_cofre_base"] + rd["nivel"]
                             elif rd["cofre"]:
                                 paso["xp"] += c["xp_cofre_base"] + rd["nivel"]
-                                lvl_cofre = NIVEL_PELDANO_V2.get(pel, rd["nivel"]) if self.botin_v2 else rd["nivel"]
-                                premio(paso, {"nivel": lvl_cofre, "origen": "cofre",
+                                premio(paso, {"extra": 0, "origen": "cofre",
                                               "minima": rd["premio_min"] or c["premios"]["cofre_rareza_min"]})
                     else:
                         vivos_limpios.add(sala)
@@ -782,7 +796,7 @@ class Simulador:
                                 if "bloque" in j or "xp" in j:
                                     paso["xp"] += j.get("xp", 0)
                             paso["grupos"].append({"bloque": k, "enemigos": comp})
-                            lvl_drop = NIVEL_PELDANO_V2.get(pel, rd["nivel"]) if self.botin_v2 else rd["nivel"]
+                            lvl_drop = rd["nivel"]
                             eventos.append(("muertes", comp, lvl_drop))
                             paso["xp"] += sum(c["xp_enemigo"][t] * x for t, x in comp.items())
                             especial = rd["tipo"] in ("MISA", "MONJARANA") and k == rd["especial"]
@@ -800,7 +814,7 @@ class Simulador:
                                         premiadas.add((sala, "fijo"))
                                         premio(paso, self._spec_fija(fijo, rd["nivel"]))
                                     else:
-                                        premio(paso, {"nivel": rd["nivel"] + regla.get("nivel_extra", 0),
+                                        premio(paso, {"extra": regla.get("nivel_extra", 0),
                                                       "minima": regla["rareza_min"], "origen": "premio"})
                         paso["grupos"].sort(key=lambda g: g["bloque"])
                         # Bolsillos opcionales "pasada la puerta" en ruta completa
@@ -816,11 +830,11 @@ class Simulador:
                                         comp_b = pob[bk]
                                         for _ in range(n_gr):
                                             paso["grupos"].append({"bloque": bk, "enemigos": dict(comp_b)})
-                                            lvl_drop = NIVEL_PELDANO_V2.get(pel, rd["nivel"]) if self.botin_v2 else rd["nivel"]
+                                            lvl_drop = rd["nivel"]
                                             eventos.append(("muertes", comp_b, lvl_drop))
                                             paso["xp"] += sum(c["xp_enemigo"][t] * x for t, x in comp_b.items())
                                     paso["xp"] += b.get("xp_extra", 0)
-                                    premio(paso, {"nivel": NIVEL_PELDANO_V2.get(pel, rd["nivel"]) if self.botin_v2 else rd["nivel"],
+                                    premio(paso, {"extra": 0,
                                                   "minima": _rareza_idx(b.get("rareza", "Rara")),
                                                   "origen": "bolsillo",
                                                   **({"escuela": ESCUELAS[b["escuela"]]} if b.get("escuela") else {})})
@@ -830,6 +844,7 @@ class Simulador:
                         paso["enemigos"] = dict(total)
                         if sala not in cofres:
                             cofres.add(sala)
+                            abre_cofre(rd)
                             fijo = p.get("premios_fijos", {}).get(str(sala))
                             if fijo and (sala, "fijo") not in premiadas:
                                 premiadas.add((sala, "fijo"))
@@ -838,8 +853,7 @@ class Simulador:
                                     paso["xp"] += c["xp_cofre_base"] + rd["nivel"]
                             elif rd["cofre"]:
                                 paso["xp"] += c["xp_cofre_base"] + rd["nivel"]
-                                lvl_cofre = NIVEL_PELDANO_V2.get(pel, rd["nivel"]) if self.botin_v2 else rd["nivel"]
-                                premio(paso, {"nivel": lvl_cofre, "origen": "cofre",
+                                premio(paso, {"extra": 0, "origen": "cofre",
                                               "minima": rd["premio_min"] or c["premios"]["cofre_rareza_min"]})
                 elif paso_modo == "huida_terror" and not solo_andar:
                     testigos = dict(p.get("testigos_huida") or {"monja_cera": 2, "monaguillo": 2, "bebe": 2})
@@ -967,7 +981,7 @@ class Simulador:
         auras_vistas_mision = collections.defaultdict(collections.Counter)
         for semilla in range(1, SEMILLAS + 1):
             rng = random.Random(semilla * 7919)
-            inventario, nivel = [], 1
+            inventario, nivel, tomo = [], 1, False
             vistas_semilla = set()
             for ev in eventos:
                 if ev[0] == "fin_mision":
@@ -975,15 +989,14 @@ class Simulador:
                         auras_vistas_mision[ev[1]][a] += 1
                 elif ev[0] == "dormir":
                     nivel = ev[1]
+                elif ev[0] == "tomo_glifo":
+                    tomo = True
                 elif ev[0] == "jefe":
                     muestras[ev[1]].append(self.rel.equipo(inventario, nivel))
                     if self.botin_v2:
                         bloq_en_jefe[ev[1]].append(sum(1 for x in inventario if x["nivel"] > nivel))
                 elif ev[0] == "premio":
-                    sp = dict(ev[1])
-                    if self.botin_v2 and sp.get("fija") is None and sp.get("origen") in ("cofre", "bolsillo"):
-                        sp["nivel"] = max(1, sp["nivel"] + self._camp(rng))
-                    rel = self.rel.tirar(rng, **sp)
+                    rel = self.rel.tirar(rng, heroe=nivel, tomo_glifo=tomo, **ev[1])
                     inventario.append(rel)
                     if self.botin_v2:
                         tot_caer += 1
@@ -1002,15 +1015,14 @@ class Simulador:
                         caen += frac > 1e-9 and rng.random() < b["prob"] * frac
                         for _ in range(caen):
                             if self.botin_v2:
-                                lvl_drop = max(1, ev[2] + self._camp(rng) + b["nivel_extra"])
-                                rel = self.rel.tirar(rng, lvl_drop, b["rareza_min"], "enemigo", kind=kind)
+                                rel = self.rel.tirar(rng, minima=b["rareza_min"], origen="enemigo", kind=kind, heroe=nivel, extra=b["nivel_extra"], tomo_glifo=tomo)
                                 tot_caer += 1
                                 if rel["nivel"] > nivel:
                                     bloq_caer += 1
                                 if rel.get("aura"):
                                     vistas_semilla.add(rel["aura"])
                             else:
-                                rel = self.rel.tirar(rng, ev[2] + b["nivel_extra"], b["rareza_min"], "enemigo")
+                                rel = self.rel.tirar(rng, minima=b["rareza_min"], origen="enemigo", heroe=nivel, extra=b["nivel_extra"], tomo_glifo=tomo)
                             inventario.append(rel)
             if self.botin_v2:
                 for a in vistas_semilla:
