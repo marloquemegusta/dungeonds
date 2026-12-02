@@ -23,7 +23,7 @@ typedef struct {
     uint16_t boss_ever;      // bosses and minibosses beaten at least once (kept forever)
     uint16_t boss_dead;      // bosses and minibosses dead since the last sleep (they come back when sleeping)
     uint8_t  last_altar;     // room id of the last altar touched (the camp door leads there); 0 = Nave 1
-    uint8_t  key_have;       // unused since campaign B (was the old zone key); kept so the save size does not change
+    uint8_t  quest_xp_paid;  // bit per quest whose xp was already paid on first pickup (was key_have, always 0 before); saved with xp so a revived boss does not pay twice
     uint8_t  dead_groups[16];// per room: bit b = group of block b dead since the last sleep
     uint16_t rooms_seen;     // bit r = room r visited at least once (the overlay map of SELECT shows only those)
     uint8_t  quest_delivered; // v8: penitencias entregadas (g_quest.delivered); 0 in v7 files (their reserved bytes were zero)

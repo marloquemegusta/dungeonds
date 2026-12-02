@@ -240,8 +240,9 @@ int arpg_progress_load(void) {
         }
         if (ok && tmp.magic == ARPG_SAVE_MAGIC && (tmp.version == 7 || tmp.version == 8) && tmp.level >= 1) {
             // v7/v8 -> v9: same layout. The four-penance campaign is gone: nothing is delivered, the voice starts over. The old key
-            // (key_have) is ignored. Level, xp, bag, tips, chests and bosses stay; the altars are reset.
+            // (now quest_xp_paid) is cleared. Level, xp, bag, tips, chests and bosses stay; the altars are reset.
             tmp.quest_delivered = 0;
+            tmp.quest_xp_paid = 0;
             tmp.quest_offered = 0;
             tmp.altars_lo = 0;          // the altars start over too: a save with the old altars would enter Nave 3 without opening the rejas
             tmp.altars_hi = 0;
@@ -251,6 +252,8 @@ int arpg_progress_load(void) {
         if (ok && tmp.magic == ARPG_SAVE_MAGIC && tmp.version == ARPG_SAVE_VERSION && tmp.level >= 1) {
             g_arpg = tmp;
             g_quest.delivered = (uint8_t)(g_arpg.quest_delivered & ((1u << QUEST_COUNT) - 1u));
+            g_arpg.quest_xp_paid &= (uint8_t)((1u << QUEST_COUNT) - 1u);   // old files: the unused byte was 0
+            g_arpg.quest_xp_paid |= g_quest.delivered;
             g_quest.carrying = 0;
             g_quest.boss_tier = 0;
             g_quest.offered = g_arpg.quest_offered > QUEST_COUNT ? QUEST_COUNT : g_arpg.quest_offered;

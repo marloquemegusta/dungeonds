@@ -1,0 +1,831 @@
+{
+ "name": "arpg_m5_huida",
+ "description": "M5 (mini ROM m5-leonor): el grupo de la monjarana cae (poke de vida a 0), cae la Denuncia, apagon, Leonor habla, puente y huida de 2:30 por 14>3>12>2>13>0 con testigos que se vuelven arana y Leonor detras; el heroe llega al campamento con la Denuncia y la entrega. El heroe salta con un teletransporte los bancos de la Nave 3.",
+ "suite": false,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds-mini-m5-leonor.elf",
+  "symbols": {
+   "pl": "s_player",
+   "ps": "g_player_state",
+   "stats": "g_enc_stats",
+   "q": "g_quest",
+   "mr": "g_minirom_dbg",
+   "leo": "g_leo_dbg",
+   "hu": "g_huida_dbg",
+   "dlg": "g_dialog_dbg",
+   "en": "g_enemies",
+   "go": "s_gate_open",
+   "arpg": "g_arpg",
+   "inv": "s_post_invuln_t"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "hero_hp": {
+    "symbol": "ps",
+    "offset": 0,
+    "type": "s32"
+   },
+   "room": {
+    "symbol": "stats",
+    "offset": 60,
+    "type": "u8"
+   },
+   "delivered": {
+    "symbol": "q",
+    "offset": 0,
+    "type": "u8"
+   },
+   "carrying": {
+    "symbol": "q",
+    "offset": 1,
+    "type": "u8"
+   },
+   "in_camp": {
+    "symbol": "mr",
+    "offset": 83,
+    "type": "u8"
+   },
+   "leo_st": {
+    "symbol": "leo",
+    "offset": 0,
+    "type": "u8"
+   },
+   "leo_shell": {
+    "symbol": "leo",
+    "offset": 1,
+    "type": "u8"
+   },
+   "leo_placed": {
+    "symbol": "leo",
+    "offset": 2,
+    "type": "u8"
+   },
+   "hu_clock": {
+    "symbol": "hu",
+    "offset": 0,
+    "type": "u16"
+   },
+   "hu_on": {
+    "symbol": "hu",
+    "offset": 2,
+    "type": "u8"
+   },
+   "hu_started": {
+    "symbol": "hu",
+    "offset": 3,
+    "type": "u8"
+   },
+   "hu_spiders": {
+    "symbol": "hu",
+    "offset": 4,
+    "type": "u8"
+   },
+   "hu_leo": {
+    "symbol": "hu",
+    "offset": 6,
+    "type": "u8"
+   },
+   "hu_turned": {
+    "symbol": "hu",
+    "offset": 8,
+    "type": "u8"
+   },
+   "hu_peak": {
+    "symbol": "hu",
+    "offset": 9,
+    "type": "u8"
+   },
+   "dlg_open": {
+    "symbol": "dlg",
+    "offset": 0,
+    "type": "u8"
+   },
+   "dlg_done": {
+    "symbol": "dlg",
+    "offset": 3,
+    "type": "u8"
+   },
+   "tips": {
+    "symbol": "arpg",
+    "offset": 14,
+    "type": "u16"
+   },
+   "inv": {
+    "symbol": "inv",
+    "offset": 0,
+    "type": "s32"
+   },
+   "gate_open": {
+    "symbol": "go",
+    "offset": 0,
+    "type": "u8"
+   },
+   "e0_hp": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "e1_hp": {
+    "symbol": "en",
+    "offset": 152,
+    "type": "s32"
+   },
+   "e2_hp": {
+    "symbol": "en",
+    "offset": 276,
+    "type": "s32"
+   },
+   "e3_hp": {
+    "symbol": "en",
+    "offset": 400,
+    "type": "s32"
+   },
+   "e4_hp": {
+    "symbol": "en",
+    "offset": 524,
+    "type": "s32"
+   },
+   "e5_hp": {
+    "symbol": "en",
+    "offset": 648,
+    "type": "s32"
+   },
+   "e6_hp": {
+    "symbol": "en",
+    "offset": 772,
+    "type": "s32"
+   },
+   "e7_hp": {
+    "symbol": "en",
+    "offset": 896,
+    "type": "s32"
+   },
+   "e8_hp": {
+    "symbol": "en",
+    "offset": 1020,
+    "type": "s32"
+   },
+   "e9_hp": {
+    "symbol": "en",
+    "offset": 1144,
+    "type": "s32"
+   },
+   "e10_hp": {
+    "symbol": "en",
+    "offset": 1268,
+    "type": "s32"
+   },
+   "e11_hp": {
+    "symbol": "en",
+    "offset": 1392,
+    "type": "s32"
+   },
+   "e12_hp": {
+    "symbol": "en",
+    "offset": 1516,
+    "type": "s32"
+   },
+   "e13_hp": {
+    "symbol": "en",
+    "offset": 1640,
+    "type": "s32"
+   },
+   "e14_hp": {
+    "symbol": "en",
+    "offset": 1764,
+    "type": "s32"
+   },
+   "e15_hp": {
+    "symbol": "en",
+    "offset": 1888,
+    "type": "s32"
+   },
+   "e16_hp": {
+    "symbol": "en",
+    "offset": 2012,
+    "type": "s32"
+   },
+   "e17_hp": {
+    "symbol": "en",
+    "offset": 2136,
+    "type": "s32"
+   },
+   "e18_hp": {
+    "symbol": "en",
+    "offset": 2260,
+    "type": "s32"
+   },
+   "e19_hp": {
+    "symbol": "en",
+    "offset": 2384,
+    "type": "s32"
+   },
+   "e20_hp": {
+    "symbol": "en",
+    "offset": 2508,
+    "type": "s32"
+   },
+   "e21_hp": {
+    "symbol": "en",
+    "offset": 2632,
+    "type": "s32"
+   },
+   "e22_hp": {
+    "symbol": "en",
+    "offset": 2756,
+    "type": "s32"
+   },
+   "e23_hp": {
+    "symbol": "en",
+    "offset": 2880,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 100,
+   "capture": "01_arranque",
+   "state_capture": "01_arranque"
+  },
+  {
+   "button_down": "UP",
+   "wait_until": {
+    "field": "dlg_open",
+    "equals": 1,
+    "timeout_frames": 1500
+   },
+   "frames": 0
+  },
+  {
+   "button_up": "UP",
+   "frames": 6,
+   "capture": "02_rezo",
+   "state_capture": "02_rezo"
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 400
+   },
+   "frames": 2,
+   "capture": "02_rezo_1"
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 3
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 400
+   },
+   "frames": 2,
+   "capture": "02_rezo_2"
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 3
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 400
+   },
+   "frames": 2,
+   "capture": "02_rezo_3"
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 3
+  },
+  {
+   "frames": 70,
+   "capture": "03_grupo_pelea",
+   "state_capture": "03_grupo_pelea"
+  },
+  {
+   "poke": [
+    {
+     "field": "e0_hp",
+     "value": 0
+    },
+    {
+     "field": "e1_hp",
+     "value": 0
+    },
+    {
+     "field": "e2_hp",
+     "value": 0
+    },
+    {
+     "field": "e3_hp",
+     "value": 0
+    },
+    {
+     "field": "e4_hp",
+     "value": 0
+    },
+    {
+     "field": "e5_hp",
+     "value": 0
+    },
+    {
+     "field": "e6_hp",
+     "value": 0
+    },
+    {
+     "field": "e7_hp",
+     "value": 0
+    },
+    {
+     "field": "e8_hp",
+     "value": 0
+    },
+    {
+     "field": "e9_hp",
+     "value": 0
+    },
+    {
+     "field": "e10_hp",
+     "value": 0
+    },
+    {
+     "field": "e11_hp",
+     "value": 0
+    },
+    {
+     "field": "e12_hp",
+     "value": 0
+    },
+    {
+     "field": "e13_hp",
+     "value": 0
+    },
+    {
+     "field": "e14_hp",
+     "value": 0
+    },
+    {
+     "field": "e15_hp",
+     "value": 0
+    },
+    {
+     "field": "e16_hp",
+     "value": 0
+    },
+    {
+     "field": "e17_hp",
+     "value": 0
+    },
+    {
+     "field": "e18_hp",
+     "value": 0
+    },
+    {
+     "field": "e19_hp",
+     "value": 0
+    },
+    {
+     "field": "e20_hp",
+     "value": 0
+    },
+    {
+     "field": "e21_hp",
+     "value": 0
+    },
+    {
+     "field": "e22_hp",
+     "value": 0
+    },
+    {
+     "field": "e23_hp",
+     "value": 0
+    }
+   ],
+   "frames": 2,
+   "state_capture": "04_cae"
+  },
+  {
+   "wait_until": {
+    "field": "leo_st",
+    "equals": 3,
+    "timeout_frames": 200
+   },
+   "frames": 10,
+   "capture": "05_negro",
+   "state_capture": "05_negro"
+  },
+  {
+   "wait_until": {
+    "field": "dlg_open",
+    "equals": 1,
+    "timeout_frames": 400
+   },
+   "frames": 20,
+   "capture": "06_leonor_habla",
+   "state_capture": "06_leonor_habla"
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 400
+   },
+   "frames": 2,
+   "capture": "06_leonor_linea_1"
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 3
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 400
+   },
+   "frames": 2,
+   "capture": "06_leonor_linea_2"
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 3
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 400
+   },
+   "frames": 2,
+   "capture": "06_leonor_linea_3"
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 3
+  },
+  {
+   "wait_until": {
+    "field": "dlg_done",
+    "equals": 1,
+    "timeout_frames": 400
+   },
+   "frames": 2,
+   "capture": "06_leonor_linea_4"
+  },
+  {
+   "button_down": "A",
+   "frames": 3
+  },
+  {
+   "button_up": "A",
+   "frames": 3
+  },
+  {
+   "wait_until": {
+    "field": "leo_st",
+    "equals": 7,
+    "timeout_frames": 100
+   },
+   "frames": 40,
+   "capture": "07_mira_arriba",
+   "state_capture": "07_mira_arriba"
+  },
+  {
+   "wait_until": {
+    "field": "leo_st",
+    "equals": 6,
+    "timeout_frames": 200
+   },
+   "frames": 20,
+   "capture": "08_puente",
+   "state_capture": "08_puente"
+  },
+  {
+   "wait_until": {
+    "field": "hu_started",
+    "equals": 1,
+    "timeout_frames": 400
+   },
+   "frames": 30,
+   "capture": "09_reloj",
+   "state_capture": "09_reloj"
+  },
+  {
+   "frames": 120,
+   "capture": "10_reloj_baja",
+   "state_capture": "10_reloj_baja"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 41472
+    },
+    {
+     "field": "py",
+     "value": 345088
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "button_down": "LEFT",
+   "wait_until": {
+    "field": "room",
+    "equals": 3,
+    "timeout_frames": 400
+   },
+   "frames": 0
+  },
+  {
+   "button_up": "LEFT",
+   "button_down": "DOWN",
+   "frames": 5,
+   "capture": "11_nave4_llego",
+   "state_capture": "11_nave4_llego"
+  },
+  {
+   "frames": 75,
+   "capture": "12_nave4_leonor_entra",
+   "state_capture": "12_nave4_leonor_entra"
+  },
+  {
+   "button_up": "DOWN",
+   "button_down": "LEFT",
+   "wait_until": {
+    "field": "room",
+    "equals": 12,
+    "timeout_frames": 600
+   },
+   "frames": 60,
+   "capture": "13_bajada",
+   "state_capture": "13_bajada"
+  },
+  {
+   "wait_until": {
+    "field": "room",
+    "equals": 2,
+    "timeout_frames": 600
+   },
+   "frames": 0
+  },
+  {
+   "button_up": "LEFT",
+   "button_down": "UP",
+   "frames": 200,
+   "capture": "14_nave3",
+   "state_capture": "14_nave3"
+  },
+  {
+   "frames": 190,
+   "capture": "14c_nave3_arriba",
+   "state_capture": "14c_nave3_arriba"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 100,
+   "capture": "14d_nave3_pasillo",
+   "state_capture": "14d_nave3_pasillo"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 87808
+    },
+    {
+     "field": "py",
+     "value": 258560
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "wait_until": {
+    "field": "room",
+    "equals": 13,
+    "timeout_frames": 500
+   },
+   "frames": 0
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 30,
+   "capture": "15_capilla",
+   "state_capture": "15_capilla"
+  },
+  {
+   "button_down": "UP",
+   "wait_until": {
+    "field": "gate_open",
+    "equals": 1,
+    "timeout_frames": 1000
+   },
+   "frames": 0,
+   "capture": "16_capilla_reja",
+   "state_capture": "16_capilla_reja"
+  },
+  {
+   "frames": 100
+  },
+  {
+   "button_down": "RIGHT",
+   "wait_until": {
+    "field": "room",
+    "equals": 0,
+    "timeout_frames": 500
+   },
+   "frames": 0
+  },
+  {
+   "button_up": "UP",
+   "frames": 30,
+   "capture": "17_nave1",
+   "state_capture": "17_nave1"
+  },
+  {
+   "button_down": "DOWN",
+   "wait_until": {
+    "field": "in_camp",
+    "equals": 1,
+    "timeout_frames": 900
+   },
+   "frames": 0,
+   "state_capture": "18_campamento_llego"
+  },
+  {
+   "button_up": "DOWN",
+   "frames": 60,
+   "capture": "18_campamento",
+   "state_capture": "18_campamento"
+  }
+ ],
+ "assertions": {
+  "state_changes": [
+   {
+    "at": "01_arranque",
+    "field": "room",
+    "equals": 14
+   },
+   {
+    "at": "01_arranque",
+    "field": "carrying",
+    "equals": 0
+   },
+   {
+    "at": "01_arranque",
+    "field": "delivered",
+    "equals": 15
+   },
+   {
+    "at": "01_arranque",
+    "field": "leo_st",
+    "equals": 0
+   },
+   {
+    "at": "04_cae",
+    "field": "carrying",
+    "equals": 16
+   },
+   {
+    "at": "05_negro",
+    "field": "leo_st",
+    "equals": 3
+   },
+   {
+    "at": "06_leonor_habla",
+    "field": "dlg_open",
+    "equals": 1
+   },
+   {
+    "at": "09_reloj",
+    "field": "hu_started",
+    "equals": 1
+   },
+   {
+    "at": "09_reloj",
+    "field": "hu_clock",
+    "min_value": 8700
+   },
+   {
+    "at": "09_reloj",
+    "field": "hu_clock",
+    "max_value": 9000
+   },
+   {
+    "at": "10_reloj_baja",
+    "field": "hu_clock",
+    "max_value": 8960
+   },
+   {
+    "at": "11_nave4_llego",
+    "field": "room",
+    "equals": 3
+   },
+   {
+    "at": "11_nave4_llego",
+    "field": "hu_on",
+    "equals": 1
+   },
+   {
+    "at": "12_nave4_leonor_entra",
+    "field": "hu_leo",
+    "min_value": 1
+   },
+   {
+    "at": "14c_nave3_arriba",
+    "field": "hu_turned",
+    "min_value": 1
+   },
+   {
+    "at": "15_capilla",
+    "field": "room",
+    "equals": 13
+   },
+   {
+    "at": "17_nave1",
+    "field": "room",
+    "equals": 0
+   },
+   {
+    "at": "17_nave1",
+    "field": "carrying",
+    "equals": 16
+   },
+   {
+    "at": "18_campamento_llego",
+    "field": "in_camp",
+    "equals": 1
+   },
+   {
+    "at": "18_campamento_llego",
+    "field": "carrying",
+    "equals": 0
+   },
+   {
+    "at": "18_campamento_llego",
+    "field": "delivered",
+    "equals": 31
+   },
+   {
+    "at": "18_campamento",
+    "field": "hu_peak",
+    "min_value": 1
+   },
+   {
+    "at": "18_campamento",
+    "field": "hu_peak",
+    "max_value": 8
+   },
+   {
+    "at": "18_campamento",
+    "field": "hu_on",
+    "equals": 0
+   },
+   {
+    "at": "18_campamento",
+    "field": "hu_clock",
+    "min_value": 1
+   }
+  ]
+ }
+}

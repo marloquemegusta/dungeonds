@@ -21,6 +21,10 @@ int enemy_dir_from_vector(fixed dx, fixed dy);
 void enemy_exvoto_start_praying(Enemy *e, int kneel, int dir);
 // Wakes one praying Exvoto now (rises or walks, no longer a post); the nuns of Sor Leonor's gallery wake with the fight.
 void enemy_exvoto_wake(Enemy *e);
+// Huida de Terror (encounters_act1.c): a witness (Monja de cera or Monaguillo standing still) turns into its spider at once and chases the hero.
+void enemy_huida_spiderize(Enemy *e);
+// 1 while the escape runs in this room: every awake Exvoto / Monaguillo is a spider and stays one (no radius around a Super Monja needed).
+extern int g_possess_always;
 
 // Level of detail: enemies outside the world window shown by the two screens (cam_x..cam_x+256 wide,
 // cam_top_y..cam_bottom_y tall, plus ENEMY_AI_VIEW_MARGIN) run their walking AI every 2nd frame with a doubled step.

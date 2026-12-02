@@ -70,7 +70,7 @@ PIEZA_ENUM = {
 # SIN_SOMBRA: piezas que una sala hornea sin su sombra proyectada porque con ella no caben sus tiles en el almacen (el baker avisa:
 # sala 2 de nave_70, banco_entero). Se anota aqui y viaja en el json (`sin_sombra`) para que baker y colocacion usen el mismo lienzo.
 SALA_A_LUZ = {int(k): v for k, v in json.loads((ROOT / "tools/arpg_light_rooms.json").read_text(encoding="utf-8"))["sala_a_luz"].items()}
-SIN_SOMBRA = {2: {"banco_entero"}}
+SIN_SOMBRA = {2: {"banco_entero"}, 5: {"columna_entera"}}
 ESPEJO = {"santo": "santo_der", "santo_der": "santo", "sacos_remate": "sacos_remate_der", "sacos_remate_der": "sacos_remate"}
 DECOR = {"sacos": "ENC_R_SACOS", "sacos_b": "ENC_R_SACOS", "sacos_remate": "ENC_R_SACOS", "sacos_remate_der": "ENC_R_SACOS",
          "alambre": "ENC_R_ALAMBRE"}

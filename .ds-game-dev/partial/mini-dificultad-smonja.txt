@@ -1,0 +1,27 @@
+# Contrato AUTOGENERADO por build-partial-rom.ps1 -Record (variante mini-dificultad-smonja): archivos que abrieron los escenarios. No es de conceptos; regenerar en vez de editar.
+archivo: arpg_luz/nave_100.bin
+archivo: arpg_luz/nave_100_fix.bin
+archivo: arpg_luz/nave_100_verja.bin
+archivo: bgm.raw
+archivo: chars/exvoto.bin
+archivo: chars/exvoto_arana_trans.bin
+archivo: chars/exvoto_arana_walk.bin
+archivo: chars/exvoto_bebe.bin
+archivo: chars/exvoto_pray_kneel.bin
+archivo: chars/exvoto_pray_stand.bin
+archivo: chars/exvoto_stand_up.bin
+archivo: chars/exvoto_super_monja.bin
+archivo: chars/exvoto_super_monja_arana_trans.bin
+archivo: chars/exvoto_super_monja_arana_trans2.bin
+archivo: chars/exvoto_super_monja_pray_kneel.bin
+archivo: chars/exvoto_super_monja_pray_stand.bin
+archivo: chars/exvoto_super_monja_stand_up.bin
+archivo: chars/hero_cargado_andar.bin
+archivo: punch/gancho_d4.bin
+archivo: punch/punch_a_d4.bin
+archivo: punch/punch_b_d3.bin
+archivo: punch/punch_b_d4.bin
+archivo: rooms/sala_00.rmk
+archivo: punch/gancho_*
+archivo: punch/punch_*
+archivo: punch/pray_*

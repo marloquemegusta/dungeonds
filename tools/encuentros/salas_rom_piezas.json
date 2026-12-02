@@ -706,6 +706,22 @@
     "mirror": 0
    },
    {
+    "piece": "columna_entera",
+    "k": 0,
+    "lx": 72,
+    "ly": 104,
+    "mirror": 0,
+    "sin_sombra": 1
+   },
+   {
+    "piece": "columna_entera",
+    "k": 0,
+    "lx": 128,
+    "ly": 160,
+    "mirror": 0,
+    "sin_sombra": 1
+   },
+   {
     "piece": "sacos",
     "k": 0,
     "lx": 16,

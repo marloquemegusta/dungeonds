@@ -430,6 +430,49 @@ static int guard_goto(Enemy *e, int tgx, int tgy, int mult, fixed speed, int px,
     return 1;
 }
 
+// A blow stuns the Monaguillo ARPG_MONAGUILLO_STUN_FRAMES; meanwhile he is shoved sideways (perpendicular to hero -> him, in ground
+// metric) away from his ally's side of that line, or the side he is already on with no ally: it opens the way to the ally.
+static void monaguillo_shove_step(Enemy *e, const Enemy *enemies, int num_enemies, int idx, int px, int py) {
+    (void)idx;
+    const int wx = TO_INT(e->x), wy = TO_INT(e->y);
+    const int vx = wx - px, vy = 2 * (wy - py);
+    const int len = (int)int_sqrt((uint32_t)(vx * vx + vy * vy));
+    if (len <= 0) return;
+    int ux = div32(-vy * 256, len), uy = div32(vx * 256, len);      // unit perpendicular (256), ground metric
+    if (e->hit_timer >= ARPG_MONAGUILLO_STUN_FRAMES - 1) {          // first stunned frame: choose the side once (beam_uy, unused by him)
+        int sgn = vx >= 0 ? 1 : -1;                                 // no ally: the side he is on
+        const int p = e->beam_ux - 1;
+        if (p >= 0 && p < num_enemies && p < MAX_GAMEPLAY_ENEMIES && enemies[p].active && enemies[p].hp > 0) {
+            const int ax = TO_INT(enemies[p].x) - px, ay = 2 * (TO_INT(enemies[p].y) - py);
+            sgn = (vx * ay - vy * ax) > 0 ? -1 : 1;                 // the ally lies on the +perpendicular side: shove the other way
+        }
+        e->beam_uy = sgn;
+    }
+    if (e->beam_uy < 0) { ux = -ux; uy = -uy; }
+    const int step = ARPG_MONAGUILLO_SHOVE_PX * 256 / ARPG_MONAGUILLO_STUN_FRAMES;   // 8.8 ground px per frame
+    move_with_slide(&e->x, &e->y, (fixed)((ux * step) >> 8), (fixed)((uy * step) >> 9));
+}
+
+// Direction toward (dx, dy) that keeps the current one until the angle leaves its sector by ~10 degrees (no flicker at a border).
+#define ESCORT_DEAD_ZONE 5     // ground px: the escort does not step (nor animate the walk) this close to his spot
+static int face_hold(int cur, int dx, int dy) {
+    const int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+    if (ax == 0 && ay == 0) return cur;
+    int ok = 0;
+    switch (cur) {
+        case DIR_EAST: ok = dx > 0 && ay * 4 < ax * 3; break;
+        case DIR_WEST: ok = dx < 0 && ay * 4 < ax * 3; break;
+        case DIR_SOUTH: ok = dy > 0 && ax * 4 < ay * 3; break;
+        case DIR_NORTH: ok = dy < 0 && ax * 4 < ay * 3; break;
+        default: {
+            const int sx = (cur == DIR_SOUTHEAST || cur == DIR_NORTHEAST) ? 1 : -1;
+            const int sy = (cur == DIR_SOUTHEAST || cur == DIR_SOUTHWEST) ? 1 : -1;
+            ok = dx * sx > 0 && dy * sy > 0 && ay * 10 > ax * 3 && ax * 10 > ay * 3;
+        }
+    }
+    return ok ? cur : dir_from_vector(TO_FIXED(dx), TO_FIXED(dy));
+}
+
 // A protected ally for the Monaguillo: awake Monja de cera, Súper Monja, Ojo or Cireneo.
 static int monaguillo_protects(const Enemy *o, int j) {
     if (!o->active || o->hp <= 0 || g_enemy_ally[j]) return 0;
@@ -470,7 +513,7 @@ static int monaguillo_escort_step(Enemy *e, const Enemy *enemies, int num_enemie
     const int s_al = (rx * gx + ry * gy) >> 8, lat = (rx * gy - ry * gx) >> 8;
     int st, mult;
     if (lat >= -ARPG_GUARD_LINE_TOL && lat <= ARPG_GUARD_LINE_TOL && s_al >= 0 && s_al <= hi + ARPG_GUARD_LINE_TOL) {
-        st = mr; mult = 1;                             // on the line: walk down it toward the hero at his pace
+        st = mr * 3 / 4; mult = 1;                     // on the line: walk down it toward the hero at his pace (aim inside bite range, so the bite takes over)
     } else {
         st = s_al < mr ? mr : s_al > hi ? hi : s_al;  // off it: step sideways to the nearest point of the stretch [bite range, ally)
         mult = 0;
@@ -479,7 +522,7 @@ static int monaguillo_escort_step(Enemy *e, const Enemy *enemies, int num_enemie
     // with him or is walking behind him, stops a body farther from the hero.
     for (int j = 0; j < idx; j++) {
         const Enemy *o = &enemies[j];
-        if (o->type != ENEMY_TYPE_MONAGUILLO || !o->active || o->hp <= 0 || g_enemy_ally[j]) continue;
+        if (o->type != ENEMY_TYPE_MONAGUILLO || !o->active || o->hp <= 0 || g_enemy_ally[j] || (o->home_flags & ENEMY_HOME_FAROL)) continue;   // a farol is a prop, not a Monaguillo in file
         const int orx = TO_INT(o->x) - mx, ory = 2 * (TO_INT(o->y) - my);
         const int os = (orx * gx + ory * gy) >> 8, ol = (orx * gy - ory * gx) >> 8;
         if (ol < -ARPG_GUARD_LINE_TOL || ol > ARPG_GUARD_LINE_TOL) continue;
@@ -489,7 +532,11 @@ static int monaguillo_escort_step(Enemy *e, const Enemy *enemies, int num_enemie
     const int tgx = mx + ((gx * st) >> 8), tgy = my + ((gy * st) >> 9);   // ground y -> world y
     const fixed sp = mult ? speed : (fixed)(speed * ARPG_ESCORT_SIDE_PCT / 100);
     if (!line_is_walkable(wx, wy, tgx, tgy)) return 0;  // a pew or a wall in the way: the usual chase walks around it this frame
-    if (!guard_goto(e, tgx, tgy, 1, sp, px, py)) update_animation(e, 0);
+    const int cur_dir = e->dir;
+    const int tex = tgx - wx, tey = tgy - wy;
+    if (!mult && tex * tex + GROUND_DY2(tey) <= ESCORT_DEAD_ZONE * ESCORT_DEAD_ZONE) update_animation(e, 0);   // sideways and already in place: still, no jitter (on the line he keeps walking to bite)
+    else if (!guard_goto(e, tgx, tgy, 1, sp, px, py)) update_animation(e, 0);
+    e->dir = face_hold(cur_dir, px - wx, py - wy);       // he always looks at the hero, sideways or backwards (decided 2026-12-01)
     return 1;
 }
 
@@ -576,6 +623,7 @@ static void exvoto_pray_heal(Enemy *e, Enemy *enemies, int num_enemies, int idx)
         Enemy *o = &enemies[j];
         if (j == idx || !o->active || o->hp <= 0 || o->hp >= o->max_hp || g_enemy_ally[j]) continue;
         if (o->state == ENEMY_STATE_KNEEL) continue;                  // don Tomas on his knees is not healed back up
+        if (o->home_flags & ENEMY_HOME_FAROL) continue;               // the faroles of Padre Anselmo are props: no heal
         if (o->type != ENEMY_TYPE_BEBE && o->type != ENEMY_TYPE_EXVOTO && o->type != ENEMY_TYPE_PARROCO &&
             o->type != ENEMY_TYPE_MONAGUILLO) continue;
         int dx = TO_INT(o->x - e->x);
@@ -862,6 +910,7 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 
             // Hit-stun: brief stagger while hit_timer > 0; no bite, advance or dodge this frame.
             if (e->hit_timer > 0) {
+                if (e->type == ENEMY_TYPE_MONAGUILLO) monaguillo_shove_step(e, enemies, num_enemies, idx, px, py);
                 update_animation(e, 0);
                 break;
             }
@@ -936,7 +985,9 @@ static void update_exvoto(Enemy *e, Enemy *enemies, int num_enemies, int idx,
 #if ENCOUNTERS_PROTO
             s_chase_taunt = tslot >= 0;
 #endif
+            const int cur_dir = e->dir;
             chase_step(e, enemies, num_enemies, idx, tuning->speed, wx, wy, px, py, ground_dist_sq);
+            if (e->type == ENEMY_TYPE_MONAGUILLO && tslot < 0) e->dir = face_hold(cur_dir, px - wx, py - wy);   // walking round a bench he still faces the hero
             break;
         }
     }
@@ -2188,6 +2239,20 @@ static void possess_release(Enemy *e) {
     e->kneel = 0;
 }
 
+int g_possess_always;   // Huida de Terror: set by encounters_act1.c each frame while the escape runs in the room
+
+// A witness of the Huida de Terror (standing still, DORMANT) becomes its spider at once: no lying-down clip, it runs for the hero hasted.
+void enemy_huida_spiderize(Enemy *e) {
+    e->state = ENEMY_STATE_CHASE;
+    e->state_timer = 0;
+    e->char_id = possess_walk_char(e);
+    e->frame = 0;
+    e->anim_timer = 0;
+    e->kneel = 0;
+    e->gesture = 0;
+    e->home_flags &= (uint8_t)~ENEMY_HOME_HIDDEN;
+}
+
 // Once a frame, before the AI: starts, reverses and ends the possessions and marks the hasted ones (s_haste).
 static void possession_update(Enemy *enemies, int num_enemies) {
     if (num_enemies > MAX_GAMEPLAY_ENEMIES) num_enemies = MAX_GAMEPLAY_ENEMIES;
@@ -2225,8 +2290,8 @@ static void possession_update(Enemy *enemies, int num_enemies) {
             const int q = dx * dx + GROUND_DY2(dy);
             if (q < d2) d2 = q;
         }
-        const int in = d2 <= ARPG_SMONJA_POSSESS_RADIUS * ARPG_SMONJA_POSSESS_RADIUS;
-        const int out = d2 > (ARPG_SMONJA_POSSESS_RADIUS + ARPG_SMONJA_POSSESS_HYST) * (ARPG_SMONJA_POSSESS_RADIUS + ARPG_SMONJA_POSSESS_HYST);
+        const int in = g_possess_always || d2 <= ARPG_SMONJA_POSSESS_RADIUS * ARPG_SMONJA_POSSESS_RADIUS;
+        const int out = !g_possess_always && d2 > (ARPG_SMONJA_POSSESS_RADIUS + ARPG_SMONJA_POSSESS_HYST) * (ARPG_SMONJA_POSSESS_RADIUS + ARPG_SMONJA_POSSESS_HYST);
         if (ph == 0) {
             if (in && e->char_id == enemy_type_char_id(e->type)) {   // lie down
                 e->char_id = possess_trans_char(e);
@@ -2420,6 +2485,31 @@ __attribute__((noinline)) static int leonor_bridge_step(Enemy *e, fixed player_x
     return 1;
 }
 
+// Sor Leonor in the Huida de Terror (encounters_act1.c): invulnerable, never staggered, she runs straight down the hero's field at
+// ARPG_LEONOR_HUIDA_SPEED (no ring, no charge) and her touch kills. Out of the ITCM (one enemy). Returns 1 when she was handled.
+__attribute__((noinline)) static int leonor_huida_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, fixed player_x, fixed player_y) {
+    if (!enemy_is_leonor(e)) return 0;
+    e->stun_timer = 0;
+    e->hit_timer = 0;
+    e->burning = 0;
+    e->knock_vx = e->knock_vy = 0;
+    if (g_player_state.is_dead) { update_animation(e, 0); return 1; }
+    const int wx = TO_INT(e->x), wy = TO_INT(e->y);
+    const int px = TO_INT(player_x), py = TO_INT(player_y);
+    const int dx = px - wx, dy = py - wy;
+    const int ground_dist_sq = dx * dx + GROUND_DY2(dy);
+    if (ground_dist_sq <= ARPG_LEONOR_CONTACT_R * ARPG_LEONOR_CONTACT_R &&
+        los_has_line_of_sight(wx, wy, px, py, 0) && line_is_walkable(wx, wy, px, py)) {   // nothing solid between them (a pillar or a bench saves him)
+        player_force_death(&g_player_state);                       // her touch is not a bite: no i-frames or finisher save him
+        update_animation(e, 0);
+        return 1;
+    }
+    refresh_view(e, idx, wx, wy, px, py, ground_dist_sq, CHASE_DIRECT_RANGE);
+    chase_step(e, enemies, num_enemies, idx, ARPG_LEONOR_HUIDA_SPEED, wx, wy, px, py, ground_dist_sq);
+    e->frame = (int)((s_ai_tick / 2u) % 6u);                       // the scuttle of her walk sheet (frames 0-5; 6/7 are the pause)
+    return 1;
+}
+
 ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, fixed player_y) {
     if (!enemies || num_enemies <= 0) return;
 
@@ -2438,11 +2528,14 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
 
     for (int i = 0; i < num_enemies; i++) {
         Enemy *e = &enemies[i];
+        s_lod_mult = 1;                                                  // the multiplier of the previous enemy must not leak (Leonor, guards, dormant ones read it before the LOD block)
         if (g_enemy_ally[i]) continue;                                   // ARPG: allies walk and fight in allies_update (allies.c)
         if (!e->active || e->state == ENEMY_STATE_SUSPENDED) continue;   // Viatico: inert until enemy_suspend_update ends it
+        if (enemy_is_leonor(e)) e->stun_timer = 0;                       // Huida de Terror: nothing staggers her
 
         if (e->hit_timer > 0) e->hit_timer--;
         if (e->state == ENEMY_STATE_REMATE) continue;       // the finisher animation owns it (remate.c)
+        if (e->home_flags & (ENEMY_HOME_FAROL | ENEMY_HOME_ANSELMO)) e->stun_timer = 0, e->knock_vx = e->knock_vy = 0;   // Padre Anselmo and his farol are never shoved (encounters_act1.c moves him)
 
         // Staggered by a ray hit: shoved along the blast, no AI until it recovers.
         if (e->stun_timer > 0) {
@@ -2512,6 +2605,7 @@ ITCM_CODE void enemy_ai_update(Enemy *enemies, int num_enemies, fixed player_x, 
 
         // Sor Leonor's bridge (encounters_act1.c wake_owner starts it): standing -> spider, once, still, facing the hero; then her normal AI.
         if (leonor_bridge_step(e, player_x, player_y)) continue;
+        if (leonor_huida_step(e, enemies, num_enemies, i, player_x, player_y)) continue;
 
         // Level of detail: off-screen enemies that are only walking (CHASE / POSITION) think every 2nd frame,
         // staggered by index, and cover twice the distance on that frame.

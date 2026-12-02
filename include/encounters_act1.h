@@ -96,6 +96,7 @@ void enc_room_select(int room, int from_room);
 uint32_t enc_room_seed(int room);
 // Room the next restart loads when coming from the camp: the last altar touched (Nave 1 without one) or the debug start.
 int enc_room_entry(void);
+extern int g_enc_entry_from;
 int enc_room_current(void);
 int enc_room_floor_bottom(void);            // window y of the south edge of the room (foot of block 0): the camera never shows beyond it
 int enc_room_level(void);                   // fixed level of the current room (1..5)
@@ -155,10 +156,17 @@ int enc_scene_fade(void);
 int enc_scene_arrow(void);
 int enc_scene_focus(int *x, int *y);
 int enc_scene_pulse(int slot);
+// Huida de Terror (M5: Sor Leonor chases the hero from her gallery to the camp, DESIGN.md 7). enc_huida_clock_sec() = seconds left of the 2:30 clock (rounded up),
+// -1 when there is no escape or Leonor's bridge is not over; enc_huida_cancel() ends it (death, retreat, arrival at the camp, a new descent).
+int enc_huida_clock_sec(void);
+void enc_huida_cancel(void);
 int enc_tomas_guarding(const Enemy *e);   // 1 = don Tomás with his guard up (anything but the open window and the kneeling): the punches bounce
 int enc_tomas_scene_done(void);            // 1 = the entrance scene of don Tomás is over (the fight proper has begun)
 int enc_is_tomas(const Enemy *e);          // 1 = the Parroco of the Capilla del parroco (miniboss don Tomas, DESIGN.md)
+void enc_voto_enemy_died(const Enemy *e);  // a non-ally enemy died (main.c on_enemy_death): breaks the Voto de Abstencion (M3) unless it was of Bartolome's group
+int enc_voto_spares(const Enemy *e);       // 1 = under the Voto passive damage (quiet) must leave this enemy at 1 life
 int enc_untouchable(const Enemy *e);       // 1 = the enemy belongs to an encounter that has not woken: no damage
+int enc_anselmo_bounces(const Enemy *e);   // 1 = Padre Anselmo while any Farol de Absolucion burns: every blow rebounds (gameplay.c)
 void enc_note_beam_hit(const Enemy *e);   // stats: the ray hurt this enemy (after the damage was applied)
 void enc_player_hit(void);                 // stats: the hero took a hit
 void enc_stats_frame(void);                // stats: once per frame from the main loop (clock, result, capture triggers)

@@ -8,6 +8,7 @@
 #include "punch.h"
 #include "sfx.h"
 #include "room_pool.h"
+#include "upgrades.h"
 #include <nds/arm9/math.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -145,7 +146,7 @@ static void pray_pool_check(void) {
 void glifo_pool_attach(void) {
     pray_pool_check();
     if (s_pray_pool) return;
-    s_pray_pool = (uint8_t *)room_pool_alloc(GLIFO_PRAY_BIN_BYTES);
+    s_pray_pool = (uint8_t *)room_pool_alloc_spare(GLIFO_PRAY_BIN_BYTES);
     if (!s_pray_pool) return;
     s_pray_epoch = room_pool_epoch();
     s_pre_buf = s_pray_pool;                     // (s_pray_buf is the program's own buffer here)
@@ -327,7 +328,7 @@ static void zone_start(GlifoZone *z) {
 }
 
 static int enemy_in_zone(const Enemy *en, int e, const GlifoZone *z) {
-    if (g_enemy_ally[e] || !en->active || en->hp <= 0) return 0;
+    if (g_enemy_ally[e] || !en->active || en->hp <= 0 || enemy_is_leonor(en)) return 0;   // Sor Leonor (Huida) is out of every zone: no Redil pull, no Zarza fire, no Juicio
     return ground_inside(TO_INT(en->x) - z->cx, TO_INT(en->y) - z->cy, z->radius);
 }
 
@@ -357,7 +358,7 @@ static void redil_pull(Enemy *en, const GlifoZone *z) {
 }
 
 static void zone_detonate(GlifoZone *z, Enemy *enemies, int max_enemies) {
-    const int dmg = ARPG_GLIFO_DAMAGE * (100 + arpg_inv_glifo_line(ARPG_LINE_DAMAGE)) / 100;
+    const int dmg = upgrades_glifo_damage(ARPG_GLIFO_DAMAGE * (100 + arpg_inv_glifo_line(ARPG_LINE_DAMAGE)) / 100);   // Llaga Abierta: "a todo"
     const int juicio = arpg_inv_has_mechanic(ARPG_MECH_JUICIO) ? arpg_inv_mechanic_value(ARPG_MECH_JUICIO) : 0;   // reel threshold of the sentence, %
     for (int e = 0; e < max_enemies; e++) {
         Enemy *en = &enemies[e];

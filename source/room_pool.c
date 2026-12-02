@@ -38,6 +38,12 @@ void *room_pool_alloc(uint32_t bytes) {
     return p;
 }
 
+void *room_pool_alloc_spare(uint32_t bytes) {
+    const uint32_t n = (bytes + 3u) & ~3u;
+    if (n + (uint32_t)ROOM_POOL_KEEP > (uint32_t)ROOM_POOL_BYTES - s_pool_top) return (void *)0;
+    return room_pool_alloc(bytes);
+}
+
 uint32_t room_pool_mark(void) { return s_pool_top; }
 
 void room_pool_rewind(uint32_t mark) {

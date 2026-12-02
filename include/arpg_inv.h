@@ -205,13 +205,13 @@ typedef struct {
 int arpg_inv_preview_socket(int bag_index, int school, int socket, ArpgInvPreview *out);
 
 // Generación de reliquias de la demo (Rayo, Ejecución, Glifo, Pecho; DESIGN.md §5). `level` es el nivel de la pieza
-// (arpg_loot_level lo saca de la campana sobre el peldaño). arpg_relic_roll / _school tiran la rareza en la tabla de
+// (arpg_loot_level lo saca de la campana sobre el nivel del héroe, tope el peldaño). arpg_relic_roll / _school tiran la rareza en la tabla de
 // cofres con `min_rarity` de suelo; arpg_relic_roll_rarity fija la rareza (school -1 = escuela al azar).
 // Una legendaria es siempre Lanza de Longinos (si su misión está entregada) o Ampolla del Santo Óleo.
 enum { ARPG_LOOT_BEBE = 0, ARPG_LOOT_MEDIO, ARPG_LOOT_GRANDE, ARPG_LOOT_COFRE, ARPG_LOOT_JEFE };   // tablas de rareza por tipo de enemigo
 int  arpg_rarity_lines(int rarity);                                                 // Comun 1, Rara 2, Epica 3
 int  arpg_loot_rarity(int table, uint32_t *rng);                                   // ARPG_RAR_COMMON..EPIC
-int  arpg_loot_level(int peldano, int escalon, uint32_t *rng);                     // campana sobre el peldaño (1..4) + escalón
+int  arpg_loot_level(int peldano, int escalon, uint32_t *rng);                     // campana sobre el héroe (tope peldaño 1..4) + escalón
 void arpg_relic_roll(ArpgInvItem *out, int level, int min_rarity, uint32_t *rng);
 void arpg_relic_roll_school(ArpgInvItem *out, int school, int level, int min_rarity, uint32_t *rng);
 void arpg_relic_roll_rarity(ArpgInvItem *out, int school, int level, int rarity, uint32_t *rng);

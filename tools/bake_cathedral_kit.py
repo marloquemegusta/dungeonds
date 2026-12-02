@@ -335,7 +335,7 @@ def piece_layout(name):
     rgba = np.asarray(color)
     if not np.isin(rgba[:, :, 3], [0, 255]).all(): raise ValueError(f"{name}: alpha must be binary")
     # 0 libre, 1 cuerpos, 2 cobertura baja (cuerpos; los disparos pasan por encima), 3 cuerpos y disparos
-    value = (3 if name in ("columna_entera", "santo", "santo_der", "columna") else
+    value = (3 if name in ("columna_entera", "santo", "santo_der", "columna", "osario_lado", "osario_estante") else
              0 if name in DECOR_PIECES else 2 if name.startswith("banco") else 1)
     try:
         foot_runs = footprint_runs(foot)

@@ -411,6 +411,11 @@ int upgrades_fire_damage(int base) {
     return d < 1 ? 1 : d;
 }
 
+int upgrades_glifo_damage(int base) {
+    int d = base * llaga_pct() / 100;
+    return d < 1 ? 1 : d;
+}
+
 int upgrades_punch_damage(int base) {
     int d = base * g_mods.punch_damage_pct / 100;
     d = d * llaga_pct() / 100;
