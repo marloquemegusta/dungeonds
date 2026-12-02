@@ -4475,6 +4475,8 @@ int main(void) {
         arena_restart();
     }
     minirom_boot_done();
+#elif ENCOUNTERS_PROTO
+    arena_restart();    // lab / test ROMs (SKIP_TITLE without a mini ROM): straight into the run, as before the camp existed (never in the shipping ROM: it keeps the title)
 #endif
 #endif
 

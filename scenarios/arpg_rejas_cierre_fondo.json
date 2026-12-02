@@ -1,6 +1,6 @@
 {
   "name": "arpg_rejas_cierre_fondo",
-  "description": "Nave 3 con sus grupos caidos: la puerta del fondo, cerrada con la reja de cierre, se abre y el heroe la cruza hacia la sala siguiente.",
+  "description": "Nave 3 con sus grupos caidos: la puerta del fondo, cerrada con la reja de cierre, se abre y el heroe la cruza hacia la sala siguiente. Lleva la Llave en la mano porque desde la campana v5 el fondo de la Nave 3 tiene ademas reja de llave (arpg_campana_v5_rejas).",
   "state": {
     "elf": "../.ds-game-dev/build/out/dungeonds-arpg-todo.elf",
     "symbols": {
@@ -11,7 +11,8 @@
       "en": "g_enemies",
       "cl": "s_cl_mask",
       "clo": "s_cl_opening",
-      "cll": "s_cl_lift"
+      "cll": "s_cl_lift",
+      "q": "g_quest"
     },
     "default_symbol": "pl",
     "fields": {
@@ -24,6 +25,11 @@
         "symbol": "pl",
         "offset": 4,
         "type": "s32"
+      },
+      "carrying": {
+        "symbol": "q",
+        "offset": 1,
+        "type": "u8"
       },
       "dbg_god": {
         "symbol": "dbg",
@@ -308,6 +314,10 @@
         {
           "field": "dbg_restart",
           "value": 1
+        },
+        {
+          "field": "carrying",
+          "value": 8
         }
       ],
       "frames": 90

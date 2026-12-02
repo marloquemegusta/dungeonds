@@ -1,43 +1,147 @@
 {
-  "name": "sniper_charge_buffered_hold",
-  "description": "Verifica que pulsar y mantener la pantalla tactil durante el cooldown post-disparo del francotirador arranca la carga en cuanto expira el cooldown y permite disparar de nuevo.",
-  "steps": [
+ "name": "sniper_charge_buffered_hold",
+ "description": "Verifica que pulsar y mantener la pantalla tactil durante el cooldown post-disparo del francotirador arranca la carga en cuanto expira el cooldown y permite disparar de nuevo. Desde el ARPG se llega a la Nave 1 por el ritual de la campana (Nueva partida, START salta las tarjetas, A en la puerta del campamento, reinicio en la Nave 1 invulnerable); la ROM ya no arranca dentro de la partida.",
+ "steps": [
+  {
+   "frames": 60
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 40
+  },
+  {
+   "button_down": "START",
+   "frames": 4
+  },
+  {
+   "button_up": "START",
+   "frames": 90
+  },
+  {
+   "poke": [
     {
-      "frames": 20
+     "field": "px",
+     "value": 32768
     },
     {
-      "tap": { "x": 200, "y": 80 },
-      "frames": 35,
-      "capture": "00_first_aim_ready"
-    },
-    {
-      "release": true,
-      "frames": 5,
-      "capture": "01_first_shot"
-    },
-    {
-      "tap": { "x": 200, "y": 80 },
-      "frames": 65,
-      "capture": "02_buffered_aim_ready"
-    },
-    {
-      "release": true,
-      "frames": 5,
-      "capture": "03_second_shot"
+     "field": "py",
+     "value": 29696
     }
-  ],
-  "assertions": {
-    "screen_changes": [
-      {
-        "from": "00_first_aim_ready",
-        "to": "01_first_shot",
-        "min_changed_pixels": 30
-      },
-      {
-        "from": "02_buffered_aim_ready",
-        "to": "03_second_shot",
-        "min_changed_pixels": 30
-      }
-    ]
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 40
+  },
+  {
+   "button_up": "A",
+   "frames": 40
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 1
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "frames": 120
+  },
+  {
+   "frames": 20
+  },
+  {
+   "tap": {
+    "x": 200,
+    "y": 80
+   },
+   "frames": 35,
+   "capture": "00_first_aim_ready"
+  },
+  {
+   "release": true,
+   "frames": 5,
+   "capture": "01_first_shot"
+  },
+  {
+   "tap": {
+    "x": 200,
+    "y": 80
+   },
+   "frames": 65,
+   "capture": "02_buffered_aim_ready"
+  },
+  {
+   "release": true,
+   "frames": 5,
+   "capture": "03_second_shot"
   }
+ ],
+ "assertions": {
+  "screen_changes": [
+   {
+    "from": "00_first_aim_ready",
+    "to": "01_first_shot",
+    "min_changed_pixels": 30
+   },
+   {
+    "from": "02_buffered_aim_ready",
+    "to": "03_second_shot",
+    "min_changed_pixels": 30
+   }
+  ]
+ },
+ "state": {
+  "symbols": {
+   "pl": "s_player",
+   "dbg": "g_enc_debug"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dbg_restart": {
+    "symbol": "dbg",
+    "offset": 12,
+    "type": "u8"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   }
+  }
+ }
 }
