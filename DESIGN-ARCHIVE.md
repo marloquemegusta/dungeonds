@@ -1232,3 +1232,8 @@ Sustituido por la v5 de «Seis penitencias» y por «Escalado y botín» (§5, �
 - **Los 6 minihitos** (esqueleto; M1; M3; M4; M5; integración). Motivo: se sustituyen por un plan de 3 tandas con sesiones en paralelo.
 - **Pasivas:** *Cirio roto* y el estado *Charco* en la demo (pasan a Levantar); *Vía Crucis* en el banco (entra en la demo). *Absolución* con «la recarga deja de ser de serie» (ahora, siguiente Rayo ya cargado).
 - **Escalado:** `+35 %` por nivel (líneas) y `+25 %` por nivel (auras); «nivel fijo según el ala y el escalón» del botín; «10 niveles por encima, muy raro pero posible» en la campana. Motivo: manda «Escalado y botín» (escalado acotado, campana ±2).
+
+### Trote del héroe (retirado 2026-12-02, sustituido por la carrera, DESIGN.md §2)
+
+- **Trote (Mixamo «Jogging»):** probado contra la carrera en una mini ROM A/B en la DS; el usuario lo descartó («queda ridículo») y eligió la carrera.
+- **Primera carrera (Mixamo «Running», 22 fotogramas):** sustituida el 2026-12-02 por «Running (1)» tras una comparación A/B en la DS (la nueva, más erguida y de zancada más abierta). `HERO_RUN_STEP_256` pasó de 606 a 741.

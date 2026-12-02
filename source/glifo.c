@@ -7,6 +7,7 @@
 #include "allies.h"
 #include "punch.h"
 #include "sfx.h"
+#include "room_pool.h"
 #include "upgrades.h"
 #include <nds/arm9/math.h>
 #include <stddef.h>
@@ -45,7 +46,7 @@
 #define GLIFO_PRAY_FRAMES 8     // frames of the clip (corazon_pray)
 #define GLIFO_PRAY_TICKS 4      // [TUNABLE-PLACEHOLDER] game frames per clip frame: the hands close at tick 5*4 = 20 (0,33 s)
 #define GLIFO_PRAY_CLOSE 5      // clip frame in which the hands close (tools/characters/build_corazon.py PRAY_CLOSE_FRAME)
-#define GLIFO_PRAY_BIN_BYTES 10240
+#define GLIFO_PRAY_BIN_BYTES 8192   // the largest pray_d<dir>.bin is 8092 B; a longer one would fail pray_check and the seal would appear without the clip
 
 typedef struct {
     int active;
@@ -74,9 +75,15 @@ static int16_t s_box[ARPG_GLIFO_MAX][4];    // box (dx0, dx1, dy0, dy1, inclusiv
 // Prayer in progress.
 static int s_pray_active = 0, s_pray_frame = 0, s_pray_t = 0, s_pray_dir = 0;
 static int s_pray_tx = 0, s_pray_ty = 0;                 // where the seal will appear (world px)
-static uint8_t s_pray_mem[2][GLIFO_PRAY_BIN_BYTES] __attribute__((aligned(4)));
-static uint8_t *s_pray_buf = s_pray_mem[0];      // the clip being shown
-static uint8_t *s_pre_buf = s_pray_mem[1];       // the clip read ahead (see pray_prefetch)
+// Two clip buffers: one is the program's own (the console has only 4 MB of RAM, and the room pool lends the other one for free), the other comes from the
+// room pool (glifo_pool_attach, loading screen) and is gone when the pool is emptied. s_pray_buf is the clip being shown, s_pre_buf the one read ahead
+// (see pray_prefetch); the two swap, so either may be the pool's. Without the pool buffer (s_pre_buf NULL) there is no read-ahead: every clip is read
+// at once into s_pray_buf, as it always was.
+static uint8_t s_pray_mem[GLIFO_PRAY_BIN_BYTES] __attribute__((aligned(4)));
+static uint8_t *s_pray_pool;                     // the pool's buffer (NULL = none); valid while s_pray_epoch == room_pool_epoch()
+static uint32_t s_pray_epoch;
+static uint8_t *s_pray_buf = s_pray_mem;         // the clip being shown
+static uint8_t *s_pre_buf = NULL;                // the clip read ahead
 static int s_pray_loaded_dir = -1;
 static int s_pre_dir = -1;                       // direction held complete in s_pre_buf (-1 = none)
 static int s_aiming = 0;
@@ -125,7 +132,30 @@ static void pray_pf_abort(void) {
     s_pf_dir = -1;
 }
 
+// The pool was emptied (a new room): its buffer is gone, with the clip in it if that was the one on show.
+static void pray_pool_check(void) {
+    if (!s_pray_pool || s_pray_epoch == room_pool_epoch()) return;
+    pray_pf_abort();
+    if (s_pray_buf == s_pray_pool) s_pray_loaded_dir = -1;
+    s_pray_buf = s_pray_mem;
+    s_pre_buf = NULL;
+    s_pre_dir = -1;
+    s_pray_pool = NULL;
+}
+
+void glifo_pool_attach(void) {
+    pray_pool_check();
+    if (s_pray_pool) return;
+    s_pray_pool = (uint8_t *)room_pool_alloc_spare(GLIFO_PRAY_BIN_BYTES);
+    if (!s_pray_pool) return;
+    s_pray_epoch = room_pool_epoch();
+    s_pre_buf = s_pray_pool;                     // (s_pray_buf is the program's own buffer here)
+    s_pre_dir = -1;
+}
+
 static void pray_prefetch(int want, int aiming) {
+    pray_pool_check();
+    if (!s_pre_buf) return;                      // no spare buffer: no read-ahead
     if (want != s_pf_seen) { s_pf_seen = want; s_pf_steady = 0; }
     else if (s_pf_steady < 255) s_pf_steady++;
     if (want == s_pray_loaded_dir || want == s_pre_dir || want == s_pf_fail) { pray_pf_abort(); return; }
@@ -153,6 +183,7 @@ static void pray_prefetch(int want, int aiming) {
 }
 
 static int pray_load_bin(int dir) {   // recursive once (tail read -> swap)
+    pray_pool_check();
     if (s_pray_loaded_dir == dir) return 1;
     if (s_pre_dir == dir) {                      // read ahead: swap, the clip on show stays valid in the spare buffer
         uint8_t *t = s_pray_buf;
@@ -171,6 +202,7 @@ static int pray_load_bin(int dir) {   // recursive once (tail read -> swap)
             return pray_load_bin(dir);           // now complete in the spare buffer: swap
         }
         s_pf_fail = dir;
+        return 0;                                // a bad clip: do not read it over the one on show
     }
     pray_pf_abort();
     char path[40];
@@ -212,6 +244,7 @@ int glifo_busy(void) { return s_pray_active; }
 int glifo_input(PlayerState *player, int touch_down, int touch_pressed, int touch_x, int touch_y, fixed hero_x, fixed hero_y, int hero_dir) {
     (void)hero_x; (void)hero_y;
     (void)touch_pressed;
+    pray_pool_check();                                    // the pool may have been emptied without glifo_reset (any reload): the clip on show may be gone
     s_input_seen = 1;
     // No read-ahead while praying (a facing change is answered by pray_load_bin at once) nor on the release frame (pray_load_bin finishes
     // the read under way instead of the two reading the same clip).
@@ -252,18 +285,21 @@ int glifo_input(PlayerState *player, int touch_down, int touch_pressed, int touc
 }
 
 const uint16_t *glifo_pray_pixels(void) {
+    pray_pool_check();
     if (!s_pray_active || s_pray_loaded_dir != s_pray_dir) return NULL;
     const PunchBinHeader *h = (const PunchBinHeader *)s_pray_buf;
     return (const uint16_t *)(s_pray_buf + sizeof(PunchBinHeader)) + h->pix_off[s_pray_frame];
 }
 
 const uint16_t *glifo_pray_runs(void) {
+    pray_pool_check();
     if (!s_pray_active || s_pray_loaded_dir != s_pray_dir) return NULL;
     const PunchBinHeader *h = (const PunchBinHeader *)s_pray_buf;
     return (const uint16_t *)(s_pray_buf + sizeof(PunchBinHeader) + h->pix_bytes) + h->run_off[s_pray_frame];
 }
 
 const uint8_t *glifo_pray_bounds(void) {
+    pray_pool_check();
     if (!s_pray_active || s_pray_loaded_dir != s_pray_dir) return NULL;
     return ((const PunchBinHeader *)s_pray_buf)->bounds[s_pray_frame];
 }

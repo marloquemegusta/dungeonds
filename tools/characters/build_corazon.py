@@ -22,7 +22,8 @@ CLIPS = [('walk', 'corazon_walk', 2), ('disparo', 'corazon_disparo', 0),
          ('punch_a', 'corazon_punch_a', 1), ('punch_b', 'corazon_punch_b', 1),
          ('gancho', 'corazon_gancho', 1),
          ('pray', 'corazon_pray', 1), ('levantar', 'corazon_levantar', 1),
-         ('cargado_andar', 'corazon_cargado_andar', 2)]
+         ('cargado_andar', 'corazon_cargado_andar', 2),
+         ('run', 'corazon_run', 1)]
 # Clips cuya fuente de Mixamo vive fuera de animations/corazon/ (ruta relativa a la raiz del worktree).
 CLIP_SRC = {'cargado_andar': 'assets/models/animations/corazon/walk.fbx',
             'pray': 'assets/models/animations/pray/pray_standing.fbx',
@@ -90,7 +91,13 @@ def shift_fbx_times(path, dt):
 CARGADO_UPPER_FRAME = int(os.environ.get('CARGADO_UPPER_FRAME', '1'))
 LOWER_BONES = ('Hips', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'LeftToe_End',
                'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase', 'RightToe_End')
-RETARGET = ('cargado_andar', 'agachado_andar', 'punch_a', 'punch_b', 'gancho', 'pray', 'levantar')   # clips Mixamo con otra orientacion de ejes de hueso: se retargetean por orientacion en mundo
+RETARGET = ('cargado_andar', 'agachado_andar', 'punch_a', 'punch_b', 'gancho', 'pray', 'levantar', 'run')   # clips Mixamo con otra orientacion de ejes de hueso: se retargetean por orientacion en mundo
+
+# Carrera (DESIGN.md 2): Mixamo "Running" (20 fotogramas, una zancada que cierra sola: fotograma 20 = 1) remuestreado a RS_FRAMES - 1 poses
+# (fotogramas 1..7) y el fotograma 0 es la pose de reposo del andar antiguo (parado, el heroe la muestra; +1 que cierra el bucle: el lab muestrea i/N). clip -> (fotograma donde empieza el ciclo, periodo en fotogramas de la
+# fuente, mezclar con la zancada anterior: False porque el ciclo es periodico).
+RS_FRAMES = 8
+RESAMPLE = {'run': (1.0, 19.0, False)}
 
 
 def _rot3(m):
@@ -106,7 +113,13 @@ def retarget_action(arm, sa, aname, level=None, pray=None, upper=None):
     scene = bpy.context.scene
     act = sa.animation_data.action
     f0, f1 = int(round(act.frame_range[0])), int(round(act.frame_range[1]))
-    plan = [pf[0] for pf in PRAY_PLAN] if pray else list(range(f0, f1 + 1))
+    rs = RESAMPLE.get(aname)
+    if rs:
+        a0, per, blend = rs
+        # fotograma 0 = pose de reposo del andar antiguo (pray['T']); 1..RS_FRAMES-1 = las poses del ciclo; el ultimo se duplica (el lab muestrea i/N)
+        plan = [a0] + [a0 + per * k / (RS_FRAMES - 1) for k in range(RS_FRAMES - 1)] + [a0 + per * (RS_FRAMES - 2) / (RS_FRAMES - 1)]
+    else:
+        plan = [pf[0] for pf in PRAY_PLAN] if pray else list(range(f0, f1 + 1))
     Rw = _rot3(sa.matrix_world)
     assert _rot3(arm.matrix_world).to_quaternion().angle < 1e-3, 'el modelo no esta alineado con el mundo'
     order = []
@@ -120,13 +133,42 @@ def retarget_action(arm, sa, aname, level=None, pray=None, upper=None):
             walk(b)
     hs, ht = sa.data.bones['mixamorig:Hips'], arm.data.bones['mixamorig:Hips']
     ratio = ht.head_local.z / (Rw @ hs.head_local).z
+
+    def setf(f):
+        scene.frame_set(int(f), subframe=f - int(f))
+
+    def hips_off(f):
+        setf(f)
+        return Rw @ (sa.pose.bones['mixamorig:Hips'].head - hs.head_local)
+
+    def world_T(f, rest):
+        setf(f)
+        out = {}
+        for b in order:
+            Ps = Rw @ _rot3(sa.pose.bones[b.name].matrix)
+            Rs = Rw @ _rot3(sa.data.bones[b.name].matrix_local)
+            out[b.name] = (Ps @ Rs.inverted()) @ rest[b.name]
+        return out
+
+    def slerp_T(Ta, Tb, w):
+        out = {}
+        for n in Ta:
+            q0, q1 = Ta[n].to_quaternion(), Tb[n].to_quaternion()
+            if q0.dot(q1) < 0:
+                q1.negate()
+            out[n] = q0.slerp(q1, w).to_matrix()
+        return out
     drift = []
-    for f in plan:
-        scene.frame_set(f)
-        drift.append(Rw @ (sa.pose.bones['mixamorig:Hips'].head - hs.head_local))
-    net = drift[-1] - drift[0]
+    for i, f in enumerate(plan):
+        d0 = hips_off(f)
+        if rs and blend and i > 0:
+            d0 = d0.lerp(hips_off(f - per), i / RS_FRAMES)
+        drift.append(d0)
+    net = (hips_off(plan[-1]) - hips_off(plan[0])) if rs else (drift[-1] - drift[0])   # con mezcla de cierre, el avance es el de la fuente sin mezclar
     net.z = 0
     fwd = net.normalized() if net.length > 1e-3 else None
+    if rs:
+        print('STRIDE', aname, 'avance de raiz por ciclo en unidades del modelo (m): %.3f' % (net.length * ratio), 'escala', round(ratio, 3))
     rest = {b.name: _rot3(b.matrix_local) for b in arm.data.bones}
     rh = {b.name: b.head_local.copy() for b in arm.data.bones}
     P = 'mixamorig:'
@@ -204,13 +246,10 @@ def retarget_action(arm, sa, aname, level=None, pray=None, upper=None):
     for pb in arm.pose.bones:
         pb.rotation_mode = 'QUATERNION'
     for i, f in enumerate(plan):
-        scene.frame_set(f)
-        T = {}
-        for b in order:
-            sb = sa.data.bones[b.name]
-            Ps = Rw @ _rot3(sa.pose.bones[b.name].matrix)
-            Rs = Rw @ _rot3(sb.matrix_local)
-            T[b.name] = (Ps @ Rs.inverted()) @ rest[b.name]
+        T = world_T(f, rest)
+        if rs and blend and i > 0:         # cierre del bucle: mezcla con la misma pose de la zancada anterior
+            T = slerp_T(T, world_T(f - per, rest), i / RS_FRAMES)
+        setf(f)
         if upper:                                  # tronco, cuello, cabeza y brazos: giro en mundo de la pose fija del disparo
             sb2, f2 = upper
             scene.frame_set(f2)
@@ -223,12 +262,12 @@ def retarget_action(arm, sa, aname, level=None, pray=None, upper=None):
             scene.frame_set(f)
         d = drift[i].copy()
         if fwd is not None:
-            d -= fwd * (d.dot(fwd) - drift[0].dot(fwd))
+            d -= fwd * (d.dot(fwd) - (0.0 if rs else drift[0].dot(fwd)))   # trote/carrera: el ciclo no empieza en el origen de la fuente
         hips_pos = rh[P + 'Hips'] + d * ratio
         if aname == 'levantar':
             T = levantar_neck(T, f)
         if pray:
-            k = PRAY_PLAN[i][1]
+            k = (0.0 if i == 0 else 1.0) if rs else PRAY_PLAN[i][1]
             for b in order:
                 q0, q1 = pray['T'][b.name].to_quaternion(), T[b.name].to_quaternion()
                 if q0.dot(q1) < 0:
@@ -244,7 +283,7 @@ def retarget_action(arm, sa, aname, level=None, pray=None, upper=None):
             else:
                 basis = rest[n].inverted() @ rest[b.parent.name] @ T[b.parent.name].inverted() @ T[n]
             pb = arm.pose.bones[n]
-            kf = i + 1 if pray else f
+            kf = i + 1 if (pray or rs) else f
             pb.rotation_quaternion = basis.to_quaternion()
             pb.keyframe_insert('rotation_quaternion', frame=kf)
             if b.parent is None:
@@ -286,7 +325,7 @@ for clip, name, start in CLIPS:
     src_arm = [o for o in new if o.type == 'ARMATURE'][0]
     assert {b.name for b in src_arm.data.bones} == {b.name for b in arm.data.bones}, 'esqueletos distintos'
     pray = None
-    if clip == 'pray':
+    if clip in ('pray', 'run'):
         # pose de reposo del heroe: primer fotograma del andar (mismos huesos y ejes que el modelo: se evalua tal cual)
         before = set(bpy.data.objects)
         bpy.ops.import_scene.fbx(filepath=os.path.join(ANI, 'walk.fbx'))

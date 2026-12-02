@@ -210,7 +210,7 @@ def step_characters(
                         print(f"  !! {cname}: {line}", file=sys.stderr)
                     elif line.startswith("FIT "):
                         fit = json.loads(line[4:])
-                        extents[cname] = fit["extent"]
+                        extents[cname] = fit.get("fitExtent") or fit["extent"]
                         if fit.get("normScale"):
                             norm_scales[cname] = fit["normScale"]
         if failed:
@@ -224,7 +224,8 @@ def step_characters(
             sys.exit(1)
         return extents, norm_scales
 
-    refs_phase = [(n, _build_cmd(n, c, None)) for n, c in chars_to_export.items() if _ref_of(c) is None]
+    # fitExtent/normScale en la entrada fijan el encuadre de una referencia (el heroe: la carrera se encuadra con la escala del andar que sustituyo)
+    refs_phase = [(n, _build_cmd(n, c, c.get("fitExtent"), c.get("normScale"))) for n, c in chars_to_export.items() if _ref_of(c) is None]
     extents, norm_scales = _run_phase(refs_phase)
 
     dep_phase: list[tuple[str, list[str]]] = []
@@ -238,7 +239,7 @@ def step_characters(
             ref_settings = ROOT / "assets" / "sprites" / "characters" / ref / "settings.json"
             if ref_settings.exists():
                 ref_data = json.loads(ref_settings.read_text(encoding="utf-8"))
-                ref_extent = ref_data.get("measuredExtent")
+                ref_extent = ref_data.get("fitExtent") or ref_data.get("measuredExtent")
                 ref_norm = ref_data.get("normScale")
         if ref_extent is None:
             print(f"ERROR: {name}: no measured extent for scaleRef '{ref}'; render '{ref}' first (--char {ref},{name})", file=sys.stderr)

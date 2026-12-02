@@ -19,6 +19,7 @@
 void glifo_reset(void);                       // clears every glifo in flight or on the floor (new run)
 void glifo_shift_y(int dy_px);                // strip rebase: moves the glifos with the world rows
 void glifo_cancel_aim(void);                  // drops an aim in progress (the spell was switched) and the clip read-ahead
+void glifo_pool_attach(void);                 // loading screen: lends the prayer read-ahead its second buffer from the room pool (without it every clip is read at once, as always)
 void glifo_release_io(void);                  // closes the clip read-ahead file (menus open: nothing simulates, nobody calls glifo_input)
 
 // Stylus input for the glifo. Returns 1 while aiming (the hero stands still), else 0; praying does not root him. Releasing the stylus

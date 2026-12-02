@@ -1,0 +1,689 @@
+{
+ "name": "heroe_carrera_8dir",
+ "description": "Juego completo desde el encendido: el heroe corre en las 8 direcciones (ida y vuelta, sin teletransportes) en el campamento, Nave 1 (luz nave_85), Enfermeria y Osario (otras luces). Solo evidencia (GIF).",
+ "suite": false,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds.elf",
+  "symbols": {
+   "pl": "s_player",
+   "dbg": "g_enc_debug",
+   "stats": "g_enc_stats",
+   "rl": "g_room_light",
+   "pm": "g_pool_misses",
+   "en": "g_enemies"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dbg_restart": {
+    "symbol": "dbg",
+    "offset": 12,
+    "type": "u8"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   },
+   "room": {
+    "symbol": "stats",
+    "offset": 60,
+    "type": "u8"
+   },
+   "block": {
+    "symbol": "stats",
+    "offset": 1,
+    "type": "u8"
+   },
+   "luz": {
+    "symbol": "rl",
+    "offset": 0,
+    "type": "u8"
+   },
+   "luz_room": {
+    "symbol": "rl",
+    "offset": 1,
+    "type": "u8"
+   },
+   "luz_ok": {
+    "symbol": "rl",
+    "offset": 2,
+    "type": "u8"
+   },
+   "luz_entries": {
+    "symbol": "rl",
+    "offset": 3,
+    "type": "u8"
+   },
+   "luz_loads": {
+    "symbol": "rl",
+    "offset": 4,
+    "type": "u32"
+   },
+   "luz_ticks": {
+    "symbol": "rl",
+    "offset": 12,
+    "type": "u32"
+   },
+   "force_group": {
+    "symbol": "dbg",
+    "offset": 23,
+    "type": "u8"
+   },
+   "luz_err": {
+    "symbol": "rl",
+    "offset": 16,
+    "type": "u32"
+   },
+   "pool_misses": {
+    "symbol": "pm",
+    "offset": 0,
+    "type": "u32"
+   },
+   "en_x": {
+    "symbol": "en",
+    "offset": 0,
+    "type": "s32"
+   },
+   "en_y": {
+    "symbol": "en",
+    "offset": 4,
+    "type": "s32"
+   },
+   "en_hp": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "en_state": {
+    "symbol": "en",
+    "offset": 41,
+    "type": "u8"
+   },
+   "en_timer": {
+    "symbol": "en",
+    "offset": 44,
+    "type": "s32"
+   },
+   "en_active": {
+    "symbol": "en",
+    "offset": 24,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 90
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 30
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 171
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 120,
+   "capture": "00_camp_llegada",
+   "state_capture": "camp_llegada"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 14
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 4
+  },
+  {
+   "frames": 18,
+   "capture_sequence": "camp_quieto",
+   "capture_every": 6,
+   "state_capture": "camp_inicio"
+  },
+  {
+   "button_down": "UP",
+   "frames": 16,
+   "capture_sequence": "camp_N",
+   "capture_every": 3,
+   "state_capture": "camp_N"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 16,
+   "capture_sequence": "camp_S",
+   "capture_every": 3,
+   "state_capture": "camp_S"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 16,
+   "capture_sequence": "camp_E",
+   "capture_every": 3,
+   "state_capture": "camp_E"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 16,
+   "capture_sequence": "camp_W",
+   "capture_every": 3,
+   "state_capture": "camp_W"
+  },
+  {
+   "button_up": "LEFT"
+  },
+  {
+   "button_down": "UP"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 16,
+   "capture_sequence": "camp_NE",
+   "capture_every": 3,
+   "state_capture": "camp_NE"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "button_down": "DOWN"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 16,
+   "capture_sequence": "camp_SW",
+   "capture_every": 3,
+   "state_capture": "camp_SW"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_down": "UP"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 16,
+   "capture_sequence": "camp_NW",
+   "capture_every": 3,
+   "state_capture": "camp_NW"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_up": "LEFT"
+  },
+  {
+   "button_down": "DOWN"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 16,
+   "capture_sequence": "camp_SE",
+   "capture_every": 3,
+   "state_capture": "camp_SE"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "frames": 20,
+   "capture_sequence": "camp_fin",
+   "capture_every": 10,
+   "state_capture": "camp_fin"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 29696
+    }
+   ],
+   "frames": 20,
+   "capture": "01_puerta"
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 120,
+   "capture": "02_nave1_llegada",
+   "state_capture": "nave1"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "frames": 18,
+   "capture_sequence": "nave1_quieto",
+   "capture_every": 6,
+   "state_capture": "nave1_inicio"
+  },
+  {
+   "button_down": "UP",
+   "frames": 24,
+   "capture_sequence": "nave1_N",
+   "capture_every": 3,
+   "state_capture": "nave1_N"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 24,
+   "capture_sequence": "nave1_S",
+   "capture_every": 3,
+   "state_capture": "nave1_S"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 24,
+   "capture_sequence": "nave1_E",
+   "capture_every": 3,
+   "state_capture": "nave1_E"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 24,
+   "capture_sequence": "nave1_W",
+   "capture_every": 3,
+   "state_capture": "nave1_W"
+  },
+  {
+   "button_up": "LEFT"
+  },
+  {
+   "button_down": "UP"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 24,
+   "capture_sequence": "nave1_NE",
+   "capture_every": 3,
+   "state_capture": "nave1_NE"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "button_down": "DOWN"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 24,
+   "capture_sequence": "nave1_SW",
+   "capture_every": 3,
+   "state_capture": "nave1_SW"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_down": "UP"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 24,
+   "capture_sequence": "nave1_NW",
+   "capture_every": 3,
+   "state_capture": "nave1_NW"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_up": "LEFT"
+  },
+  {
+   "button_down": "DOWN"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 24,
+   "capture_sequence": "nave1_SE",
+   "capture_every": 3,
+   "state_capture": "nave1_SE"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "frames": 20,
+   "capture_sequence": "nave1_fin",
+   "capture_every": 10,
+   "state_capture": "nave1_fin"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 9
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "frames": 200,
+   "capture": "03_enfermeria_llegada",
+   "state_capture": "enfermeria"
+  },
+  {
+   "frames": 18,
+   "capture_sequence": "enfermeria_quieto",
+   "capture_every": 6,
+   "state_capture": "enfermeria_inicio"
+  },
+  {
+   "button_down": "UP",
+   "frames": 24,
+   "capture_sequence": "enfermeria_N",
+   "capture_every": 3,
+   "state_capture": "enfermeria_N"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 24,
+   "capture_sequence": "enfermeria_S",
+   "capture_every": 3,
+   "state_capture": "enfermeria_S"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 24,
+   "capture_sequence": "enfermeria_E",
+   "capture_every": 3,
+   "state_capture": "enfermeria_E"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 24,
+   "capture_sequence": "enfermeria_W",
+   "capture_every": 3,
+   "state_capture": "enfermeria_W"
+  },
+  {
+   "button_up": "LEFT"
+  },
+  {
+   "button_down": "UP"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 24,
+   "capture_sequence": "enfermeria_NE",
+   "capture_every": 3,
+   "state_capture": "enfermeria_NE"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "button_down": "DOWN"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 24,
+   "capture_sequence": "enfermeria_SW",
+   "capture_every": 3,
+   "state_capture": "enfermeria_SW"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_down": "UP"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 24,
+   "capture_sequence": "enfermeria_NW",
+   "capture_every": 3,
+   "state_capture": "enfermeria_NW"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_up": "LEFT"
+  },
+  {
+   "button_down": "DOWN"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 24,
+   "capture_sequence": "enfermeria_SE",
+   "capture_every": 3,
+   "state_capture": "enfermeria_SE"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "frames": 20,
+   "capture_sequence": "enfermeria_fin",
+   "capture_every": 10,
+   "state_capture": "enfermeria_fin"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 10
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    }
+   ],
+   "frames": 200,
+   "capture": "03_osario_llegada",
+   "state_capture": "osario"
+  },
+  {
+   "frames": 18,
+   "capture_sequence": "osario_quieto",
+   "capture_every": 6,
+   "state_capture": "osario_inicio"
+  },
+  {
+   "button_down": "UP",
+   "frames": 24,
+   "capture_sequence": "osario_N",
+   "capture_every": 3,
+   "state_capture": "osario_N"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 24,
+   "capture_sequence": "osario_S",
+   "capture_every": 3,
+   "state_capture": "osario_S"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 24,
+   "capture_sequence": "osario_E",
+   "capture_every": 3,
+   "state_capture": "osario_E"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 24,
+   "capture_sequence": "osario_W",
+   "capture_every": 3,
+   "state_capture": "osario_W"
+  },
+  {
+   "button_up": "LEFT"
+  },
+  {
+   "button_down": "UP"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 24,
+   "capture_sequence": "osario_NE",
+   "capture_every": 3,
+   "state_capture": "osario_NE"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "button_down": "DOWN"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 24,
+   "capture_sequence": "osario_SW",
+   "capture_every": 3,
+   "state_capture": "osario_SW"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_down": "UP"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 24,
+   "capture_sequence": "osario_NW",
+   "capture_every": 3,
+   "state_capture": "osario_NW"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_up": "LEFT"
+  },
+  {
+   "button_down": "DOWN"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 24,
+   "capture_sequence": "osario_SE",
+   "capture_every": 3,
+   "state_capture": "osario_SE"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "frames": 20,
+   "capture_sequence": "osario_fin",
+   "capture_every": 10,
+   "state_capture": "osario_fin"
+  }
+ ]
+}

@@ -31,7 +31,6 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CHAR_DIR = os.path.join(ROOT, "assets", "sprites", "characters", "corazon")
-MODEL = os.path.join(ROOT, "assets", "models", "characters", "corazon", "corazon_walk.fbx")
 EXPORTER = os.path.join(ROOT, "tools", "lab", "fast", "export_character_fast.cjs")
 TMP = os.path.join(ROOT, ".scratch_camp_hero")
 OUT = os.path.join(ROOT, "nitrofiles", "camp")
@@ -48,10 +47,11 @@ def export(a, tmp_dir):
     cfg = json.load(open(os.path.join(ROOT, "assets", "sprites", "characters", "characters.json"), encoding="utf-8"))["characters"]["corazon"]
     out = os.path.join(tmp_dir, f"a{a}")
     shutil.rmtree(out, ignore_errors=True)
-    cmd = ["node", EXPORTER, MODEL, out,
+    model = os.path.join(ROOT, *cfg["model"].split("/"))        # el clip de 'corazon' (hoy la carrera, assets/sprites/characters/characters.json)
+    cmd = ["node", EXPORTER, model, out,
            "--template", os.path.join(CHAR_DIR, "settings.json"),
            "--anim", cfg["anim"], "--resolution", str(cfg["resolution"]),
-           "--fitZoom", str(cfg["fitZoom"]),
+           "--fitZoom", str(cfg["fitZoom"]), "--fitExtent", repr(cfg["fitExtent"]), "--normScale", repr(cfg["normScale"]),
            "--muzzleBone", cfg["muzzleBone"], "--muzzleForward", str(cfg["muzzleForward"]),
            "--legibility", "c2", "--noCHeader",
            "--light", "camp-fire", "--lightAzimuth", str(a)]

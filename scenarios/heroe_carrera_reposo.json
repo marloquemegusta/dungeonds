@@ -1,0 +1,357 @@
+{
+ "name": "heroe_carrera_reposo",
+ "description": "Nave 1 (juego completo, desde el encendido): el heroe parado en las 8 direcciones muestra la pose de reposo (fotograma 0), y al soltar la cruceta pasa a ella; al empezar a andar sale de ella al fotograma 1. Solo evidencia.",
+ "suite": false,
+ "state": {
+  "elf": "../.ds-game-dev/build/out/dungeonds.elf",
+  "symbols": {
+   "pl": "s_player",
+   "dbg": "g_enc_debug",
+   "stats": "g_enc_stats",
+   "rl": "g_room_light",
+   "pm": "g_pool_misses",
+   "en": "g_enemies"
+  },
+  "default_symbol": "pl",
+  "fields": {
+   "px": {
+    "symbol": "pl",
+    "offset": 0,
+    "type": "s32"
+   },
+   "py": {
+    "symbol": "pl",
+    "offset": 4,
+    "type": "s32"
+   },
+   "dbg_god": {
+    "symbol": "dbg",
+    "offset": 2,
+    "type": "u8"
+   },
+   "dbg_restart": {
+    "symbol": "dbg",
+    "offset": 12,
+    "type": "u8"
+   },
+   "dbg_start_room": {
+    "symbol": "dbg",
+    "offset": 20,
+    "type": "u8"
+   },
+   "room": {
+    "symbol": "stats",
+    "offset": 60,
+    "type": "u8"
+   },
+   "block": {
+    "symbol": "stats",
+    "offset": 1,
+    "type": "u8"
+   },
+   "luz": {
+    "symbol": "rl",
+    "offset": 0,
+    "type": "u8"
+   },
+   "luz_room": {
+    "symbol": "rl",
+    "offset": 1,
+    "type": "u8"
+   },
+   "luz_ok": {
+    "symbol": "rl",
+    "offset": 2,
+    "type": "u8"
+   },
+   "luz_entries": {
+    "symbol": "rl",
+    "offset": 3,
+    "type": "u8"
+   },
+   "luz_loads": {
+    "symbol": "rl",
+    "offset": 4,
+    "type": "u32"
+   },
+   "luz_ticks": {
+    "symbol": "rl",
+    "offset": 12,
+    "type": "u32"
+   },
+   "force_group": {
+    "symbol": "dbg",
+    "offset": 23,
+    "type": "u8"
+   },
+   "luz_err": {
+    "symbol": "rl",
+    "offset": 16,
+    "type": "u32"
+   },
+   "pool_misses": {
+    "symbol": "pm",
+    "offset": 0,
+    "type": "u32"
+   },
+   "en_x": {
+    "symbol": "en",
+    "offset": 0,
+    "type": "s32"
+   },
+   "en_y": {
+    "symbol": "en",
+    "offset": 4,
+    "type": "s32"
+   },
+   "en_hp": {
+    "symbol": "en",
+    "offset": 28,
+    "type": "s32"
+   },
+   "en_state": {
+    "symbol": "en",
+    "offset": 41,
+    "type": "u8"
+   },
+   "en_timer": {
+    "symbol": "en",
+    "offset": 44,
+    "type": "s32"
+   },
+   "en_active": {
+    "symbol": "en",
+    "offset": 24,
+    "type": "s32"
+   },
+   "p_frame": {
+    "symbol": "pl",
+    "offset": 12,
+    "type": "s32"
+   },
+   "p_char": {
+    "symbol": "pl",
+    "offset": 24,
+    "type": "s32"
+   }
+  }
+ },
+ "steps": [
+  {
+   "frames": 90
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 66
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 30
+  },
+  {
+   "tap": {
+    "x": 128,
+    "y": 171
+   },
+   "frames": 6
+  },
+  {
+   "release": true,
+   "frames": 120,
+   "capture": "00_camp_llegada",
+   "state_capture": "camp_llegada"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 32768
+    },
+    {
+     "field": "py",
+     "value": 29696
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "A",
+   "frames": 4
+  },
+  {
+   "button_up": "A",
+   "frames": 120,
+   "capture": "01_nave1",
+   "state_capture": "nave1"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    }
+   ],
+   "frames": 2
+  },
+  {
+   "frames": 10,
+   "capture": "reposo_inicio",
+   "state_capture": "reposo_inicio"
+  },
+  {
+   "button_down": "UP",
+   "frames": 8,
+   "state_capture": "anda_N"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "frames": 10,
+   "capture": "reposo_N",
+   "state_capture": "reposo_N"
+  },
+  {
+   "button_down": "DOWN",
+   "frames": 8,
+   "state_capture": "anda_S"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "frames": 10,
+   "capture": "reposo_S",
+   "state_capture": "reposo_S"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 8,
+   "state_capture": "anda_E"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "frames": 10,
+   "capture": "reposo_E",
+   "state_capture": "reposo_E"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 8,
+   "state_capture": "anda_W"
+  },
+  {
+   "button_up": "LEFT"
+  },
+  {
+   "frames": 10,
+   "capture": "reposo_W",
+   "state_capture": "reposo_W"
+  },
+  {
+   "button_down": "UP"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 8,
+   "state_capture": "anda_NE"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "frames": 10,
+   "capture": "reposo_NE",
+   "state_capture": "reposo_NE"
+  },
+  {
+   "button_down": "DOWN"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 8,
+   "state_capture": "anda_SW"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_up": "LEFT"
+  },
+  {
+   "frames": 10,
+   "capture": "reposo_SW",
+   "state_capture": "reposo_SW"
+  },
+  {
+   "button_down": "UP"
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 8,
+   "state_capture": "anda_NW"
+  },
+  {
+   "button_up": "UP"
+  },
+  {
+   "button_up": "LEFT"
+  },
+  {
+   "frames": 10,
+   "capture": "reposo_NW",
+   "state_capture": "reposo_NW"
+  },
+  {
+   "button_down": "DOWN"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 8,
+   "state_capture": "anda_SE"
+  },
+  {
+   "button_up": "DOWN"
+  },
+  {
+   "button_up": "RIGHT"
+  },
+  {
+   "frames": 10,
+   "capture": "reposo_SE",
+   "state_capture": "reposo_SE"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 1,
+   "capture_sequence": "arranca",
+   "capture_every": 1,
+   "state_capture": "arranca"
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 7,
+   "capture_sequence": "arranca2",
+   "capture_every": 1
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 20
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 8,
+   "capture_sequence": "suelta",
+   "capture_every": 1,
+   "state_capture": "suelta"
+  }
+ ]
+}

@@ -324,4 +324,8 @@ void enc_bot_step(const EncBotView *v, Enemy *enemies, int max_enemies, EncBotIn
 static inline int enc_scene_pulse(int slot) { (void)slot; return 0; }
 static inline int enc_anselmo_bounces(const Enemy *e) { (void)e; return 0; }
 #endif // ENCOUNTERS_PROTO
+
+// Loading screen, last of all the room takes from the pool (room_art_prepare_current): the HUD pictures (main.c) lend themselves pool memory if it fits;
+// without it the HUD paints straight onto the page, the same image.
+void hud_pics_pool_attach(void);
 #endif // ENCOUNTERS_ACT1_H

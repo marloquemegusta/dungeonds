@@ -1,4 +1,4 @@
-# corazon_walk
+# corazon_run
 
 Spritesheet PNG: 8 columnas (frames), 8 filas (direcciones), 40x40px por celda, RGBA transparente.
 

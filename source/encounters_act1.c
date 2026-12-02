@@ -21,6 +21,8 @@ typedef int encounters_act1_translation_unit_not_empty;
 #include "arpg_campaign.h"
 #include "boss.h"
 #include "chars_pool.h"
+#include "room_pool.h"
+#include "glifo.h"
 #include "room_kit.h"
 #include "arpg_inv.h"
 
@@ -622,6 +624,7 @@ static const BossDef *boss_def_of(int n) { (void)n; return &s_abanderado_def; }
 #endif
 
 static void room_art_prepare_current(void);
+static void lat_cache_attach(void);
 
 void enc_init(uint32_t seed) {
     s_seed = seed ? seed : 1u;
@@ -1760,6 +1763,11 @@ static void room_art_prepare_current(void) {
 #endif
         if (want) chars_load_group(CG_HERO_CARGADO);
     }
+    // What only speeds things up, last of all: the gate pictures (rooms with lateral gates), then the HUD pictures, then the prayer read-ahead buffer.
+    // Each takes pool memory only if it fits, after everything above, and falls back to its own path (same image) when it does not.
+    lat_cache_attach();
+    hud_pics_pool_attach();
+    glifo_pool_attach();
 }
 
 // Slot of each member in the 4 x 3 grid of the block: kinds[slot] = RK_*, -1 = empty. Ojos take spread-out slots.
@@ -3956,15 +3964,35 @@ static uint8_t s_vj_run[VERJA_H][VERJA_RUNS_MAX][2];   // {start, length}
 static uint8_t s_vj_ready;
 static uint16_t s_vj_ember[16];                          // the ember palette of the closing gates (BIT(15) set)
 static uint8_t s_lf_h[4][LAT_W];                         // cortina de brasas: height of each column of a tongue row, 4 animation frames
-static uint16_t s_lf_col[LF_H][LF_H + 1];                // cortina de brasas, gate at rest: painted colour of the pixel j rows above the foot of a tongue hs rows tall (0 = none); lat_bake
 // One row of tongues as a column list: the columns with a flame, tallest first (xs, hs), and how many reach above row j (cnt[j]); one entry per
-// (animation frame, stagger) at full height (the gate at rest); lat_bake.
+// (animation frame, stagger) at full height (the gate at rest); lat_cache_fill.
 typedef struct { uint8_t xs[LAT_W], hs[LAT_W], cnt[LF_H + 1], hmax; } LfRow;
-static LfRow s_lf_rows[12];
 static uint8_t s_lat_ready;
+// The gate at rest (lift 0) as the finished picture: the whole opening (LAT_H rows) composed once per animation frame (the flames repeat every 16
+// frames of s_lat_t: ((t >> 2) & 3)), the tongues of every row painted back to front as reja_lat_slow paints them, 0 = nothing painted. Per row the
+// runs of painted pixels, so drawing the gate is a few copies per row (the wall test per row and the dirty rows stay per frame).
+// It lives in the room pool, not in the program's own RAM (only 4 MB on the console): lat_cache_attach reserves it on the loading screen of the
+// rooms that have lateral gates, after everything else the room takes; where it does not fit, or the room is not one of them, the gate at rest is
+// painted by reja_lat_slow, which makes the same image. The tables the pictures are composed from (LatTables) are only needed while loading: they take
+// pool memory just then and are given back (room_pool_rewind) before the next reservation.
+#define LAT_H ARPG_ROOM_HOLE_H_PX
+#define LAT_RUNS 5                  // the most runs a row of the picture has (the flame tables are constants: 5, counted offline and seen by the identity runs)
+typedef struct {
+    uint16_t img[4][LAT_H][LAT_W];                     // first: 4-byte aligned for lat_copy
+    uint8_t rn[4][LAT_H];
+    uint8_t run[4][LAT_H][LAT_RUNS][2];                // {start, length}
+} LatCache;
+typedef struct {
+    uint16_t col[LF_H][LF_H + 1];                      // painted colour of the pixel j rows above the foot of a tongue hs rows tall (0 = none)
+    LfRow rows[12];
+} LatTables;
+_Static_assert(offsetof(LatCache, img) % 4 == 0 && sizeof(LatCache) % 4 == 0, "the pool hands out words: the pictures must start on one");
+static LatCache *s_lat;
+static uint32_t s_lat_epoch;
+static LatCache *lat_cache(void) { return s_lat && s_lat_epoch == room_pool_epoch() ? s_lat : NULL; }
 
 // The gate art (g_verja_pixels / g_verja_palette) was overwritten with the room's light: bake the runs again.
-void enc_verja_gfx_changed(void) { s_vj_ready = 0; }   // the lateral gate (lat_bake) only uses constants
+void enc_verja_gfx_changed(void) { s_vj_ready = 0; }   // the lateral gate (lat_bake, lat_cache_fill) only uses constants
 
 static void verja_bake_runs(void) {
     hwshadow_ember_palette(g_verja_palette, s_vj_ember);
@@ -4040,16 +4068,52 @@ static void lat_bake(void) {
             if (h > LF_H) h = LF_H;
             s_lf_h[f][x] = (uint8_t)h;
         }
-    // The gate at rest (lift 0: scale 256, ramp shift 0), the only case reja_lat_draw paints on its own: colours of each pixel of a tongue
-    // (amber base, ember, crimson, deep tip) and, per frame and stagger, the columns with a flame sorted tallest first.
+    s_lat_ready = 1;
+}
+
+// Composes picture fr of the gate at rest (see LatCache): the same loops reja_lat_slow runs on the screen, into the opening's own rows.
+// 0 if a row has more runs than LAT_RUNS (the cache is then not used: the gate is painted by reja_lat_slow).
+static int lat_img_build(LatCache *c, const LatTables *t, int fr) {
+    uint16_t (*im)[LAT_W] = c->img[fr];
+    memset(im, 0, sizeof(c->img[fr]));
+    for (int k = 0, base = 8; base - LF_H < LAT_H && base < LAT_H + LF_STEP; k++, base += LF_STEP) {
+        const int ph = (k * 4) % 6;                          // 0, 4 or 2: the stagger of this row
+        const LfRow *r = &t->rows[((fr + k * 3) & 3) * 3 + (ph >> 1)];
+        for (int j = 0; j < r->hmax; j++) {
+            const int wy = base - j;
+            if (wy < 0) break;
+            if (wy >= LAT_H) continue;
+            const uint16_t *ct = t->col[j];
+            const int cnt = r->cnt[j];
+            for (int i = 0; i < cnt; i++) im[wy][r->xs[i]] = ct[r->hs[i]];
+        }
+    }
+    for (int y = 0; y < LAT_H; y++) {
+        int n = 0, x = 0;
+        while (x < LAT_W) {
+            if (!im[y][x]) { x++; continue; }
+            const int st = x;
+            while (x < LAT_W && im[y][x]) x++;
+            if (n >= LAT_RUNS) return 0;
+            c->run[fr][y][n][0] = (uint8_t)st; c->run[fr][y][n][1] = (uint8_t)(x - st); n++;
+        }
+        c->rn[fr][y] = (uint8_t)n;
+    }
+    return 1;
+}
+
+// The tables and the four pictures of the gate at rest (lift 0: scale 256, ramp shift 0): colours of each pixel of a tongue (amber base, ember,
+// crimson, deep tip) and, per frame and stagger, the columns with a flame sorted tallest first.
+static int lat_cache_fill(LatCache *c, LatTables *t) {
+    if (!s_lat_ready) lat_bake();
     for (int j = 0; j < LF_H; j++)
         for (int hs = 0; hs <= LF_H; hs++) {
             const int ci = j >= hs ? 0 : j * 4 < hs ? 1 : j * 3 < 2 * hs ? 2 : (j >= hs - 2 ? 4 : 3);
-            s_lf_col[j][hs] = ci ? k_lf_ramp[ci] : 0;
+            t->col[j][hs] = ci ? k_lf_ramp[ci] : 0;
         }
     for (int fr = 0; fr < 4; fr++)
         for (int pi = 0; pi < 3; pi++) {
-            LfRow *r = &s_lf_rows[fr * 3 + pi];
+            LfRow *r = &t->rows[fr * 3 + pi];
             uint8_t hsx[LAT_W];
             int hm = 0, n = 0;
             for (int x = 0; x < LAT_W; x++) {
@@ -4061,13 +4125,51 @@ static void lat_bake(void) {
                 for (int x = 0; x < LAT_W; x++)
                     if (hsx[x] == h) { r->xs[n] = (uint8_t)x; r->hs[n] = (uint8_t)h; n++; }
             for (int j = 0; j <= LF_H; j++) {
-                int c = 0;
-                for (int x = 0; x < LAT_W; x++) if (hsx[x] > j) c++;
-                r->cnt[j] = (uint8_t)c;
+                int cn = 0;
+                for (int x = 0; x < LAT_W; x++) if (hsx[x] > j) cn++;
+                r->cnt[j] = (uint8_t)cn;
             }
             r->hmax = (uint8_t)hm;
         }
-    s_lat_ready = 1;
+    for (int f = 0; f < 4; f++)
+        if (!lat_img_build(c, t, f)) return 0;
+    return 1;
+}
+
+// Loading screen, last of all the room takes from the pool (room_art_prepare_current): the cache of the gate at rest, in rooms where a lateral gate
+// closes (cl_init has just decided it). Nothing else moves if it does not fit.
+static void lat_cache_attach(void) {
+    s_lat = NULL;
+    const RoomDef *r = room_def();
+    int lateral = 0;
+    for (int s = CL_SIDE0; s < CL_SLOTS; s++)
+        if (((s_cl_mask >> s) & 1) && s - CL_SIDE0 < r->n_doors && r->doors[s - CL_SIDE0].side != DOOR_UP) lateral = 1;
+    if (!lateral) return;
+    const uint32_t mark = room_pool_mark();
+    LatCache *c = (LatCache *)room_pool_alloc_spare((uint32_t)sizeof(LatCache));
+    if (!c) return;
+    const uint32_t mark_tables = room_pool_mark();
+    LatTables *t = (LatTables *)room_pool_alloc((uint32_t)sizeof(LatTables));
+    const int ok = t && lat_cache_fill(c, t);
+    room_pool_rewind(mark_tables);                       // the tables were only needed to compose the pictures
+    if (!ok) { room_pool_rewind(mark); return; }         // (no room for them, or a row with too many runs): nothing is kept, the gate is painted by reja_lat_slow
+    s_lat = c;
+    s_lat_epoch = room_pool_epoch();
+}
+
+// n halfwords of the picture to the page (VRAM takes no byte writes): by words when source and destination share their parity. The stores go through
+// volatile pointers so the compiler cannot turn these loops into a memcpy call (which may store bytes).
+static inline void lat_copy(uint16_t *d, const uint16_t *s, int n) {
+    volatile uint16_t *dh = d;
+    if ((((uintptr_t)d ^ (uintptr_t)s) & 2) == 0 && n >= 4) {
+        if ((uintptr_t)d & 2) { *dh++ = *s++; n--; }
+        volatile uint32_t *d32 = (volatile uint32_t *)dh;
+        const uint32_t *s32 = (const uint32_t *)s;
+        for (int w = n >> 1; w > 0; w--) *d32++ = *s32++;
+        if (n & 1) ((volatile uint16_t *)d32)[0] = s[(n & ~1)];
+        return;
+    }
+    for (int i = 0; i < n; i++) dh[i] = s[i];
 }
 
 // The gate while it opens or closes (smoke, embers, shrinking tongues): the general painter, outside ITCM.
@@ -4122,35 +4224,28 @@ ITCM_CODE static void reja_lat_draw(const EncFixture *f, uint16_t *buffer, int c
         hid[wy - cam_y] = (uint8_t)(wy - y0 >= LAT_OCC_FROM && world_span_hidden(wy, f->x, f->x + LAT_W, depth));
     const int xa = sx0 < 0 ? -sx0 : 0, xb = sx0 + LAT_W > SCREEN_W ? SCREEN_W - sx0 : LAT_W;
     const int t = s_lat_t;
-    if (lift == 0) {   // gate at rest: the same tongues as reja_lat_slow, written row by row from the tables of lat_bake (the ramp shift is 0 and the scale 256 then; camera shake only moves sx0)
-        const int whole = xa == 0 && xb == LAT_W;
-        for (int k = 0, base = y0 + 8; base - LF_H < wb && base < yend + LF_STEP; k++, base += LF_STEP) {
-            if (base < wa) continue;
-            const int ph = (k * 4) % 6;                          // 0, 4 or 2: the stagger of this row
-            const LfRow *r = &s_lf_rows[(((t >> 2) + k * 3) & 3) * 3 + (ph >> 1)];
-            for (int j = 0; j < r->hmax; j++) {
-                const int wy = base - j;
-                if (wy < wa) break;
-                if (wy >= wb || hid[wy - cam_y]) continue;
-                uint16_t *row = buffer + (wy - cam_y) * SCREEN_W;
-                const uint16_t *ct = s_lf_col[j];
-                const int cnt = r->cnt[j];
-                if (whole) {
-                    row += sx0;
-                    for (int i = 0; i < cnt; i++) row[r->xs[i]] = ct[r->hs[i]];
-                } else {                                         // cut by the edge of the screen: no pointer before the row
-                    for (int i = 0; i < cnt; i++) {
-                        const int x = r->xs[i];
-                        if (x >= xa && x < xb) row[sx0 + x] = ct[r->hs[i]];
-                    }
+    const LatCache *lc = lift == 0 ? lat_cache() : NULL;
+    if (lc) {   // gate at rest: the finished picture of this animation frame, row by row (the ramp shift is 0 and the scale 256 then; camera shake only moves sx0)
+        const int fi = (t >> 2) & 3;
+        const int fx0 = sx0 < 0 ? 0 : sx0, fx1 = sx0 + LAT_W > SCREEN_W ? SCREEN_W : sx0 + LAT_W;
+        for (int wy = wa; wy < wb; wy++) {
+            if (!hid[wy - cam_y]) {
+                const int r = wy - y0;
+                uint16_t *row = buffer + (wy - cam_y) * SCREEN_W;   // (sx0 + a is never negative: a >= xa)
+                const uint16_t *src = lc->img[fi][r];
+                const uint8_t (*run)[2] = lc->run[fi][r];
+                for (int i = lc->rn[fi][r] - 1; i >= 0; i--) {
+                    int a = run[i][0], e = a + run[i][1];
+                    if (a < xa) a = xa;
+                    if (e > xb) e = xb;
+                    if (e > a) lat_copy(row + (sx0 + a), src + a, e - a);
                 }
             }
+            dirty_row(wy - cam_y, fx0, fx1);
         }
-        const int fx0 = sx0 < 0 ? 0 : sx0, fx1 = sx0 + LAT_W > SCREEN_W ? SCREEN_W : sx0 + LAT_W;
-        for (int wy = wa; wy < wb; wy++) dirty_row(wy - cam_y, fx0, fx1);
         return;
     }
-    reja_lat_slow(buffer, cam_y, sx0, y0, yend, wa, wb, xa, xb, lift, t, hid);
+    reja_lat_slow(buffer, cam_y, sx0, y0, yend, wa, wb, xa, xb, lift, t, hid);   // opening, closing, or at rest without the cache
 }
 
 // Per-screen routing. The gate is a hardware sprite (free). Its priority decides the occlusion: above the page
