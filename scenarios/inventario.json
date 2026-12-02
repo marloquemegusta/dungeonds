@@ -1,6 +1,6 @@
 {
   "name": "inventario",
-  "description": "Inventario ARPG con botones: engarzar con A, desengarzar con X desde el engarce, engarzar otra, fundir con confirmacion (tambien al soltar en el Crisol) (Y,B cancela; Y,Y funde), equipar y guardar el tomo de Glifo (el hechizo activo vuelve a Rayo), L/R cambian de pestana.",
+  "description": "Desfasado, no roto, por b90720b1 (avisos de primera vez, DESIGN-ARPG §7; el merge a87601d7 lo trajo a arpg): la primera vez que se abre el inventario sale la tarjeta Reliquias, que se traga la primera A (source/inventory.c:1196); el escenario la cierra con B antes de seguir y pulsa SELECT para pasar de alijo a engarces (en el arcon con alijo A guarda, DESIGN.md l.69, decidido 2026-11-23). Inventario ARPG con botones: engarzar con A, desengarzar con X desde el engarce, engarzar otra, fundir con confirmacion (tambien al soltar en el Crisol) (Y,B cancela; Y,Y funde), equipar y guardar el tomo de Glifo (el hechizo activo vuelve a Rayo), L/R cambian de pestana.",
   "tags": [
     "inventario"
   ],
@@ -489,6 +489,23 @@
       "frames": 25,
       "capture": "i01_inventario",
       "state_capture": "abierto"
+    },
+    {
+      "button_down": "B",
+      "frames": 10
+    },
+    {
+      "button_up": "B",
+      "frames": 15,
+      "capture": "i01b_inventario_sin_tarjeta"
+    },
+    {
+      "button_down": "SELECT",
+      "frames": 10
+    },
+    {
+      "button_up": "SELECT",
+      "frames": 15
     },
     {
       "button_down": "A",

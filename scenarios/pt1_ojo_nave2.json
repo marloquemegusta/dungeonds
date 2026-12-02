@@ -1,6 +1,6 @@
 {
  "name": "pt1_ojo_nave2",
- "description": "Nave 2 (sala 2): con el grupo despierto y los Monaguillos vivos, el Ojo (350 vida) empieza su ciclo de mirada (TRACK..COOLDOWN) aunque el heroe este a mas de 220 de su puesto. Antes se quedaba en GUARD (ligado a si mismo).",
+ "description": "DESFASADO (c1), no arreglado: 51d49928 (feat campana: mapa y encuentros, entra por el merge c8e79439) cambio los grupos de la Nave 2; en e0 ya no hay un Ojo de 350 sino un Exvoto rezando (estado 15, vida 60) y el grupo no despierta en la posicion del escenario. Nave 2 (sala 2): con el grupo despierto y los Monaguillos vivos, el Ojo (350 vida) empieza su ciclo de mirada (TRACK..COOLDOWN) aunque el heroe este a mas de 220 de su puesto. Antes se quedaba en GUARD (ligado a si mismo).",
  "suite": true,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds-arpg-todo.elf",
