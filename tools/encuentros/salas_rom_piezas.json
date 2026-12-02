@@ -384,7 +384,7 @@
    {
     "piece": "banco_entero",
     "k": 1,
-    "lx": 8,
+    "lx": 16,
     "ly": 344,
     "mirror": 0,
     "sin_sombra": 1
@@ -996,7 +996,7 @@
    {
     "piece": "catre",
     "k": 0,
-    "lx": 160,
+    "lx": 144,
     "ly": 336,
     "mirror": 1
    },
@@ -1541,7 +1541,7 @@
    {
     "piece": "reclinatorio",
     "k": 0,
-    "lx": 168,
+    "lx": 160,
     "ly": 336,
     "mirror": 0
    },
@@ -1712,49 +1712,49 @@
   "13": [
    {
     "piece": "altar_pie",
-    "k": 0,
+    "k": 2,
     "lx": 40,
     "ly": 8,
     "mirror": 0
    },
    {
     "piece": "altar_pie",
-    "k": 0,
+    "k": 2,
     "lx": 152,
     "ly": 8,
     "mirror": 0
    },
    {
     "piece": "reclinatorio",
-    "k": 0,
+    "k": 1,
     "lx": 56,
     "ly": 256,
     "mirror": 0
    },
    {
     "piece": "reclinatorio",
-    "k": 0,
+    "k": 1,
     "lx": 168,
     "ly": 256,
     "mirror": 0
    },
    {
     "piece": "reclinatorio",
-    "k": 0,
+    "k": 1,
     "lx": 56,
     "ly": 296,
     "mirror": 0
    },
    {
     "piece": "reclinatorio",
-    "k": 0,
+    "k": 1,
     "lx": 168,
     "ly": 296,
     "mirror": 0
    },
    {
     "piece": "relicario",
-    "k": 0,
+    "k": 2,
     "lx": 80,
     "ly": 0,
     "mirror": 0

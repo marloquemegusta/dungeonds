@@ -1,6 +1,6 @@
 {
  "name": "deuda_salas_huecos",
- "description": "Salas 4, 9, 12 y 13 (heroe en dios): captura junto al hueco lateral (heroe en la parte baja del hueco, misma camara) y cruce andando por el carril central del hueco, un fotograma cada 3 (20 fps). Solo evidencia. Los grupos de la sala se dan por muertos (si no, la reja de cierre tapa el hueco).",
+ "description": "Salas 2, 4, 8, 9, 11, 12 y 13 (heroe en dios, grupos dados por muertos para que la reja de cierre no tape el hueco): captura junto al hueco lateral (misma camara), cruce andando por el carril central (1 fotograma cada 3 = 20 fps) y barrido de la sala entera cada 300 px. En la sala 13 el hueco derecho es la salida de un solo sentido tras la reja de la llave: s13R sin llave (cerrado) y s13Rllave con la llave en la mano (la reja sube al subir al fondo). Solo evidencia.",
  "suite": false,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds.elf",
@@ -419,11 +419,1030 @@
     },
     {
      "field": "dbg_start_room",
+     "value": 3
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "delivered",
+     "value": 0
+    },
+    {
+     "field": "dead2",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 54272
+    },
+    {
+     "field": "py",
+     "value": 273408
+    }
+   ],
+   "frames": 40,
+   "capture": "s2L_static"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 54272
+    },
+    {
+     "field": "py",
+     "value": 253952
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 3,
+   "capture": "s2L_w00"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w01"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w02"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w03"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w04"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w05"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w06"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w07"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w08"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w09"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w10"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w11"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w12"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w13"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w14"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w15"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w16"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w17"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w18"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w19"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w20"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w21"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w22"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w23"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w24"
+  },
+  {
+   "frames": 3,
+   "capture": "s2L_w25"
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 9
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "delivered",
+     "value": 0
+    },
+    {
+     "field": "dead8",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 76800
+    },
+    {
+     "field": "py",
+     "value": 371712
+    }
+   ],
+   "frames": 40,
+   "capture": "s8R_static"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 76800
+    },
+    {
+     "field": "py",
+     "value": 352256
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 3,
+   "capture": "s8R_w00"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w01"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w02"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w03"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w04"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w05"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w06"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w07"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w08"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w09"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w10"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w11"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w12"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w13"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w14"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w15"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w16"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w17"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w18"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w19"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w20"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w21"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w22"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w23"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w24"
+  },
+  {
+   "frames": 3,
+   "capture": "s8R_w25"
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 12
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "delivered",
+     "value": 0
+    },
+    {
+     "field": "dead11",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 76800
+    },
+    {
+     "field": "py",
+     "value": 371712
+    }
+   ],
+   "frames": 40,
+   "capture": "s11R_static"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 76800
+    },
+    {
+     "field": "py",
+     "value": 352256
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 3,
+   "capture": "s11R_w00"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w01"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w02"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w03"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w04"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w05"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w06"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w07"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w08"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w09"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w10"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w11"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w12"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w13"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w14"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w15"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w16"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w17"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w18"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w19"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w20"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w21"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w22"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w23"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w24"
+  },
+  {
+   "frames": 3,
+   "capture": "s11R_w25"
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 14
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "delivered",
+     "value": 0
+    },
+    {
+     "field": "dead13",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 54272
+    },
+    {
+     "field": "py",
+     "value": 371712
+    }
+   ],
+   "frames": 40,
+   "capture": "s13L_static"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 54272
+    },
+    {
+     "field": "py",
+     "value": 352256
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 3,
+   "capture": "s13L_w00"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w01"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w02"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w03"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w04"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w05"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w06"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w07"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w08"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w09"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w10"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w11"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w12"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w13"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w14"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w15"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w16"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w17"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w18"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w19"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w20"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w21"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w22"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w23"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w24"
+  },
+  {
+   "frames": 3,
+   "capture": "s13L_w25"
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 14
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "delivered",
+     "value": 0
+    },
+    {
+     "field": "dead13",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 76800
+    },
+    {
+     "field": "py",
+     "value": 175104
+    }
+   ],
+   "frames": 40,
+   "capture": "s13R_static"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 76800
+    },
+    {
+     "field": "py",
+     "value": 155648
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 3,
+   "capture": "s13R_w00"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w01"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w02"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w03"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w04"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w05"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w06"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w07"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w08"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w09"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w10"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w11"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w12"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w13"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w14"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w15"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w16"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w17"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w18"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w19"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w20"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w21"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w22"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w23"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w24"
+  },
+  {
+   "frames": 3,
+   "capture": "s13R_w25"
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 14
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 8
+    },
+    {
+     "field": "delivered",
+     "value": 0
+    },
+    {
+     "field": "dead13",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 238080
+    }
+   ],
+   "frames": 10
+  },
+  {
+   "button_down": "UP",
+   "frames": 200
+  },
+  {
+   "button_up": "UP",
+   "frames": 5
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 76800
+    },
+    {
+     "field": "py",
+     "value": 175104
+    }
+   ],
+   "frames": 40,
+   "capture": "s13Rllave_static"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 76800
+    },
+    {
+     "field": "py",
+     "value": 155648
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "RIGHT",
+   "frames": 3,
+   "capture": "s13Rllave_w00"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w01"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w02"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w03"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w04"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w05"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w06"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w07"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w08"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w09"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w10"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w11"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w12"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w13"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w14"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w15"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w16"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w17"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w18"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w19"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w20"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w21"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w22"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w23"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w24"
+  },
+  {
+   "frames": 3,
+   "capture": "s13Rllave_w25"
+  },
+  {
+   "button_up": "RIGHT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
      "value": 5
     },
     {
      "field": "dbg_restart",
      "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "delivered",
+     "value": 0
     },
     {
      "field": "dead4",
@@ -583,6 +1602,14 @@
      "value": 1
     },
     {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "delivered",
+     "value": 0
+    },
+    {
      "field": "dead9",
      "value": 7
     }
@@ -740,6 +1767,14 @@
      "value": 1
     },
     {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "delivered",
+     "value": 0
+    },
+    {
      "field": "dead12",
      "value": 7
     }
@@ -885,6 +1920,35 @@
   {
    "poke": [
     {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 13
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "delivered",
+     "value": 0
+    },
+    {
+     "field": "dead12",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
      "field": "px",
      "value": 54272
     },
@@ -895,6 +1959,558 @@
    ],
    "frames": 40,
    "capture": "s12L_static"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 54272
+    },
+    {
+     "field": "py",
+     "value": 352256
+    }
+   ],
+   "frames": 20
+  },
+  {
+   "button_down": "LEFT",
+   "frames": 3,
+   "capture": "s12L_w00"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w01"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w02"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w03"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w04"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w05"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w06"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w07"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w08"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w09"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w10"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w11"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w12"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w13"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w14"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w15"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w16"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w17"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w18"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w19"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w20"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w21"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w22"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w23"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w24"
+  },
+  {
+   "frames": 3,
+   "capture": "s12L_w25"
+  },
+  {
+   "button_up": "LEFT",
+   "frames": 10
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 3
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "dead2",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 40,
+   "capture": "full_2_0"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 306176
+    }
+   ],
+   "frames": 40,
+   "capture": "full_2_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 229376
+    }
+   ],
+   "frames": 40,
+   "capture": "full_2_2"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 152576
+    }
+   ],
+   "frames": 40,
+   "capture": "full_2_3"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 5
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "dead4",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 40,
+   "capture": "full_4_0"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 306176
+    }
+   ],
+   "frames": 40,
+   "capture": "full_4_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 9
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "dead8",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 40,
+   "capture": "full_8_0"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 306176
+    }
+   ],
+   "frames": 40,
+   "capture": "full_8_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 229376
+    }
+   ],
+   "frames": 40,
+   "capture": "full_8_2"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 152576
+    }
+   ],
+   "frames": 40,
+   "capture": "full_8_3"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 10
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "dead9",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 40,
+   "capture": "full_9_0"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 306176
+    }
+   ],
+   "frames": 40,
+   "capture": "full_9_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 229376
+    }
+   ],
+   "frames": 40,
+   "capture": "full_9_2"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 152576
+    }
+   ],
+   "frames": 40,
+   "capture": "full_9_3"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 12
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "dead11",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 40,
+   "capture": "full_11_0"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 306176
+    }
+   ],
+   "frames": 40,
+   "capture": "full_11_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 229376
+    }
+   ],
+   "frames": 40,
+   "capture": "full_11_2"
+  },
+  {
+   "poke": [
+    {
+     "field": "dbg_god",
+     "value": 1
+    },
+    {
+     "field": "dbg_start_room",
+     "value": 13
+    },
+    {
+     "field": "dbg_restart",
+     "value": 1
+    },
+    {
+     "field": "carrying",
+     "value": 0
+    },
+    {
+     "field": "dead12",
+     "value": 7
+    }
+   ],
+   "frames": 80
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 382976
+    }
+   ],
+   "frames": 40,
+   "capture": "full_12_0"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 306176
+    }
+   ],
+   "frames": 40,
+   "capture": "full_12_1"
+  },
+  {
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 229376
+    }
+   ],
+   "frames": 40,
+   "capture": "full_12_2"
   },
   {
    "poke": [
@@ -911,6 +2527,10 @@
      "value": 1
     },
     {
+     "field": "carrying",
+     "value": 0
+    },
+    {
      "field": "dead13",
      "value": 7
     }
@@ -921,137 +2541,57 @@
    "poke": [
     {
      "field": "px",
-     "value": 76800
+     "value": 65536
     },
     {
      "field": "py",
-     "value": 175104
+     "value": 382976
     }
    ],
    "frames": 40,
-   "capture": "s13R_static"
+   "capture": "full_13_0"
   },
   {
    "poke": [
     {
      "field": "px",
-     "value": 76800
+     "value": 65536
     },
     {
      "field": "py",
-     "value": 155648
+     "value": 306176
     }
    ],
-   "frames": 20
+   "frames": 40,
+   "capture": "full_13_1"
   },
   {
-   "button_down": "RIGHT",
-   "frames": 3,
-   "capture": "s13R_w00"
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 229376
+    }
+   ],
+   "frames": 40,
+   "capture": "full_13_2"
   },
   {
-   "frames": 3,
-   "capture": "s13R_w01"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w02"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w03"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w04"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w05"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w06"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w07"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w08"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w09"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w10"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w11"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w12"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w13"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w14"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w15"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w16"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w17"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w18"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w19"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w20"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w21"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w22"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w23"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w24"
-  },
-  {
-   "frames": 3,
-   "capture": "s13R_w25"
-  },
-  {
-   "button_up": "RIGHT",
-   "frames": 10
+   "poke": [
+    {
+     "field": "px",
+     "value": 65536
+    },
+    {
+     "field": "py",
+     "value": 152576
+    }
+   ],
+   "frames": 40,
+   "capture": "full_13_3"
   }
  ]
 }
