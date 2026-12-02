@@ -147,8 +147,9 @@ void remate_test_update(Enemy *enemies, int max_enemies, int hero_x, int hero_y)
 }
 
 #if LEVANTAR_TEST
-#define RT_MECH_SLOTS 24      // the scenarios address g_lev_state by byte offset: the arrays keep their 24-slot width
-_Static_assert(ARPG_MECH_COUNT <= RT_MECH_SLOTS, "g_lev_state: more mechanics than the scenarios' offsets allow");
+#define RT_MECH_SLOTS 24      // the scenarios address g_lev_state by byte offset: the arrays keep their 24-slot width; mechanics beyond it go to the *_hi arrays at the end
+#define RT_MECH_HI (ARPG_MECH_COUNT - RT_MECH_SLOTS)
+_Static_assert(ARPG_MECH_COUNT >= RT_MECH_SLOTS, "g_lev_state: fewer mechanics than slots");
 // State read by the levantar2_* scenarios (symbol g_lev_state). Everything comes from public reads (allies.h, arpg.h, enemies[]).
 typedef struct {
     int32_t allies;          // 0   raised allies alive (g_enemy_ally && active && hp > 0)
@@ -164,11 +165,9 @@ typedef struct {
     int32_t allies_max;      // 40  latched: most allies alive at once (reset with cmd 9)
     int32_t bag_count;       // 44  pieces in the bag
     int32_t wax;             // 48  wax (what melting gives)
-    uint8_t bag_mech[ARPG_MECH_COUNT];   // 52  relics in the bag per mechanic id (ARPG_MECH_*)
-    uint8_t pad_a[RT_MECH_SLOTS - ARPG_MECH_COUNT];   // keeps the offsets the scenarios read (24 mechanic slots)
+    uint8_t bag_mech[RT_MECH_SLOTS];   // 52  relics in the bag per mechanic id (ARPG_MECH_*)
     uint8_t bag_line[ARPG_LINE_COUNT];   // 76  relics in the bag per line kind (ARPG_LINE_*)
-    uint8_t eq_mech[ARPG_MECH_COUNT];    // 92  relics in sockets per mechanic id
-    uint8_t pad_b[RT_MECH_SLOTS - ARPG_MECH_COUNT];
+    uint8_t eq_mech[RT_MECH_SLOTS];    // 92  relics in sockets per mechanic id
     uint8_t eq_line[ARPG_LINE_COUNT];    // 116 relics in sockets per line kind
     int32_t cmd_res;         // 132 result of the last cmd (bag slot used, or -1)
     int32_t crossers_hp0;    // 136 crossers_hp when cmd 9 last ran
@@ -178,8 +177,10 @@ typedef struct {
     int32_t gesto_dir;       // 152 its direction (0..7)
     int32_t gesto_starts;    // 156 gestures started since boot
     int32_t sbrk_free;       // 160 bytes the heap can still grow (getHeapLimit - getHeapEnd)
+    uint8_t bag_mech_hi[RT_MECH_HI];     // 164 relics in the bag of mechanic ids RT_MECH_SLOTS.. (Via Crucis, Juicio)
+    uint8_t eq_mech_hi[RT_MECH_HI];      // 164 + RT_MECH_HI: the same in sockets
 } LevState;
-volatile LevState g_lev_state = { 0, -1, 0, 0, 0, -2, 0, 0, 0, -2, 0, 0, 0, {0}, {0}, {0}, {0}, {0}, {0}, -1, 0, 0, 0, 0, 0, 0, 0 };
+volatile LevState g_lev_state = { 0, -1, 0, 0, 0, -2, 0, 0, 0, -2, 0, 0, 0, {0}, {0}, {0}, {0}, -1, 0, 0, 0, 0, 0, 0, 0 };
 
 // Mailbox the scenarios poke (symbol g_lev_cmd): they equip and arrange pieces by state, whatever order the bag has.
 //  cmd 1 arg = mech: equips the first bag relic with that mechanic into a free socket of its own school.
@@ -277,19 +278,22 @@ static void rt_cmd_update(void) {
 static void rt_inv_state_update(void) {
     g_lev_state.bag_count = arpg_inv_bag_count();
     g_lev_state.wax = g_arpg.inv.wax;
-    for (int i = 0; i < ARPG_MECH_COUNT; i++) { g_lev_state.bag_mech[i] = 0; g_lev_state.eq_mech[i] = 0; }
+    for (int i = 0; i < RT_MECH_SLOTS; i++) { g_lev_state.bag_mech[i] = 0; g_lev_state.eq_mech[i] = 0; }
+    for (int i = 0; i < RT_MECH_HI; i++) { g_lev_state.bag_mech_hi[i] = 0; g_lev_state.eq_mech_hi[i] = 0; }
     for (int i = 0; i < ARPG_LINE_COUNT; i++) { g_lev_state.bag_line[i] = 0; g_lev_state.eq_line[i] = 0; }
     for (int b = 0; b < ARPG_INV_BAG; b++) {
         const ArpgInvItem *it = arpg_inv_bag_item(b);
         if (!it || it->kind != ARPG_ITEM_RELIC) continue;
-        if (it->mech < ARPG_MECH_COUNT) g_lev_state.bag_mech[it->mech]++;
+        if (it->mech < RT_MECH_SLOTS) g_lev_state.bag_mech[it->mech]++;
+        else if (it->mech < ARPG_MECH_COUNT) g_lev_state.bag_mech_hi[it->mech - RT_MECH_SLOTS]++;
         for (int i = 0; i < it->nlines && i < 2; i++) if (it->line_kind[i] < ARPG_LINE_COUNT) g_lev_state.bag_line[it->line_kind[i]]++;
     }
     for (int sc = 0; sc < ARPG_INV_SCHOOLS; sc++)
         for (int k = 0; k < ARPG_INV_SOCKETS; k++) {
             const ArpgInvItem *it = arpg_inv_socket_item(sc, k);
             if (!it || it->kind != ARPG_ITEM_RELIC) continue;
-            if (it->mech < ARPG_MECH_COUNT) g_lev_state.eq_mech[it->mech]++;
+            if (it->mech < RT_MECH_SLOTS) g_lev_state.eq_mech[it->mech]++;
+            else if (it->mech < ARPG_MECH_COUNT) g_lev_state.eq_mech_hi[it->mech - RT_MECH_SLOTS]++;
             for (int i = 0; i < it->nlines && i < 2; i++) if (it->line_kind[i] < ARPG_LINE_COUNT) g_lev_state.eq_line[it->line_kind[i]]++;
         }
 }

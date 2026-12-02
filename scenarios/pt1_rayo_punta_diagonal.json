@@ -608,7 +608,7 @@
   },
   {
    "release": true,
-   "frames": 2,
+   "frames": 30,
    "state_capture": "post",
    "capture": "post"
   },
