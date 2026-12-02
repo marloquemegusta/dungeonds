@@ -410,10 +410,11 @@ int camp_update(Player *p, uint32_t keys_held, uint32_t keys_down, int touch_pre
         if (moved) { p->x = nx; p->y = ny; }
         p->is_moving = moved;
         if (moved) {
+            if (p->frame == 0) p->frame = 1;      // frame 0 is the standing pose
             p->anim_timer += 256;       // the run: one frame step lasts HERO_RUN_STEP_256 / 256 ticks at the camp's full speed (1/256 ticks)
             while (p->anim_timer >= HERO_RUN_STEP_256) {
                 p->anim_timer -= HERO_RUN_STEP_256;
-                p->frame = (p->frame + 1) % PLAYER_NUM_FRAMES;
+                p->frame = hero_run_next(p->frame);
             }
         } else {
             p->frame = 0;

@@ -93,8 +93,8 @@ LOWER_BONES = ('Hips', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'LeftT
                'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase', 'RightToe_End')
 RETARGET = ('cargado_andar', 'agachado_andar', 'punch_a', 'punch_b', 'gancho', 'pray', 'levantar', 'run')   # clips Mixamo con otra orientacion de ejes de hueso: se retargetean por orientacion en mundo
 
-# Carrera (DESIGN.md 2): Mixamo "Running" (22 fotogramas, una zancada que cierra sola: fotograma 22 = 1) remuestreado a RS_FRAMES poses
-# (+1 que cierra el bucle: el lab muestrea i/N de la duracion). clip -> (fotograma donde empieza el ciclo, periodo en fotogramas de la
+# Carrera (DESIGN.md 2): Mixamo "Running" (22 fotogramas, una zancada que cierra sola: fotograma 22 = 1) remuestreado a RS_FRAMES - 1 poses
+# (fotogramas 1..7) y el fotograma 0 es la pose de reposo del andar antiguo (parado, el heroe la muestra; +1 que cierra el bucle: el lab muestrea i/N). clip -> (fotograma donde empieza el ciclo, periodo en fotogramas de la
 # fuente, mezclar con la zancada anterior: False porque el ciclo es periodico).
 RS_FRAMES = 8
 RESAMPLE = {'run': (1.0, 21.0, False)}
@@ -116,7 +116,8 @@ def retarget_action(arm, sa, aname, level=None, pray=None, upper=None):
     rs = RESAMPLE.get(aname)
     if rs:
         a0, per, blend = rs
-        plan = [a0 + per * i / RS_FRAMES for i in range(RS_FRAMES + 1)]
+        # fotograma 0 = pose de reposo del andar antiguo (pray['T']); 1..RS_FRAMES-1 = las poses del ciclo; el ultimo se duplica (el lab muestrea i/N)
+        plan = [a0] + [a0 + per * k / (RS_FRAMES - 1) for k in range(RS_FRAMES - 1)] + [a0 + per * (RS_FRAMES - 2) / (RS_FRAMES - 1)]
     else:
         plan = [pf[0] for pf in PRAY_PLAN] if pray else list(range(f0, f1 + 1))
     Rw = _rot3(sa.matrix_world)
@@ -266,7 +267,7 @@ def retarget_action(arm, sa, aname, level=None, pray=None, upper=None):
         if aname == 'levantar':
             T = levantar_neck(T, f)
         if pray:
-            k = PRAY_PLAN[i][1]
+            k = (0.0 if i == 0 else 1.0) if rs else PRAY_PLAN[i][1]
             for b in order:
                 q0, q1 = pray['T'][b.name].to_quaternion(), T[b.name].to_quaternion()
                 if q0.dot(q1) < 0:
@@ -324,7 +325,7 @@ for clip, name, start in CLIPS:
     src_arm = [o for o in new if o.type == 'ARMATURE'][0]
     assert {b.name for b in src_arm.data.bones} == {b.name for b in arm.data.bones}, 'esqueletos distintos'
     pray = None
-    if clip == 'pray':
+    if clip in ('pray', 'run'):
         # pose de reposo del heroe: primer fotograma del andar (mismos huesos y ejes que el modelo: se evalua tal cual)
         before = set(bpy.data.objects)
         bpy.ops.import_scene.fbx(filepath=os.path.join(ANI, 'walk.fbx'))

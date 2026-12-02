@@ -3599,7 +3599,7 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
         s_player.anim_timer += (256 * 256 * REMATE_DASH_SPEED) / (g_characters[CHAR_HERO].speed * HERO_WALK_SPEED_MULT);
         while (s_player.anim_timer >= HERO_RUN_STEP_256) {
             s_player.anim_timer -= HERO_RUN_STEP_256;
-            s_player.frame = (s_player.frame + 1) % PLAYER_NUM_FRAMES;
+            s_player.frame = hero_run_next(s_player.frame);
         }
         l_tracking_abort(keys);
         update_camera();
@@ -3904,11 +3904,11 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
             s_walk_timer_mode = fine;
             if (procession && !proc_clip) {
                 const fixed full_speed = g_characters[cur_char].speed * HERO_WALK_SPEED_MULT;
+                if (s_player.frame == 0) s_player.frame = 1;
                 s_player.anim_timer += (256 * current_speed + full_speed / 2) / full_speed;
                 while (s_player.anim_timer >= HERO_RUN_STEP_256) {
                     s_player.anim_timer -= HERO_RUN_STEP_256;
-                    s_player.frame = back_walk ? (s_player.frame + PLAYER_NUM_FRAMES - 1) % PLAYER_NUM_FRAMES
-                                               : (s_player.frame + 1) % PLAYER_NUM_FRAMES;
+                    s_player.frame = back_walk ? hero_run_prev(s_player.frame) : hero_run_next(s_player.frame);
                 }
             } else if (proc_clip) {
                 // Charging on the move: the walk cycle plays at the pace of the advance so the planted foot stays put. The timer counts
@@ -3922,12 +3922,13 @@ static void player_update(uint32_t keys, uint32_t keys_down) {
                                                : (s_player.frame + 1) % PLAYER_NUM_FRAMES;
                 }
             } else if (!s_crouched) {
-                // The run: the cycle plays at the pace of the advance so the stance foot stays put.
+                // The run: the cycle plays at the pace of the advance so the stance foot stays put. Frame 0 is the standing pose: the first step leaves it at once.
+                if (s_player.frame == 0) s_player.frame = 1;
                 const fixed full_speed = g_characters[cur_char].speed * HERO_WALK_SPEED_MULT;
                 s_player.anim_timer += (256 * current_speed + full_speed / 2) / full_speed;
                 while (s_player.anim_timer >= HERO_RUN_STEP_256) {
                     s_player.anim_timer -= HERO_RUN_STEP_256;
-                    s_player.frame = (s_player.frame + 1) % PLAYER_NUM_FRAMES;
+                    s_player.frame = hero_run_next(s_player.frame);
                 }
             } else {
                 s_player.anim_timer++;
