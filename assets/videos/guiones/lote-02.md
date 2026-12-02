@@ -359,7 +359,7 @@ Estilo: A
     > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
   - **Encuesta (Instagram):** «¿Se puede perdonar al que calló?» · Sí / No.
   - **Comentario fijado (en las tres redes):** «¿Se puede perdonar al que calló?»
-  - **Sin subir:** aprobado por el usuario el 2026-12-01; se publica el día que le toque en el calendario.
+  - **Subido 2026-12-02 desde Chrome:** Instagram elcodicends (https://www.instagram.com/elcodicends/reel/DgcT1r1Ixs6/, comentario puesto), TikTok elcodicends (https://www.tiktok.com/@elcodicends/video/7714647531208051990; el comentario lo frenó un CAPTCHA, falta ponerlo a mano) y YouTube elcodicends (https://youtube.com/shorts/lO5MAL-l4uU, comentario puesto). Falta fijar el comentario y la encuesta de Instagram desde la app.
 - **08 Elías y las bodas de la capilla** (lista 2026-12-01): `assets/videos/lore02_08_elias_y_las_bodas_de_la_capilla_remotion.mp4` (Remotion, `LoreVideo` como `Lore0208`, 77,8 s, con voz) y `lore02_08_elias_y_las_bodas_de_la_capilla.mp4` (clásico). Sin animaciones nuevas (`corazon_rezar`, `corazon_levantarse`, `corazon_walk`, `exvoto_walk` + `_b`). Los dos hombres casados quedan sin nombre a propósito («Nadie apuntó sus nombres. Esa era la idea»).
   - **Título (YouTube y portada):** «Casó a dos hombres en secreto · Códice». Alternativa: «Yo solo dije amén · Códice».
   - **TikTok e Instagram:**

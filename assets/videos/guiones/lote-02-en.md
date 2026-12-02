@@ -4,6 +4,7 @@ Traducción de los guiones de `lote-02.md` que ya están cerrados en castellano.
 
 ## Voces
 - Narrador: 5egO01tkUjEzu7xSSE8M
+- Íñigo: iHCoxvyy4J2mUw5uRJED
 - Martín: b3pxCaASmiYnfI28HI7s
 - Bartolomé: archivo:assets/videos/voces/bartolome_tadeo_cita_en.mp3
 
@@ -37,6 +38,26 @@ Traducción de los guiones de `lote-02.md` que ya están cerrados en castellano.
 > [cerca · entero · S] Bartolomé: «I forgave him. He can't forgive himself.»
 > Pregunta: «Is the one who nails on orders guilty?»
 
+## 07 · CODEX · V — ÍÑIGO AND TOMÁS
+Estilo: A
+### Parte 1 · abanderado_solo · cortes · lento 1.5
+- [cerca · S] The same Tribunal knocked on two doors in Valdenoche. One man kept silent. The other stood his ground.
+- [SE · altar lejos · medio] Íñigo Albar was captain of the Column of Lazarus. When they came for Lope, the man he loved, he had the rank to stand up to them.
+- [SW] He did not dare. He kept silent to keep his command, and Lope burned in the square.
+### Parte 2 · exvoto_parroco_guardia · cortes
+- [cerca · entero · S] Father Tomás Ayuso had no command. Only an old parish and the boys of the choir.
+- [SW] When the Tribunal came for them, he shut the door of his church and stood in front of it.
+- [cerca · entero · S] They dragged him out, and Gaspar condemned him. He did not give up a single one.
+### Parte 3 · abanderado_solo + monaguillo_walk · cortes · lento 1.5
+- [N · multitud 9 · solemne] In the Cathedral, those boys found someone to follow: Íñigo's banner.
+### Parte 4 · abanderado_solo + exvoto_parroco_guardia · cortes · lento 1.5
+- [cerca · A SE · B SW] And wherever they go, Father Tomás goes.
+- [cerca · A SE · B SW] So the man who stood his ground now marches behind the man who kept silent.
+- [cerca · A SE · B SW] Íñigo gives orders to the whole Column. Never to him.
+### Parte 5 · abanderado_solo · cortes · lento 1.5
+- [cerca · S] And by the staff, where his hand grips tight, he carries Lope's shroud sewn on.
+> [cerca · S] Íñigo: «You did not keep silent. (pausa 0.5) I did.»
+> Pregunta: «Can the one who kept silent be forgiven?»
 ---
 
 ## Publicado
@@ -69,3 +90,16 @@ Traducción de los guiones de `lote-02.md` que ya están cerrados en castellano.
     > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
   - **Poll (Instagram):** «Guilty or innocent?» · Guilty / Innocent.
   - **Subido 2026-12-01 desde Chrome:** Instagram thecodexnds (https://www.instagram.com/thecodexnds/reel/DgZ-b2TBO3y/). Falta fijar el comentario y la encuesta desde la app.
+- **07 Íñigo and Tomás** (lista 2026-12-02): `assets/videos/lore02en_07_inigo_and_tomas_remotion.mp4` (Remotion, `Lore02en07`, 83,8 s). Misma puesta en escena que el castellano; cita de Íñigo con su voz de ElevenLabs en inglés.
+  - **Instagram (thecodexnds):**
+    > Can the one who kept silent be forgiven?
+    >
+    > Íñigo Albar, captain of the Column of Lazarus, had the rank to stand up to the Tribunal when it came for Lope, the man he loved. He kept silent to keep his command, and Lope burned.
+    > Father Tomás, the parish priest, had no command: he shut the door of his church and did not give up his boys. Today he marches with them under Íñigo's banner. Íñigo never gives him an order.
+    >
+    > Leave your verdict in the comments.
+    > Coming soon to your Nintendo DS.
+    >
+    > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
+  - **Poll (Instagram):** «Can he be forgiven?» · Yes / No.
+  - **Subido 2026-12-02 desde Chrome:** Instagram thecodexnds (https://www.instagram.com/thecodexnds/reel/DgcVNdDBxod/, comentario puesto). Falta fijar el comentario y la encuesta desde la app.
