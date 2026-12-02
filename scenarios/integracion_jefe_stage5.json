@@ -1,7 +1,7 @@
 {
   "name": "integracion_jefe_stage5",
-  "description": "Verifica en la ROM por defecto (dungeonds.nds) que el stage 5 es el primer jefe (Abanderado), que entra en intro/combate/victoria y que al vencerlo se abren las barreras para seguir al stage 6.",
-  "suite": true,
+  "description": "RETIRADO de la suite (decision del coordinador, deuda tecnica 2 dic): es del roguelike (etapas), no del ARPG; el jefe no sale del estado 0 en la ROM del ARPG. Verifica en la ROM por defecto (dungeonds.nds) que el stage 5 es el primer jefe (Abanderado), que entra en intro/combate/victoria y que al vencerlo se abren las barreras para seguir al stage 6.",
+  "suite": false,
   "rom": "../dungeonds.nds",
   "state": {
     "elf": "../.ds-game-dev/build/out/dungeonds.elf",

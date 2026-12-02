@@ -57,6 +57,10 @@ extern volatile uint8_t g_verja_shadow_off;   // scenarios only: 1 hides it
 void hwshadow_screen_regs(int sub);
 // Software shadows selected: no OBJ window.
 void hwshadow_regs_off(void);
-
+#endif
+#if !HW_SHADOWS
+// The room pool and the room light still report their buffers/gate light; with software shadows there is no hardware cache to keep.
+static inline void hwshadow_invalidate_range(const void *lo, const void *hi) { (void)lo; (void)hi; }
+static inline void hwshadow_verja_set(const uint16_t *palette, const uint8_t *shadow, int r0, int rows, int dir) { (void)palette; (void)shadow; (void)r0; (void)rows; (void)dir; }
 #endif
 #endif

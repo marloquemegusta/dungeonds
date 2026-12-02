@@ -1,6 +1,6 @@
 {
   "name": "enemy_ojo_sentencia_alcanza_al_heroe_quieto",
-  "description": "Ojo 84 ground px west of a still, mortal hero in the open south hall (clear line, verified with the game's los test in tools/ojo_scenes.py). It stops and the green band follows the hero for 40 frames (TRACK), the line freezes for 20 (LOCK) and the mouth beam costs exactly 1 hit (5 -> 4) when it falls.",
+  "description": "Vida del heroe en puntos del ARPG (DESIGN.md linea 21 «Vida en puntos», base 100 llenos; un golpe de este enemigo quita 30, cifra [TUNABLE-PLACEHOLDER] de gameplay): antes eran 5 corazones. Ojo 84 ground px west of a still, mortal hero in the open south hall (clear line, verified with the game's los test in tools/ojo_scenes.py). It stops and the green band follows the hero for 40 frames (TRACK), the line freezes for 20 (LOCK) and the mouth beam costs exactly 1 hit (5 -> 4) when it falls.",
   "tags": [
     "ojo-tribunal"
   ],
@@ -496,7 +496,7 @@
       {
         "at": "siguiendo",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "siguiendo_6",
@@ -511,7 +511,7 @@
       {
         "at": "fijada",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "fijada_14",
@@ -521,17 +521,17 @@
       {
         "at": "fijada_14",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "haz",
         "field": "player_hp",
-        "equals": 4
+        "equals": 70
       },
       {
         "at": "despues",
         "field": "player_hp",
-        "equals": 4
+        "equals": 70
       },
       {
         "at": "despues",

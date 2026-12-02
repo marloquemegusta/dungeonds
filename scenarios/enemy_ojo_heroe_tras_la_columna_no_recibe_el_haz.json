@@ -1,6 +1,6 @@
 {
   "name": "enemy_ojo_heroe_tras_la_columna_no_recibe_el_haz",
-  "description": "Ojo at (300,528) level with the pillar x352-383,y520-535; hero at (420,550) east of it with a clear line (checked with the game's los test). When the line freezes the hero walks north 20 frames to about y537, where the line from the Ojo crosses the pillar (checked for the whole range of possible end positions). The sentence still fires, at the frozen point, and he is not hurt (5 hp).",
+  "description": "Vida del heroe en puntos del ARPG (DESIGN.md linea 21 «Vida en puntos», base 100 llenos; un golpe de este enemigo quita 30, cifra [TUNABLE-PLACEHOLDER] de gameplay): antes eran 5 corazones. Ojo at (300,528) level with the pillar x352-383,y520-535; hero at (420,550) east of it with a clear line (checked with the game's los test). When the line freezes the hero walks north 20 frames to about y537, where the line from the Ojo crosses the pillar (checked for the whole range of possible end positions). The sentence still fires, at the frozen point, and he is not hurt (5 hp).",
   "tags": [
     "ojo-tribunal"
   ],
@@ -478,7 +478,7 @@
       {
         "at": "fijada",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "oculto",
@@ -488,12 +488,12 @@
       {
         "at": "haz",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "despues",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "despues",

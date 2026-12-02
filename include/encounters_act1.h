@@ -320,5 +320,8 @@ typedef struct { uint32_t keys; int touch_down, touch_x, touch_y; } EncBotInput;
 void enc_bot_step(const EncBotView *v, Enemy *enemies, int max_enemies, EncBotInput *out);
 #endif
 
+#else  // !ENCOUNTERS_PROTO (sandbox, bestiary, stress, godrays ROMs): the shared draw/damage code calls these; with no encounters there is nothing to report
+static inline int enc_scene_pulse(int slot) { (void)slot; return 0; }
+static inline int enc_anselmo_bounces(const Enemy *e) { (void)e; return 0; }
 #endif // ENCOUNTERS_PROTO
 #endif // ENCOUNTERS_ACT1_H

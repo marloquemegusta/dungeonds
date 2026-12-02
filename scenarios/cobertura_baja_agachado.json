@@ -1,5 +1,6 @@
 {
   "name": "cobertura_baja_agachado",
+  "rom": "dungeonds-cathedral-sandbox.nds",
   "description": "cathedral-sandbox ROM (seed 0xC0DE1234, banco_grupo4 at world 280,832; see tools/cobertura_scenes.py). The hero hugs the west face of the first bench row (x 281, y 862 -> 854). He crouches only while he pushes RIGHT toward the bench (pose, then crouched walk at half speed, also diagonal up-right); pushing only UP along the face he stands. An Ojo at (372,854) beams west along y ~854 across 64 px of low-cover cells (x 288..351): crouched he takes no damage. On the next gaze the stylus touches, he stands up and the same line hits him (5 -> 4 hp).",
   "tags": [
     "coberturas",
