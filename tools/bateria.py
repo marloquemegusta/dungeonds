@@ -108,6 +108,9 @@ def main():
         cnt[r[1]] = cnt.get(r[1], 0) + 1
     print("BATERIA", " ".join("%s=%d" % kv for kv in sorted(cnt.items())), "total=%d" % len(res), "out=%s" % out)
     (out / "bateria.json").write_text(json.dumps(sorted(res), indent=1), encoding="utf-8")
+    if not res:   # nothing ran (e.g. the filter only matched "suite": false scenarios): never a green run
+        print("ERROR: ningun escenario de suite se ha ejecutado", file=sys.stderr)
+        sys.exit(2)
     sys.exit(0 if set(cnt) <= {"PASS"} else 1)
 
 
