@@ -1,6 +1,6 @@
 {
  "name": "levantar2_gesto",
- "description": "Elias's chaining gesture (DESIGN.md 18): a touch on a reeling Exvoto chains it and the gesture starts (active, facing it, frame advancing, 3 ticks per photo); the pad cuts it on that very frame and the hero walks.",
+ "description": "Medido: el pad corta el gesto a los 2 frames de pulsar (RIGHT 2 frames antes de w1; con 1 ya no basta desde que las ROMs de laboratorio arrancan dentro de la Nave 1, commit 7d320c64, main.c arena_restart; con la ROM anterior bastaba 1 frame). Elias's chaining gesture (DESIGN.md 18): a touch on a reeling Exvoto chains it and the gesture starts (active, facing it, frame advancing, 3 ticks per photo); the pad cuts it on that very frame and the hero walks.",
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds-levantar-prueba-perf.elf",
   "symbols": {
@@ -344,7 +344,7 @@
   },
   {
    "button_down": "RIGHT",
-   "frames": 1,
+   "frames": 2,
    "state_capture": "w1"
   },
   {
