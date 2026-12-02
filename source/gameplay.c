@@ -336,31 +336,8 @@ static int tomas_takes_blow(Enemy *e, int damage) {
 }
 #endif
 
-#ifdef DAMAGE_TRACE
-// Debug build only (build-project.ps1 -Define DAMAGE_TRACE=1): who hurts whom. [0] = calls; then 16 callers of 4 words {return address of the
-// enemy_hit / enemy_hit_quiet call, hits on foes, hits on allies, bit per victim type (BEBE = bit 6)}; decode the address with addr2line on the ELF.
-volatile uint32_t g_dmg_trace[1 + 16 * 4];
-volatile uint32_t g_ign_trace[2];   // last caller of burn_ignite_src and how many times it was called
-static uint32_t s_dmg_caller;
-#endif
 static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int quiet) {
     if (!e || !e->active || e->hp <= 0 || e->state == ENEMY_STATE_EMERGE || e->state == ENEMY_STATE_REMATE) return;
-#ifdef DAMAGE_TRACE
-    {
-        const int sl = (int)(e - g_enemies);
-        const uint32_t ra = s_dmg_caller;
-        const int ally = sl >= 0 && sl < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[sl];
-        g_dmg_trace[0]++;
-        for (int k = 0; k < 16; k++) {
-            volatile uint32_t *r = &g_dmg_trace[1 + k * 4];
-            if (r[0] == 0) r[0] = ra;
-            if (r[0] != ra) continue;
-            r[ally ? 2 : 1]++;
-            r[3] |= 1u << (uint32_t)e->type;
-            break;
-        }
-    }
-#endif
 #if ENCOUNTERS_PROTO
     if (enemy_is_leonor(e)) return;              // Sor Leonor of the Huida de Terror: nothing hurts her (rays, punches, Glifo, fire, blasts)
     if (enc_anselmo_bounces(e)) {                // Padre Anselmo while a farol burns: the blow rebounds (spark and hit sound, no damage, no number)
@@ -474,16 +451,10 @@ void enemy_suspend_update(Enemy *enemies, int max_enemies) {
 }
 
 void enemy_hit(Enemy *e, int damage, fixed hit_vx, fixed hit_vy) {
-#ifdef DAMAGE_TRACE
-    s_dmg_caller = (uint32_t)__builtin_return_address(0);
-#endif
     enemy_damage(e, damage, hit_vx, hit_vy, 0);
 }
 
 void enemy_hit_quiet(Enemy *e, int damage) {
-#ifdef DAMAGE_TRACE
-    s_dmg_caller = (uint32_t)__builtin_return_address(0);
-#endif
     enemy_damage(e, damage, 0, 0, 1);
 }
 
@@ -503,10 +474,6 @@ void enemy_expire(Enemy *e) {
 // Llama Votiva / Cilicio: the figure of the relic (pts/s) is the damage of the fire THEY light, per enemy, in a side array
 // (sizeof(Enemy) is fixed). Other burns (Quemadura lines, Pira...) keep BURN_BASE_DPS.
 void burn_ignite_src(Enemy *e, int dps) {
-#ifdef DAMAGE_TRACE
-    g_ign_trace[0] = (uint32_t)__builtin_return_address(0);
-    g_ign_trace[1]++;
-#endif
     burn_ignite(e);
     const int slot = (int)(e - g_enemies);
     if (!e->burning || slot < 0 || slot >= MAX_GAMEPLAY_ENEMIES || dps <= 0) return;
