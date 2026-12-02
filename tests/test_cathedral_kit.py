@@ -42,7 +42,11 @@ class CathedralKitContractTest(unittest.TestCase):
             piece = enum_name[len("STRIP_PIECE_"):].lower()
             piece = aliases.get(piece, piece)
             self.assertEqual(baker.PIECE_IDS[next(k for k in baker.PIECE_IDS if k.upper() == piece.upper())], i, enum_name)
-        self.assertEqual(len(baker.PIECE_IDS), len(names) - 2)
+        # The room pieces (ids 200+) are #defines outside the enum, with the same ids as the baker.
+        room_defs = {m.group(1).lower(): int(m.group(2))
+                     for m in re.finditer(r"#define\s+STRIP_PIECE_(\w+)\s+(\d+)", header)}
+        self.assertEqual({k: room_defs.get(k) for k in baker.ROOM_PIECE_IDS}, baker.ROOM_PIECE_IDS)
+        self.assertEqual(len(baker.PIECE_IDS) - len(baker.ROOM_PIECE_IDS), len(names) - 2)
 
 
 if __name__ == "__main__":

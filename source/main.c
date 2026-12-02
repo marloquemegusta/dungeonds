@@ -1250,7 +1250,7 @@ static void draw_telegraph_pulse(uint16_t *buffer, int cx, int cy, int state_tim
 }
 
 // ---- Levantar: how a raised ally is told apart from a live enemy (DESIGN.md 18, option A: dead wax) ----
-// A · dead wax: the body goes to cold, dirty wax, an ash green-grey darker than the living one (shading kept through the luma).
+// A Â· dead wax: the body goes to cold, dirty wax, an ash green-grey darker than the living one (shading kept through the luma).
 // dark: under the aura of a raised Super Monja the Monja de cera (no spider art) goes darker still (lev_tier3.c).
 static const uint16_t *sprite_wax_dead(const uint16_t *src, const uint16_t *runs, int pitch, int bw, int bh, int dark) {
     if (pitch * bh > 64 * 64) return src;

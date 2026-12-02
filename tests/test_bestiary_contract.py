@@ -160,9 +160,14 @@ class TestBestiaryContract(unittest.TestCase):
             nframes = data[3]
             doffs = struct.unpack_from('<8I', data, 520)
             d0_off = doffs[0]
-            bx, by, bw, bh, f0_off = struct.unpack_from('<4BI', data, d0_off + 4)
-            pool_off = d0_off + 4 + 8 * nframes
-            px = np.frombuffer(data, dtype=np.uint8, count=bw * bh, offset=pool_off + f0_off).reshape((bh, bw))
+            dsizes = struct.unpack_from('<8I', data, 552)
+            block = data[d0_off:d0_off + dsizes[0]]
+            if struct.unpack_from('<H', data, 0)[0] == 0x4252:  # LZ10 por direccion
+                from tools.lz10 import lz10_decompress
+                block = lz10_decompress(block)
+            bx, by, bw, bh, f0_off = struct.unpack_from('<4BI', block, 4)
+            pool_off = 4 + 8 * nframes
+            px = np.frombuffer(block, dtype=np.uint8, count=bw * bh, offset=pool_off + f0_off).reshape((bh, bw))
 
             # Every dark source pixel (L1 RGB sum < 60 in 8-bit) that is opaque in the portrait
             # must map to a dark BGR555 palette color (L1 RGB555 sum <= 12), never a bright white dot.

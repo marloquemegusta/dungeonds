@@ -721,7 +721,7 @@ def catedral_phase_map():
     from what the rooms place, so the kit fits the 1024 tiles. banco_entero is not listed: it is only
     the source of banco_grupo4 / banco_grupo4_roto, which are the benches the rooms place."""
     phases = encounter_phase_map()
-    phases.update({name: list(p) for name, p in ROOM_PHASES.items() if name in PIECE_IDS})
+    phases.update({name: list(p) for name, p in ROOM_PHASES.items() if name in ROOM_PROPS})
     # Lapidas: fuera del kit de las salas (presupuesto de 1024 tiles: con las piezas nuevas no caben ni
     # con una sola fase). enc_place_lapidas() no encuentra estampa y no coloca ninguna. Poner a True para
     # volver a hornearlas (LAPIDA_PHASES) cuando el presupuesto lo permita.
