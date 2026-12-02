@@ -13,8 +13,10 @@ archivo: punch/gancho_d4.bin
 archivo: punch/gancho_d7.bin
 archivo: punch/pray_d4.bin
 archivo: punch/pray_d5.bin
-archivo: punch/punch_a_d0.bin
+archivo: punch/pray_d6.bin
 archivo: punch/punch_a_d4.bin
+archivo: punch/punch_a_d7.bin
+archivo: punch/punch_b_d0.bin
 archivo: punch/punch_b_d4.bin
 archivo: punch/punch_b_d7.bin
 archivo: rooms/sala_00.rmk

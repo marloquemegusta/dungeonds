@@ -19,6 +19,7 @@ int room_pool_fs_ready(void) {
 // Plain .bss: the loader overwrites it, the start-up clear costs a few ms once.
 static uint8_t s_pool[ROOM_POOL_BYTES] __attribute__((aligned(4)));
 static uint32_t s_pool_top;
+static uint32_t s_pool_epoch;     // +1 per room_pool_reset: owners that cache pointers into the pool compare it (room_pool_epoch)
 
 void room_pool_reset(void) {
 #if HW_SHADOWS
@@ -26,6 +27,7 @@ void room_pool_reset(void) {
     hwshadow_invalidate_range(s_pool, s_pool + ROOM_POOL_BYTES);
 #endif
     s_pool_top = 0;
+    s_pool_epoch++;
 }
 
 void *room_pool_alloc(uint32_t bytes) {
@@ -46,6 +48,7 @@ void room_pool_rewind(uint32_t mark) {
     s_pool_top = mark;
 }
 
+uint32_t room_pool_epoch(void) { return s_pool_epoch; }
 uint32_t room_pool_used(void) { return s_pool_top; }
 uint32_t room_pool_free(void) { return (uint32_t)ROOM_POOL_BYTES - s_pool_top; }
 uint32_t room_pool_capacity(void) { return ROOM_POOL_BYTES; }

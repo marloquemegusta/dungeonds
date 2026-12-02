@@ -2131,13 +2131,16 @@ static void hud_px(uint16_t *buffer, int x, int y, uint16_t c) {
     buffer[y * SCREEN_W + x] = c;
 }
 
-static void hud_text(uint16_t *buffer, int x, int y, const char *s, uint16_t ink) {
+// w = hud_text_width(s), when the caller has measured it already (to centre the text).
+static void hud_text_w(uint16_t *buffer, int x, int y, const char *s, uint16_t ink, int w) {
     const uint16_t shadow = RGB15(1, 1, 2) | BIT(15);
-    int w = hud_text_width(s);
     int rows = bestiary_font_line_height() + 1;
     for (int row = 0; row < rows; row++) dirty_row(y + row, x, x + w + 2);
     bestiary_font_draw_utf8(buffer, x + 1, y + 1, s, shadow);
     bestiary_font_draw_utf8(buffer, x, y, s, ink);
+}
+static void hud_text(uint16_t *buffer, int x, int y, const char *s, uint16_t ink) {
+    hud_text_w(buffer, x, y, s, ink, hud_text_width(s));
 }
 
 static void hud_square(uint16_t *buffer, int x, int y, int size, uint16_t fill, uint16_t edge) {
@@ -2258,62 +2261,134 @@ static void hud_level(uint16_t *buffer) {
 #define MANA_FLASH_FRAMES 32          // Levantar without mana: the reliquary blinks (4 phases of 8 frames, ~0.5 s)
 static int s_mana_flash = 0;
 #endif
-// Draws a pre-rendered 3D vessel (Chalice or Reliquary) with procedural liquid inside its hollow bowl.
-// Empty pixels above the liquid level stay 100% transparent so the floor shows through.
-static void draw_hud_vessel(uint16_t *buffer, int x0, int y0, int w, int h,
-                            const uint16_t *sprite, const int8_t *xl_tab, const int8_t *xr_tab,
+// A HUD picture composed once and blitted by its runs of painted pixels (0 = transparent, nothing is written there). The vessels (their liquid
+// level) and the xp chain (its lit links) only change when their fill does, so the picture is composed again then and each frame copies the runs, as
+// the actor blit does. The pictures sit wholly on the screen (fixed corners of the HUD). Their memory (pixels, runs) comes from the room pool
+// (hud_pics_pool_attach, loading screen), not from the program's own RAM; without it (the pool does not have the room, or it was emptied since) the same
+// paint functions write straight onto the page every frame, which makes the same image.
+typedef struct { uint16_t *px; uint16_t *runs; uint16_t *row_start; int w, h, key, cap; } HudPic;   // cap: entries of runs
+static HudPic s_pic_caliz = { NULL, NULL, NULL, HUD_CALIZ_W, HUD_CALIZ_H, -1, 96 };       // most runs any liquid level makes (offline): 89
+static HudPic s_pic_ampolla = { NULL, NULL, NULL, HUD_AMPOLLA_W, HUD_AMPOLLA_H, -1, 96 };  // 91
+static HudPic s_pic_cadena = { NULL, NULL, NULL, HUD_CADENA_W, HUD_CADENA_H, -1, 64 };     // 50
+static uint32_t s_hud_pool_epoch;
+static int s_hud_pool_ok;
+
+// Every sub-block (pixels, runs, row starts) takes a whole number of 32-bit words, so each picture's pixels start word-aligned (the pool is word-aligned)
+// and the run blit (copy_run) takes its straight word path, as it does for the sprites.
+static int hud_even(int halfwords) { return (halfwords + 1) & ~1; }
+static uint32_t hudpic_bytes(const HudPic *p) { return (uint32_t)(hud_even(p->w * p->h) + hud_even(p->cap) + hud_even(p->h + 1)) * 2u; }
+
+void hud_pics_pool_attach(void) {
+    HudPic *const pics[3] = { &s_pic_caliz, &s_pic_ampolla, &s_pic_cadena };
+    s_hud_pool_ok = 0;
+    uint32_t total = 0;
+    for (int i = 0; i < 3; i++) total += hudpic_bytes(pics[i]);
+    uint16_t *mem = (uint16_t *)room_pool_alloc(total);
+    if (!mem) return;
+    for (int i = 0; i < 3; i++) {
+        HudPic *p = pics[i];
+        p->px = mem;        mem += hud_even(p->w * p->h);
+        p->runs = mem;      mem += hud_even(p->cap);
+        p->row_start = mem; mem += hud_even(p->h + 1);
+        p->key = -1;
+    }
+    s_hud_pool_epoch = room_pool_epoch();
+    s_hud_pool_ok = 1;
+}
+static int hud_pics_ready(void) { return s_hud_pool_ok && s_hud_pool_epoch == room_pool_epoch(); }
+
+// The runs of the composed picture; 0 if they do not fit their list (the picture is then painted straight onto the page).
+static int hudpic_runs(HudPic *p) {
+    int n = 0;
+    for (int y = 0; y < p->h; y++) {
+        p->row_start[y] = (uint16_t)n;
+        const uint16_t *row = p->px + y * p->w;
+        int x = 0;
+        while (x < p->w) {
+            if (!row[x]) { x++; continue; }
+            const int st = x;
+            while (x < p->w && row[x]) x++;
+            if (n >= p->cap) return 0;
+            p->runs[n++] = (uint16_t)(st | ((x - st) << 8));
+        }
+    }
+    p->row_start[p->h] = (uint16_t)n;
+    return 1;
+}
+
+static void hudpic_blit(const HudPic *p, uint16_t *buffer, int x0, int y0) {
+    for (int y = 0; y < p->h; y++) {
+        const int sy = y0 + y;
+        if (sy < 0 || sy >= SCREEN_H) continue;
+        dirty_row(sy, x0, x0 + p->w);
+        blit_runs_span(buffer + sy * SCREEN_W + x0, p->px + y * p->w, p->runs + p->row_start[y], p->runs + p->row_start[y + 1], 0, p->w);
+    }
+}
+
+// Row y of a vessel: writes only the painted pixels (the sprite's and the liquid's) into out[0..w); the other pixels stay as they are.
+static void hud_vessel_row(uint16_t *out, int y, int w, const uint16_t *sprite, const int8_t *xl_tab, const int8_t *xr_tab,
+                           int bowl_top, int bowl_bot, int fill_y, int is_mana) {
+    int xl = xl_tab[y], xr = xr_tab[y];
+    int has_liq = (xl >= 0 && xr > xl && y >= fill_y && y >= bowl_top && y <= bowl_bot);
+    int cx2 = xl + xr;
+    int half_w = (xr - xl) > 1 ? (xr - xl) >> 1 : 1;
+    const uint16_t *row = &sprite[y * w];
+    for (int x = 0; x < w; x++) {
+        uint16_t c = row[x];
+        if (c != 0) {
+            out[x] = c;
+        } else if (has_liq && x > xl && x < xr) {
+            if (y == fill_y) {
+                out[x] = is_mana
+                    ? (uint16_t)(RGB15(9, 13, 23) | BIT(15))
+                    : (uint16_t)(RGB15(22, 7, 7) | BIT(15));
+            } else {
+                // Integer cylindrical shading across x (0..100 scale)
+                int dx_abs = (x * 2) - cx2;
+                if (dx_abs < 0) dx_abs = -dx_abs;
+                int nx8 = (dx_abs * 4) / half_w; // 0..8
+                int shade = 16 - ((nx8 * nx8) >> 3);
+                if (shade < 6) shade = 6;
+                if (is_mana) {
+                    int r = (4 * shade) >> 4;
+                    int g = (7 * shade) >> 4;
+                    int b = (17 * shade) >> 4;
+                    out[x] = (uint16_t)(RGB15(r, g, b) | BIT(15));
+                } else {
+                    int r = (17 * shade) >> 4;
+                    int g = (3 * shade) >> 4;
+                    int b = (3 * shade) >> 4;
+                    out[x] = (uint16_t)(RGB15(r, g, b) | BIT(15));
+                }
+            }
+        }
+    }
+}
+
+// Draws a pre-rendered 3D vessel (Chalice or Reliquary) with procedural liquid inside its hollow bowl. The picture depends on the liquid level only.
+static void draw_hud_vessel(uint16_t *buffer, int x0, int y0, HudPic *pic, const uint16_t *sprite, const int8_t *xl_tab, const int8_t *xr_tab,
                             int bowl_top, int bowl_bot, int value, int max, int is_mana) {
+    const int w = pic->w, h = pic->h;
     if (value < 0) value = 0;
     if (value > max) value = max;
     int span_h = bowl_bot - bowl_top + 1;
     int filled = (max > 0 && span_h > 0) ? (value * span_h) / max : 0;
     int fill_y = bowl_bot + 1 - filled;
 
-    for (int y = 0; y < h; y++) {
-        int sy = y0 + y;
-        if (sy < 0 || sy >= SCREEN_H) continue;
-        int xl = xl_tab[y], xr = xr_tab[y];
-        int has_liq = (xl >= 0 && xr > xl && y >= fill_y && y >= bowl_top && y <= bowl_bot);
-        int cx2 = xl + xr;
-        int half_w = (xr - xl) > 1 ? (xr - xl) >> 1 : 1;
-        const uint16_t *row = &sprite[y * w];
-
-        int d0 = x0 < 0 ? 0 : x0;
-        int d1 = (x0 + w) > SCREEN_W ? SCREEN_W : (x0 + w);
-        if (d0 < d1) dirty_row(sy, d0, d1);
-
-        for (int x = 0; x < w; x++) {
-            int sx = x0 + x;
-            if (sx < 0 || sx >= SCREEN_W) continue;
-            uint16_t c = row[x];
-            if (c != 0) {
-                buffer[sy * SCREEN_W + sx] = c;
-            } else if (has_liq && x > xl && x < xr) {
-                if (y == fill_y) {
-                    buffer[sy * SCREEN_W + sx] = is_mana
-                        ? (uint16_t)(RGB15(9, 13, 23) | BIT(15))
-                        : (uint16_t)(RGB15(22, 7, 7) | BIT(15));
-                } else {
-                    // Integer cylindrical shading across x (0..100 scale)
-                    int dx_abs = (x * 2) - cx2;
-                    if (dx_abs < 0) dx_abs = -dx_abs;
-                    int nx8 = (dx_abs * 4) / half_w; // 0..8
-                    int shade = 16 - ((nx8 * nx8) >> 3);
-                    if (shade < 6) shade = 6;
-                    if (is_mana) {
-                        int r = (4 * shade) >> 4;
-                        int g = (7 * shade) >> 4;
-                        int b = (17 * shade) >> 4;
-                        buffer[sy * SCREEN_W + sx] = (uint16_t)(RGB15(r, g, b) | BIT(15));
-                    } else {
-                        int r = (17 * shade) >> 4;
-                        int g = (3 * shade) >> 4;
-                        int b = (3 * shade) >> 4;
-                        buffer[sy * SCREEN_W + sx] = (uint16_t)(RGB15(r, g, b) | BIT(15));
-                    }
-                }
-            }
+    if (hud_pics_ready() && pic->px) {
+        if (pic->key != fill_y) {
+            pic->key = fill_y;
+            memset(pic->px, 0, (size_t)w * (size_t)h * sizeof(uint16_t));
+            for (int y = 0; y < h; y++) hud_vessel_row(pic->px + y * w, y, w, sprite, xl_tab, xr_tab, bowl_top, bowl_bot, fill_y, is_mana);
+            if (!hudpic_runs(pic)) { pic->key = -1; s_hud_pool_ok = 0; }   // (cannot happen: the lists hold the most any level makes) paint straight from now on
         }
+        if (s_hud_pool_ok) { hudpic_blit(pic, buffer, x0, y0); return; }
+    }
+    for (int y = 0; y < h; y++) {
+        const int sy = y0 + y;
+        if (sy < 0 || sy >= SCREEN_H) continue;
+        dirty_row(sy, x0, x0 + w);
+        hud_vessel_row(buffer + sy * SCREEN_W + x0, y, w, sprite, xl_tab, xr_tab, bowl_top, bowl_bot, fill_y, is_mana);
     }
 }
 
@@ -2332,27 +2407,38 @@ static void draw_hud_sprite(uint16_t *buffer, int x0, int y0, int w, int h, cons
     }
 }
 
-static void draw_hud_chain(uint16_t *buffer, int x0, int y0, int w, int h, const uint16_t *sprite, int fill_x) {
-    for (int y = 0; y < h; y++) {
-        int sy = y0 + y;
-        if (sy < 0 || sy >= SCREEN_H) continue;
-        int d0 = x0 < 0 ? 0 : x0;
-        int d1 = (x0 + w) > SCREEN_W ? SCREEN_W : (x0 + w);
-        if (d0 < d1) dirty_row(sy, d0, d1);
-        const uint16_t *row = &sprite[y * w];
-        for (int x = 0; x < w; x++) {
-            int sx = x0 + x;
-            if (sx < 0 || sx >= SCREEN_W) continue;
-            uint16_t c = row[x];
-            if (c == 0) continue;
-            if (x >= fill_x) {
-                int r = ((c & 31) * 5) >> 4;
-                int g = (((c >> 5) & 31) * 5) >> 4;
-                int b = (((c >> 10) & 31) * 5) >> 4;
-                c = (uint16_t)(RGB15(r, g, b) | BIT(15));
-            }
-            buffer[sy * SCREEN_W + sx] = c;
+// Row y of the xp chain: the sprite's painted pixels into out[0..w), the links from fill_x on dimmed.
+static void hud_chain_row(uint16_t *out, int y, int w, const uint16_t *sprite, int fill_x) {
+    const uint16_t *row = &sprite[y * w];
+    for (int x = 0; x < w; x++) {
+        uint16_t c = row[x];
+        if (c == 0) continue;
+        if (x >= fill_x) {
+            int r = ((c & 31) * 5) >> 4;
+            int g = (((c >> 5) & 31) * 5) >> 4;
+            int b = (((c >> 10) & 31) * 5) >> 4;
+            c = (uint16_t)(RGB15(r, g, b) | BIT(15));
         }
+        out[x] = c;
+    }
+}
+
+static void draw_hud_chain(uint16_t *buffer, int x0, int y0, HudPic *pic, const uint16_t *sprite, int fill_x) {
+    const int w = pic->w, h = pic->h;
+    if (hud_pics_ready() && pic->px) {
+        if (pic->key != fill_x) {
+            pic->key = fill_x;
+            memset(pic->px, 0, (size_t)w * (size_t)h * sizeof(uint16_t));
+            for (int y = 0; y < h; y++) hud_chain_row(pic->px + y * w, y, w, sprite, fill_x);
+            if (!hudpic_runs(pic)) { pic->key = -1; s_hud_pool_ok = 0; }
+        }
+        if (s_hud_pool_ok) { hudpic_blit(pic, buffer, x0, y0); return; }
+    }
+    for (int y = 0; y < h; y++) {
+        const int sy = y0 + y;
+        if (sy < 0 || sy >= SCREEN_H) continue;
+        dirty_row(sy, x0, x0 + w);
+        hud_chain_row(buffer + sy * SCREEN_W + x0, y, w, sprite, fill_x);
     }
 }
 
@@ -2458,7 +2544,7 @@ static void draw_run_hud(uint16_t *buffer) {
             const uint16_t num_ink = RGB15(27, 24, 18) | BIT(15);
             const int cal_x = 4, cal_y = SCREEN_H - HUD_CALIZ_H;
             const int amp_x = SCREEN_W - HUD_AMPOLLA_W - 6, amp_y = SCREEN_H - HUD_AMPOLLA_H;
-            draw_hud_vessel(buffer, cal_x, cal_y, HUD_CALIZ_W, HUD_CALIZ_H, g_hud_caliz,
+            draw_hud_vessel(buffer, cal_x, cal_y, &s_pic_caliz, g_hud_caliz,
                             g_hud_caliz_xl, g_hud_caliz_xr, HUD_CALIZ_BOWL_TOP, HUD_CALIZ_BOWL_BOT,
                             g_player_state.hp, g_player_state.max_hp, 0);
 #if ENCOUNTERS_PROTO
@@ -2467,17 +2553,19 @@ static void draw_run_hud(uint16_t *buffer) {
             const int mana_blink_off = 0;
 #endif
             if (!mana_blink_off)
-                draw_hud_vessel(buffer, amp_x, amp_y, HUD_AMPOLLA_W, HUD_AMPOLLA_H, g_hud_ampolla,
+                draw_hud_vessel(buffer, amp_x, amp_y, &s_pic_ampolla, g_hud_ampolla,
                                 g_hud_ampolla_xl, g_hud_ampolla_xr, HUD_AMPOLLA_BOWL_TOP, HUD_AMPOLLA_BOWL_BOT,
                                 g_player_state.mana, g_player_state.max_mana, 1);
 
             snprintf(line, sizeof(line), "%d", g_player_state.hp);
-            int lx = cal_x + (HUD_CALIZ_W - hud_text_width(line)) / 2;
-            hud_text(buffer, lx, cal_y - 12, line, num_ink);
+            const int lw = hud_text_width(line);
+            int lx = cal_x + (HUD_CALIZ_W - lw) / 2;
+            hud_text_w(buffer, lx, cal_y - 12, line, num_ink, lw);
 
             snprintf(line, sizeof(line), "%d", g_player_state.mana);
-            int rx = amp_x + (HUD_AMPOLLA_W - hud_text_width(line)) / 2;
-            hud_text(buffer, rx, amp_y - 12, line, mana_blink_off ? (uint16_t)(RGB15(27, 8, 6) | BIT(15)) : num_ink);
+            const int rw = hud_text_width(line);
+            int rx = amp_x + (HUD_AMPOLLA_W - rw) / 2;
+            hud_text_w(buffer, rx, amp_y - 12, line, mana_blink_off ? (uint16_t)(RGB15(27, 8, 6) | BIT(15)) : num_ink, rw);
         }
 #if ENCOUNTERS_PROTO
         {   // Active spell Viril Solar to the left of the Reliquary.
@@ -2495,13 +2583,14 @@ static void draw_run_hud(uint16_t *buffer) {
             if (fill_x > HUD_CADENA_W) fill_x = HUD_CADENA_W;
             const int cx = (SCREEN_W - HUD_CADENA_W) / 2;
             const int cy = SCREEN_H - HUD_CADENA_H;
-            draw_hud_chain(buffer, cx, cy, HUD_CADENA_W, HUD_CADENA_H, g_hud_cadena, fill_x);
+            draw_hud_chain(buffer, cx, cy, &s_pic_cadena, g_hud_cadena, fill_x);
 
             char nv_txt[24];
             if (ready) snprintf(nv_txt, sizeof(nv_txt), "Nv %d · Duerme", g_arpg.level);
             else snprintf(nv_txt, sizeof(nv_txt), "Nv %d", g_arpg.level);
-            int nx = (SCREEN_W - hud_text_width(nv_txt)) / 2;
-            hud_text(buffer, nx, cy - 12, nv_txt, lvl_ink);
+            const int nw = hud_text_width(nv_txt);
+            int nx = (SCREEN_W - nw) / 2;
+            hud_text_w(buffer, nx, cy - 12, nv_txt, lvl_ink, nw);
         }
 #endif
 #if ENCOUNTERS_PROTO
@@ -4670,6 +4759,7 @@ int main(void) {
             s_menu_ignore_held_touch = touch_down;
         }
         if (boss_frozen() && !menu_is_open()) {
+            glifo_release_io();                       // the boss intro / victory screen freezes the game: no clip file left open
             if (boss_snapshot_pending()) {            // first, while the floor is still on screen (it takes a few frames)
                 boss_snapshot_all();
             }
@@ -4694,6 +4784,7 @@ int main(void) {
 #endif
         if (camp_active()) {
             // The camp: walk, focus a prop, interact. The dungeon systems stay off.
+            glifo_release_io();                       // the camp runs none of the dungeon systems
             camp_floor_light_tick((int)s_vblank_count);
             if (!(g_arpg.tips & ARPG_TIP_DORMIR) && g_arpg.xp >= (uint32_t)arpg_xp_needed(g_arpg.level)) {
                 arpg_tip_take(ARPG_TIP_DORMIR);
@@ -4754,11 +4845,13 @@ int main(void) {
             // stayed that way (camp_clear_page only repaints dirty spans afterwards).
             if (camp_active()) { entered_camp = 1; s_cam_x = 0; s_cam_y = CAMP_CAM_Y; }
 #endif
+            const int hit_stopped = g_hitstop_frames > 0;   // (a hit freeze is a few frames: the clip read-ahead goes on through it)
             simulate = g_hitstop_frames <= 0 && s_transition == TRANSITION_NONE &&
                        !menu_is_open() && !ENC_STOPPED() && !LAB_PAUSED() &&
                        (!s_strip_mode || !g_player_state.is_dead) && !entered_camp;
             if (!menu_is_open() && !simulate) g_hitstop_frames--;
-            if (menu_is_open()) glifo_release_io();   // pause / level-up / inventory: no file left open by the clip read-ahead
+            // Every freeze but the hit freeze (menus, dialogs, boss intro and victory, scene of Leonor, screen transitions, pause, camp arrival) leaves no clip file open.
+            if (menu_is_open() || (!simulate && !hit_stopped)) glifo_release_io();
             if (simulate) {
                 death_chunks_frame_begin();
                 sandbox_update(g_enemies, MAX_ENEMIES, &s_player.x, &s_player.y);
