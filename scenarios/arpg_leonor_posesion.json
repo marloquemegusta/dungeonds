@@ -1,6 +1,6 @@
 {
   "name": "arpg_leonor_posesion",
-  "description": "Sala 14 en la ROM completa (build normal), flujo de M5: con M1-M4 entregadas, el grupo falso (5 Monjas de cera y 5 Monaguillos) se da por vencido (poke de vida), cae la Denuncia, apagon, Leonor habla y el puente abre la Huida de Terror. Comprueba que los grupos ara\u00f1a estan cargados sin fallos de pool (loaded 465 = Exvoto, Monaguillo, Super Monja y sus dos formas ara\u00f1a; misses 0) y que, al pasar Leonor junto a los seis testigos (el heroe invulnerable, lejos de ella), las tres Monjas de cera pasan a la forma ara\u00f1a char 17 y los tres Monaguillos a la 19, y siguen siendolo mientras dura la huida (aura de posesion, DESIGN.md Super Monja). Antes del flujo M5 el escenario med\u00eda e5 (una Monja de cera del grupo falso) con Leonor rondando: la posesion por radio sube y baja con ella (se levantan al salir del aura, DESIGN.md), asi que su estado en un instante fijo era azaroso. Sin suite.",
+  "description": "Sala 14 en la ROM completa (build normal), flujo de M5: con M1-M4 entregadas, el grupo falso (5 Monjas de cera y 5 Monaguillos) se da por vencido (poke de vida), cae la Denuncia, apagón, Leonor habla y el puente abre la Huida de Terror. Comprueba que los grupos araña están cargados sin fallos de pool (loaded 465 = Exvoto, Monaguillo, Súper Monja y sus dos formas araña; misses 0 al principio y en p5, la última captura) y que, al pasar Leonor junto a los seis testigos, las tres Monjas de cera pasan a la forma araña char 17 y los tres Monaguillos a la 19, y siguen siéndolo mientras dura la huida. Leonor se coloca a mano (poke de e11_x/e11_y, con el héroe invulnerable lejos de ella) porque si no persigue al héroe, lo alcanza en unos segundos y acaba la huida (enc_huida_cancel), con lo que los testigos volverían a su forma normal y el resultado dependería del instante. No comprueba las formas de transición 18/20: en el flujo M5 los testigos pasan directos a 17/19 con enemy_huida_spiderize, y la posesión por radio de la Súper Monja (la que se levanta al salir del aura, DESIGN.md) no la cubre este escenario. Antes del flujo M5 medía e5, una Monja de cera del grupo falso, que sube y baja con el radio del aura mientras Leonor ronda: su estado en un instante fijo era azaroso. Sin suite.",
   "suite": false,
   "state": {
     "elf": "../.ds-game-dev/build/out/dungeonds.elf",
@@ -2451,6 +2451,26 @@
         "at": "p5",
         "field": "misses",
         "equals": 0
+      },
+      {
+        "at": "huida0",
+        "field": "e14_char",
+        "equals": 3
+      },
+      {
+        "at": "huida0",
+        "field": "e15_char",
+        "equals": 8
+      },
+      {
+        "at": "huida0",
+        "field": "e16_char",
+        "equals": 3
+      },
+      {
+        "at": "huida0",
+        "field": "e17_char",
+        "equals": 8
       }
     ]
   }
