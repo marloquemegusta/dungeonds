@@ -1,7 +1,7 @@
 {
  "name": "arpg_sala_limite_sur",
- "description": "Limite sur de toda sala: en una sala de la nave (Nave 1, id 0) y en una lateral (Galeria del secreto, id 5) el heroe cruza el borde sur caminando 360 frames y se queda en el pie del bloque 0; la camara no baja de ese borde.",
- "suite": true,
+ "description": "OBSOLETO (diseno cambiado): salir por el sur de la Nave 1 lleva ahora al campamento (el heroe no se queda en el pie del bloque 0), asi que la mitad de la Nave 1 ya no puede cumplirse; el limite sur de las salas laterales lo cubre arpg_galeria_limite. Limite sur de toda sala: en una sala de la nave (Nave 1, id 0) y en una lateral (Galeria del secreto, id 5) el heroe cruza el borde sur caminando 360 frames y se queda en el pie del bloque 0; la camara no baja de ese borde.",
+ "suite": false,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds.elf",
   "symbols": {

@@ -1,6 +1,6 @@
 {
   "name": "enemy_charger_lunge_hits_player",
-  "description": "Charger 140 px west of a still, mortal player on open floor (south hall, y=724, no obstacle between). It must telegraph, charge in a straight line through the player (1 hit, 5 -> 4) and recover.",
+  "description": "Vida del heroe en puntos del ARPG (DESIGN.md linea 21 «Vida en puntos», base 100 llenos; un golpe de este enemigo quita 36, cifra [TUNABLE-PLACEHOLDER] de gameplay): antes eran 5 corazones. Charger 140 px west of a still, mortal player on open floor (south hall, y=724, no obstacle between). It must telegraph, charge in a straight line through the player (1 hit, 5 -> 4) and recover.",
   "tags": [
     "enemy-tiers"
   ],
@@ -247,7 +247,7 @@
       {
         "at": "telegraph",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "telegraph",
@@ -263,7 +263,7 @@
       {
         "at": "recover",
         "field": "player_hp",
-        "equals": 4
+        "equals": 64
       },
       {
         "at": "recover",

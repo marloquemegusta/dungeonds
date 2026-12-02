@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def rom_for(scn):
+    if scn.get("rom_variant"):   # scenario written for a variant ROM whose symbols also exist in the default one (e.g. stress)
+        return ROOT / ("dungeonds-%s.nds" % scn["rom_variant"])
     st = scn.get("state") or {}
     elf = st.get("elf")
     if not elf:   # no explicit ELF: the symbols decide (g_sandbox only exists in the sandbox ROM)

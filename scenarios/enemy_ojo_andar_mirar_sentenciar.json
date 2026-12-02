@@ -1,6 +1,6 @@
 {
   "name": "enemy_ojo_andar_mirar_sentenciar",
-  "description": "Evidence of the whole cycle: the Ojo starts about 175 ground px west-north-west of a still hero in the open south hall (clear line), already sees him (the Ojo has no range, only line of sight), stands and follows him with the green band (TRACK), freezes the line (LOCK) and fires from the mouth (SENTENCE, one hit) before the cooldown.",
+  "description": "Vida del heroe en puntos del ARPG (DESIGN.md linea 21 «Vida en puntos», base 100 llenos; un golpe de este enemigo quita 30, cifra [TUNABLE-PLACEHOLDER] de gameplay): antes eran 5 corazones. Evidence of the whole cycle: the Ojo starts about 175 ground px west-north-west of a still hero in the open south hall (clear line), already sees him (the Ojo has no range, only line of sight), stands and follows him with the green band (TRACK), freezes the line (LOCK) and fires from the mouth (SENTENCE, one hit) before the cooldown.",
   "tags": [
     "ojo-tribunal"
   ],
@@ -502,12 +502,12 @@
       {
         "at": "fichado",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "fijada",
         "field": "player_hp",
-        "equals": 5
+        "equals": 100
       },
       {
         "at": "haz",
@@ -517,7 +517,7 @@
       {
         "at": "haz",
         "field": "player_hp",
-        "equals": 4
+        "equals": 70
       },
       {
         "at": "despues",
@@ -527,7 +527,7 @@
       {
         "at": "despues",
         "field": "player_hp",
-        "equals": 4
+        "equals": 70
       }
     ]
   }

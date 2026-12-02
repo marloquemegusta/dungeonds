@@ -1,6 +1,6 @@
 {
  "name": "arpg_galeria_limite",
- "description": "Galeria del cofre: caminar al sur se detiene en el borde de la sala (el heroe cruza el limite: 240 y 360 frames dan la misma y).",
+ "description": "La y de parada (390148) cambio al doblar la velocidad de andar (DESIGN.md linea 22, 2,5 px/fotograma); la propiedad sigue siendo que 240 y 360 frames dan la misma y. Galeria del cofre: caminar al sur se detiene en el borde de la sala (el heroe cruza el limite: 240 y 360 frames dan la misma y).",
  "suite": true,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds.elf",
@@ -188,12 +188,12 @@
    {
     "at": "s1",
     "field": "py",
-    "equals": 390311
+    "equals": 390148
    },
    {
     "at": "s2",
     "field": "py",
-    "equals": 390311
+    "equals": 390148
    }
   ]
  }
