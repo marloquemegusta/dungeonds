@@ -149,7 +149,7 @@ void remate_test_update(Enemy *enemies, int max_enemies, int hero_x, int hero_y)
 #if LEVANTAR_TEST
 #define RT_MECH_SLOTS 24      // the scenarios address g_lev_state by byte offset: the arrays keep their 24-slot width; mechanics beyond it go to the *_hi arrays at the end
 #define RT_MECH_HI (ARPG_MECH_COUNT - RT_MECH_SLOTS)
-_Static_assert(ARPG_MECH_COUNT >= RT_MECH_SLOTS, "g_lev_state: fewer mechanics than slots");
+_Static_assert(ARPG_MECH_COUNT > RT_MECH_SLOTS, "g_lev_state: the *_hi arrays would have size 0 (ARPG_MECH_COUNT must exceed RT_MECH_SLOTS)");
 // State read by the levantar2_* scenarios (symbol g_lev_state). Everything comes from public reads (allies.h, arpg.h, enemies[]).
 typedef struct {
     int32_t allies;          // 0   raised allies alive (g_enemy_ally && active && hp > 0)
@@ -180,7 +180,7 @@ typedef struct {
     uint8_t bag_mech_hi[RT_MECH_HI];     // 164 relics in the bag of mechanic ids RT_MECH_SLOTS.. (Via Crucis, Juicio)
     uint8_t eq_mech_hi[RT_MECH_HI];      // 164 + RT_MECH_HI: the same in sockets
 } LevState;
-volatile LevState g_lev_state = { 0, -1, 0, 0, 0, -2, 0, 0, 0, -2, 0, 0, 0, {0}, {0}, {0}, {0}, -1, 0, 0, 0, 0, 0, 0, 0 };
+volatile LevState g_lev_state = { 0, -1, 0, 0, 0, -2, 0, 0, 0, -2, 0, 0, 0, {0}, {0}, {0}, {0}, -1, 0, 0, 0, 0, 0, 0, 0, {0}, {0} };
 
 // Mailbox the scenarios poke (symbol g_lev_cmd): they equip and arrange pieces by state, whatever order the bag has.
 //  cmd 1 arg = mech: equips the first bag relic with that mechanic into a free socket of its own school.

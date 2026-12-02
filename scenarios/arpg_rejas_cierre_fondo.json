@@ -1,6 +1,6 @@
 {
   "name": "arpg_rejas_cierre_fondo",
-  "description": "Nave 3 con sus grupos caidos: la puerta del fondo, cerrada con la reja de cierre, se abre y el heroe la cruza hacia la sala siguiente. Lleva la Llave en la mano porque desde la campana v5 el fondo de la Nave 3 tiene ademas reja de llave (arpg_campana_v5_rejas).",
+  "description": "Llave en la mano (carrying=8): las rejas de llave estrictas de la campana v5 (DESIGN.md l.213; commit 7d320c64). Nave 3 con sus grupos caidos: la puerta del fondo, cerrada con la reja de cierre, se abre y el heroe la cruza hacia la sala siguiente. Lleva la Llave en la mano porque desde la campana v5 el fondo de la Nave 3 tiene ademas reja de llave (arpg_campana_v5_rejas).",
   "state": {
     "elf": "../.ds-game-dev/build/out/dungeonds-arpg-todo.elf",
     "symbols": {

@@ -1,6 +1,6 @@
 {
  "name": "pt1_rayo_punta_horizontal",
- "description": "El haz visible da\u00f1a en toda su longitud: un Bebe en la punta del rayo (110 px de suelo; en vertical son 55 px de pantalla por la perspectiva 2:1) pierde vida. Caso horizontal.",
+ "description": "El toque se mantiene 100 frames (el Rayo se arma a los 48, aim_min_frames source/weapons.c:27, 50 medidos) y la vida del Bebe ya ha bajado 1 frame despues de soltar (medido); se espera 4 frames, no 30. El haz visible daña en toda su longitud: un Bebe en la punta del rayo (110 px de suelo; en vertical son 55 px de pantalla por la perspectiva 2:1) pierde vida. Caso horizontal.",
  "suite": true,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds-arpg-todo.elf",
@@ -608,7 +608,7 @@
   },
   {
    "release": true,
-   "frames": 30,
+   "frames": 4,
    "state_capture": "post",
    "capture": "post"
   },

@@ -45,10 +45,6 @@
    "frames": 40
   },
   {
-   "button_up": "A",
-   "frames": 40
-  },
-  {
    "poke": [
     {
      "field": "dbg_god",

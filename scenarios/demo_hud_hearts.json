@@ -1,6 +1,6 @@
 {
  "name": "demo_hud_hearts",
- "description": "OBSOLETO (mecanica retirada): la fila de corazones de vida del modo strip ya no existe; el ARPG muestra la vida en la copa y el mana en el orbe. Se conserva solo como captura historica. OBSOLETO (mecanica retirada): la fila de corazones de vida del modo strip ya no existe; el ARPG muestra la vida en la copa y el mana en el orbe (DESIGN.md, HUD). Se conserva solo como captura historica. ROM principal (modo strip), heroe vivo y sin tocar nada: la pantalla inferior muestra la fila de corazones de vida arriba a la derecha (5 llenos al arrancar). Captura al arrancar y tras 3 s de juego.",
+ "description": "OBSOLETO (mecanica retirada): la fila de corazones de vida del modo strip ya no existe; el ARPG muestra la vida en la copa y el mana en el orbe (DESIGN.md, HUD). Se conserva solo como captura historica. ROM principal (modo strip), heroe vivo y sin tocar nada: la pantalla inferior muestra la fila de corazones de vida arriba a la derecha (5 llenos al arrancar). Captura al arrancar y tras 3 s de juego.",
  "steps": [
   {
    "frames": 30

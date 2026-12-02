@@ -1,6 +1,6 @@
 {
  "name": "sniper_charge_buffered_hold",
- "description": "Verifica que pulsar y mantener la pantalla tactil durante el cooldown post-disparo del francotirador arranca la carga en cuanto expira el cooldown y permite disparar de nuevo. Desde el ARPG se llega a la Nave 1 por el ritual de la campana (Nueva partida, START salta las tarjetas, A en la puerta del campamento, reinicio en la Nave 1 invulnerable); la ROM ya no arranca dentro de la partida.",
+ "description": "El Rayo se arma a los 48 frames de carga (aim_min_frames, source/weapons.c:27) y medido en esta ROM hacen falta 50 frames de toque mantenido (con 49 sigue en AIM_AIMING, con 50 en AIM_READY); el escenario mantiene 52. El disparo se demuestra con el estado de la mira (s_aim_state=2, READY, antes de soltar) y con el mana, que baja 15 al salir el disparo (ARPG_RAY_COST, include/arpg.h:120). Ahora el Rayo no tiene recuperacion tras disparar (fire_cooldown 0, source/weapons.c:23): el segundo toque, pulsado nada mas soltar el primero, carga igual y vuelve a disparar (mana -15 otra vez). Verifica que pulsar y mantener la pantalla tactil durante el cooldown post-disparo del francotirador arranca la carga en cuanto expira el cooldown y permite disparar de nuevo. Desde el ARPG se llega a la Nave 1 por el ritual de la campana (Nueva partida, START salta las tarjetas, A en la puerta del campamento, reinicio en la Nave 1 invulnerable); la ROM ya no arranca dentro de la partida.",
  "steps": [
   {
    "frames": 60
@@ -46,10 +46,6 @@
    "frames": 40
   },
   {
-   "button_up": "A",
-   "frames": 40
-  },
-  {
    "poke": [
     {
      "field": "dbg_god",
@@ -74,13 +70,15 @@
     "x": 200,
     "y": 80
    },
-   "frames": 35,
-   "capture": "00_first_aim_ready"
+   "frames": 52,
+   "capture": "00_first_aim_ready",
+   "state_capture": "armed1"
   },
   {
    "release": true,
    "frames": 5,
-   "capture": "01_first_shot"
+   "capture": "01_first_shot",
+   "state_capture": "shot1"
   },
   {
    "tap": {
@@ -88,12 +86,14 @@
     "y": 80
    },
    "frames": 65,
-   "capture": "02_buffered_aim_ready"
+   "capture": "02_buffered_aim_ready",
+   "state_capture": "armed2"
   },
   {
    "release": true,
    "frames": 5,
-   "capture": "03_second_shot"
+   "capture": "03_second_shot",
+   "state_capture": "shot2"
   }
  ],
  "assertions": {
@@ -108,12 +108,38 @@
     "to": "03_second_shot",
     "min_changed_pixels": 30
    }
+  ],
+  "state_changes": [
+   {
+    "at": "armed1",
+    "field": "aim",
+    "equals": 2
+   },
+   {
+    "from": "armed1",
+    "to": "shot1",
+    "field": "mana",
+    "max_delta": -10
+   },
+   {
+    "at": "armed2",
+    "field": "aim",
+    "equals": 2
+   },
+   {
+    "from": "armed2",
+    "to": "shot2",
+    "field": "mana",
+    "max_delta": -10
+   }
   ]
  },
  "state": {
   "symbols": {
    "pl": "s_player",
-   "dbg": "g_enc_debug"
+   "dbg": "g_enc_debug",
+   "gps": "g_player_state",
+   "aim": "s_aim_state"
   },
   "default_symbol": "pl",
   "fields": {
@@ -141,6 +167,16 @@
     "symbol": "dbg",
     "offset": 20,
     "type": "u8"
+   },
+   "mana": {
+    "symbol": "gps",
+    "offset": 24,
+    "type": "s32"
+   },
+   "aim": {
+    "symbol": "aim",
+    "offset": 0,
+    "type": "s32"
    }
   }
  }

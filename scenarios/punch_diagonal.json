@@ -1,6 +1,6 @@
 {
   "name": "punch_diagonal",
-  "description": "Puñetazo andando con el enemigo a 90 grados de la direccion de marcha (saco al este a 20 px, heroe pulsando solo ARRIBA): elige objetivo igual que parado y le quita vida. Variante arpg-boxeo.",
+  "description": "Coordenadas: el heroe y el saco pasan de y=458752 a y=382272 porque 458752 cae fuera del suelo de la Nave 1 (el borde sur del bloque 0 saca al campamento, ENC_CAMP_EXIT_PX, source/encounters_act1.c:420; DESIGN.md l.200) desde que las ROMs de laboratorio arrancan en la Nave 1 (commit 7d320c64). Puñetazo andando con el enemigo a 90 grados de la direccion de marcha (saco al este a 20 px, heroe pulsando solo ARRIBA): elige objetivo igual que parado y le quita vida. Variante arpg-boxeo.",
   "suite": true,
   "state": {
     "elf": "../.ds-game-dev/build/out/dungeonds-arpg-boxeo.elf",

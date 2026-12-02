@@ -1,6 +1,6 @@
 {
  "name": "pt2_parroco_puno",
- "description": "Variante arpg-boxeo: el saco e0 se convierte en Parroco (1000 de vida) y recibe un combo de puñetazos; el puño le hace x5 (ARPG_PARROCO_PUNCH_MULT): un golpe le quita 50 o mas, no los 10 del puño base. El heroe pega PARADO: andando, desde que anda al doble (DESIGN.md linea 22, commit 33be3212 «decision del usuario») recorre ~20 px hasta el impacto y el golpe sale fuera de alcance (sin dano directo); verificado: parado quita >=50, andando 0 directos.",
+ "description": "Coordenadas: y pasa de 458752 a 382272 porque 458752 cae fuera del suelo de la Nave 1 (ENC_CAMP_EXIT_PX, source/encounters_act1.c:420; DESIGN.md l.200) desde que las ROMs de laboratorio arrancan en la Nave 1 (commit 7d320c64). Variante arpg-boxeo: el saco e0 se convierte en Parroco (1000 de vida) y recibe un combo de puñetazos; el puño le hace x5 (ARPG_PARROCO_PUNCH_MULT): un golpe le quita 50 o mas, no los 10 del puño base. El heroe pega PARADO: andando, desde que anda al doble (DESIGN.md linea 22, commit 33be3212 «decision del usuario») recorre ~20 px hasta el impacto y el golpe sale fuera de alcance (sin dano directo); verificado: parado quita >=50, andando 0 directos.",
  "suite": true,
  "state": {
   "elf": "../.ds-game-dev/build/out/dungeonds-arpg-boxeo.elf",

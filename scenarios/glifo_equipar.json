@@ -1,6 +1,6 @@
 {
   "name": "glifo_equipar",
-  "description": "Desfasado, no roto, por b90720b1 (feat avisos de primera vez, DESIGN-ARPG §7): la primera vez que se abre el inventario sale la tarjeta Reliquias y se cierra con A/B/toque sin hacer nada mas (source/inventory.c:1196); el escenario la cierra con B antes de seguir y pulsa SELECT para pasar de alijo a engarces (en el arcon con alijo A guarda, DESIGN.md l.69, decidido 2026-11-23). Ademas la partida nueva solo trae el tomo de Levantar (DESIGN.md §3; el de Glifo se gana en la Capilla del parroco, source/arpg_inv.c:211, merge a87601d7), asi que el escenario con un solo engarce abierto a Nv.1 (el nivel abre engarces, DESIGN.md l.15; los demas muestran Nv. 5 y Nv. 99) solo queda engarzada una reliquia (gl0=Zarza, gl1 vacio, aura 2 en vez de 3). Deja con poke el tomo de Glifo en el hueco 12 y el Redil y la Zarza en el 13 y 14. Flujo real de equipar el Glifo (partida nueva, juego normal): inventario -> Tomo de Glifo con A -> pestana Glifo con 3 engarces -> Redil y Zarza -> catedral -> L mantenido abre el radial -> elegir Glifo -> lanzar con el lapiz.",
+  "description": "Con el heroe a Nv.5 por poke (abre el 2.o engarce, DESIGN.md l.15; ARPG_SOCKET2_LEVEL) se engarzan Redil y Zarza y el aura sale combinada (gl0=Redil, gl1=Zarza, aura 3): la cobertura original. El caso de un solo engarce (Nv.1) esta en glifo_equipar_nv1. Desfasado, no roto, por b90720b1 (feat avisos de primera vez, DESIGN-ARPG §7): la primera vez que se abre el inventario sale la tarjeta Reliquias y se cierra con A/B/toque sin hacer nada mas (source/inventory.c:1196); el escenario la cierra con B antes de seguir y pulsa SELECT para pasar de alijo a engarces (en el arcon con alijo A guarda, DESIGN.md l.69, decidido 2026-11-23). Ademas la partida nueva solo trae el tomo de Levantar (DESIGN.md §3; el de Glifo se gana en la Capilla del parroco, source/arpg_inv.c:211, merge a87601d7), asi que el escenario deja con poke el tomo de Glifo en el hueco 12 y el Redil y la Zarza en el 13 y 14. Flujo real de equipar el Glifo (partida nueva, juego normal): inventario -> Tomo de Glifo con A -> pestana Glifo con 3 engarces -> Redil y Zarza -> catedral -> L mantenido abre el radial -> elegir Glifo -> lanzar con el lapiz.",
   "tags": [
     "glifo",
     "inventario"
@@ -133,6 +133,11 @@
         "symbol": "arpg",
         "offset": 236,
         "type": "u8"
+      },
+      "level": {
+        "symbol": "arpg",
+        "offset": 6,
+        "type": "u16"
       }
     }
   },
@@ -171,12 +176,12 @@
       {
         "at": "engarces",
         "field": "gl0_mech",
-        "equals": 7
+        "equals": 17
       },
       {
         "at": "engarces",
         "field": "gl1_mech",
-        "equals": 255
+        "equals": 7
       },
       {
         "at": "hechizo_glifo",
@@ -191,7 +196,7 @@
       {
         "at": "glifo_vivo",
         "field": "z0_aura",
-        "equals": 2
+        "equals": 3
       }
     ]
   },
@@ -288,6 +293,10 @@
         {
           "field": "bag14_level",
           "value": 1
+        },
+        {
+          "field": "level",
+          "value": 5
         }
       ],
       "frames": 20

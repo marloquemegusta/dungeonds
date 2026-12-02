@@ -1,6 +1,6 @@
 {
   "name": "sniper_hit_sweep_west",
-  "description": "Barrida de alturas del Rayo contra un Exvoto. La carga es de 100 frames (antes 34): el disparo se arma a los 48 (aim_min_frames, source/weapons.c:27) y soltar antes no dispara.",
+  "description": "Barrida de alturas del Rayo contra un Exvoto. La carga es de 54 frames (antes 34, que no armaba): el Rayo se arma a los 48 (aim_min_frames, source/weapons.c:27) y medido hacen falta 50 de toque mantenido; 54 deja 4 de margen. Soltar antes no dispara. FALLA (c2 posible): el impacto en las alturas 16, 20, 24 y 28 depende de cuanto se mantiene la carga (50 frames falla 16,20,24; 60-70 falla 16,20,28; 100 falla 16,24), señal de que la caja de impacto del Exvoto varia con su animacion.",
   "state": {
     "symbols": {
       "sb": "g_sandbox",
@@ -372,7 +372,7 @@
         "x": 110,
         "y": 110
       },
-      "frames": 100
+      "frames": 54
     },
     {
       "release": true,
@@ -447,7 +447,7 @@
         "x": 110,
         "y": 96
       },
-      "frames": 100
+      "frames": 54
     },
     {
       "release": true,
@@ -522,7 +522,7 @@
         "x": 110,
         "y": 92
       },
-      "frames": 100
+      "frames": 54
     },
     {
       "release": true,
@@ -597,7 +597,7 @@
         "x": 110,
         "y": 88
       },
-      "frames": 100
+      "frames": 54
     },
     {
       "release": true,
@@ -672,7 +672,7 @@
         "x": 110,
         "y": 84
       },
-      "frames": 100
+      "frames": 54
     },
     {
       "release": true,
@@ -747,7 +747,7 @@
         "x": 110,
         "y": 80
       },
-      "frames": 100
+      "frames": 54
     },
     {
       "release": true,
@@ -822,7 +822,7 @@
         "x": 110,
         "y": 76
       },
-      "frames": 100
+      "frames": 54
     },
     {
       "release": true,
@@ -897,7 +897,7 @@
         "x": 110,
         "y": 72
       },
-      "frames": 100
+      "frames": 54
     },
     {
       "release": true,
@@ -972,7 +972,7 @@
         "x": 110,
         "y": 68
       },
-      "frames": 100
+      "frames": 54
     },
     {
       "release": true,
@@ -1047,7 +1047,7 @@
         "x": 110,
         "y": 64
       },
-      "frames": 100
+      "frames": 54
     },
     {
       "release": true,
@@ -1122,7 +1122,7 @@
         "x": 110,
         "y": 50
       },
-      "frames": 100
+      "frames": 54
     },
     {
       "release": true,
