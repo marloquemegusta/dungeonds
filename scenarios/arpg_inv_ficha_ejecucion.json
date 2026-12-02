@@ -153,6 +153,23 @@
       "capture": "01_ejecucion_con_reliquias"
     },
     {
+      "button_down": "LEFT",
+      "frames": 6
+    },
+    {
+      "button_up": "LEFT",
+      "frames": 15,
+      "capture": "01b_linea_reliquia_equipada"
+    },
+    {
+      "button_down": "RIGHT",
+      "frames": 6
+    },
+    {
+      "button_up": "RIGHT",
+      "frames": 15
+    },
+    {
       "poke": [
         {
           "field": "punch_damage_pct",

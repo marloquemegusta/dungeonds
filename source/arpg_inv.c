@@ -1059,7 +1059,7 @@ static int line_real(int school, int kind, int val, int *unit) {
         }
     } else if (school == ARPG_SCHOOL_EJECUCION) {
         if (kind == ARPG_LINE_RANGE) { *unit = 1; return (REMATE_RANGE * val + 50) / 100; }
-        if (kind == ARPG_LINE_DAMAGE) { *unit = 2; return (punch_combo_damage(100) * val + 50) / 100; }
+        if (kind == ARPG_LINE_DAMAGE) { *unit = 2; return punch_combo_damage(100 + val) - punch_combo_damage(100); }
     } else if (school == ARPG_SCHOOL_GLIFO) {
         if (kind == ARPG_LINE_RADIUS) { *unit = 1; return (ARPG_GLIFO_RADIUS * val + 50) / 100; }
         if (kind == ARPG_LINE_DAMAGE) { *unit = 2; return (ARPG_GLIFO_DAMAGE * val + 50) / 100; }

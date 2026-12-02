@@ -160,6 +160,9 @@ AURAS = {"LANZA": "Lanza de Longinos", "LLAMA_VOTIVA": "Llama Votiva", "CIRIO_RO
          "CILICIO": "Cilicio", "LLAGA": "Llaga Abierta", "LLAGA_ABIERTA": "Llaga Abierta",
          "AUTO_FE": "Auto de fe", "DOBLE_SELLO": "Doble sello"}
 
+LEGENDARIAS_V2 = {"Rayo": "LANZA", "Glifo": "DOBLE_SELLO"}      # roll_legendary() y premios fijos de source/arpg_inv.c
+
+
 class XorshiftC:
     """roll_u32() de source/arpg_inv.c (xorshift32)."""
     def __init__(self, semilla):
@@ -240,21 +243,25 @@ class Reliquias:
                 return a
             x -= p
 
-    def pieza(self, c, nivel, rar, escuela=None, aura=None, tomo_glifo=True):
-        """arpg_relic_roll_rarity(): misma secuencia de tiradas que el C (rareza ya decidida). `aura` fuerza la pasiva (premios fijos)."""
+    def pieza(self, c, nivel, rar, escuela=None, aura=None, tomo_glifo=True, fijo=False):
+        """arpg_relic_roll_rarity(): misma secuencia de tiradas que el C (rareza ya decidida). `aura` fuerza la pasiva y `fijo` marca un premio fijo (en el C son piezas hechas a mano: la Lanza y la Ampolla sin lineas ni tiradas)."""
         r = self.r
         nivel = max(1, min(99, nivel))
         rar = 2 if rar == 1 else rar                      # Poco comun retirada: es una Rara
         if rar >= 4:
-            lanza = "LANZA" not in self.auras_reservadas
-            if lanza and c.next() & 1:
-                escuela, aura = "Rayo", "LANZA"
-            else:
-                escuela, aura = "Glifo", "DOBLE_SELLO"
+            if fijo and aura is None and escuela in LEGENDARIAS_V2:      # premio fijo: la pieza concreta (sin tiradas, sin lineas)
+                aura = LEGENDARIAS_V2[escuela]
+            elif fijo and aura is not None and escuela is None:
+                escuela = next((e for e, a in LEGENDARIAS_V2.items() if a == aura), "Rayo")
+            if not fijo or aura is None:                        # roll_legendary(): Lanza solo si su mision esta entregada, 50 %
+                if "LANZA" not in self.auras_reservadas and c.next() & 1:
+                    escuela, aura = "Rayo", "LANZA"
+                else:
+                    escuela, aura = "Glifo", "DOBLE_SELLO"
             return {"escuela": escuela, "rareza": 4, "rareza_nombre": RAREZA_ES[4], "nivel": nivel, "lineas": [], "aura": aura}
         if escuela is None:
             pesos = dict(r["escuela_pesos"])
-            total = 100 if tomo_glifo else 80
+            total = sum(p for e, p in pesos.items() if tomo_glifo or e != "Glifo")      # sin el tomo, el Glifo no sale
             x = c.next() % total
             acum = 0
             for esc in ("Rayo", "Ejecución", "Pecho", "Glifo"):
@@ -297,7 +304,7 @@ class Reliquias:
         else:
             tabla = (self.botin_tabla.get(kind, "MEDIO") if origen == "enemigo" else "COFRE")
             rar = max(self.rareza(c, tabla), 2 if minima == 1 else minima)
-        rel = self.pieza(c, nivel, rar, escuela, aura, tomo_glifo=tomo_glifo)
+        rel = self.pieza(c, nivel, rar, escuela, aura, tomo_glifo=tomo_glifo, fijo=fija is not None)
         rel["origen"] = origen
         return rel
 
@@ -1022,7 +1029,7 @@ class Simulador:
                                 if rel.get("aura"):
                                     vistas_semilla.add(rel["aura"])
                             else:
-                                rel = self.rel.tirar(rng, minima=b["rareza_min"], origen="enemigo", heroe=nivel, extra=b["nivel_extra"], tomo_glifo=tomo)
+                                rel = self.rel.tirar(rng, minima=b["rareza_min"], origen="enemigo", kind=kind, heroe=nivel, extra=b["nivel_extra"], tomo_glifo=tomo)
                             inventario.append(rel)
             if self.botin_v2:
                 for a in vistas_semilla:
