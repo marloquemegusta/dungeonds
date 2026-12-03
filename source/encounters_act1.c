@@ -1482,8 +1482,8 @@ static const GroupDef s_groups[G_COUNT] = {
     [G_ASALTO]        = { "Asalto",           4, 5, { { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 1 }, { RK_CIRENEO, 2 }, { RK_MONAGUILLO, 1 }, { RK_BEBE, 1 } } },
     // Groups of the missions M3-M6 (third tier: Parroco, Super Monja; listed per mission in s_mission_groups, `nave` is not read). The Monjas de cera
     // and the Super Monja are spread over the block by group_kinds (DESIGN.md 7). Keep one entry per line: tools/campaign/datos.py parses them.
-    [G_CABILDO]       = { "Cabildo",          5, 6, { { RK_MONJA, 1 }, { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 3 }, { RK_OJO, 2 }, { RK_CIRENEO, 1 }, { RK_BEBE, 1 } } },
-    [G_CLAUSURA]      = { "Clausura",         5, 5, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 2 }, { RK_OJO, 2 }, { RK_MONAGUILLO, 2 }, { RK_BEBE, 2 } } },
+    [G_CABILDO]       = { "Cabildo",          5, 5, { { RK_MONJA, 1 }, { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 3 }, { RK_OJO, 2 }, { RK_BEBE, 2 } } },
+    [G_CLAUSURA]      = { "Clausura",         5, 4, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 2 }, { RK_OJO, 3 }, { RK_BEBE, 3 } } },
     [G_VIGILIA]       = { "Vigilia",          5, 5, { { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 3 }, { RK_OJO, 1 }, { RK_CIRENEO, 2 }, { RK_BEBE, 2 } } },
     [G_GUARDIA_PARROCO] = { "Guardia del párroco", 5, 5, { { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 2 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 1 }, { RK_BEBE, 2 } } },
     [G_CORTEJO_PARROCO] = { "Cortejo del párroco", 5, 5, { { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 2 }, { RK_OJO, 2 }, { RK_MONAGUILLO, 1 }, { RK_BEBE, 2 } } },
@@ -1510,13 +1510,20 @@ static int tier_step(void) { const int t = room_def()->nave + s_world_bonus; ret
 
 // From M3 on the groups depend on the mission in progress, not on the nave: each mission has its own fixed list of three groups
 // (DESIGN.md 7, "Enemigos por parte de la catedral"), drawn with the same hash and the same rule (never the same group in two consecutive blocks).
-// Index: M3 = 0, M4 and M5 = 1, M6 = 2.
-static const uint8_t s_mission_groups[3][3] = {
+// Index: M3 = 0, M4 and M5 = 1, M6 = 2 or 3. M6 splits by room into two families (decided 2026-12-03, room pool memory: the Super Monja with her
+// poses and spiders plus the Cireneo plus the Monaguillo ask ~2.07 MB and the pool holds 1.70): a room of the Super Monja (Cabildo, Clausura;
+// no Cireneo nor Monaguillo) or a room of the Cireneos (Vigilia, Asalto). The family is drawn per room from the seed. 0xFF = no third group.
+static const uint8_t s_mission_groups[4][3] = {
     { G_GUARDIA_PARROCO, G_CORTEJO, G_ASALTO },
     { G_VIGILIA, G_CORTEJO_PARROCO, G_ASALTO },
-    { G_CABILDO, G_CLAUSURA, G_VIGILIA },
+    { G_CABILDO, G_CLAUSURA, 0xFF },
+    { G_VIGILIA, G_ASALTO, 0xFF },
 };
-static int mission_list_of(int mission) { return mission <= 3 ? 0 : mission <= 5 ? 1 : 2; }
+static int mission_list_of(int mission) {
+    if (mission <= 3) return 0;
+    if (mission <= 5) return 1;
+    return 2 + (int)(hash32(s_seed ^ ((uint32_t)s_room * 0x2c1b3c6du) ^ 0x46414d31u) & 1u);
+}
 static int is_mission_group(int g) { return g == G_GUARDIA_PARROCO || g == G_CORTEJO_PARROCO || g == G_VIGILIA || g == G_CABILDO || g == G_CLAUSURA; }
 
 // Group of block k of the current room, -1 when the block has none (boss blocks, the walk-in block of a miniboss gallery).
@@ -1539,7 +1546,7 @@ static int group_of_block(int k) {
         int cand[G_NORMAL_COUNT], n = 0;
         if (s_mission_now >= 3) {
             const uint8_t *list = s_mission_groups[mission_list_of(s_mission_now)];
-            for (int i = 0; i < 3; i++) if (list[i] != prev) cand[n++] = list[i];
+            for (int i = 0; i < 3; i++) if (list[i] != 0xFF && list[i] != prev) cand[n++] = list[i];
         } else {
             for (int g = 0; g < G_NORMAL_COUNT; g++) {
                 if (s_groups[g].nave != step || g == prev) continue;
@@ -1798,7 +1805,7 @@ static void room_art_prepare_current(void) {
 }
 
 // Slot of each member in the 4 x 3 grid of the block: kinds[slot] = RK_*, -1 = empty. Ojos take spread-out slots; in the groups of the
-// missions the Monjas de cera take {0, 3, 9} and the Super Monja slot 11, so one Glifo does not kill all the healers and the Super Monja's
+// missions the Monjas de cera take {0, 3, 9} and the Super Monja slot 7 (out of her 96 px possession reach from all three), so one Glifo does not kill all the healers and the Super Monja's
 // aura does not possess them from the start (DESIGN.md 7).
 static int group_kinds(int g, int8_t *kinds) {
     static const uint8_t spread[3] = { 1, 6, 8 };
@@ -1824,8 +1831,8 @@ static int group_kinds(int g, int8_t *kinds) {
             const int kind = kind_unlocked(g, def->parts[p].kind);
             if (kind == RK_EXVOTO_PRAY) {
                 while (left[p] && nuns < 3 && kinds[nun_spread[nuns]] < 0) { kinds[nun_spread[nuns++]] = RK_EXVOTO_PRAY; left[p]--; total++; }
-            } else if (kind == RK_MONJA && left[p] && kinds[11] < 0) {
-                kinds[11] = RK_MONJA; left[p]--; total++;
+            } else if (kind == RK_MONJA && left[p] && kinds[7] < 0) {
+                kinds[7] = RK_MONJA; left[p]--; total++;
             }
         }
     }

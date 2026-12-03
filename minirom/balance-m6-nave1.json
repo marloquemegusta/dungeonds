@@ -1,0 +1,11 @@
+{
+  "nombre": "balance-m6-nave1",
+  "sala": "Nave 1",
+  "mision": 6,
+  "enemigos": "como_en_el_juego",
+  "heroe": { "equipo": "inicial", "mecanicas": [] },
+  "pruebas": { "invulnerable": false, "enemigos_inmortales": false, "reaparecen": false, "vida_jefe": 0 },
+  "depuracion": [],
+  "animaciones": "auto",
+  "extra_archivos": []
+}
