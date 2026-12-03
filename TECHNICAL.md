@@ -74,12 +74,76 @@
   - **Superior (motor secundario, banco C de 128 KiB):** tiles 0–28 KiB (448 slots, `TOP_TILE_CACHE_CAPACITY`), mapa del suelo en 28–32 KiB y una única página 16 bpp de actores en 32–128 KiB. No hay hueco para una segunda página, así que se dibuja justo después de la lógica, dentro del VBlank, y puede parpadear si el frame se alarga.
   - **Presupuesto de tiles:** cualquier ventana de pantalla (33×25 tiles) debe necesitar menos de 440 tiles distintos. El baker (`tools/bake_arena.py`) fusiona con pérdida los tiles casi idénticos hasta cumplirlo. Lo comprueba `tests/test_upper_screen_contract.py`.
   - **Medición vigente (coincide con `STATUS-ROGUELIKE.md`):** kit de catedral con 948 de 1024 tiles y peor ventana de 279 (límite 440); EWRAM 3,05 de 3,5 MiB (heap libre 473 KB tras el depósito de sala). En la DS, CPU de 1,58 ms de media y 12 de 2520 frames con más de un vblank.
-#### 3.3.1. Reparto RAM / cartucho: depósito de sala (regla para todo contenido nuevo)
-En la DS todo lo que va dentro del programa (arrays `const` de C) se copia a EWRAM al arrancar y ocupa RAM siempre; lo que va en `nitrofiles/` se queda en el cartucho y se lee con `fopen`/`fread`. Regla, vigente en `arpg` y en `roguelike` desde 2026-11-23 (`perf/ram-por-sala`, portada a `roguelike` en `feat/migra-arpg`):
-- **Residente (en el programa):** el héroe (todos sus clips de cuerpo), interfaz, fuentes, tablas pequeñas de cada clip (offsets, bounds) y el código.
-- **Por sala (cartucho → depósito):** todo enemigo, jefe o personaje no jugable nuevo va a `nitrofiles/chars/<clip>.bin` (lo escribe `tools/generate_player_sprites_c.py`; en C queda un puntero con el mismo nombre, nulo hasta cargarse) y a un grupo de su tipo en `source/chars_pool.c`. En la pantalla de carga, `room_art_prepare` (`source/encounters_act1.c`) vacía el depósito (`source/room_pool.c`, `ROOM_POOL_BYTES` = 1.702.000 en el ARPG, 1.372.000 en `roguelike`) y carga los grupos que la sala puede mostrar: sus encuentros, escoltas, invocaciones, posesiones y aliados. Una sala nueva o un spawn nuevo declara ahí sus tipos.
-- **Red de seguridad:** `chars_ready()` carga un grupo que falte en el momento (tirón) y lo cuenta en `g_pool_misses`; un escenario de sala debe acabar con 0. Si el grupo no cabe, el enemigo no se dibuja (nunca puntero nulo).
-- **Jefes:** el arte del jefe se carga entero al depósito si cabe con su escolta; si no, lee del cartucho con 8 huecos de un ciclo (`source/campanero_sprite.c`, solo en el ARPG). Leer del cartucho en pleno combate es solo respaldo, nunca el diseño.
+#### 3.3.1. Reglas de memoria y carga (regla para todo contenido nuevo; decisión del usuario 2026-12-03)
+Unidad: KiB (1 KiB = 1.024 B). RAM principal de la DS Lite: 4.096 KiB. En la DS todo lo que va dentro del programa (arrays `const` de C) se copia a EWRAM al arrancar y ocupa RAM siempre; lo que va en `nitrofiles/` se queda en el cartucho y se lee con `fopen`/`fread`. No hay tope de tamaño de ROM. La medida sale de la mini ROM de benchmark (rama `perf/bench-carga`, variante `bench-carga`).
+
+**Definiciones**
+- **Juego:** desde que termina la pantalla de carga de una sala hasta que empieza la siguiente. Incluye remates, diálogos y la pantalla congelada de jefe. **No es juego:** pantalla de carga, menús a pantalla completa con el juego en pausa (inventario, bestiario, cartas de nivel), campamento, título e intro.
+- **Sala:** cada sala de la catedral, jefes incluidos. El campamento es una pantalla.
+- **Peor combinación de una sala:** la combinación de enemigos más pesada que el juego puede generar en esa sala en algún tier y misión, más el clip de la cruz, los puñetazos y la oración del glifo. La mini ROM de benchmark recorre esas combinaciones y carga la más pesada.
+- **Reposo:** justo al terminar la pantalla de carga, con los sonidos de la sala, sus archivos abiertos y los búferes de lectura ya reservados.
+- **Pico pasajero:** lo que reservan a la vez las cosas pasajeras de juego (voz de jefe, captura de pantalla de jefe...).
+
+**Tres cajas**
+| Caja | Qué va | Cuándo se llena |
+|:--|:--|:--|
+| Fijo (programa) | Lo que se usa en todas las salas: código, héroe, HUD, motor de sala, luz, efectos de armas, librerías, búferes de lectura de remate y Levantar | Al arrancar |
+| Depósito de sala (1.662 KiB) | Lo que solo usan algunas salas: animaciones de enemigos, piezas, puñetazos, oración del glifo, clip de la cruz. Todo enemigo, jefe o personaje no jugable nuevo va a `nitrofiles/chars/<clip>.bin` (`tools/generate_player_sprites_c.py`), a un grupo de `source/chars_pool.c` y a la declaración de su sala (`room_art_prepare`, `source/encounters_act1.c`) | En cada pantalla de carga; se vacía entero (`source/room_pool.c`) |
+| Montón | Reservas fijas de librerías (sonido, archivos: ~5 KiB), sonidos comunes, sonidos de los enemigos y del jefe de la sala, los 3 archivos abiertos, picos pasajeros, menús | Sonidos de sala y archivos en la pantalla de carga; lo pasajero al usarlo |
+
+**R1 - Techo de RAM.** Programa + reservas fijas del montón + sonidos comunes + los sonidos de la sala que más tenga + archivos abiertos + mayor pico pasajero <= 4.048 KiB (4.096 menos 48 que reserva el sistema). *Consecuencia:* comprobación tras compilar con el mapa de enlazado y los tamaños de los sonidos; si se pasa, no compila. *Palanca:* pasar algo de lo fijo al depósito, pasar sonidos de comunes a sala, reducir el mayor pico.
+
+**R2 - Sala.** La peor combinación de cada sala cabe en el depósito sin cargas de emergencia (`g_pool_misses == 0`; `chars_ready()` carga en el momento un grupo que falte y lo cuenta). La medida es la reserva real, sin margen añadido. *Consecuencia:* el escenario de peor combinación falla y la entrega no pasa la pasada de cierre. *Palanca:* recortar animaciones, limitar qué combinaciones genera la sala o mover memoria de lo fijo al depósito. Si el grupo no cabe, el enemigo no se dibuja (nunca puntero nulo).
+
+**R3 - Montón en juego.** En reposo, el mayor bloque libre del montón es al menos el mayor pico pasajero de juego (medir el bloque mayor, no el total, cubre la fragmentación). Ninguna reserva de juego puede colgar el juego si falla: sigue sin ese recurso. *Consecuencia:* escenario por sala que mide el mayor bloque en reposo; escenario que dispara a la vez los picos que pueden coincidir y falla si alguno no obtiene memoria o si tras liberarlos el montón no vuelve a su valor de reposo; escenario que agota la memoria y abre cada menú y cada pico, y falla si algo se cuelga. *Palanca:* reducir el pico, sonidos de sala en vez de comunes. Un menú (no juego) solo reserva lo que cabe en lo libre en ese momento; si necesita más, trabaja por partes o usa el depósito como búfer temporal y la sala se recarga al salir.
+
+**R4 - Archivos.** En juego no se abre ningún archivo. Solo están abiertos en juego, abiertos en la pantalla de carga: música, remates de la sala (un único archivo) y Levantar (un único archivo). *Por qué:* abrir cuesta 5,1-6,0 ms en DSi (hasta 36 % de un frame) y más en DS Lite. *Consecuencia:* contador de aperturas en juego; el escenario de cada sala falla si sube. Si una sala no cabe, se recorta o se reparte; nunca se lee en combate (el respaldo en pleno combate, como el modo STREAM del Campanero en `source/campanero_sprite.c`, es deuda, §5.8).
+
+**R5 - Una lectura por frame.** En juego, como mucho una lectura de tarjeta por frame (la música cuenta) y de <= 8 KiB. Los fotogramas de remate y Levantar se guardan contiguos y se leen por adelantado en los frames que dura el anterior. El primer fotograma de un remate se lee mientras el enemigo está tambaleante y el de Levantar mientras se traza el gesto; si no ha terminado de llegar, la animación espera los frames que falten. *Por qué 8 KiB:* en DSi una lectura de 8 KiB cuesta 2,9 ms, y en el 95 % de las ventanas de 60 frames medidas la CPU media deja al menos 3,5 ms libres (p95 = 79 %). Provisional hasta medir la DS Lite. *Consecuencia:* contador de lecturas y bytes por frame en los escenarios de remate y Levantar; falla si se pasa.
+
+**Cronómetro de frame.** `cpuGetTiming()` en este juego cuenta a 33,514 MHz / 1024 = 32.728 ticks/s, así que **un frame (60 fps) son ~547 ticks** (calibrado en DSi real: 60 frames = 32.490 ticks; en los registros de rendimiento el frame medio es 542). Las cifras históricas de este repo comparadas contra 560.190 (STATUS-ARCHIVE, walkthroughs antiguos, `include/game.h`) están mal leídas: 560.190 son ciclos de reloj de CPU por frame, no ticks de `cpuGetTiming()`. El código aún imprime `budget=560190` (deuda, §5.8).
+
+**Tabla de topes** (revisar al cumplirse el disparador; fecha de todos: 2026-12-03)
+| Cifra | Motivo | Dato del que sale | Disparador de revisión |
+|:--|:--|:--|:--|
+| RAM usable 4.048 KiB | 4.096 menos 48 KiB del sistema | Memory map de la documentación de BlocksDS | Cambiar de toolchain o de librerías de sistema |
+| Depósito 1.662 KiB | `ROOM_POOL_BYTES` = 1.702.000 B | Mapa de enlazado (`mapa_ram.md`) | Cambiar el depósito o lo fijo (R1, R2) |
+| Mayor pico pasajero 303 KiB | Captura de jefe 191 + voz 112; hoy no cabe en DS Lite | Montón libre ~59 KiB tras sonidos residentes | Cambiar un pico pasajero (R1, R3) |
+| Lectura en juego: 1 por frame, <= 8 KiB | 8 KiB cuestan 2,9 ms en DSi; p95 CPU 79 % deja >= 3,5 ms libres | Registros de rendimiento en DSi; provisional | Medir en DS Lite (R5) |
+| Coste de lectura medido (DSi) | Abrir 5,1-6,0 ms; 4 KiB 2,4 ms; secuencial 2,0 MB/s en bloques de 2 KiB y 7,0 MB/s en 64 KiB | Mini ROM `bench-carga` | Medir en DS Lite (R4, R5) |
+| Peor combinación por sala | Entra en el depósito sin fallos (R2) | Tabla de depósito por sala (abajo) | Añadir enemigo, animación o combinación a una sala |
+
+**Reparto medido de los 4 MB** (variante `bench-carga-abanderado`, 3 dic 2026; detalle en `.ds-game-dev/bench/mapa_ram.md` de la rama `perf/bench-carga`)
+| Zona | KiB |
+|:--|--:|
+| Sistema (reservado) | 48 |
+| Programa | 3.279, de los que depósito de sala 1.662 |
+| Montón | 769, de los que sonidos residentes 704 y libre ~59 |
+| Resto (sombra de DTCM, zona alta sin dueño) | ver `mapa_ram.md` |
+
+**Depósito por sala** (bytes usados de 1.702.000; con clip = Via Crucis engarzado; `g_pool_misses` = 0 en todas)
+| Sala | Base | Con clip |
+|:--|--:|--:|
+| 0 Nave 1 | 333.752 | 474.628 |
+| 1 Nave 2 | 390.100 | 530.976 |
+| 2 Nave 3 | 452.272 | 593.148 |
+| 3 Nave 4 | 447.952 | 588.828 |
+| 4 Galería del cofre | 328.972 | 466.320 |
+| 5 Galería del secreto | 736.128 | 873.476 |
+| 6 Claustro bajo | 346.248 | 483.636 |
+| 7 Claustro alto | 444.568 | 581.956 |
+| 8 Enfermería | 431.080 | 567.880 |
+| 9 Osario | 476.136 | 620.120 |
+| 10 Capilla del párroco | 1.007.536 | 1.147.632 |
+| 11 Galería de la Misa | 1.050.768 | 1.190.864 |
+| 12 Galería de bajada | 420.808 | 558.896 |
+| 13 Capilla con llave | 415.608 | 555.704 |
+| 14 Galería de la monjaraña | 1.134.724 | 1.277.456 |
+| 15 Cripta (juego normal, Abanderado) | 1.205.000 | 1.347.452 |
+
+La Cripta medida con el Campanero (solo variantes de prueba; sin clip) llega a 1.682.032 B (libres 19.968). Huida de Terror: la peor es Nave 3 con 1.164.572 (1.305.448 con clip). Cuentas de hoy: Cripta con clip 1.316 KiB + puñetazos 246 + oración 60 = 1.622 KiB <= 1.662; peor Huida con clip 1.275 + 306 = 1.581 KiB. **R1 hoy no se cumple** (programa 3.279 + montón residente 710 deja ~59 KiB y el mayor pico no cabe); R4 y R5 tampoco (§5.8).
+
+**Otras reglas del depósito**
 - **Sombras a 1 bpp:** todas las máscaras de sombra son binarias (0/15) y se guardan a 1 bit por píxel (filas continuas sobre el recorte, LSB primero); consumidores: `convert_part` (`source/hwshadow.c`) y `draw_shadow_mask` (`source/main.c`). Todo productor nuevo de máscaras escribe 1 bpp.
 - **Compresión del cuerpo (preparada, apagada):** LZ77 de la BIOS por clip (`tools/lz10.py`, `generate_campanero_bin.py --lz <clips>|all`, bandera `CAMP_LZ_BODY`); se descomprime solo el fotograma que cambia. Para clips de uso raro (muerte, ataques especiales) cuando una sala no quepa; se activa solo tras medirlo en la DS.
 - **Cifras de `roguelike` (2026-11-23):** el acto I carga una sola vez, en `enc_init` (`room_art_prepare_act`), los cinco grupos (Exvoto, Ojo, Cargador/Cireneo, Abanderado, Monaguillo; 13 clips, 1.370.264 B de los 1.372.000 del depósito): es también el peor caso. RAM fija 3.486.592 → 3.196.592 B; heap libre 183.424 → 473.424 B (+290.000 B); ROM 9,57 → 9,11 MB. La variante por defecto (sin plan de acto) carga todos los grupos en `main()`. Sin medición en la DS (carga inicial de ~1,37 MB y 60 FPS pendientes).
@@ -91,7 +155,6 @@ En la DS todo lo que va dentro del programa (arrays `const` de C) se copia a EWR
 - **Huida de Terror (M5, 2026-12-01):** en las salas de la huida (14, 3, 12, 2, 13, 0) la memoria de sprites pide solo `CG_EXVOTO`, `CG_MONAGUILLO`, `CG_SMONJA` y las arañas (`CG_ARANA_*`): la Galería de la monjaraña ya no carga Párroco ni Ojo (su grupo son Monjas de cera y Monaguillos) y la luz de la monjaraña (`.rmk` horneado por luz) solo está en la Galería, no en las demás salas de la ruta. Las constantes de la huida (reloj, retardo y velocidad de Leonor, radio de transformación, tope de arañas) están en `include/arpg.h` (`ARPG_HUIDA_*`, `ARPG_LEONOR_*`).
 - **Sor Leonor (ARPG, 2026-11-29):** el puente de pie a araña (16 fotogramas, `tools/characters/super_monja_arana.py` + `split_leonor_trans.py`, celda de 64x64) son dos clips seguidos de 8 (`PLAYER_NUM_FRAMES`): `CHAR_SMONJA_ARANA_TRANS` = 25 y `CHAR_SMONJA_ARANA_TRANS2` = 26 (los 21-24 son de Tomás), grupo `CG_SMONJA`, **una sola dirección** (`DIR_SOUTH`) para que quepan las formas araña de su corte; no entran en los paquetes de luz (`room_light_slots.py` los salta) y se leen de `nitrofiles/chars/exvoto_super_monja_arana_trans*.bin`. El grupo `CG_SMONJA_POSES` (sus clips de rezar de rodillas y levantarse) se carga en las demás salas con Súper Monja y se excluye en la sala 14. `ROOM_POOL_BYTES` sigue en 1.702.000 y la sala 14 conserva ~116 KB de margen. La luz `monjarana` tiñe también las formas araña (`ARANA_DIRS` en `tools/arpg_light_pack.py`; se rehornea con `arpg_light_pack.py monjarana`, y el puñetazo se tiñe al cargarlo con `room_light_tint_px`). Los clips y su numeración las asigna el orden de `chars_meta` en `generate_player_sprites_c.py`: al fusionar con otra rama que añada personajes hay que renumerar a mano `include/player_sprite.h` y los `equals` de `le_char` en `scenarios/arpg_leonor_*.json`.
 - **Guardarraíl:** `tests/test_guardrails.py` falla si un clip de enemigo vuelve al programa o si un bin de `nitrofiles/` lleva máscara de sombra de 4 bpp.
-- **Pendiente:** los puñetazos del héroe siguen leyéndose del cartucho (`source/punch.c`); los búferes dobles de `strip.c` (`s_occlusion_scratch`, `s_map_a/b`, `s_collision_a/b`, `s_stage_new_runs`, ~370 KB), herencia de la franja infinita, podrían pasar al depósito. Sin medición en la DS.
 - **Regla Crítica de EWRAM (Prohibición de loops bit a bit):** La memoria principal EWRAM (4 MB) en Nintendo DS tiene bus estrecho y latencia de acceso con wait states. Prohibido terminantemente ejecutar bucles horizontales que realicen operaciones bit a bit no alineadas (`|= (1u << (index & 7))`) por píxel individual: un bitmask de pantalla completa bajo este patrón consume 12–15 ms por frame. Toda máscara debe procesarse por palabras alineadas (32 bits) o resolverse por consulta de tramos.
 - **Compilación Obligatoria en Modo ARM 32-bit:** Por defecto BlocksDS compila código ARM9 en Thumb-1 (16-bit). Las funciones críticas de manipulación de memoria y rasterizado (`find_first_occlusion_run_in_row`, `blit_stride`, `draw_shadow_mask`) deben declararse explícitamente con `__attribute__((target("arm"), optimize("O3"), noinline))` para aprovechar instrucciones nativas de 32 bits (`LDRH`/`STRH`, `STMIA`) y evitar el estrangulamiento de registros.
 - **Índice por Fila y Búsqueda Binaria en X:** Los tramos (`g_arena->occlusion_runs`) se ordenan por (y, x) y `g_arena->occlusion_row_start` delimita los de cada fila. `find_first_occlusion_run_in_row()` busca en binario el primer tramo que alcanza la X consultada; recorrer todos los tramos de la fila es demasiado caro.
@@ -167,7 +230,7 @@ Origen: `walkthroughs/audit-saneamiento-2d3d/`. Lo ya resuelto (colisión/oclusi
 
 ### 4.5. Motor 2D/3D (auditoría 2026-11-03)
 Origen: `walkthroughs/audit-motor-2d3d/`. Resueltos en el prototipo A (compositor directo en VRAM, spans sucios, oclusión por consulta, HUD con START, logs bajo `DEBUG`); lo siguiente sigue pendiente.
-- **Métricas.** `cpu_percent` excluye DMA y anillo BG. Presupuesto real: 560190 ticks/frame; el comentario de `include/game.h` (280095) está obsoleto (deuda). El rendimiento solo se valida en DS con `PERF_PROFILE` (`/dungeonds_perf.log`), no en DeSmuME. El Makefile no define `DEBUG` y quedan 4 `nocashMessage` (en `gameplay.c` y `main.c`).
+- **Métricas.** `cpu_percent` excluye DMA y anillo BG. Presupuesto real: ~547 ticks de `cpuGetTiming()` por frame (§3.3.1); el comentario de `include/game.h` (280095) está obsoleto (deuda). El rendimiento solo se valida en DS con `PERF_PROFILE` (`/dungeonds_perf.log`), no en DeSmuME. El Makefile no define `DEBUG` y quedan 4 `nocashMessage` (en `gameplay.c` y `main.c`).
 - **Timestep por frame presentado.** A 30 FPS el juego va a media velocidad; usar delta de tiempo o paso fijo con acumulador.
 - **Oclusión tras muros:** transparencia alterna y línea de base eliminadas en 2026-11-10; ver §4.6.
 - **Anillo de BG:** reescanea 2048 celdas por pantalla en cada cambio de tile (~0,1 ms de media, picos ~2 ms). Baja prioridad.
@@ -273,6 +336,19 @@ Formato (little endian): cabecera de la demo `LMOD` (`<IHHII`: magic `0x444F4D4C
 
 ### 5.8. Deuda abierta del ARPG
 
+- **Incumplimientos de las reglas de carga (§3.3.1, 2026-12-03):**
+  - Sonidos: 704 KiB residentes todos a la vez (R1).
+  - Pico de jefe de 303 KiB (captura 191 + voz 112): no cabe en DS Lite (R1, R3).
+  - Bestiario 160 KiB: sin comprobar qué pasa si falla la reserva (R3).
+  - Intro: reserva >= 96 KiB (R3).
+  - Los puñetazos abren archivo en combate (R4).
+  - Levantar abre y lee 45 KiB en juego (R4, R5).
+  - La oración del glifo cae a apertura + 8 KiB (R4, R5).
+  - El remate abre al empezar y lee 4-5 trozos de hasta 23 KiB (R4, R5).
+  - Campanero y campamento en lo fijo: deberían ir al depósito (R1); el Campanero respalda con STREAM leyendo del cartucho en combate (R4).
+  - Oclusión posiblemente sobredimensionada (dos arrays de 128 KiB en `strip.c`); sin medir.
+  - Tirones de 0,2-1 s de causa desconocida en los registros de rendimiento.
+  - El código imprime `budget=560190` (`source/perfprof.c`) y `.cpu_budget = 560190` (`source/main.c`): el presupuesto real es ~547 ticks (§3.3.1).
 - **Arte pendiente (sesión de arte propia):** muros laterales del campamento; luz del héroe en el campamento.
 - **Memoria:** márgenes mínimos en la cripta (§5.7) y en `.itcm` (~390 B en la variante por defecto, ~170 B en `arpg-tomas`, §5.3e). La variante `stress` no enlaza: ITCM desbordada en ~1200 B (mismo margen).
 - **Rendimiento:** mediciones `perf` en la DS pendientes (campamento nocturno, salas con ~24 enemigos, glifos).

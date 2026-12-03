@@ -22,7 +22,7 @@
 **Qué hacer:**
 1. Compilar `cathedral-playground-perf` (`PERF_PROFILE 1`) del worktree y subirla con `upload-rom.ps1` **con confirmación explícita del usuario** (la DS necesita `ftpd.nds` abierto). Decir rama, commit, nombre remoto (`dungeonds.nds`), tamaño verificado y qué debe mirar en la consola.
 2. El usuario juega una sección de bancadas, la barricada con enemigos y el crucero.
-3. Leer el log con `fetch-device-log.ps1 -RemoteFile /dungeonds_perf.log`: media, máximos y frames con más de un vblank. Presupuesto único: 560.190 ticks. Referencia anterior: media 116.277, máximo 396.970.
+3. Leer el log con `fetch-device-log.ps1 -RemoteFile /dungeonds_perf.log`: media, máximos y frames con más de un vblank. Presupuesto: ~547 ticks por frame (TECHNICAL §3.3.1); las cifras de referencia de abajo se compararon contra 560.190 y están mal leídas. Referencia anterior: media 116.277, máximo 396.970.
 4. **Si baja de 60 FPS la tarea queda bloqueada hasta optimizar.** Palancas probables: menos runs de oclusión por columna (la huella de oclusión de `columna_entera` es de 120 px de alto) y reducir bancos por grupo.
 5. Dejar `PERF_PROFILE 0` antes del merge.
 6. Pendientes de limpieza antes del commit: añadir `assets/environment/cathedral/props/*.fbm/` al `.gitignore` (hoy aparecen tres carpetas de texturas sin seguimiento), revisar `git status` y añadir archivos por ruta (nunca `git add -A`).
