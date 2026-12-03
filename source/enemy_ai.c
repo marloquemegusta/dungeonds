@@ -540,34 +540,47 @@ static int monaguillo_escort_step(Enemy *e, const Enemy *enemies, int num_enemie
     return 1;
 }
 
+static inline int possess_phase(const Enemy *e);   // defined with the Súper Monja's possession, below
+
 // Bodyguard (DESIGN s7), the Párroco only (the Monaguillo escorts, above): while the hero charges the Ray, he runs to the point of the
-// line hero -> nearest ally (the Súper Monja first, else the ally nearest the hero; never the Bebé or another guard) that is ARPG_GUARD_DIST ground px from the hero, and waits there
-// facing him. The Párroco (any room) guards first the living Monaguillo nearest the hero (his muchachos), and the usual ally only
-// when none is left. Returns 1 when it spent the frame on that (no walk, no bite); 0 when there is nothing to guard.
+// line hero -> the protected one that is ARPG_GUARD_DIST ground px from the hero, and waits there facing him. Who he protects (decided
+// 2026-12-02): the Monja de cera nearest the hero (alive, awake, not an ally and not possessed: a possessed one no longer heals); if none is
+// left, the Súper Monja if she lives; if not, the Exvoto nearest the hero (a possessed nun included). Never the Bebé nor another guard.
+// Don Tomás keeps his old rule: he guards the living Monaguillo nearest the hero (his muchachos), the usual ally only when none is left.
+// Returns 1 when it spent the frame on that (no walk, no bite); 0 when there is nothing to guard.
 static int bodyguard_step(Enemy *e, Enemy *enemies, int num_enemies, int idx, int px, int py, fixed speed, int retreat) {
     if (!weapons_aim_charging()) return 0;
     if (num_enemies > MAX_GAMEPLAY_ENEMIES) num_enemies = MAX_GAMEPLAY_ENEMIES;
     (void)retreat;
-    int best = -1, best_d = 0, best_monja = 0;
-    int best_mon = -1, best_mon_d = 0;                 // the Párroco's first choice: the Monaguillo nearest the hero
+#if ENCOUNTERS_PROTO
+    const int tomas = e->type == ENEMY_TYPE_PARROCO && enc_is_tomas(e);
+#else
+    const int tomas = 0;
+#endif
+    int best_nun = -1, best_nun_d = 0;                 // first choice: the free Monja de cera nearest the hero
+    int best_monja = -1, best_monja_d = 0;             // second: the Súper Monja
+    int best_ex = -1, best_ex_d = 0;                   // third: any other Exvoto (a possessed nun)
+    int best_mon = -1, best_mon_d = 0;                 // don Tomás' first choice: the Monaguillo nearest the hero
     for (int j = 0; j < num_enemies; j++) {
         const Enemy *o = &enemies[j];
         if (j == idx || !o->active || o->hp <= 0 || g_enemy_ally[j]) continue;
         if (o->state == ENEMY_STATE_DORMANT || o->state == ENEMY_STATE_DEAD || o->state == ENEMY_STATE_EMERGE) continue;
-        if (e->type == ENEMY_TYPE_PARROCO && o->type == ENEMY_TYPE_MONAGUILLO) {
-            const int mx = TO_INT(o->x) - px, my = TO_INT(o->y) - py;
-            const int md = mx * mx + GROUND_DY2(my);
-            if (best_mon < 0 || md < best_mon_d) { best_mon = j; best_mon_d = md; }
-            continue;
-        }
-        if (o->type == ENEMY_TYPE_PARROCO || o->type == ENEMY_TYPE_MONAGUILLO) continue;      // other bodyguards are not guarded
-        if (o->type == ENEMY_TYPE_BEBE) continue;      // the Bebé is filler, not worth guarding
         const int ox = TO_INT(o->x) - px, oy = TO_INT(o->y) - py;
         const int d = ox * ox + GROUND_DY2(oy);
-        const int mj = o->type == ENEMY_TYPE_MONJA;
-        if (best < 0 || (mj && !best_monja) || (mj == best_monja && d < best_d)) { best = j; best_d = d; best_monja = mj; }
+        if (tomas && o->type == ENEMY_TYPE_MONAGUILLO) {
+            if (best_mon < 0 || d < best_mon_d) { best_mon = j; best_mon_d = d; }
+            continue;
+        }
+        if (o->type == ENEMY_TYPE_MONJA) { if (best_monja < 0 || d < best_monja_d) { best_monja = j; best_monja_d = d; } continue; }
+        if (o->type != ENEMY_TYPE_EXVOTO) continue;   // other bodyguards, the Bebé (filler) and the rest are not guarded
+        if (possess_phase(o) == 0) { if (best_nun < 0 || d < best_nun_d) { best_nun = j; best_nun_d = d; } }
+        else if (best_ex < 0 || d < best_ex_d) { best_ex = j; best_ex_d = d; }
     }
+    int best = -1, best_d = 0;
     if (best_mon >= 0) { best = best_mon; best_d = best_mon_d; }
+    else if (best_nun >= 0) { best = best_nun; best_d = best_nun_d; }
+    else if (best_monja >= 0) { best = best_monja; best_d = best_monja_d; }
+    else if (best_ex >= 0) { best = best_ex; best_d = best_ex_d; }
     if (best < 0) return 0;
     const int tx = TO_INT(enemies[best].x) - px, ty = TO_INT(enemies[best].y) - py;
     const int len = (int)int_sqrt((uint32_t)best_d);
@@ -1214,7 +1227,10 @@ static void ojo_beam_hurts(Enemy *e, fixed player_x, fixed player_y) {
         // Low cover (DESIGN-ROGUELIKE.md 6.9): a crouched hero is safe when the line from the Ojo's feet to him crosses a bench or
         // sacks before reaching him. The crack is still drawn over the cover; only the hit is cancelled.
         if (ojo_cover_shields(e->beam_mx, e->beam_my, TO_INT(player_x), TO_INT(player_y))) return;
-        player_take_damage(&g_player_state, arpg_enemy_damage_of(e));
+        {   // The sentence takes a fifth of the hero's maximum life (DESIGN.md 10: the one enemy that scales, so five sentences kill at any level)
+            int dmg = g_player_state.max_hp * ARPG_OJO_SENTENCE_PCT / 100;
+            player_take_damage(&g_player_state, dmg < 1 ? 1 : dmg);
+        }
     }
 }
 

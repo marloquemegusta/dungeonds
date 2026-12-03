@@ -876,7 +876,7 @@ static void fire_sniper(const WeaponTuning *tuning, const WeaponInput *in, fixed
 static int fire_weapon(PlayerState *player, const WeaponInput *in, fixed dir_x, fixed dir_y,
                        Enemy *enemies, int max_enemies) {
     const WeaponTuning *tuning = &g_weapon_tuning[WEAPON_SNIPER];
-    player->mana -= BAL(ray_cost, ARPG_RAY_COST);                // ARPG: each shot costs mana (arpg.h)
+    player->mana -= arpg_inv_ray_cost();                // ARPG: each shot costs mana (arpg.h)
     if (player->mana < 0) player->mana = 0;
     s_weapon_cooldown = tuning->fire_cooldown;
     s_last_dir_x = dir_x;
@@ -1188,7 +1188,7 @@ int weapons_input(PlayerState *player, const WeaponInput *in, Enemy *enemies, in
     if (s_aim_state == AIM_IDLE) {
         if (in->touch_pressed) s_weapon_cooldown = 0;
         // ARPG: the ray needs mana for one shot; without it the press does nothing.
-        if ((in->touch_pressed || in->touch_down) && s_weapon_cooldown <= 0 && player->mana >= BAL(ray_cost, ARPG_RAY_COST)) {
+        if ((in->touch_pressed || in->touch_down) && s_weapon_cooldown <= 0 && player->mana >= arpg_inv_ray_cost()) {
             s_aim_state = AIM_AIMING;
             s_aim_timer = 0;
             s_aim_prog = 0;

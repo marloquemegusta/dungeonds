@@ -33,6 +33,7 @@
 #define ARPG_DMG_MONJA 10           // [TUNABLE-PLACEHOLDER] support tier: her blow is weak when cornered
 #define ARPG_DMG_CIRENEO 36         // [TUNABLE-PLACEHOLDER] ENEMY_TYPE_CHARGER
 #define ARPG_DMG_OJO 30             // [TUNABLE-PLACEHOLDER] ENEMY_TYPE_SHOOTER (difficulty pass 2026-12-01: back to 30; i-frames are now 30)
+#define ARPG_OJO_SENTENCE_PCT 20    // % of the hero's max life one Ojo sentence takes (DESIGN.md 10; ARPG_DMG_OJO stays only as the damage to raised allies)
 #define ARPG_DMG_ABANDERADO 25      // [TUNABLE-PLACEHOLDER]
 #define ARPG_DMG_CAMPANERO 25       // [TUNABLE-PLACEHOLDER] contact damage of the Campanero (DESIGN.md 9)
 #define ARPG_DMG_CAMPANERO_TOQUE 30 // [TUNABLE-PLACEHOLDER] the major toll's ring on the hero
@@ -117,7 +118,9 @@
 #define ARPG_HEAL_PICKUP 20         // [TUNABLE-PLACEHOLDER]
 
 // Sacred ray: mana per shot and damage per hit (was 150).
-#define ARPG_RAY_COST 15            // [TUNABLE-PLACEHOLDER] mana per shot
+#define ARPG_RAY_COST 15            // [TUNABLE-PLACEHOLDER] base mana per shot; the equipped Ray relics add their power (arpg_inv_ray_cost)
+#define ARPG_RAY_COST_MIN 8         // floor of the cost with the "Coste" line
+#define ARPG_COST_PER_POWER 20      // points of % of a relic's lines (Damage, Charge, Range, Radius, Wait) per +1 mana of cost
 #define ARPG_RAY_DAMAGE 100         // [TUNABLE-PLACEHOLDER] damage per ray hit
 
 // Punch: short tap of L when there is no reeling enemy to finish.
@@ -130,6 +133,9 @@
 #define ARPG_REMATE_HP 20           // [TUNABLE-PLACEHOLDER] life per health orb
 #define ARPG_REMATE_MANA_CHANCE 75  // [TUNABLE-PLACEHOLDER] %
 #define ARPG_REMATE_MANA 25         // [TUNABLE-PLACEHOLDER] mana per mana orb
+// The finisher always restores (DESIGN.md 2): a % of the max life and of the max mana, no roll. The orbs of chests keep ARPG_REMATE_HP / MANA above.
+#define ARPG_REMATE_HP_PCT 12       // % of max life per finisher
+#define ARPG_REMATE_MANA_PCT 25     // % of max mana per finisher
 #define ARPG_PICKUP_MAGNET 36       // [TUNABLE-PLACEHOLDER] ground px: orbs this close fly to the hero
 
 // Experience (DESIGN.md Â§1): what a death is worth, granted directly on the kill.

@@ -247,26 +247,23 @@ static void heal_fx_spawn(fixed x, fixed y, uint16_t col) {
     }
 }
 
-// The finisher restores life and mana at once (no orbs): same chances and relic bonus as the old drops.
-// Silent: the finisher's own sound covers the whole action (DESIGN.md); the spark and the +N show the heal.
+// The finisher restores life and mana at once (no orbs), always and in proportion (DESIGN.md 2, decided 2026-12-03, Doom feel): 12 % of the
+// max life and 25 % of the max mana, no roll; the "Cura de remate" line adds on top (+N life, +N/2 mana). `pct` scales the whole (Sacrificio).
+// With the life full the life part does nothing (no number either). Silent: the finisher's own sound covers the whole action
+// (DESIGN.md); the spark and the +N show the heal. The orbs of chests keep ARPG_REMATE_HP / ARPG_REMATE_MANA.
 void pickups_remate_drops_scaled(fixed x, fixed y, int pct) {
-    s_rng = s_rng * 1664525u + 1013904223u;
-    int hp_roll = (int)((s_rng >> 8) % 100u);
-    s_rng = s_rng * 1664525u + 1013904223u;
-    int mana_roll = (int)((s_rng >> 8) % 100u);
-#if SANDBOX || LEVANTAR_TEST
-    if (g_remate_force_heal) { hp_roll = 0; mana_roll = 0; }   // scenario hook: both rolls succeed
-#endif
     PlayerState *player = &g_player_state;
-    if (hp_roll < BAL(remate_hp_chance, ARPG_REMATE_HP_CHANCE) && player->hp < player->max_hp) {
-        int gain = ((BAL(remate_hp, ARPG_REMATE_HP) + g_mods.remate_heal_bonus) * pct) / 100;
+    if (player->hp < player->max_hp) {
+        int gain = ((player->max_hp * ARPG_REMATE_HP_PCT / 100 + g_mods.remate_heal_bonus) * pct) / 100;
+        if (gain < 1) gain = 1;
         player->hp += gain;
         if (player->hp > player->max_hp) player->hp = player->max_hp;
         dmg_numbers_spawn(x - TO_FIXED(REMATE_ORB_OFFSET_PX), y - TO_FIXED(18), gain, DMG_NUM_HEAL);
         heal_fx_spawn(x - TO_FIXED(3), y, RGB15(15, 24, 13) | BIT(15));
     }
-    if (mana_roll < BAL(remate_mana_chance, ARPG_REMATE_MANA_CHANCE)) {
-        int gain = ((BAL(remate_mana, ARPG_REMATE_MANA) + g_mods.remate_heal_bonus / 2) * pct) / 100;
+    {
+        int gain = ((player->max_mana * ARPG_REMATE_MANA_PCT / 100 + g_mods.remate_heal_bonus / 2) * pct) / 100;
+        if (gain < 1) gain = 1;
         player->mana += gain;
         if (player->mana > player->max_mana) player->mana = player->max_mana;
         dmg_numbers_spawn(x + TO_FIXED(REMATE_ORB_OFFSET_PX), y - TO_FIXED(18), gain, DMG_NUM_MANA);

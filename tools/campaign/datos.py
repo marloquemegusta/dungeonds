@@ -356,6 +356,10 @@ def _reliquia(F):
     if not line_names or len(rangos) != len(line_names):
         raise ErrorDatos(f"s_line_range[]: esperaba {len(line_names)} pares y he leido {len(rangos)}")
     base = {n: (int(a), int(b)) for n, (a, b) in zip(line_names, rangos)}
+    # El Alcance del Rayo tiene su propio rango (s_rayo_range, a un tercio); el de Ejecucion sigue en s_line_range (line_range(school, kind)).
+    mr = F.buscar(rel, r"s_rayo_range\[2\] = \{\s*(\d+),\s*(\d+)\s*\};", "el rango del Alcance del Rayo")
+    F.buscar(rel, r"kind == ARPG_LINE_RANGE && school == ARPG_SCHOOL_RAYO\) \? s_rayo_range : s_line_range\[kind\]", "el rango por escuela")
+    base_rayo = {"RANGE": (int(mr.group(1)), int(mr.group(2)))}
     tope = {"CHARGE": int(F.buscar(rel, r"kind == ARPG_LINE_CHARGE && val > (\d+)", "tope de Carga").group(1)),
             "SPEED": F.define(A, "ARPG_SPEED_CAP_PCT")}
     F.buscar(rel, r"if \(kind == ARPG_LINE_SPEED && val > ARPG_SPEED_CAP_PCT\) val = ARPG_SPEED_CAP_PCT;", "tope de Velocidad")
@@ -372,7 +376,7 @@ def _reliquia(F):
     F.buscar(rel, r"return hero >= req;", "requisito de nivel para equipar")
     F.buscar(rel, r"socket <= 0 \? 1 : socket == 1 \? ARPG_SOCKET2_LEVEL : ARPG_SOCKET3_LEVEL", "apertura de engarces")
     return {"tablas_rareza": tablas, "media_x100_por_nivel": k, "prob_pasiva": pasiva, "escuela_pesos": escuela_pesos, "pasivas": pasivas,
-            "base": base, "tope": tope, "lineas": lineas,
+            "base": base, "base_rayo": base_rayo, "tope": tope, "lineas": lineas,
             "engarces_nivel": [1, F.define(A, "ARPG_SOCKET2_LEVEL"), F.define(A, "ARPG_SOCKET3_LEVEL")],
             "engarces_max": {"Rayo": 3, "Ejecución": 3, "Glifo": 3, "Pecho": 2},
             "carga_tope_equipo": int(F.buscar(rel, r"if \(cp > (\d+)\) cp = \d+;", "tope de carga equipada").group(1))}
@@ -498,6 +502,7 @@ def cifras(fuentes=None):
         "puno": {"combo_dano": combo},
         "remate": {"prob_vida": F.define(A, "ARPG_REMATE_HP_CHANCE") / 100, "vida": F.define(A, "ARPG_REMATE_HP"),
                    "prob_mana": F.define(A, "ARPG_REMATE_MANA_CHANCE") / 100, "mana": F.define(A, "ARPG_REMATE_MANA"),
+                   "pct_vida": F.define(A, "ARPG_REMATE_HP_PCT"), "pct_mana": F.define(A, "ARPG_REMATE_MANA_PCT"),   # el remate del juego: siempre, en % del maximo
                    "umbral_tambaleo": 1 / umbral},
         "monja_cura_pct_s": heal_pct * 60 / heal_per,
         "abanderado": {"vida": vida["abanderado"], "fases": [int(x) for x in fases.group(1).split(",")],

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mini ROM: minirom/<nombre>.json -> a ROM that boots straight into one encounter (TECHNICAL.md 3.6c).
 
-    python tools/minirom.py minirom/abanderado.json [--solo-compilar]
+    python tools/minirom.py minirom/abanderado.json [--solo-cabecera | --solo-compilar]
 
 Validates the JSON, writes include/minirom_gen/<nombre>.h and scenarios/minirom_<nombre>.json, records which nitrofiles/
 the scenario opens (build-partial-rom.ps1 -Record), adds extra_archivos/animaciones to that contract and verifies the
@@ -427,6 +427,7 @@ def run_ps(script, args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("json")
+    ap.add_argument("--solo-cabecera", action="store_true", help="solo valida y escribe include/minirom_gen/<nombre>.h y scenarios/minirom_<nombre>.json (sin skill, sin compilar)")
     ap.add_argument("--solo-compilar", action="store_true", help="solo cabecera, escenario y compilacion (sin grabar ni verificar)")
     a = ap.parse_args()
     with open(a.json, encoding="utf-8") as f:
@@ -438,6 +439,10 @@ def main():
     n = spec["nombre"]
     write("include/minirom_gen/%s.h" % spec_ident(n), gen_header(spec))
     write("scenarios/minirom_%s.json" % n, json.dumps(gen_scenario(spec), indent=2) + "\n")
+    if a.solo_cabecera:
+        print("MINIROM=HEADER include/minirom_gen/%s.h scenarios/minirom_%s.json" % (spec_ident(n), n))
+        print("Compilar: MINIROM=1 MINIROM_SPEC=%s SKIP_TITLE=1%s" % (spec_ident(n), " MINIROM_CAMP=1" if campaign(spec) else ""))
+        return
     variant = "mini-" + n
     defines = ["MINIROM=1", "MINIROM_SPEC=" + spec_ident(n), "SKIP_TITLE=1"] + (["MINIROM_CAMP=1"] if campaign(spec) else []) + [d if "=" in d else d + "=1" for d in spec["depuracion"]]
     dstr = ",".join(defines)

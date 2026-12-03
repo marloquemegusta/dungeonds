@@ -1,0 +1,24 @@
+#define MR_SALA_CAMPAMENTO 0
+#define MR_MISION 0
+// GENERADO por tools/minirom.py desde minirom/balance-tambaleo.json. No editar.
+#define MR_SALA_PRUEBAS 0
+#define MR_SALA "Nave 2"
+#define MR_DESDE ""
+#define MR_EQUIPO_TODO 0
+#define MR_INVULNERABLE 0
+#define MR_INMORTALES 0
+#define MR_REAPARECEN 0
+#define MR_VIDA_JEFE 0
+#define MR_NIVEL_HEROE 6
+#define MR_HEROE_MISION 6
+#define MR_TOMO_GLIFO 1
+#define MR_PELDANO 0
+#define MR_PROB_BOTIN 0
+#define MR_N_BOLSA 4
+#define MR_BOLSA_DATOS { { ARPG_SCHOOL_RAYO, ARPG_RAR_EPIC, 6, ARPG_MECH_NONE, 2, { ARPG_LINE_DAMAGE, ARPG_LINE_RANGE }, { 90, 25 }, 0, 0 }, { ARPG_SCHOOL_RAYO, ARPG_RAR_EPIC, 6, ARPG_MECH_NONE, 2, { ARPG_LINE_DAMAGE, ARPG_LINE_RANGE }, { 90, 25 }, 0, 0 }, { ARPG_SCHOOL_GLIFO, ARPG_RAR_EPIC, 6, ARPG_MECH_NONE, 2, { ARPG_LINE_RADIUS, ARPG_LINE_DAMAGE }, { 22, 60 }, 0, 0 }, { ARPG_SCHOOL_GLIFO, ARPG_RAR_EPIC, 6, ARPG_MECH_NONE, 2, { ARPG_LINE_RADIUS, ARPG_LINE_DAMAGE }, { 22, 60 }, 0, 0 } }
+#define MR_N_MECANICAS 0
+static const uint8_t MR_MECANICAS[] = { 0 };
+#define MR_LLEVANDO 0
+#define MR_SALAS_LIMPIAS 0
+#define MR_N_ENEMIGOS 0
+static const MiniromEnemy MR_ENEMIGOS[] = { { 0, 0, 0, 0 } };

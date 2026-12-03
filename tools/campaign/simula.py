@@ -225,7 +225,7 @@ class Reliquias:
         orden = list(r["base"])
         libres = [t for t in pool if (usadas >> orden.index(t)) & 1 == 0] or list(pool)
         t = libres[c.next() % len(libres)]
-        lo, hi = r["base"][t]
+        lo, hi = r.get("base_rayo", {}).get(t, r["base"][t]) if escuela == "Rayo" else r["base"][t]   # el Alcance del Rayo tiene su rango (s_rayo_range)
         v = self._bell(c, (lo + hi) * max(1, min(99, nivel)) * r["media_x100_por_nivel"] // 100)
         v = max(1, min(v, r["tope"].get(t, v)))
         return t, orden.index(t), v

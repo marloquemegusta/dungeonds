@@ -348,6 +348,27 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
     if (tomas_takes_blow(e, damage)) return;     // don Tomas never dies in combat: he kneels at the reel threshold (DESIGN.md)
     if (quiet && enc_voto_spares(e) && e->hp - damage < 1) { damage = e->hp - 1; if (damage <= 0) return; }   // Voto de Abstencion: burns and Cilicio do not kill
 #endif
+    // The reel is not skipped (DESIGN.md 17.4.8, decided 2026-12-03): from the Monaguillo up (not the Bebe nor the Monja de cera, who have their own rule),
+    // a blow that would kill an enemy still above its reel threshold leaves it at the threshold and reeling, ready for the finisher.
+    // Another blow to one that is already reeling kills it as usual (no reward); the finisher itself (remate_killing) and silent damage kill normally.
+    int force_reel = 0;
+    if (!quiet && !remate_killing() && e->hp > 0 && e->state != ENEMY_STATE_WOBBLE &&
+        (e->type == ENEMY_TYPE_MONAGUILLO || e->type == ENEMY_TYPE_CHARGER || e->type == ENEMY_TYPE_SHOOTER ||
+         e->type == ENEMY_TYPE_PARROCO || e->type == ENEMY_TYPE_MONJA)) {
+        const int sl = (int)(e - g_enemies);
+        const int ally0 = sl >= 0 && sl < MAX_GAMEPLAY_ENEMIES && g_enemy_ally[sl];
+        const int reel0 = reel_pct(sl);
+        int keep = e->max_hp * reel0 / 100;
+        if (keep < 1) keep = 1;
+        if (!ally0 && e->hp * 100 > e->max_hp * reel0 && e->hp - damage <= 0
+#if ENCOUNTERS_PROTO
+            && !enc_is_tomas(e)
+#endif
+            ) {
+            damage = e->hp - keep;
+            force_reel = 1;
+        }
+    }
     e->hp -= damage;
     dmg_numbers_spawn(e->x, e->y - TO_FIXED(16), damage, quiet ? DMG_NUM_DOT : DMG_NUM_NORMAL);
     if (!quiet) {
@@ -399,7 +420,7 @@ static void enemy_damage(Enemy *e, int damage, fixed hit_vx, fixed hit_vy, int q
         if ((e->type == ENEMY_TYPE_EXVOTO || e->type == ENEMY_TYPE_CHARGER || e->type == ENEMY_TYPE_SHOOTER ||
              e->type == ENEMY_TYPE_BEBE || e->type == ENEMY_TYPE_PARROCO ||
              e->type == ENEMY_TYPE_MONJA || e->type == ENEMY_TYPE_MONAGUILLO) &&
-            !ally && ((e->hp * 100 <= e->max_hp * reel && (!quiet || (e->hp + damage) * 100 > e->max_hp * reel)) || nun_praying) &&   // silent damage reels only on crossing the threshold: no re-reel loop
+            !ally && (force_reel || (e->hp * 100 <= e->max_hp * reel && (!quiet || (e->hp + damage) * 100 > e->max_hp * reel)) || nun_praying) &&   // silent damage reels only on crossing the threshold: no re-reel loop
             (e->state == ENEMY_STATE_CHASE || e->state == ENEMY_STATE_ATTACK ||
              e->state == ENEMY_STATE_TELEGRAPH || e->state == ENEMY_STATE_CHARGE ||
              e->state == ENEMY_STATE_RECOVER || e->state == ENEMY_STATE_STUNNED ||

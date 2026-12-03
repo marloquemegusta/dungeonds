@@ -1,0 +1,22 @@
+{
+  "nombre": "balance-tambaleo",
+  "sala": "Nave 2",
+  "enemigos": "como_en_el_juego",
+  "heroe": {
+    "equipo": "inicial",
+    "mision": 6,
+    "nivel": 6,
+    "tomos": ["glifo"],
+    "mecanicas": [],
+    "bolsa": [
+      { "escuela": "rayo", "rareza": "epica", "nivel": 6, "lineas": [["damage", 90], ["range", 25]] },
+      { "escuela": "rayo", "rareza": "epica", "nivel": 6, "lineas": [["damage", 90], ["range", 25]] },
+      { "escuela": "glifo", "rareza": "epica", "nivel": 6, "lineas": [["radius", 22], ["damage", 60]] },
+      { "escuela": "glifo", "rareza": "epica", "nivel": 6, "lineas": [["radius", 22], ["damage", 60]] }
+    ]
+  },
+  "pruebas": { "invulnerable": false, "enemigos_inmortales": false, "reaparecen": false, "vida_jefe": 0 },
+  "depuracion": [],
+  "animaciones": "auto",
+  "extra_archivos": []
+}

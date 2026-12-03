@@ -121,7 +121,8 @@ enum { G_REBANO = 0, G_PROCESION, G_CORRILLO,                 // Nave 1 (peldañ
        G_GUARDIA_MONJA, G_PUESTO, G_CARGA,                    // Nave 2 (peldaño 2)
        G_CORO, G_TIRADORES, G_CARGA_DOBLE,                    // Nave 3 (peldaño 3)
        G_GUARDIA, G_CORTEJO, G_ASALTO,                        // Nave 4 (peldaño 4)
-       G_CABILDO, G_CLAUSURA, G_VIGILIA,                      // peldaño 5: escalon 3 (Parroco, Super Monja) in normal groups
+       G_CABILDO, G_CLAUSURA, G_VIGILIA,                      // groups of the missions M3-M6 (escalon 3: Parroco, Super Monja), see s_mission_groups
+       G_GUARDIA_PARROCO, G_CORTEJO_PARROCO,                  // the Parroco's own groups (M3, M4-M5); appended so no earlier index moves
        G_NORMAL_COUNT,   // the ones above are drawn by hash from the list of their peldaño
        G_PARROQUIA = G_NORMAL_COUNT, G_MISA, G_MONJARANA, G_TRIBUNAL, G_GUARDIA_SECRETO, G_BARTOLOME, G_COUNT };   // fixed groups, never drawn
 
@@ -191,6 +192,7 @@ static int s_room = 10;                       // partial ROM: the first strip is
 #else
 static int s_room;                            // room loaded now (enc_room_select before strip_start)
 #endif
+static int s_mission_now = 1;                 // mission in progress (1..6) when the room was selected; from M3 on it picks the groups (s_mission_groups)
 static int s_world_bonus;                     // arpg_quest_world_tier() when the room was selected (peldaño of its groups, see tier_step)
 static int s_from_room = -1;                  // room the hero came from (where he lands), -1 = from the camp
 static const RoomDef *room_def(void) { return &s_rooms[s_room]; }
@@ -1019,6 +1021,10 @@ void enc_room_select(int room, int from_room) {
     respawn_normal_groups(from_room);
     if (s_save_delay > 0) { s_save_delay = 0; arpg_progress_save_quiet(); }     // loading screen: the stall is hidden
     s_world_bonus = arpg_quest_world_tier();      // the peldaño of this room's groups, fixed for the visit
+    {   int done = 0;                             // mission in progress = objects delivered (M1..M5) + 1
+        for (int q = QUEST_SELLO; q <= QUEST_DENUNCIA; q++) done += arpg_quest_delivered(q) ? 1 : 0;
+        s_mission_now = done + 1;
+    }
     tomas_reset();
     s_bart_st = 0;
     s_seal_cd = 0;
@@ -1455,9 +1461,9 @@ static const RoomKind s_room_kinds[RK_COUNT] = {
 typedef struct { uint8_t kind, count; } GroupPart;
 typedef struct {
     const char *name;
-    uint8_t nave;       // the nave (1..4) whose rooms draw it; each nave has its own list (DESIGN.md 10)
+    uint8_t nave;       // the nave (1..4) whose rooms draw it in M1-M2; each nave has its own list (DESIGN.md 10). The mission groups (M3+) use s_mission_groups instead
     uint8_t n_parts;
-    GroupPart parts[5];
+    GroupPart parts[6];
 } GroupDef;
 // Mixed groups. The Monja de cera (RK_EXVOTO_PRAY) comes first: she takes the back slots and prays there; the Monaguillos
 // stand in front of her and the Bebes at the very front (slots fill from the back of the block).
@@ -1474,10 +1480,13 @@ static const GroupDef s_groups[G_COUNT] = {
     [G_GUARDIA]       = { "Guardia",          4, 5, { { RK_EXVOTO_PRAY, 2 }, { RK_OJO, 1 }, { RK_CIRENEO, 1 }, { RK_MONAGUILLO, 1 }, { RK_BEBE, 1 } } },
     [G_CORTEJO]       = { "Cortejo",          4, 5, { { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 2 }, { RK_CIRENEO, 1 }, { RK_MONAGUILLO, 1 }, { RK_BEBE, 1 } } },
     [G_ASALTO]        = { "Asalto",           4, 5, { { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 1 }, { RK_CIRENEO, 2 }, { RK_MONAGUILLO, 1 }, { RK_BEBE, 1 } } },
-    // Peldaño 5: the third tier (Parroco, Super Monja) in normal groups, a little fewer bodies than the 12 of a block.
-    [G_CABILDO]       = { "Cabildo",          5, 5, { { RK_PARROCO, 1 }, { RK_MONJA, 1 }, { RK_OJO, 1 }, { RK_CIRENEO, 1 }, { RK_MONAGUILLO, 2 } } },
-    [G_CLAUSURA]      = { "Clausura",         5, 4, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 1 }, { RK_OJO, 2 }, { RK_MONAGUILLO, 3 } } },
-    [G_VIGILIA]       = { "Vigilia",          5, 4, { { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 1 }, { RK_CIRENEO, 2 }, { RK_MONAGUILLO, 2 } } },
+    // Groups of the missions M3-M6 (third tier: Parroco, Super Monja; listed per mission in s_mission_groups, `nave` is not read). The Monjas de cera
+    // and the Super Monja are spread over the block by group_kinds (DESIGN.md 7). Keep one entry per line: tools/campaign/datos.py parses them.
+    [G_CABILDO]       = { "Cabildo",          5, 6, { { RK_MONJA, 1 }, { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 3 }, { RK_OJO, 2 }, { RK_CIRENEO, 1 }, { RK_BEBE, 1 } } },
+    [G_CLAUSURA]      = { "Clausura",         5, 5, { { RK_MONJA, 1 }, { RK_EXVOTO_PRAY, 2 }, { RK_OJO, 2 }, { RK_MONAGUILLO, 2 }, { RK_BEBE, 2 } } },
+    [G_VIGILIA]       = { "Vigilia",          5, 5, { { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 3 }, { RK_OJO, 1 }, { RK_CIRENEO, 2 }, { RK_BEBE, 2 } } },
+    [G_GUARDIA_PARROCO] = { "Guardia del párroco", 5, 5, { { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 2 }, { RK_OJO, 1 }, { RK_MONAGUILLO, 1 }, { RK_BEBE, 2 } } },
+    [G_CORTEJO_PARROCO] = { "Cortejo del párroco", 5, 5, { { RK_PARROCO, 1 }, { RK_EXVOTO_PRAY, 2 }, { RK_OJO, 2 }, { RK_MONAGUILLO, 1 }, { RK_BEBE, 2 } } },
     // Special encounters (the nuns come first: they take the back slots; the Parroco and the Monaguillos stand in front).
     [G_PARROQUIA]  = { "Parroquia",  99, 3, { { RK_EXVOTO_PRAY, 4 }, { RK_MONAGUILLO, 4 }, { RK_PARROCO, 1 } } },   // miniboss don Tomas (DESIGN.md)
     [G_MISA]       = { "La Misa",    99, 4, { { RK_EXVOTO_PRAY, 2 }, { RK_OJO, 2 }, { RK_CIRENEO, 1 }, { RK_MONAGUILLO, 2 } } },   // the escort of each farol of Padre Anselmo (ans_populate places it; this list loads the art)
@@ -1494,10 +1503,21 @@ static const GroupDef s_groups[G_COUNT] = {
     [G_BARTOLOME]  = { "Bartolomé", 99, 3, { { RK_EXVOTO_PRAY, 3 }, { RK_MONAGUILLO, 4 }, { RK_CIRENEO, 3 } } },
 };
 
-// Peldaño of the groups of the current room (DESIGN.md, campaign): the nave of the room plus the objects delivered plus one
-// while the hero carries a mission object, capped at 4 in the demo (the peldaño 5 groups, Parroco and Super Monja, are Parte 2). Taken when the room loads: what a room holds does not change while the hero is in it.
-// With nothing delivered or carried it is the nave itself and the poster's own groups stand (they are the lists of the naves).
+// Peldaño of the groups of M1-M2 (DESIGN.md, campaign): the nave of the room plus the objects delivered plus one while the hero carries a
+// mission object, capped at 4. Taken when the room loads: what a room holds does not change while the hero is in it. With nothing delivered
+// or carried it is the nave itself and the groups of the naves stand.
 static int tier_step(void) { const int t = room_def()->nave + s_world_bonus; return t > 4 ? 4 : t; }
+
+// From M3 on the groups depend on the mission in progress, not on the nave: each mission has its own fixed list of three groups
+// (DESIGN.md 7, "Enemigos por parte de la catedral"), drawn with the same hash and the same rule (never the same group in two consecutive blocks).
+// Index: M3 = 0, M4 and M5 = 1, M6 = 2.
+static const uint8_t s_mission_groups[3][3] = {
+    { G_GUARDIA_PARROCO, G_CORTEJO, G_ASALTO },
+    { G_VIGILIA, G_CORTEJO_PARROCO, G_ASALTO },
+    { G_CABILDO, G_CLAUSURA, G_VIGILIA },
+};
+static int mission_list_of(int mission) { return mission <= 3 ? 0 : mission <= 5 ? 1 : 2; }
+static int is_mission_group(int g) { return g == G_GUARDIA_PARROCO || g == G_CORTEJO_PARROCO || g == G_VIGILIA || g == G_CABILDO || g == G_CLAUSURA; }
 
 // Group of block k of the current room, -1 when the block has none (boss blocks, the walk-in block of a miniboss gallery).
 static int group_of_block(int k) {
@@ -1517,9 +1537,14 @@ static int group_of_block(int k) {
     int prev = -1;
     for (int b = 0; b <= k; b++) {                    // chosen block by block so that no two consecutive blocks repeat
         int cand[G_NORMAL_COUNT], n = 0;
-        for (int g = 0; g < G_NORMAL_COUNT; g++) {
-            if (s_groups[g].nave != step || g == prev) continue;
-            cand[n++] = g;
+        if (s_mission_now >= 3) {
+            const uint8_t *list = s_mission_groups[mission_list_of(s_mission_now)];
+            for (int i = 0; i < 3; i++) if (list[i] != prev) cand[n++] = list[i];
+        } else {
+            for (int g = 0; g < G_NORMAL_COUNT; g++) {
+                if (s_groups[g].nave != step || g == prev) continue;
+                cand[n++] = g;
+            }
         }
         prev = cand[hash32(s_seed ^ ((uint32_t)b * 0x45d9f3bu) ^ 0x47525031u) % (uint32_t)n];
     }
@@ -1678,6 +1703,8 @@ static int kind_unlocked(int g, int kind) {
     if (g >= G_NORMAL_COUNT) return kind;
     if (kind == RK_OJO && !arpg_quest_delivered(QUEST_SELLO)) return RK_EXVOTO_PRAY;
     if (kind == RK_CIRENEO && !arpg_quest_delivered(QUEST_CLAVO)) return RK_MONAGUILLO;
+    if (kind == RK_PARROCO && !arpg_quest_delivered(QUEST_LISTA)) return RK_MONAGUILLO;       // the Parroco comes out once don Tomas is beaten (M2)
+    if (kind == RK_MONJA && !arpg_quest_delivered(QUEST_DENUNCIA)) return RK_MONAGUILLO;      // the Super Monja comes out in M6
     return kind;
 }
 
@@ -1770,12 +1797,17 @@ static void room_art_prepare_current(void) {
     glifo_pool_attach();
 }
 
-// Slot of each member in the 4 x 3 grid of the block: kinds[slot] = RK_*, -1 = empty. Ojos take spread-out slots.
+// Slot of each member in the 4 x 3 grid of the block: kinds[slot] = RK_*, -1 = empty. Ojos take spread-out slots; in the groups of the
+// missions the Monjas de cera take {0, 3, 9} and the Super Monja slot 11, so one Glifo does not kill all the healers and the Super Monja's
+// aura does not possess them from the start (DESIGN.md 7).
 static int group_kinds(int g, int8_t *kinds) {
     static const uint8_t spread[3] = { 1, 6, 8 };
+    static const uint8_t nun_spread[3] = { 0, 3, 9 };
     int total = 0;
+    uint8_t left[6];
     for (int i = 0; i < 12; i++) kinds[i] = -1;
     const GroupDef *def = &s_groups[g];
+    for (int p = 0; p < def->n_parts; p++) left[p] = def->parts[p].count;
     for (int p = 0; p < def->n_parts; p++) {
         if (kind_unlocked(g, def->parts[p].kind) != RK_OJO) continue;
         for (int c = 0; c < def->parts[p].count && total < 12; c++) {
@@ -1784,11 +1816,22 @@ static int group_kinds(int g, int8_t *kinds) {
             kinds[slot] = RK_OJO;
             total++;
         }
+        left[p] = 0;
+    }
+    if (is_mission_group(g)) {
+        int nuns = 0;
+        for (int p = 0; p < def->n_parts; p++) {
+            const int kind = kind_unlocked(g, def->parts[p].kind);
+            if (kind == RK_EXVOTO_PRAY) {
+                while (left[p] && nuns < 3 && kinds[nun_spread[nuns]] < 0) { kinds[nun_spread[nuns++]] = RK_EXVOTO_PRAY; left[p]--; total++; }
+            } else if (kind == RK_MONJA && left[p] && kinds[11] < 0) {
+                kinds[11] = RK_MONJA; left[p]--; total++;
+            }
+        }
     }
     for (int p = 0; p < def->n_parts; p++) {
         const int kind = kind_unlocked(g, def->parts[p].kind);
-        if (kind == RK_OJO) continue;
-        for (int c = 0; c < def->parts[p].count && total < 12; c++) {
+        for (int c = 0; c < left[p] && total < 12; c++) {
             int slot = 0;
             while (kinds[slot] >= 0) slot++;
             kinds[slot] = (int8_t)kind;

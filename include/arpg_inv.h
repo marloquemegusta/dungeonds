@@ -179,6 +179,10 @@ int  arpg_inv_equipped_spell(int slot);
 int  arpg_inv_has_mechanic(int mech);
 // Suma de una lÃ­nea (ARPG_LINE_*) en los engarces de la escuela Glifo (no pasa por g_mods).
 int  arpg_inv_glifo_line(int kind);
+// Coste de maná por potencia: el de una reliquia de Rayo o Glifo (+N que enseña su ficha; 0 para otras) y el del hechizo con todo lo engarzado.
+int  arpg_inv_item_cost(const ArpgInvItem *it);
+int  arpg_inv_ray_cost(void);
+int  arpg_inv_glifo_cost(void);
 // Guardados v3 -> v4: asegura el Tomo de Glifo y las reliquias Redil y Zarza (en la bolsa si faltan).
 void arpg_inv_migrate_glifo(void);
 void arpg_inv_migrate_levantar(void);

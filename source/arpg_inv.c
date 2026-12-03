@@ -729,16 +729,45 @@ int arpg_inv_has_mechanic(int mech) {
     return 0;
 }
 
-int arpg_inv_glifo_line(int kind) {
+static int school_line(int school, int kind) {
     int sum = 0;
     for (int k = 0; k < ARPG_INV_SOCKETS; k++) {
-        const ArpgInvItem *it = &g_arpg.inv.socket[ARPG_SCHOOL_GLIFO][k];
+        const ArpgInvItem *it = &g_arpg.inv.socket[school][k];
         if (it->kind == ARPG_ITEM_EMPTY) continue;
         for (int i = 0; i < arpg_item_nlines(it); i++)
             if (arpg_item_line_kind(it, i) == kind) sum += arpg_item_line_val(it, i);
     }
     return sum;
 }
+
+int arpg_inv_glifo_line(int kind) { return school_line(ARPG_SCHOOL_GLIFO, kind); }
+
+// Coste de maná por potencia (DESIGN.md 5): cada reliquia de Rayo o Glifo suma 1 de maná por cada ARPG_COST_PER_POWER puntos de % que sumen
+// sus líneas de Daño, Carga, Alcance, Radio y Espera (la línea Coste no cuenta: ella lo baja). División entera por reliquia.
+int arpg_inv_item_cost(const ArpgInvItem *it) {
+    if (!it || it->kind == ARPG_ITEM_EMPTY) return 0;
+    if (it->school != ARPG_SCHOOL_RAYO && it->school != ARPG_SCHOOL_GLIFO) return 0;
+    int pct = 0;
+    for (int i = 0; i < arpg_item_nlines(it); i++) {
+        const int k = arpg_item_line_kind(it, i);
+        if (k == ARPG_LINE_DAMAGE || k == ARPG_LINE_CHARGE || k == ARPG_LINE_RANGE || k == ARPG_LINE_RADIUS || k == ARPG_LINE_WAIT)
+            pct += arpg_item_line_val(it, i);
+    }
+    return pct / ARPG_COST_PER_POWER;
+}
+
+// Coste del hechizo = (base + coste de cada reliquia engarzada en su escuela) x (100 - suma de líneas Coste) / 100, con su mínimo.
+// Una sola cuenta para el cobro, la comprobación, la ficha de la escuela y el bot.
+static int spell_cost(int school, int base, int min_cost) {
+    int sum = base;
+    for (int k = 0; k < ARPG_INV_SOCKETS; k++) sum += arpg_inv_item_cost(&g_arpg.inv.socket[school][k]);
+    int off = school_line(school, ARPG_LINE_COST);
+    if (off > 90) off = 90;
+    sum = sum * (100 - off) / 100;
+    return sum < min_cost ? min_cost : sum;
+}
+int arpg_inv_ray_cost(void)   { return spell_cost(ARPG_SCHOOL_RAYO, BAL(ray_cost, ARPG_RAY_COST), ARPG_RAY_COST_MIN); }
+int arpg_inv_glifo_cost(void) { return spell_cost(ARPG_SCHOOL_GLIFO, ARPG_GLIFO_COST, ARPG_GLIFO_COST_MIN); }
 
 // ---------------------------------------------------------------------------
 // Modificadores: las líneas equipadas se suman a g_mods (reutiliza los Dones del roguelike).
@@ -1145,10 +1174,6 @@ static int glifo_wait_k(void) {
     int k = 100 - arpg_inv_glifo_line(ARPG_LINE_WAIT);
     return k < ARPG_GLIFO_WAIT_MIN_PCT ? ARPG_GLIFO_WAIT_MIN_PCT : k;
 }
-static int glifo_cost_total(void) {
-    int c = ARPG_GLIFO_COST * (100 - arpg_inv_glifo_line(ARPG_LINE_COST)) / 100;
-    return c < ARPG_GLIFO_COST_MIN ? ARPG_GLIFO_COST_MIN : c;
-}
 static int tenths_of_frames(int frames) { return (frames * 10 + 30) / 60; }
 
 int arpg_inv_sheet(int school, ArpgSheetRow *rows, int max) {
@@ -1160,7 +1185,7 @@ int arpg_inv_sheet(int school, ArpgSheetRow *rows, int max) {
         put_arrow(rows, &n, max, "Daño", ARPG_RAY_DAMAGE, rayo_damage_total(), "");
         put_arrow(rows, &n, max, "Alcance", 110, rayo_range_total(), "px");
         put_secs(rows, &n, max, "Carga", tenths_of_frames(48), tenths_of_frames(rayo_charge_frames()));
-        put_arrow(rows, &n, max, "Maná", ARPG_RAY_COST, ARPG_RAY_COST, "");
+        put_arrow(rows, &n, max, "Maná", ARPG_RAY_COST, arpg_inv_ray_cost(), "");
         if (g_mods.fire_dmg_pct != 100) put_arrow(rows, &n, max, "Quemadura", 100, g_mods.fire_dmg_pct, "%");
         break;
     case ARPG_SCHOOL_EJECUCION:
@@ -1175,7 +1200,7 @@ int arpg_inv_sheet(int school, ArpgSheetRow *rows, int max) {
         put_secs(rows, &n, max, "Espera",
                  tenths_of_frames(ARPG_GLIFO_OPEN_FRAMES + ARPG_GLIFO_WAIT_FRAMES),
                  tenths_of_frames((ARPG_GLIFO_OPEN_FRAMES + ARPG_GLIFO_WAIT_FRAMES) * glifo_wait_k() / 100));
-        put_arrow(rows, &n, max, "Maná", ARPG_GLIFO_COST, glifo_cost_total(), "");
+        put_arrow(rows, &n, max, "Maná", ARPG_GLIFO_COST, arpg_inv_glifo_cost(), "");
         break;
     case ARPG_SCHOOL_LEVANTAR:
         put_arrow(rows, &n, max, "Maná", LEV_MANA_COST, LEV_MANA_COST, "");
@@ -1245,9 +1270,15 @@ static int roll_range(uint32_t *rng, int lo, int hi) {
 // Rango base de cada línea (ARPG_LINE_*): su media (lo+hi)/2 es la del sistema anterior y de ella sale la media por nivel (line_mean_x100).
 // Las de Levantar (últimas cuatro; la de Radio está retirada) no escalan con el nivel y su máximo es el tope del diseño (DESIGN.md 18).
 static const uint8_t s_line_range[ARPG_LINE_COUNT][2] = {
-    {6, 12}, {6, 12}, {8, 16}, {6, 14}, {10, 20}, {3, 6}, {8, 16}, {10, 22}, {4, 10}, {6, 12}, {4, 9}, {4, 9},
+    {6, 12}, {6, 12}, {8, 16}, {6, 14}, {10, 20}, {3, 6}, {8, 16}, {3, 8}, {4, 10}, {2, 4}, {4, 9}, {4, 9},
     {1, 2}, {16, 40}, {10, 40}, {5, 20}
 };
+// Tamaño y regeneración a un tercio (DESIGN.md 5, decidido 2026-12-03): Radio del Glifo, Alcance del Rayo y Regen. maná del Pecho tienen su rango
+// en la tabla de arriba o aquí; el Alcance de Ejecución (puñetazo y remate) sigue en {8, 16}, así que el rango del Alcance depende de la escuela.
+static const uint8_t s_rayo_range[2] = {2, 4};
+static const uint8_t *line_range(int school, int kind) {
+    return (kind == ARPG_LINE_RANGE && school == ARPG_SCHOOL_RAYO) ? s_rayo_range : s_line_range[kind];
+}
 
 // Campana de Gauss en enteros (DESIGN.md §5, «Rarezas y cifras»): suma de 12 uniformes de 0..999, que ya tiene desviación 1000 (milésimas de σ)
 // y media 5994 (12 × 499,5). Devuelve la desviación z en milésimas de σ, cortada a ±3σ.
@@ -1267,21 +1298,22 @@ static int bell_value(int mean_x100, uint32_t *rng) {
 // Media (×100) de una línea de stat a ese nivel: la media del sistema anterior para una pieza de enemigo normal. Antes: base × nivel × (100 + rareza×8) / 100
 // con la base reescalada ×10/9 (Daño del Rayo común de Nv.1 = +10 %, Nv.30 = +300 %) y la rareza media de la tabla vieja del enemigo normal (0,35 -> x1,028):
 // (lo+hi)/2 × nivel × 10/9 × 1,028 × 100 = (lo+hi) × nivel × 57,11. Lineal en el nivel; la rareza ya no cambia nada.
-static int line_mean_x100(int kind, int lvl) {
-    return ((int)s_line_range[kind][0] + (int)s_line_range[kind][1]) * lvl * 5711 / 100;
+static int line_mean_x100(int school, int kind, int lvl) {
+    const uint8_t *r = line_range(school, kind);
+    return ((int)r[0] + (int)r[1]) * lvl * 5711 / 100;
 }
 
 // Valor de una línea de stat: campana alrededor de su media por nivel (cada línea se sortea por separado), nunca bajo 1 ni sobre su tope.
 // Topes de siempre: Carga 60, Espera y Coste 45, Velocidad ARPG_SPEED_CAP_PCT. Las de Levantar: Séquito absoluto; Duración y Potencia, campana sobre
 // la media de su rango con el máximo del rango como tope del diseño.
-static int16_t roll_line_value(int kind, int level, uint32_t *rng) {
+static int16_t roll_line_value(int school, int kind, int level, uint32_t *rng) {
     if (kind >= ARPG_LINE_LEV_SEQUITO) {
         if (kind == ARPG_LINE_LEV_SEQUITO) return (int16_t)roll_range(rng, s_line_range[kind][0], s_line_range[kind][1]);   // absoluto
         const int v = bell_value(((int)s_line_range[kind][0] + (int)s_line_range[kind][1]) * 50 * 1028 / 1000, rng);
         return (int16_t)(v > s_line_range[kind][1] ? s_line_range[kind][1] : (v < 1 ? 1 : v));
     }
     const int lvl = level < 1 ? 1 : (level > 99 ? 99 : level);
-    int val = bell_value(line_mean_x100(kind, lvl), rng);
+    int val = bell_value(line_mean_x100(school, kind, lvl), rng);
     if (kind == ARPG_LINE_CHARGE && val > 60) val = 60;
     if ((kind == ARPG_LINE_WAIT || kind == ARPG_LINE_COST) && val > 45) val = 45;
     if (kind == ARPG_LINE_SPEED && val > ARPG_SPEED_CAP_PCT) val = ARPG_SPEED_CAP_PCT;   // tope por linea
@@ -1291,14 +1323,14 @@ static int16_t roll_line_value(int kind, int level, uint32_t *rng) {
 
 // Elige una línea de la escuela que no esté ya en `used` (máscara de ARPG_LINE_*): una reliquia no repite línea.
 static void roll_line_for_school(int school, int level, unsigned used, uint32_t *rng, uint8_t *out_kind, int16_t *out_val) {
-    static const uint8_t rayo_lines[]  = { ARPG_LINE_DAMAGE, ARPG_LINE_CHARGE, ARPG_LINE_RANGE };
+    static const uint8_t rayo_lines[]  = { ARPG_LINE_DAMAGE, ARPG_LINE_CHARGE, ARPG_LINE_RANGE, ARPG_LINE_COST };
     static const uint8_t ejec_lines[]  = { ARPG_LINE_DAMAGE, ARPG_LINE_RANGE, ARPG_LINE_REMATE_HEAL };
     static const uint8_t pecho_lines[] = { ARPG_LINE_LIFE, ARPG_LINE_MANA, ARPG_LINE_MANA_REGEN, ARPG_LINE_SPEED };
     static const uint8_t glifo_lines[] = { ARPG_LINE_DAMAGE, ARPG_LINE_RADIUS, ARPG_LINE_WAIT, ARPG_LINE_COST };
     static const uint8_t lev_lines[]   = { ARPG_LINE_LEV_SEQUITO, ARPG_LINE_LEV_DURACION, ARPG_LINE_LEV_POTENCIA };
 
     const uint8_t *pool = rayo_lines;
-    int count = 3;
+    int count = 4;
     if (school == ARPG_SCHOOL_EJECUCION) pool = ejec_lines;
     else if (school == ARPG_SCHOOL_PECHO) { pool = pecho_lines; count = 4; }
     else if (school == ARPG_SCHOOL_GLIFO) { pool = glifo_lines; count = 4; }
@@ -1310,7 +1342,7 @@ static void roll_line_for_school(int school, int level, unsigned used, uint32_t 
     if (na == 0) for (int i = 0; i < count; i++) avail[na++] = pool[i];
     const uint8_t kind = avail[roll_u32(rng) % (uint32_t)na];
     *out_kind = kind;
-    *out_val = roll_line_value(kind, level, rng);
+    *out_val = roll_line_value(school, kind, level, rng);
 }
 
 // Pasivas de la demo que pueden caer en el botín (DESIGN.md §5). min_lvl = nivel de reliquia desde el que sale;

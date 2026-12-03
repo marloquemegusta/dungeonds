@@ -45,6 +45,7 @@ class Modelo:
         r = cifras["remate"]
         self.p_mana = _frac(r["prob_mana"])
         self.remate_mana = r["mana"]
+        self.remate_mana_pct = r.get("pct_mana")      # el remate del juego da siempre este % del maná máximo (sin sorteo)
         self.monja_cura = _frac(cifras["monja_cura_pct_s"])
 
     # ---------- héroe ----------
@@ -118,7 +119,8 @@ class Modelo:
                 # Otras monjas vivas curan a la que se está matando (la primera de la cola va primero).
                 if kind == "monja_cera" and resto > 0:
                     dt *= 1 + self.monja_cura * min(1.0, resto) * dt / u
-                gana = u * self.p_mana * self.remate_mana * (f * rem_r + (1 - f) * rem_p)
+                premio = self.remate_mana_pct * tope / 100 if self.remate_mana_pct else self.p_mana * self.remate_mana
+                gana = u * premio * (f * rem_r + (1 - f) * rem_p)
                 mana = min(tope, max(0.0, mana - f * necesita) + regen * dt + gana)
                 t += dt
                 rayos += u * f * nr

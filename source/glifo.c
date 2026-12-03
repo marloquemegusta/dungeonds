@@ -104,10 +104,7 @@ static int ground_inside(int dx, int dy, int r) {
 
 static inline int scl(int v, int sc) { return (v * sc + (v < 0 ? -128 : 128)) / 256; }
 
-static int throw_cost(void) {
-    int c = ARPG_GLIFO_COST * (100 - arpg_inv_glifo_line(ARPG_LINE_COST)) / 100;
-    return c < ARPG_GLIFO_COST_MIN ? ARPG_GLIFO_COST_MIN : c;
-}
+static int throw_cost(void) { return arpg_inv_glifo_cost(); }   // base + power of the socketed relics, less the Coste lines (arpg_inv.c)
 
 static int pray_check(const uint8_t *buf, size_t n) {
     if (n < sizeof(PunchBinHeader)) return 0;

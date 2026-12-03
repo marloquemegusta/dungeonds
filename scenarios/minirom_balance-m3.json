@@ -1,0 +1,119 @@
+{
+  "name": "minirom_balance-m3",
+  "description": "Mini ROM balance-m3: arranca en Nave 2 (campana: muerte al campamento, rejas) con las misiones anteriores a la 3 entregadas.",
+  "suite": false,
+  "state": {
+    "elf": "../.ds-game-dev/build/out/dungeonds-mini-balance-m3.elf",
+    "symbols": {
+      "dbg": "g_minirom_dbg",
+      "gps": "g_player_state"
+    },
+    "default_symbol": "dbg",
+    "fields": {
+      "room": {
+        "offset": 0,
+        "type": "s16"
+      },
+      "enemies": {
+        "offset": 2,
+        "type": "s16"
+      },
+      "error": {
+        "offset": 14,
+        "type": "u8"
+      },
+      "room_ok": {
+        "offset": 15,
+        "type": "u8"
+      },
+      "frames": {
+        "offset": 20,
+        "type": "u32"
+      },
+      "hero_hp": {
+        "symbol": "gps",
+        "offset": 0,
+        "type": "s32"
+      },
+      "quest_delivered": {
+        "offset": 78,
+        "type": "u8"
+      },
+      "quest_carrying": {
+        "offset": 79,
+        "type": "u8"
+      },
+      "in_camp": {
+        "offset": 83,
+        "type": "u8"
+      },
+      "mision": {
+        "offset": 84,
+        "type": "u8"
+      },
+      "level": {
+        "offset": 85,
+        "type": "u8"
+      }
+    }
+  },
+  "steps": [
+    {
+      "wait_until": {
+        "field": "frames",
+        "min_value": 12,
+        "timeout_frames": 900
+      },
+      "capture": "00a_arranque",
+      "state_capture": "00a_arranque"
+    },
+    {
+      "wait_until": {
+        "field": "frames",
+        "min_value": 150,
+        "timeout_frames": 900
+      },
+      "capture": "00_sala",
+      "state_capture": "00_sala"
+    }
+  ],
+  "assertions": {
+    "state_changes": [
+      {
+        "at": "00_sala",
+        "field": "error",
+        "equals": 0
+      },
+      {
+        "at": "00_sala",
+        "field": "room_ok",
+        "equals": 1
+      },
+      {
+        "at": "00_sala",
+        "field": "in_camp",
+        "equals": 0
+      },
+      {
+        "at": "00_sala",
+        "field": "mision",
+        "equals": 3
+      },
+      {
+        "at": "00_sala",
+        "field": "quest_delivered",
+        "equals": 3
+      },
+      {
+        "at": "00_sala",
+        "field": "quest_carrying",
+        "equals": 0
+      },
+      {
+        "at": "00_sala",
+        "field": "hero_hp",
+        "min_value": 1
+      }
+    ]
+  }
+}

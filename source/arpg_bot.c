@@ -19,6 +19,7 @@ typedef int arpg_bot_translation_unit_not_empty;
 #include "remate.h"
 #include "pickups.h"
 #include "arpg.h"
+#include "arpg_inv.h"
 #include "arpg_progress.h"
 #include "camp.h"
 #include "menu.h"
@@ -757,7 +758,7 @@ static void dungeon_step(const ArpgBotView *v, Enemy *en, int n, ArpgBotInput *o
     st->hero_y = (int16_t)hy;
     st->goal_x = st->goal_y = 0;
     if (st->hp_min == 0 || st->hp < st->hp_min) st->hp_min = st->hp ? st->hp : st->hp_min;
-    if (mana < BAL(ray_cost, ARPG_RAY_COST) && st->mana_empty_frames < 0xFFFF) st->mana_empty_frames++;
+    if (mana < arpg_inv_ray_cost() && st->mana_empty_frames < 0xFFFF) st->mana_empty_frames++;
 
     if (s_no_hit_frames < 0xFFFF) s_no_hit_frames++;
     if (hp < s_hp_prev) {                                          // a blow
@@ -848,7 +849,7 @@ static void dungeon_step(const ArpgBotView *v, Enemy *en, int n, ArpgBotInput *o
     const int progress = weapons_aim_progress();
     const int can_start = weapons_can_start_aim(&g_player_state);
     const int range = g_weapon_tuning[WEAPON_SNIPER].projectile_range + g_mods.sniper_range - BOT_RANGE_MARGIN;
-    const int can_ray = mana >= BAL(ray_cost, ARPG_RAY_COST);
+    const int can_ray = mana >= arpg_inv_ray_cost();
 
     int want_dx = 0, want_dy = 0, rule = 0;
     int dodge = 0;
@@ -1034,7 +1035,7 @@ static void dungeon_step(const ArpgBotView *v, Enemy *en, int n, ArpgBotInput *o
     if (target_i >= 0) {
         const int tt = en[target_i].type;
         // The ray is for what hurts from afar; the rest only above the mana reserve kept for them.
-        const int worth = tt == ENEMY_TYPE_SHOOTER || tt == ENEMY_TYPE_CHARGER || mana >= BAL(ray_cost, ARPG_RAY_COST) + g_arpg_bot_debug.mana_reserve;
+        const int worth = tt == ENEMY_TYPE_SHOOTER || tt == ENEMY_TYPE_CHARGER || mana >= arpg_inv_ray_cost() + g_arpg_bot_debug.mana_reserve;
         if (worth && (can_ray || charging)) {
             aim_x = TO_INT(en[target_i].x);
             aim_y = TO_INT(en[target_i].y);

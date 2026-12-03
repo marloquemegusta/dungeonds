@@ -1449,6 +1449,16 @@ static int render_card_header_and_mech(uint16_t *buf, int x, int y, int w, const
     return row_y;
 }
 
+// Coste de maná por potencia (DESIGN.md 5): la última fila de una reliquia de Rayo o Glifo, "+N" de maná sobre la base del hechizo.
+// Devuelve la altura gastada (15) o 0 si la reliquia no es de esas escuelas.
+static int d2_cost_row(uint16_t *buf, int x, int y, int w, const ArpgInvItem *it) {
+    if (!it || (it->school != ARPG_SCHOOL_RAYO && it->school != ARPG_SCHOOL_GLIFO)) return 0;
+    char val[12];
+    snprintf(val, sizeof(val), "+%d", arpg_inv_item_cost(it));
+    d2_stat_box(buf, x, y, w, "Maná", val, INV_TXT);
+    return 15;
+}
+
 static void render_item_card(uint16_t *buf, int x, int y, int w, int h, const char *tag,
                              const ArpgInvItem *it, uint16_t tag_col) {
     (void)h;
@@ -1465,6 +1475,7 @@ static void render_item_card(uint16_t *buf, int x, int y, int w, int h, const ch
                     arpg_inv_line_name(lk), val, INV_TXT);
         row_y += 15;
     }
+    if (row_y <= y + TOP_CARD_H - 14) row_y += d2_cost_row(buf, x + 4, row_y, w - 8, it);
 }
 
 static void render_top_comparison(uint16_t *buf, int bag_idx, int sock_idx) {
@@ -1474,6 +1485,10 @@ static void render_top_comparison(uint16_t *buf, int bag_idx, int sock_idx) {
 
     // Tarjeta derecha primero (evita corte de VBlank arriba-derecha).
     int row_y = render_card_header_and_mech(buf, 132, TOP_CARD_Y, TOP_CARD_W, "EN MANO", held, INV_GOLD);
+    if (row_y >= 0 && (held->school == ARPG_SCHOOL_RAYO || held->school == ARPG_SCHOOL_GLIFO)) {
+        // Coste de maná de la reliquia en mano (la tarjeta de la derecha solo enseña diferencias, y el coste del hechizo es la suma de sus engarces).
+        row_y += d2_cost_row(buf, 136, row_y, TOP_CARD_W - 8, held);
+    }
     if (row_y >= 0) {
         ArpgInvPreview pv;
         if (arpg_inv_preview_socket(bag_idx, s_inv_tab, sock_idx, &pv)) {
@@ -1773,6 +1788,7 @@ void inventory_render_top(uint16_t *buf) {
                     arpg_inv_line_name(arpg_item_line_kind(sel_it, i)), val, INV_TXT);
         ycur += 15;
     }
+    if (ycur <= 167) ycur += d2_cost_row(buf, TOP_RX, ycur, TOP_RW, sel_it);
 
     if (!from_sock && sel_it->kind == ARPG_ITEM_RELIC && school_defined(sel_it->school) && ycur <= 167) {
         ArpgInvPreview pv;
