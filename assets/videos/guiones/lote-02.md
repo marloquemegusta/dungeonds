@@ -389,7 +389,7 @@ Estilo: A
     > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
   - **Encuesta (Instagram):** «¿Poseída o libre?» · Poseída / Libre.
   - **Comentario fijado (en las tres redes):** «¿Poseída… o libre?»
-  - **Sin subir:** aprobado por el usuario el 2026-12-01; se publica el día que le toque en el calendario (día 9).
+  - **Subido 2026-12-03 desde Chrome (adelantado a petición del usuario):** Instagram elcodicends (https://www.instagram.com/elcodicends/reel/DgfASG-Ie6S/, comentario puesto), TikTok elcodicends (https://www.tiktok.com/@elcodicends/video/7715036064095735062, en revisión; falta el comentario) y YouTube elcodicends (https://youtube.com/shorts/swi2BGI9nZk, comentario puesto). Falta fijar el comentario y la encuesta de Instagram desde la app.
 - **10 Inés y Bartolomé** (lista 2026-12-01): `assets/videos/lore02_10_ines_y_bartolome_remotion.mp4` (Remotion, `LoreVideo` como `Lore0210`, 86,2 s, con voz) y `lore02_10_ines_y_bartolome.mp4` (clásico). Sin animaciones nuevas (`cireneo_walk`, `cireneo_sincruz_triste`, `exvoto_walk`, `exvoto_rezar`). Lore nuevo en `LORE.md`: Bartolomé sabía que Martín había muerto y nunca se lo dijo a Inés (ella lo supo en el juicio, con él al lado), y el acta miente porque a Gaspar le servía más un desertor que vuelve de rodillas. Voz de Inés: toma elegida por el usuario (`voces/ines_esconder_cita.mp3`, diseñada sobre su voz del lote 01). La primera versión duraba 101 s; se recortaron cuatro frases de contexto.
   - **Título (YouTube y portada):** «Escondió al hombre por el que murió su hijo · Códice». Alternativa: «El acta miente · Códice».
   - **TikTok e Instagram:**

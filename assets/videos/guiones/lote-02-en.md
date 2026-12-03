@@ -7,6 +7,7 @@ Traducción de los guiones de `lote-02.md` que ya están cerrados en castellano.
 - Íñigo: iHCoxvyy4J2mUw5uRJED
 - Martín: b3pxCaASmiYnfI28HI7s
 - Bartolomé: archivo:assets/videos/voces/bartolome_tadeo_cita_en.mp3
+- Leonor: pCiVQwaEUl8YwVxKhOCd
 
 ---
 
@@ -58,6 +59,25 @@ Estilo: A
 - [cerca · S] And by the staff, where his hand grips tight, he carries Lope's shroud sewn on.
 > [cerca · S] Íñigo: «You did not keep silent. (pausa 0.5) I did.»
 > Pregunta: «Can the one who kept silent be forgiven?»
+## 09 · CODEX · II — SISTER LEONOR
+### Parte 1 · super_monja_walk · cortes
+- [cerca · entero · S] They condemned her for having the devil inside. (pausa 0.4) The Cathedral made it true.
+### Parte 2 · super_monja_rezar · cortes · lento 1.5
+- [SE] Father Anselmo came for Sister Leonor. She told him no, and the next day she reported him to the Tribunal.
+- [cerca · entero · S] Gaspar Valcárcel condemned her for slander. And he ruled one thing more: a novice who accuses her confessor can only be possessed.
+- [SW] They exorcised her for days on the Sacristy table, tied face up.
+### Parte 3 · super_monja_trans · cortes · una vez
+- [cerca · entero · S] The Cathedral gives every condemned soul the shape of their sentence. (pausa 0.4) Hers was the shape of that table.
+### Parte 4 · super_monja_walk · cortes
+- [SE] Now she truly is possessed. And what she carries inside reaches whoever stands close.
+### Parte 5 · leonor_aura · cortes
+- [cerca · entero · S] The altar boys she once defended run with her. The wax nuns beside her stop praying: in that sacristy, prayer saved no one.
+### Parte 6 · super_monja_walk · cortes · inverso
+- [cerca · entero · S] She backs away, but never turns her back. (pausa 0.4) She has never turned it on a priest again.
+### Parte 7 · super_monja_walk · cortes
+> [cerca · entero · S] Leonor: «Now I am the devil. (pausa 0.5) I do not kneel.»
+> Pregunta: «Possessed… or free?»
+
 ---
 
 ## Publicado
@@ -103,3 +123,16 @@ Estilo: A
     > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
   - **Poll (Instagram):** «Can he be forgiven?» · Yes / No.
   - **Subido 2026-12-02 desde Chrome:** Instagram thecodexnds (https://www.instagram.com/thecodexnds/reel/DgcVNdDBxod/, comentario puesto). Falta fijar el comentario y la encuesta desde la app.
+- **09 Sister Leonor** (lista 2026-12-03): `assets/videos/lore02en_09_sister_leonor_remotion.mp4` (Remotion, `Lore02en09`, 76,2 s). Misma puesta en escena que el castellano; cita de Leonor con su voz de ElevenLabs en inglés.
+  - **Instagram (thecodexnds):**
+    > Possessed… or free?
+    >
+    > Sister Leonor told Father Anselmo no, and reported him to the Tribunal. Gaspar Valcárcel condemned her for slander and ruled that a novice who accuses her confessor can only be possessed. They exorcised her for days, tied face up on the Sacristy table.
+    > The Cathedral gave her the shape of that table. Now she truly is possessed, and what she carries inside reaches whoever stands close.
+    >
+    > Leave your verdict in the comments.
+    > Coming soon to your Nintendo DS.
+    >
+    > #pixelart #nintendods #gamedev #indiedev #darkfantasy #gothic #lore #homebrew
+  - **Poll (Instagram):** «Possessed or free?» · Possessed / Free.
+  - **Subido 2026-12-03 desde Chrome:** Instagram thecodexnds (https://www.instagram.com/thecodexnds/reel/DgfB0a1BwN2/, comentario puesto). Falta fijar el comentario y la encuesta desde la app.
